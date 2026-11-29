@@ -39,7 +39,7 @@ jobs:
           - dir: Websites/vintage_bbs
             repo: vintage_bbs
             secret: VINTAGE_BBS_MIRROR_KEY
-           - dir: Websites/rejection_letter
+          - dir: Websites/rejection_letter
             repo: rejection_letter
             secret: REJECTION_LETTER_MIRROR_KEY
           
