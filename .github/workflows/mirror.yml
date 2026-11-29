@@ -36,9 +36,6 @@ jobs:
           - dir: SuperHeroOps
             repo: SuperHeroOps
             secret: SUPER_HERO_OPS_MIRROR_KEY
-          - dir: Websites/vintage_bbs
-            repo: vintage_bbs
-            secret: VINTAGE_BBS_MIRROR_KEY
           
     steps:
       - uses: actions/checkout@v7
