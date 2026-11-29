@@ -1,0 +1,66 @@
+# Engineering log: Rap_Battle
+
+Opened: 2026-11-29
+SPEC version: 0.2
+Lock: tier T1; situation greenfield; style idiomatic_pragmatist
+Standard: engineering-log-standard 2
+
+## L-001 Select FastAPI, SSE, and Vanilla HTML/CSS/JS web stack
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Selected a single-process FastAPI backend serving Vanilla HTML/CSS/JS (Web Audio API) with Server-Sent Events (SSE) for live battle streaming.
+Why: Satisfies the no-Streamlit constraint with minimal components and gives direct Web Audio control for instant vocal stops and 40% beat auto-ducking within the 8-12h appetite.
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-11-29; traces to R-001, R-004, R-005, R-007-R-011, R-015, and no-Streamlit/appetite constraints.
+Traces: D-001, R-001, R-004, R-005, R-007, R-008, R-009, R-010, R-011, R-015
+Status: active
+
+## L-002 Use direct Python asyncio state machine with google-genai SDK
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Selected a direct Python asyncio state machine calling google-genai (gemini-3.1-flash-lite) with parallel Heat Index evaluation and immediate SSE interrupt signaling at Heat Index >= 8.
+Why: Avoids framework overhead while providing deterministic turn control, strict validation, exact SDK token/tool accounting, and clean mid-verse playback cancellation.
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-11-29; traces to R-002-R-006, R-009-R-014, and gemini-3.1-flash-lite/appetite constraints.
+Traces: D-002, R-002, R-003, R-004, R-005, R-006, R-009, R-010, R-011, R-012, R-013, R-014
+Status: active
+
+## L-003 Use ElevenLabs REST TTS with base64 SSE delivery and Web Audio playback
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Selected ElevenLabs REST TTS (MP3) per utterance embedded as base64 in SSE events and played via browser Web Audio API with GainNode auto-ducking.
+Why: Enables exact character-based TTS credit tracking, clean text-only error fallback, zero-call Mock TTS mode, and deterministic vocal cut and 40% beat ducking.
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-11-29; traces to R-005, R-007, R-008, R-011, R-015, and ElevenLabs Free Tier constraint.
+Traces: D-003, R-005, R-007, R-008, R-011, R-015
+Status: active
+
+## L-004 Target local uvicorn execution first with deferred Google Cloud Run deployment
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Build and verify all features locally via uvicorn first, and containerize for Google Cloud Run (Free Tier) as a deferred final slice.
+Why: Aligns with the user's local-first workflow while preserving a stateless, env-var-configured, SSE-capable path to a public URL.
+Basis: ACTUAL
+Evidence: User selected Option B (deferred after local) on 2026-11-29; traces to R-001 and no-DB/no-auth/free-tier-host constraints.
+Traces: D-004, R-001
+Status: active
+
+## L-005 Define static beats.json manifest, CSS lighting presets, and 1-100 Judge scoring scale
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Defined a 10-slot static beats.json manifest (placeholder audio until edited files are swapped in), 5 CSS lighting themes with 3 strobe states, and a 1-100 integer Judge scoring scale per MC.
+Why: Unblocks end-to-end build and boundary rejection without waiting for edited audio files, and finalizes the Judge verdict schema with zero extra dependencies.
+Basis: ACTUAL
+Evidence: User selected Option A for beat manifest and Judge scale on 2026-11-29 and delegated lighting presets under P4; traces to R-005, R-009, R-010, R-012, DC-03, DC-04.
+Traces: D-005, R-005, R-009, R-010, R-012
+Status: active
