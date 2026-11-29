@@ -33,6 +33,9 @@ jobs:
           - dir: SpringfieldTalentPipeline
             repo: SpringfieldTalentPipeline
             secret: SPRINGFIELD_TALENT_PIPELINE_MIRROR_KEY
+          - dir: SuperHeroOps
+            repo: SuperHeroOps
+            secret: SUPER_HERO_OPS_MIRROR_KEY
     steps:
       - uses: actions/checkout@v7
         with:
