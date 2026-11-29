@@ -17,6 +17,7 @@ Lock: tier T1; situation greenfield; style idiomatic_pragmatist
 ## Design Decisions
 
 ### D-001 Web Stack & Client-Server Transport
+
 - **Decision:** Single-process FastAPI backend serving Vanilla HTML/CSS/JS (Web Audio API) with Server-Sent Events (SSE) for live battle updates.
 - **Rejected options:** FastAPI + WebSockets + React/Vite SPA; FastAPI + HTMX + Vanilla JS.
 - **Why:** Satisfies no-Streamlit constraint with minimal components, direct Web Audio control for instant vocal stop (`R-005`) and 40% beat auto-ducking (`R-015`), and one-way SSE streaming (`R-004`, `R-009`–`R-011`) within 8–12h appetite.
@@ -25,6 +26,7 @@ Lock: tier T1; situation greenfield; style idiomatic_pragmatist
 - **Status:** active
 
 ### D-002 Multi-Agent Orchestration & Mid-Verse Interrupt
+
 - **Decision:** Direct Python `asyncio` state machine calling `google-genai` SDK (`gemini-3.1-flash-lite`) with parallel Heat Index evaluation alongside vocal/timed delivery and immediate SSE interrupt signaling at Heat Index >= 8.
 - **Rejected options:** LangGraph, Google ADK.
 - **Why:** Deterministic 3-round turn control (`R-002`), strict output/tool validation (`R-003`, `R-009`, `R-010`, `R-012`), exact SDK token/tool accounting (`R-011`), and clean `asyncio` cancellation for mid-verse Security stops (`R-004`–`R-006`) with zero extra framework dependencies.
@@ -33,6 +35,7 @@ Lock: tier T1; situation greenfield; style idiomatic_pragmatist
 - **Status:** active
 
 ### D-003 Live Voice Synthesis & Audio Delivery
+
 - **Decision:** ElevenLabs REST TTS API (`MP3`) per utterance, base64-encoded in SSE utterance events, played via browser Web Audio API (`GainNode` 40% ducking, instant `stop()` on interrupt).
 - **Rejected options:** ElevenLabs WebSocket streaming + MediaSource/AudioWorklet.
 - **Why:** Exact credit counting by character length (`R-011`), simple try/catch text-only fallback on API/safety failure (`R-007`), zero-call Mock TTS mode (`R-008`), and deterministic interrupt/ducking (`R-005`, `R-015`).
@@ -41,6 +44,7 @@ Lock: tier T1; situation greenfield; style idiomatic_pragmatist
 - **Status:** active
 
 ### D-004 Local-First Execution & Public Deployment Target
+
 - **Decision:** Build and verify locally via `uvicorn` first; target Google Cloud Run (Free Tier, `Dockerfile`) for public deployment at a later time.
 - **Rejected options:** Render Free Web Service, Railway, Fly.io.
 - **Why:** Matches user's local-first priority while keeping a stateless, env-var-configured, SSE-capable path to a public URL.
@@ -49,6 +53,7 @@ Lock: tier T1; situation greenfield; style idiomatic_pragmatist
 - **Status:** active
 
 ### D-005 Stage Control Catalog & Judge Scoring Contract
+
 - **Decision:** Static `beats.json` manifest (`beat_01`–`beat_10`: `id`, `name`, `style`, `file`) + `record_scratch` asset (placeholder audio during build, drop-in swap later); 5 CSS lighting themes (`default`, `east_coast`, `west_coast`, `hype`, `lockdown`) and 3 strobe states (`off`, `slow`, `fast`); Judge scores on `1–100` integer scale per MC.
 - **Rejected options:** Hardcoded beat filenames now; Judge `1–10` or `1–30` scale.
 - **Why:** Unblocks end-to-end build and strict boundary validation (`R-009`, `R-010`, `DC-03`) without waiting for edited audio, and finalizes `DC-04` (`R-012`).
@@ -59,6 +64,7 @@ Lock: tier T1; situation greenfield; style idiomatic_pragmatist
 ## Spikes
 
 ### SP-001 Verify `gemini-3.1-flash-lite` tool calling, structured output, and token usage metadata
+
 - **Blocks:** `D-002` / `R-003`, `R-009`, `R-010`, `R-011`
 - **Timebox:** 0.5 session
 - **Exit:** Runnable Python script confirming valid model ID, single-call vs two-step tools + structured JSON support, and exact token usage attribute names.
