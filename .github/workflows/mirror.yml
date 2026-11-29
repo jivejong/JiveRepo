@@ -30,6 +30,9 @@ jobs:
           - dir: Force_Balance_Pipeline
             repo: Force_Balance_Pipeline
             secret: FORCE_BALANCE_PIPELINE_MIRROR_KEY
+          - dir: SpringfieldTalentPipeline
+            repo: SpringfieldTalentPipeline
+            secret: SPRINGFIELD_TALENT_PIPELINE_MIRROR_KEY
     steps:
       - uses: actions/checkout@v7
         with:
