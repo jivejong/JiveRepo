@@ -37,7 +37,7 @@ jobs:
             repo: SuperHeroOps
             secret: SUPER_HERO_OPS_MIRROR_KEY
           - dir: Websites/vintage_bbs
-            repo: Vintage_BBS
+            repo: vintage_bbs
             secret: VINTAGE_BBS_MIRROR_KEY
           
     steps:
