@@ -6,7 +6,7 @@ The core experience, including layout, styling, state management, animation, key
 
 > A complete interactive website experience in less source code than many individual modules in a React application.
 
-That is the engineering point of this project. React is useful when a product needs React; this experience did not. The implementation demonstrates that I can choose an architecture based on the problem instead of reaching automatically for a framework.
+That is the engineering point of this project. React is useful when a product needs React; this experience did not. The implementation demonstrates that one can choose an architecture based on the problem instead of reaching automatically for a framework.
 
 ## Experience
 
@@ -41,12 +41,12 @@ Everything is plain HTML, CSS, and JavaScript. There is no virtual DOM, router, 
 
 Approximate sizes at the time of writing:
 
-| Component | Size | Role |
-| --- | ---: | --- |
-| `index.html` | 46 KB | Complete BBS shell, styles, state, navigation, audio logic, puzzle, and Pine interface |
-| `games.html` | 10 KB | Arcade catalog, instructions, and embedded game player |
-| `arcade-return.js` | 0.5 KB | Shared Escape-key return behavior for every game |
-| `handshake.mp3` | 96 KB | Deliberately separate modem recording; not included in the source-code comparison |
+| Component          |   Size | Role                                                                                   |
+| ------------------ | -----: | -------------------------------------------------------------------------------------- |
+| `index.html`       |  46 KB | Complete BBS shell, styles, state, navigation, audio logic, puzzle, and Pine interface |
+| `games.html`       |  10 KB | Arcade catalog, instructions, and embedded game player                                 |
+| `arcade-return.js` | 0.5 KB | Shared Escape-key return behavior for every game                                       |
+| `handshake.mp3`    |  96 KB | Deliberately separate modem recording; not included in the source-code comparison      |
 
 The arcade games are separate portfolio implementations and are not included in the BBS shell's size claim.
 
