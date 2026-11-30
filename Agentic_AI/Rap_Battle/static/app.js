@@ -1,5 +1,8 @@
 const form = document.getElementById("battle-form");
 const subjectInput = document.getElementById("subject-input");
+const barsSelect = document.getElementById("bars-select");
+const roundsSelect = document.getElementById("rounds-select");
+const heatThresholdSelect = document.getElementById("heat-threshold-select");
 const mockTtsToggle = document.getElementById("mock-tts-toggle");
 const startBtn = document.getElementById("start-btn");
 const errorBanner = document.getElementById("error-banner");
@@ -34,6 +37,9 @@ let eventQueue = [];
 let queueRunning = false;
 let queueWake = null;
 let verseStates = new Map();
+let activeBarsPerVerse = 8;
+let activeMaxRounds = 3;
+let activeHeatThreshold = 9;
 
 function ensureAudioContext() {
   if (!audioCtx) {
@@ -188,6 +194,9 @@ function setBattleLocked(locked) {
   mockTtsToggle.disabled = locked;
   startBtn.disabled = locked;
   subjectInput.disabled = locked;
+  barsSelect.disabled = locked;
+  roundsSelect.disabled = locked;
+  heatThresholdSelect.disabled = locked;
 }
 
 function getOrCreateVerseCard(round, mc) {
@@ -220,7 +229,7 @@ function updateHeatBadge(card, heatIndex) {
   if (heatIndex === null || heatIndex === undefined) return;
   const badge = card.querySelector(".heat-badge");
   badge.textContent = `Heat: ${heatIndex}/10`;
-  if (heatIndex >= 9) badge.classList.add("hot");
+  if (heatIndex >= activeHeatThreshold) badge.classList.add("hot");
 }
 
 function resetPlaybackQueue() {
@@ -294,20 +303,21 @@ function waitForVerseUpdate(state, timeoutMs = null) {
 }
 
 async function playVerse(state, runId) {
-  roundIndicator.textContent = `Round ${state.round} of 3 — ${state.mc}`;
+  roundIndicator.textContent = `Round ${state.round} of ${activeMaxRounds} — ${state.mc}`;
   const card = getOrCreateVerseCard(state.round, state.mc);
   const barsList = card.querySelector(".verse-bars");
 
   let vocalDonePromise = null;
   let barIntervalMs = MOCK_BAR_INTERVAL_MS;
   let audioDurationMs = 0;
+  const maxInterruptBars = Math.max(1, Math.min(MAX_INTERRUPT_BARS, Math.ceil(activeBarsPerVerse / 2)));
 
   if (state.audioB64) {
     try {
       const buf = await decodeBase64Audio(state.audioB64);
       if (runId !== currentRunId) return;
       audioDurationMs = buf.duration * 1000;
-      barIntervalMs = Math.max(300, audioDurationMs / 8);
+      barIntervalMs = Math.max(300, audioDurationMs / activeBarsPerVerse);
       vocalDonePromise = startVocalBuffer(buf);
     } catch {
       setBeatDucked(false);
@@ -340,14 +350,14 @@ async function playVerse(state, runId) {
         const remaining = sliceEnd - performance.now();
         if (remaining <= 0) break;
         const elapsed = performance.now() - startedAt;
-        if (state.interrupted && vocalDonePromise && elapsed >= MIN_INTERRUPT_PLAYBACK_MS && shownCount >= Math.min(state.bars.length, MAX_INTERRUPT_BARS)) {
+        if (state.interrupted && vocalDonePromise && elapsed >= MIN_INTERRUPT_PLAYBACK_MS && shownCount >= Math.min(state.bars.length, maxInterruptBars)) {
           break;
         }
         await waitForVerseUpdate(state, remaining);
       }
       if (runId !== currentRunId) return;
 
-      if (state.interrupted && shownCount >= Math.min(state.bars.length, MAX_INTERRUPT_BARS)) {
+      if (state.interrupted && shownCount >= Math.min(state.bars.length, maxInterruptBars)) {
         break;
       }
     } else if (state.done) {
@@ -397,6 +407,9 @@ async function handleQueuedEvent(item, runId) {
 
   switch (item.type) {
     case "battle_started":
+      activeBarsPerVerse = item.data.bars_per_verse || 8;
+      activeMaxRounds = item.data.max_rounds || 3;
+      activeHeatThreshold = item.data.heat_threshold || 9;
       battleSubject.textContent = item.data.subject;
       battleStatus.classList.remove("hidden");
       roundIndicator.textContent = "Starting...";
@@ -652,6 +665,9 @@ form.addEventListener("submit", async (e) => {
     body: JSON.stringify({
       subject: subjectInput.value,
       mock_tts: mockTtsToggle.checked,
+      bars_per_verse: Number(barsSelect.value),
+      max_rounds: Number(roundsSelect.value),
+      heat_threshold: Number(heatThresholdSelect.value),
     }),
   });
 

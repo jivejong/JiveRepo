@@ -25,6 +25,34 @@
             autocomplete="off"
           />
         </div>
+        <div class="options-row">
+          <div class="option-field">
+            <label for="bars-select">Bars / Verse</label>
+            <select id="bars-select" name="bars_per_verse">
+              <option value="2">2 bars</option>
+              <option value="4">4 bars</option>
+              <option value="6">6 bars</option>
+              <option value="8" selected>8 bars</option>
+            </select>
+          </div>
+          <div class="option-field">
+            <label for="rounds-select">Rounds</label>
+            <select id="rounds-select" name="max_rounds">
+              <option value="1">1 round</option>
+              <option value="2">2 rounds</option>
+              <option value="3" selected>3 rounds</option>
+            </select>
+          </div>
+          <div class="option-field">
+            <label for="heat-threshold-select">Mic-Cut Heat Trigger</label>
+            <select id="heat-threshold-select" name="heat_threshold">
+              <option value="7">7+ / 10</option>
+              <option value="8">8+ / 10</option>
+              <option value="9" selected>9+ / 10</option>
+              <option value="10">10 / 10</option>
+            </select>
+          </div>
+        </div>
         <div class="action-row">
           <label class="toggle-label" for="mock-tts-toggle">
             <input id="mock-tts-toggle" type="checkbox" checked />

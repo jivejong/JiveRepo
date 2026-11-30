@@ -43,12 +43,18 @@ async def start_battle(payload: BattleStartRequest) -> dict[str, object]:
         session_id=session_id,
         subject=payload.subject,
         mock_tts=payload.mock_tts,
+        bars_per_verse=payload.bars_per_verse,
+        max_rounds=payload.max_rounds,
+        heat_threshold=payload.heat_threshold,
     )
     sessions[session_id] = session
     return {
         "session_id": session_id,
         "subject": session.subject,
         "mock_tts": session.mock_tts,
+        "bars_per_verse": session.bars_per_verse,
+        "max_rounds": session.max_rounds,
+        "heat_threshold": session.heat_threshold,
     }
 
 

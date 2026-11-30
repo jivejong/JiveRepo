@@ -6,9 +6,9 @@ A stateless, turn-based multi-agent hip-hop battle web app featuring distinct LL
 
 - **Multi-Agent Battle Lifecycle:**
   - **Moderator:** Opens the battle with the user's subject (1–100 chars) and runs a coin toss to choose who performs first.
-  - **East Coast & West Coast MCs:** Alternate up to 3 rounds of 8-bar verses with enforced rhyme schemes and banned AI filler-word filtering.
+  - **East Coast & West Coast MCs:** Alternate `1–3` configurable rounds of `2`, `4`, `6`, or `8` bars per verse (default `3` rounds × `8` bars) with enforced rhyme schemes and banned AI filler-word filtering.
   - **Heat Index Evaluator (Parallel):** Scores every verse from `1` to `10` alongside delivery.
-  - **Security (Mid-Verse Circuit Breaker):** At Heat Index `9` or `10`, cuts the offending MC's mic mid-verse, fires a record-scratch SFX, switches lighting to `lockdown` / `fast` strobe, and immediately hands the win by disqualification to the opponent.
+  - **Security (Mid-Verse Circuit Breaker):** At the configurable Heat Index trigger (`7–10`, default `9`), cuts the offending MC's mic mid-verse, fires a record-scratch SFX, switches lighting to `lockdown` / `fast` strobe, and immediately hands the win by disqualification to the opponent.
   - **Judges:** On safe 3-round completion, scores both MCs (`1–100`), picks a winner, and delivers a spoken/text rationale.
 - **Agentic Stage Controls:** MCs and Security dynamically call `change_beat` (10 pre-generated East/West Coast MP3 tracks in `static/audio/beats.json`) and `change_lighting` (5 CSS themes × 3 strobe states) with strict server-side boundary validation.
 - **Synchronized Audio & Text Playback:** Client-side Web Audio API sequencer plays each speaker to completion before advancing to the next turn, paces bars across decoded vocal duration, and auto-ducks the looping beat to 50% during vocals.

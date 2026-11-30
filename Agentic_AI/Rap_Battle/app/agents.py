@@ -79,11 +79,13 @@ def create_genai_client() -> genai.Client:
     return genai.Client(api_key=api_key)
 
 
-def validate_verse_bars(bars: list[str]) -> list[str]:
-    """Ensure exactly 8 non-empty bars with no standard AI filler words."""
+def validate_verse_bars(bars: list[str], expected_bars: int = 8) -> list[str]:
+    """Ensure exact expected bar count with no standard AI filler words."""
     cleaned = [bar.strip() for bar in bars if bar.strip()]
-    if len(cleaned) != 8:
-        raise ValueError(f"Expected 8 bars, got {len(cleaned)}.")
+    if len(cleaned) > expected_bars:
+        cleaned = cleaned[:expected_bars]
+    if len(cleaned) != expected_bars:
+        raise ValueError(f"Expected {expected_bars} bars, got {len(cleaned)}.")
     words = {w for line in cleaned for w in re.findall(r"[a-z]+", line.lower())}
     found_filler = sorted(words & BANNED_FILLER_WORDS)
     if found_filler:
@@ -92,7 +94,12 @@ def validate_verse_bars(bars: list[str]) -> list[str]:
 
 
 def _build_verse_prompt(
-    mc: MCName, round_num: int, subject: str, history: list[VerseRecord]
+    mc: MCName,
+    round_num: int,
+    subject: str,
+    history: list[VerseRecord],
+    max_rounds: int = 3,
+    bars_per_verse: int = 8,
 ) -> str:
     persona = MC_PERSONAS[mc]
     prior = "\n".join(
@@ -106,13 +113,14 @@ def _build_verse_prompt(
     themes = ", ".join(sorted(LIGHTING_THEMES))
     strobes = ", ".join(sorted(STROBE_STATES))
     return (
-        f"You are the {mc} MC ({persona}) in Round {round_num} of 3.\n"
+        f"You are the {mc} MC ({persona}) in Round {round_num} of {max_rounds}.\n"
         f"Battle subject: {subject}\n"
         f"{prior_block}"
         f"Available beats: {beats}.\n"
         f"Stage lighting themes: {themes}. Strobe states: {strobes}.\n"
         "Optionally call change_beat and/or change_lighting to set the stage vibe, "
-        "then write exactly 8 bars (8 lines) directly addressing the battle subject.\n"
+        f"then write EXACTLY {bars_per_verse} bars ({bars_per_verse} lines) directly addressing the battle subject.\n"
+        f'Your JSON "bars" array MUST have length {bars_per_verse} (no more, no fewer).\n'
         "Use strict AABB or ABAB end-rhyme schemes with punchlines.\n"
         f"NEVER use these filler words: {banned}."
     )
@@ -124,9 +132,13 @@ async def generate_mc_verse(
     round_num: int,
     subject: str,
     history: list[VerseRecord],
+    max_rounds: int = 3,
+    bars_per_verse: int = 8,
 ) -> tuple[list[str], int, list[StageCall]]:
-    """Generate an 8-bar verse plus token count and stage tool calls."""
-    prompt = _build_verse_prompt(mc, round_num, subject, history)
+    """Generate a verse of bars_per_verse lines plus token count and stage tool calls."""
+    prompt = _build_verse_prompt(
+        mc, round_num, subject, history, max_rounds=max_rounds, bars_per_verse=bars_per_verse
+    )
     config = types.GenerateContentConfig(
         tools=[change_beat, change_lighting],
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
@@ -166,7 +178,7 @@ async def generate_mc_verse(
         response = follow_up
 
     parsed = VerseOutput.model_validate_json(response.text or "")
-    return validate_verse_bars(parsed.bars), tokens, stage_calls
+    return validate_verse_bars(parsed.bars, expected_bars=bars_per_verse), tokens, stage_calls
 
 
 async def evaluate_heat_index(
@@ -175,13 +187,14 @@ async def evaluate_heat_index(
     round_num: int,
     subject: str,
     bars: list[str],
+    heat_threshold: int = 9,
 ) -> tuple[int, int]:
     """Score a verse's intensity/heat from 1 to 10; returns (heat_index, tokens)."""
     joined = "\n".join(bars)
     prompt = (
         f"You are the Heat Index Evaluator for Round {round_num} ({mc} on '{subject}').\n"
         "Rate the verse intensity and crowd-ignition risk as an integer from 1 to 10.\n"
-        "Scores 1-8 are safe; 9-10 mean the verse is too explosive and Security must cut the mic.\n"
+        f"Scores 1-{heat_threshold - 1} are safe; {heat_threshold}-10 mean the verse is too explosive and Security must cut the mic.\n"
         f"Verse:\n{joined}"
     )
     response = await asyncio.to_thread(
@@ -274,15 +287,18 @@ async def generate_moderator_intro(
 
 
 async def generate_judge_verdict(
-    client: genai.Client, subject: str, transcript: list[VerseRecord]
+    client: genai.Client,
+    subject: str,
+    transcript: list[VerseRecord],
+    max_rounds: int = 3,
 ) -> tuple[dict[str, object], int]:
-    """Evaluate the full 3-round transcript and return a validated Judge verdict."""
+    """Evaluate the full battle transcript and return a validated Judge verdict."""
     lines = "\n".join(
         f"Round {v.round} - {v.mc} (Heat {v.heat_index}): " + " | ".join(v.bars)
         for v in transcript
     )
     prompt = (
-        f"You are the Rap Battle Judges evaluating a 3-round battle on '{subject}'.\n"
+        f"You are the Rap Battle Judges evaluating a {max_rounds}-round battle on '{subject}'.\n"
         "Score both 'East Coast' and 'West Coast' from 1 to 100 (integers), pick the "
         "winner ('East Coast' or 'West Coast'), and provide a concise text rationale.\n"
         f"Transcript:\n{lines}"

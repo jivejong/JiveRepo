@@ -10,6 +10,10 @@ from pydantic import BaseModel, field_validator
 MCName = Literal["East Coast", "West Coast"]
 LIGHTING_THEMES = frozenset({"default", "east_coast", "west_coast", "hype", "lockdown"})
 STROBE_STATES = frozenset({"off", "slow", "fast"})
+VALID_BAR_COUNTS = frozenset({2, 4, 6, 8})
+DEFAULT_BARS_PER_VERSE = 8
+DEFAULT_MAX_ROUNDS = 3
+DEFAULT_HEAT_THRESHOLD = 9
 BEATS_MANIFEST_PATH = Path(__file__).resolve().parent.parent / "static" / "audio" / "beats.json"
 
 
@@ -24,6 +28,9 @@ class BattleStartRequest(BaseModel):
 
     subject: str
     mock_tts: bool = False
+    bars_per_verse: int = DEFAULT_BARS_PER_VERSE
+    max_rounds: int = DEFAULT_MAX_ROUNDS
+    heat_threshold: int = DEFAULT_HEAT_THRESHOLD
 
     @field_validator("subject")
     @classmethod
@@ -33,9 +40,30 @@ class BattleStartRequest(BaseModel):
             raise ValueError("Subject must be between 1 and 100 characters.")
         return trimmed
 
+    @field_validator("bars_per_verse")
+    @classmethod
+    def validate_bars_per_verse(cls, value: int) -> int:
+        if type(value) is not int or value not in VALID_BAR_COUNTS:
+            raise ValueError("Bars per verse must be 2, 4, 6, or 8.")
+        return value
+
+    @field_validator("max_rounds")
+    @classmethod
+    def validate_max_rounds(cls, value: int) -> int:
+        if type(value) is not int or not 1 <= value <= 3:
+            raise ValueError("Rounds must be between 1 and 3.")
+        return value
+
+    @field_validator("heat_threshold")
+    @classmethod
+    def validate_heat_threshold(cls, value: int) -> int:
+        if type(value) is not int or not 7 <= value <= 10:
+            raise ValueError("Heat index trigger must be between 7 and 10.")
+        return value
+
 
 class VerseOutput(BaseModel):
-    """Structured 8-bar verse returned by Gemini."""
+    """Structured verse returned by Gemini."""
 
     bars: list[str]
 
@@ -132,6 +160,9 @@ class BattleSession:
     session_id: str
     subject: str
     mock_tts: bool
+    bars_per_verse: int = DEFAULT_BARS_PER_VERSE
+    max_rounds: int = DEFAULT_MAX_ROUNDS
+    heat_threshold: int = DEFAULT_HEAT_THRESHOLD
     transcript: list[VerseRecord] = field(default_factory=list)
     telemetry: SessionTelemetry = field(default_factory=SessionTelemetry)
     current_beat_id: str = "beat_01"

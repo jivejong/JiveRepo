@@ -178,7 +178,7 @@ async def _finish_heat_check(
         format_sse("heat_update", {"round": round_num, "mc": mc, "heat_index": heat_index}),
         _telemetry_frame(session),
     ]
-    if heat_index < HEAT_INTERRUPT_THRESHOLD:
+    if heat_index < session.heat_threshold:
         return frames, heat_index, False
     async for frame in _handle_interrupt(
         session, client, mc, round_num, delivered, heat_index, beats_catalog
@@ -196,7 +196,13 @@ async def _stream_single_verse(
 ) -> AsyncIterator[tuple[str, bool]]:
     """Stream one verse with stage tool calls, optional TTS, and parallel Heat check."""
     bars, tokens, stage_calls = await generate_mc_verse(
-        client, mc, round_num, session.subject, session.transcript
+        client,
+        mc,
+        round_num,
+        session.subject,
+        session.transcript,
+        max_rounds=session.max_rounds,
+        bars_per_verse=session.bars_per_verse,
     )
     session.telemetry.llm_tokens += tokens
     for frame in _apply_stage_calls(session, stage_calls, beats_catalog):
@@ -210,7 +216,14 @@ async def _stream_single_verse(
         yield (frame, False)
 
     heat_task = asyncio.create_task(
-        evaluate_heat_index(client, mc, round_num, session.subject, bars)
+        evaluate_heat_index(
+            client,
+            mc,
+            round_num,
+            session.subject,
+            bars,
+            heat_threshold=session.heat_threshold,
+        )
     )
     delivered: list[str] = []
     heat_index: int | None = None
@@ -282,6 +295,9 @@ async def stream_battle_events(
             "session_id": session.session_id,
             "subject": session.subject,
             "mock_tts": session.mock_tts,
+            "bars_per_verse": session.bars_per_verse,
+            "max_rounds": session.max_rounds,
+            "heat_threshold": session.heat_threshold,
         },
     )
     yield format_sse(
@@ -308,7 +324,7 @@ async def stream_battle_events(
         yield _telemetry_frame(session)
         mc_order: tuple[MCName, ...] = (first_mc, _opposing_mc(first_mc))
 
-        for round_num in range(1, MAX_ROUNDS + 1):
+        for round_num in range(1, session.max_rounds + 1):
             for mc in mc_order:
                 interrupted = False
                 async for frame, was_interrupted in _stream_single_verse(
@@ -322,7 +338,7 @@ async def stream_battle_events(
                     return
 
         verdict, judge_tokens = await generate_judge_verdict(
-            client, session.subject, session.transcript
+            client, session.subject, session.transcript, max_rounds=session.max_rounds
         )
         session.telemetry.llm_tokens += judge_tokens
         judge_audio, judge_extra = await _attach_tts(session, "Judges", str(verdict["rationale"]))
