@@ -2,11 +2,14 @@ import csv
 import re
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import TextIO
 
 from .model import Field, ModelService
 
 BATCH_SIZE = 50
+MIN_ROWS = 10
+MAX_ROWS = 100_000
 
 
 @dataclass(frozen=True)
@@ -26,9 +29,66 @@ def parse_schema(text: str) -> list[Field]:
     for entry in re.split(r"[,\n]", text):
         if not entry.strip():
             continue
-        name, field_type = entry.split(":")
-        fields.append(Field(name.strip(), field_type.strip()))
+        name, _, field_type = entry.partition(":")
+        name, field_type = name.strip(), field_type.strip()
+        if not name:
+            raise ValueError(f"schema field {entry.strip()!r} has no name")
+        if field_type not in TYPE_CHECKS:
+            allowed = ", ".join(TYPE_CHECKS)
+            raise ValueError(
+                f"schema field {name!r} has type {field_type!r}; use one of {allowed}"
+            )
+        if any(field.name == name for field in fields):
+            raise ValueError(f"schema field {name!r} is listed more than once")
+        fields.append(Field(name, field_type))
+    if not fields:
+        raise ValueError("schema has no fields")
     return fields
+
+
+def load_schema(schema_text: str | None, schema_file: Path | None) -> list[Field]:
+    if schema_file is not None:
+        try:
+            # utf-8-sig drops the byte order mark that Windows tools often write.
+            schema_text = schema_file.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError) as failure:
+            message = f"cannot read schema file {schema_file}: {failure}"
+            raise ValueError(message) from failure
+    if schema_text is None:
+        raise ValueError("schema required (--schema or --schema-file)")
+    return parse_schema(schema_text)
+
+
+def parse_row_count(rows_text: str | None) -> int | None:
+    try:
+        rows = int(rows_text)
+    except (TypeError, ValueError):
+        return None
+    return rows if MIN_ROWS <= rows <= MAX_ROWS else None
+
+
+def check_inputs(
+    description: str | None,
+    schema_text: str | None,
+    schema_file: Path | None,
+    rows_text: str | None,
+) -> Inputs | list[str]:
+    errors = []
+    if not description or not description.strip():
+        errors.append("description is missing or empty")
+    try:
+        fields = load_schema(schema_text, schema_file)
+    except ValueError as failure:
+        errors.append(str(failure))
+    rows = parse_row_count(rows_text)
+    if rows is None:
+        errors.append(
+            f"row count {rows_text or '(missing)'} is not valid; "
+            f"allowed range: {MIN_ROWS} to {MAX_ROWS}"
+        )
+    if errors:
+        return errors
+    return Inputs(description, fields, rows)
 
 
 def is_calendar_date(value: str) -> bool:

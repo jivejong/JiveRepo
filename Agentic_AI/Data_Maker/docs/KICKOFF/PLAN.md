@@ -73,7 +73,8 @@ Builds:
 - R-009: schema-valid rows 1 to 100 are always judged. If a batch straddles row 100, judge the part up to row 100 first, set the rate, then sample the rest. Rate from r rejections in rows 1 to 100: r <= 10 → 10%; 11-20 → 20%; 21-30 → 40%; 31-40 → 60%; 41-49 → 80%; r >= 50 → 100%. After row 100, judge schema-valid row i (counted from 1 after the first 100) when floor(i*rate) > floor((i-1)*rate) (D-005).
 - R-011: a row with a non-empty failed-checks list is not written (dropped until S-005). Unsampled rows are written unjudged.
 - R-010: the run's final stdout line is `Judging: <judged> judged, <rejected> rejected, sample rate <rate>%`; 100% when N <= 100.
-Touches: `core`, `model` (`GeminiService.judge`), `tests/`.
+- L-020: the generation and judge prompts state today's date.
+Touches: `core`, `model` (`GeminiService.judge`, the `generate` prompt), `tests/`.
 Interfaces:
 - `ModelService.judge(description, fields, rows) -> list[list[str]]`: failed checks per row, in input order, each a subset of `["a","b","c"]` (D-004)
 - `RunResult` gains `judged`, `rejected`, `sample_rate`, `fail_a`, `fail_b`, `fail_c` (DC-03)
@@ -88,6 +89,7 @@ Builds:
 - R-006: `GeminiService` maps the exception recorded in SP-001 to `QuotaRefused`; SDK retry settings stay at the default SP-001 recorded.
 - `run` catches `QuotaRefused`, stops, keeps every row accepted so far, closes the stream, and returns `stopped_by_quota=True`.
 - The CLI prints `stopped: model service refused the request (rate limit or quota)`, then the R-010 summary line, and exits 1.
+- L-019: any other model-service failure (rejected key, server or network error, blocked or truncated response) exits non-zero with a one-line error naming the cause.
 Touches: `core`, `model`, `cli`.
 Interfaces: `QuotaRefused` exception and `RunResult.stopped_by_quota` (D-004, D-006).
 Done check: Unit: FakeModel raises `QuotaRefused` on its 3rd call → CSV holds every row accepted before the refusal; exit code 1; refusal message and summary line printed.

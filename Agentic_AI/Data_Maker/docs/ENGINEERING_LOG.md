@@ -231,7 +231,7 @@ Why: No requirement criterion or slice covers them, so they end in a Python trac
 Basis: SPECULATIVE
 Evidence: data_maker/cli.py has no handler around run(), and data_maker/model.py parses response.text unguarded.
 Traces: S-001, S-004, R-004
-Status: open
+Status: accepted
 
 ## L-020 Give the prompts today's date
 
@@ -243,4 +243,52 @@ Why: The model appears to compute ages against an earlier year, which breaks con
 Basis: SPECULATIVE
 Evidence: The S-001 live run on 2026-11-29 returned age 45 with birth_date 1979-03-12, a person aged 47 on that date.
 Traces: S-001, S-003, R-008, R-009
-Status: open
+Status: accepted
+
+## L-021 S-004 reports every model service failure
+
+Date: 2026-11-30
+Stage: build
+Type: PLAN_CHANGE
+What: The S-004 Builds list now includes a one-line error and non-zero exit for non-quota model failures, accepting L-019.
+Why: These failures would otherwise end in a Python traceback.
+Basis: ACTUAL
+Evidence: User instruction "next accept 1-019 and L-020", where "1-019" is read as L-019, 2026-11-30.
+Traces: S-004, L-019, R-004
+Status: active
+
+## L-022 S-003 puts today's date in the prompts
+
+Date: 2026-11-30
+Stage: build
+Type: PLAN_CHANGE
+What: The S-003 Builds list now includes today's date in the generation and judge prompts, accepting L-020.
+Why: Without it the model appears to compute ages against an earlier year.
+Basis: ACTUAL
+Evidence: User instruction "next accept 1-019 and L-020", 2026-11-30.
+Traces: S-003, L-020, R-008, R-009
+Status: active
+
+## L-023 Input edge cases the SPEC does not name
+
+Date: 2026-11-30
+Stage: build
+Type: DECISION
+What: A whitespace-only description, a schema with no fields or an unnamed field, and a type not in lowercase DC-01 form are rejected. Field names are compared exactly, so `age` and `Age` are distinct.
+Why: R-001, R-002, and DC-01 do not name these cases, so the build takes their plain reading pending user review.
+Basis: ACTUAL
+Evidence: test_r001_empty_or_missing_description_is_rejected, test_r002_bad_schema_is_rejected_naming_the_problem, and parse_schema in data_maker/core.py.
+Traces: S-002, R-001, R-002
+Status: active
+
+## L-024 S-002 rejects bad inputs before any model call
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: The CLI accepts --schema-file and rejects a bad description, schema, row count, or output path with a non-zero exit and no CSV.
+Why: Completes R-001, R-002, R-003, and R-007 criterion 3.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 12 tests, OK, on 2026-11-30.
+Traces: S-002, R-001, R-002, R-003, R-007
+Status: active
