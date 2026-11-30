@@ -26,6 +26,7 @@ class Inputs:
 
 @dataclass(frozen=True)
 class RunResult:
+    requested: int
     delivered: int
     judged: int
     rejected: int
@@ -142,21 +143,22 @@ def csv_values(row: dict, fields: list[Field]) -> list[str]:
 
 
 def schema_valid_parts(
-    inputs: Inputs, model: ModelService
+    inputs: Inputs, model: ModelService, totals: Counter
 ) -> Iterator[tuple[int, list[dict], list[dict]]]:
     """Yields the number of a part's first row, the part, and its batch's later rows.
 
-    Rows are the schema-valid ones, numbered from 1. Each batch comes in two parts,
-    split after row 100, so no part holds rows from both sides of it. Either part
-    may be empty.
+    Rows are the schema-valid ones, numbered from 1; the others are added to the
+    schema failures in totals. Each batch comes in two parts, split after row 100, so
+    no part holds rows from both sides of it. Either part may be empty.
     """
     next_number = 1
     for batch_start in range(0, inputs.rows, BATCH_SIZE):
         batch_size = min(BATCH_SIZE, inputs.rows - batch_start)
         generated = model.generate(inputs.description, inputs.fields, batch_size)
-        valid = [
-            row for row in generated[:batch_size] if passes_schema(row, inputs.fields)
-        ]
+        # Rows past the number asked for are discarded unchecked.
+        kept = generated[:batch_size]
+        valid = [row for row in kept if passes_schema(row, inputs.fields)]
+        totals["schema"] += len(kept) - len(valid)
         head = valid[: max(FIRST_JUDGED + 1 - next_number, 0)]
         tail = valid[len(head) :]
         yield next_number, head, tail
@@ -259,12 +261,13 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
     writer = csv.writer(out_stream)
     writer.writerow(field.name for field in inputs.fields)
     totals = Counter()
+    parts = schema_valid_parts(inputs, model, totals)
     rate = 100
     unwritten = []
     stopped_by_quota = False
     model_failure = None
     try:
-        for first_number, rows, later_rows in schema_valid_parts(inputs, model):
+        for first_number, rows, later_rows in parts:
             unwritten = rows + later_rows
             accepted, to_repair = judge_part(
                 inputs, model, rows, first_number, rate, totals
@@ -282,6 +285,7 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
     except ModelFailure as failure:
         model_failure = str(failure)
     return RunResult(
+        requested=inputs.rows,
         delivered=totals["delivered"],
         judged=totals["judged"],
         rejected=totals["rejected"],
@@ -292,4 +296,20 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
         fail_schema=totals["schema"],
         stopped_by_quota=stopped_by_quota,
         model_failure=model_failure,
+    )
+
+
+def format_report(result: RunResult) -> str:
+    return "\n".join(
+        [
+            f"Rows requested: {result.requested}",
+            f"Rows delivered: {result.delivered}",
+            f"Schema validation failures: {result.fail_schema}",
+            f"Check (a) ranges failures: {result.fail_a}",
+            f"Check (b) consistency failures: {result.fail_b}",
+            f"Check (c) vocabulary failures: {result.fail_c}",
+            f"Rows judged: {result.judged}",
+            f"Rows rejected: {result.rejected}",
+            f"Sample rate: {result.sample_rate}%",
+        ]
     )

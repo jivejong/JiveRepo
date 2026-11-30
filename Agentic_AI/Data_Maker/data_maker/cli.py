@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-from .core import check_inputs, run
+from .core import RunResult, check_inputs, format_report, run
 from .model import GeminiService, ModelService
 
 
@@ -31,6 +31,12 @@ def main(argv: list[str] | None = None, model: ModelService | None = None) -> No
         sys.exit(f"error: cannot write to output path {args.out}: {failure.strerror}")
     with out_stream:
         result = run(inputs, model, out_stream)
+    report_outcome(result, args.out.with_name(f"{args.out.stem}.report.txt"))
+
+
+def report_outcome(result: RunResult, report_path: Path) -> None:
+    report = format_report(result)
+    print(report)
     if result.stopped_by_quota:
         print("stopped: model service refused the request (rate limit or quota)")
     if result.model_failure:
@@ -40,5 +46,9 @@ def main(argv: list[str] | None = None, model: ModelService | None = None) -> No
         f"Judging: {result.judged} judged, {result.rejected} rejected, "
         f"sample rate {result.sample_rate}%"
     )
+    try:
+        report_path.write_text(report + "\n", encoding="utf-8")
+    except OSError as failure:
+        sys.exit(f"error: cannot write report file {report_path}: {failure.strerror}")
     if result.stopped_by_quota or result.model_failure:
         sys.exit(1)

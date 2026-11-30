@@ -459,7 +459,7 @@ Why: S-005 counts a failed repair as a schema failure, and DC-03 reporting of ge
 Basis: ACTUAL
 Evidence: append_repairs and run() in data_maker/core.py; PLAN S-005 and S-006 Builds; DESIGN Assumptions, "A repaired row that fails the schema check".
 Traces: S-005, S-006, R-014, R-015
-Status: active
+Status: superseded by L-040
 
 ## L-039 S-005 repairs each rejected row once
 
@@ -471,4 +471,16 @@ Why: Rejected rows come back repaired where possible, without re-judging.
 Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 21 tests, OK with 2 live tests skipped, and `uv run --env-file .env python -m unittest tests.test_live` ran 2 tests, OK, on 2026-11-30. A live 100-row run with five injected age -5 rows rejected 7, wrote all 7 repaired, and had no age -5 in the CSV.
 Traces: S-005, R-006, R-011, R-013, R-014
+Status: active
+
+## L-040 S-006 reports every run on the terminal and in a file
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: Every run prints the DC-03 report and writes the same text beside the CSV, with the judging summary still last on stdout and an error naming the report path if it cannot be written. Schema failures now count generated rows as well as failed repairs.
+Why: A user can see what a run delivered and what failed.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 23 tests, OK with 2 live tests skipped, on 2026-11-30. A live 120-row run the same day wrote a report file identical to the terminal report.
+Traces: S-006, R-010, R-015, R-016, L-038
 Status: active

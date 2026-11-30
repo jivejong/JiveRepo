@@ -17,6 +17,16 @@ GOOD = {
     "registered": "TRUE",
 }
 GOOD_LINE = "Ada Quill,42,-3.5,true,1984-02-29"
+REPORT = """\
+Rows requested: {}
+Rows delivered: {}
+Schema validation failures: {}
+Check (a) ranges failures: {}
+Check (b) consistency failures: {}
+Check (c) vocabulary failures: {}
+Rows judged: {}
+Rows rejected: {}
+Sample rate: {}%"""
 
 
 class CliTest(unittest.TestCase):
@@ -147,7 +157,7 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(lines, [HEADER] + [GOOD_LINE] * written)
                 refusal = "model service refused the request (rate limit or quota)"
                 self.assertEqual(
-                    self.printed, [f"stopped: {refusal}", f"Judging: {summary}"]
+                    self.printed[-2:], [f"stopped: {refusal}", f"Judging: {summary}"]
                 )
 
     def test_r007_file_holds_only_the_latest_run(self):
@@ -234,3 +244,30 @@ class CliTest(unittest.TestCase):
             [(returned[0], ["a"]), (returned[2], ["b", "c"])],
         )
         self.assertEqual(len(lines) - 1, 7)
+
+    def test_r015_report_shows_the_row_counts_and_each_failure_count(self):
+        bad = GOOD | {"age": "?"}
+        # The second run has one generated row and one repair that fail the schema.
+        verdicts = [["a", "b"], ["a", "c"], None]
+        repairs = [{}, GOOD | {"age": "40"}]
+        cases = [
+            (1000, [GOOD] * 47 + [bad] * 3, [], [], (940, 60, 0, 0, 0, 184, 0, 10)),
+            (10, [GOOD] * 9 + [bad], verdicts, repairs, (7, 2, 2, 1, 1, 9, 3, 100)),
+        ]
+        for row_count, returned, scripted, repaired, counts in cases:
+            with self.subTest(row_count=row_count):
+                self.run_cli(returned, scripted, repairs=repaired, rows=row_count)
+                report = REPORT.format(row_count, *counts).splitlines()
+                self.assertEqual(self.printed[:-1], report)
+
+    def test_r015_r016_report_file_matches_the_latest_terminal_report(self):
+        report_file = self.out.with_name("residents.report.txt")
+        self.run_cli([GOOD] * 20, rows=20)
+        written = report_file.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(written, self.printed[:-1])
+        # A second run to the same path, cut short at its judge request.
+        with self.assertRaises(SystemExit):
+            self.run_cli([GOOD] * 10, refused_call=2)
+        report = REPORT.format(10, 10, 0, 0, 0, 0, 0, 0, 100).splitlines()
+        self.assertEqual(self.printed[:-2], report)
+        self.assertEqual(report_file.read_text(encoding="utf-8").splitlines(), report)

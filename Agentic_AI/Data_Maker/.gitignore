@@ -4,3 +4,4 @@ docs/KICKOFF/HANDOFF.md
 out/
 .venv/
 __pycache__/
+CLAUDE.md
