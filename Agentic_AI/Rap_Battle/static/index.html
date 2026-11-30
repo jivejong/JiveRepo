@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rap_Battle — East Coast vs. West Coast</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="stage">
+    <header class="stage-header">
+      <h1>Rap_Battle</h1>
+      <p class="subtitle">East Coast vs. West Coast</p>
+    </header>
+
+    <section class="controls-card">
+      <form id="battle-form" novalidate>
+        <div class="input-row">
+          <label for="subject-input">Battle Subject (1–100 chars)</label>
+          <input
+            id="subject-input"
+            name="subject"
+            type="text"
+            placeholder="e.g. East vs West pizza"
+            autocomplete="off"
+          />
+        </div>
+        <div class="action-row">
+          <label class="toggle-label" for="mock-tts-toggle">
+            <input id="mock-tts-toggle" type="checkbox" checked />
+            <span>Mock TTS (timed text, 0 TTS credits)</span>
+          </label>
+          <button id="start-btn" type="submit">Start Battle</button>
+        </div>
+      </form>
+      <p id="error-banner" class="error-banner hidden" role="alert"></p>
+    </section>
+
+    <section id="battle-status" class="status-bar hidden">
+      <span>Subject: <strong id="battle-subject"></strong></span>
+      <span id="round-indicator">Idle</span>
+    </section>
+
+    <section id="transcript" class="transcript" aria-live="polite"></section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

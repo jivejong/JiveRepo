@@ -76,3 +76,15 @@ Basis: ACTUAL
 Evidence: `python scripts/spike_gemini.py` exited 0 (`prompt_token_count=160, candidates_token_count=46`); `docs/KICKOFF/DESIGN.md` `SP-001` Result line.
 Traces: S-001, SP-001, D-002, R-003, R-009, R-010, R-011
 Status: active
+
+## L-007 Complete walking skeleton (S-002)
+
+Date: 2026-11-29
+Stage: build
+Type: SLICE
+What: Built FastAPI battle API, Gemini 3.1 Flash Lite verse generator with 8-bar and no-filler validation, asyncio 3-round SSE orchestrator, and Vanilla HTML/CSS/JS UI with locked Mock TTS toggle.
+Why: Delivers the end-to-end walking skeleton for subject validation, alternating 8-bar rounds, and Mock TTS timed playback.
+Basis: ACTUAL
+Evidence: `python -m pytest tests\test_s002.py -v` (6 passed) and live uvicorn SSE check (`VERSE_COMPLETE_COUNT: 6`, `tts_credits: 0`).
+Traces: S-002, D-001, D-002, R-001, R-002, R-003, R-008, DC-01, DC-02
+Status: active
