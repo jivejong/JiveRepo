@@ -136,3 +136,15 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests\test_s006.py -v` (6 passed) and `python -m pytest tests\ -v` (35 passed).
 Traces: S-006, D-003, R-007, R-008, R-011, R-015, DC-05
 Status: active
+
+## L-012 Add Docker containerization and Cloud Run deploy readiness (S-007)
+
+Date: 2026-11-29
+Stage: build
+Type: SLICE
+What: Added Dockerfile, .dockerignore, requirements.txt, and Cloud Run deploy checklist (docs/CLOUD_RUN_DEPLOY.md) running uvicorn on 0.0.0.0:$PORT with SSE-safe headers.
+Why: Completes stateless containerized packaging ready for Google Cloud Run deployment.
+Basis: ACTUAL
+Evidence: `docker build -t rap-battle .` (exit 0), containerized `GET /` (200) + Mock TTS battle (`event: verdict`), and `python -m pytest tests\ -v` (35 passed).
+Traces: S-007, D-001, D-004, R-001
+Status: active
