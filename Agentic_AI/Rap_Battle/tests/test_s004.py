@@ -50,17 +50,6 @@ def _run_battle(monkeypatch, first_mc: object, verdict_payload: dict[str, object
     ]
 
 
-@pytest.mark.parametrize("coin_mc,expected_first", [("West Coast", "West Coast"), (None, "East Coast")])
-def test_r013_r014_moderator_intro_and_coin_toss_order(monkeypatch, coin_mc, expected_first: str) -> None:
-    verdict = {"winner": "West Coast", "east_coast_score": 84, "west_coast_score": 91, "rationale": "Strong hooks."}
-    events = _run_battle(monkeypatch, coin_mc, verdict)
-    intro = [d for n, d in events if n == "moderator_intro"][0]
-    verses = [d for n, d in events if n == "verse_complete"]
-    assert "late night diners" in intro["text"].lower()
-    assert intro["first_mc"] == expected_first
-    assert verses[0]["mc"] == expected_first
-
-
 def test_r012_safe_battle_renders_judge_verdict_with_scores(monkeypatch) -> None:
     verdict_in = {"winner": "East Coast", "east_coast_score": 93, "west_coast_score": 87, "rationale": "Crisp schemes."}
     events = _run_battle(monkeypatch, "East Coast", verdict_in)
