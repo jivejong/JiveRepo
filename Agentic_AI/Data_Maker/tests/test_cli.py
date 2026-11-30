@@ -27,7 +27,12 @@ class CliTest(unittest.TestCase):
         self.out = self.folder / "out" / "residents.csv"
 
     def run_cli(
-        self, returned_rows=(), verdicts=(), refused_call=None, **changed_flags
+        self,
+        returned_rows=(),
+        verdicts=(),
+        refused_call=None,
+        repairs=(),
+        **changed_flags,
     ):
         flags = {"description": "adult residents of Ohio", "schema": SCHEMA}
         flags |= {"rows": 10, "out": self.out} | changed_flags
@@ -36,7 +41,7 @@ class CliTest(unittest.TestCase):
             # None leaves the flag off the command.
             if value is not None:
                 argv += [f"--{flag.replace('_', '-')}", str(value)]
-        self.model = FakeModel(returned_rows, verdicts, refused_call)
+        self.model = FakeModel(returned_rows, verdicts, refused_call, repairs)
         stdout = io.StringIO()
         try:
             with contextlib.redirect_stdout(stdout):
@@ -121,20 +126,22 @@ class CliTest(unittest.TestCase):
         self.assertEqual(lines[1:], [GOOD_LINE, ",-7,10,false,1984-02-29"])
 
     def test_r006_r010_quota_stop_keeps_validated_rows_and_prints_the_summary(self):
-        # Calls 1-5 generate and judge two batches and generate a third, which
-        # straddles row 100: call 6 judges up to row 100 and call 7 the rest.
+        # The third batch straddles row 100, so it is judged in two requests. A
+        # rejected row adds a repair request right after its judge request.
         returned = [GOOD] * 49 + [GOOD | {"age": "?"}]
+        row_1, row_99 = [["a"]], [[]] * 98 + [["a"]]
         cases = [
-            (1, 0, "0 judged, 0 rejected, sample rate 100%"),
-            (3, 48, "49 judged, 1 rejected, sample rate 100%"),
-            (4, 97, "49 judged, 1 rejected, sample rate 100%"),
-            (6, 146, "98 judged, 1 rejected, sample rate 100%"),
-            (7, 146, "100 judged, 1 rejected, sample rate 10%"),
+            (row_1, 1, 0, "0 judged, 0 rejected, sample rate 100%"),
+            (row_1, 3, 48, "49 judged, 1 rejected, sample rate 100%"),
+            (row_1, 5, 97, "49 judged, 1 rejected, sample rate 100%"),
+            (row_1, 7, 146, "98 judged, 1 rejected, sample rate 100%"),
+            (row_1, 8, 146, "100 judged, 1 rejected, sample rate 10%"),
+            (row_99, 7, 146, "100 judged, 1 rejected, sample rate 10%"),
         ]
-        for refused_call, written, summary in cases:
-            with self.subTest(refused_call=refused_call):
+        for verdicts, refused_call, written, summary in cases:
+            with self.subTest(refused_call=refused_call, summary=summary):
                 with self.assertRaises(SystemExit) as stop:
-                    self.run_cli(returned, [["a"]], refused_call, rows=150)
+                    self.run_cli(returned, verdicts, refused_call, rows=150)
                 self.assertEqual(stop.exception.code, 1)
                 lines = self.out.read_text(encoding="utf-8").splitlines()
                 self.assertEqual(lines, [HEADER] + [GOOD_LINE] * written)
@@ -203,3 +210,27 @@ class CliTest(unittest.TestCase):
         lines = self.run_cli(returned, [["c"], [], None])
         self.assertEqual(lines[1:], [GOOD_LINE.replace("Ada Quill", "Bo")])
         self.assertIn("3 judged, 2 rejected", self.printed[-1])
+
+    def test_r011_r013_r014_a_repair_is_written_only_if_changed_and_schema_valid(self):
+        rejected = GOOD | {"age": "-5"}
+        cases = [
+            (GOOD | {"age": "40"}, [GOOD_LINE.replace("42", "40")]),
+            (GOOD | {"age": "40.5"}, []),
+            # A different spelling that writes the same CSV line as the rejected row.
+            (rejected | {"registered": "true"}, []),
+        ]
+        for repair, written in cases:
+            with self.subTest(repair=repair):
+                lines = self.run_cli([rejected], [["a"]], repairs=[repair])
+                self.assertEqual(lines[1:], written)
+                self.assertIn("1 judged, 1 rejected", self.printed[-1])
+
+    def test_r013_each_rejected_row_gets_exactly_one_repair_request(self):
+        returned = [GOOD | {"name": f"row {number}"} for number in range(10)]
+        # Every repair fails. The row with no verdict (None) has nothing to repair.
+        lines = self.run_cli(returned, [["a"], [], ["b", "c"], None])
+        self.assertEqual(
+            self.model.repair_requests,
+            [(returned[0], ["a"]), (returned[2], ["b", "c"])],
+        )
+        self.assertEqual(len(lines) - 1, 7)

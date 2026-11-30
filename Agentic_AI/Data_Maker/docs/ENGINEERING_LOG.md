@@ -436,3 +436,39 @@ Basis: SPECULATIVE
 Evidence: SPEC R-006; the stub 503 run in L-033 delivered no data rows from 10 schema-valid rows.
 Traces: S-004, R-006, L-033
 Status: open
+
+## L-037 An unchanged repair is not written
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: A repair that passes the schema check but writes the same CSV line as the rejected row is dropped, although the S-005 Builds line says a passing repair is written.
+Why: R-011 is a must and forbids writing a row in the rejected form; a repair that changes other values but keeps the rejected one cannot be detected without re-judging, a non-goal.
+Basis: ACTUAL
+Evidence: SPEC R-011 statement; append_repairs in data_maker/core.py; test_r011_r013_r014_a_repair_is_written_only_if_changed_and_schema_valid.
+Traces: S-005, R-011, R-014
+Status: active
+
+## L-038 RunResult counts failed repairs as schema failures
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: RunResult gains fail_schema, which the S-005 Interfaces line does not name and which counts only failed repairs. S-006 must add the generated rows that fail the schema check.
+Why: S-005 counts a failed repair as a schema failure, and DC-03 reporting of generated rows belongs to S-006.
+Basis: ACTUAL
+Evidence: append_repairs and run() in data_maker/core.py; PLAN S-005 and S-006 Builds; DESIGN Assumptions, "A repaired row that fails the schema check".
+Traces: S-005, S-006, R-014, R-015
+Status: active
+
+## L-039 S-005 repairs each rejected row once
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: Each row the judge rejects gets one repair request, and a changed repair that passes the schema check is written; a row with no verdict is dropped without a request. On a quota stop during repair, rejected rows stay out and every other validated row is written.
+Why: Rejected rows come back repaired where possible, without re-judging.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 21 tests, OK with 2 live tests skipped, and `uv run --env-file .env python -m unittest tests.test_live` ran 2 tests, OK, on 2026-11-30. A live 100-row run with five injected age -5 rows rejected 7, wrote all 7 repaired, and had no age -5 in the CSV.
+Traces: S-005, R-006, R-011, R-013, R-014
+Status: active

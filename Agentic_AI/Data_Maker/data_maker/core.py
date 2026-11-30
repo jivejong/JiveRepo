@@ -33,6 +33,7 @@ class RunResult:
     fail_a: int
     fail_b: int
     fail_c: int
+    fail_schema: int
     stopped_by_quota: bool
     model_failure: str | None
 
@@ -167,6 +168,16 @@ def sample_rate_for(rejections: int) -> int:
     return next(rate for above, rate in RATE_STEPS if rejections > above)
 
 
+def sample_rate_from(
+    next_number: int, row_count: int, rejections: int, rate: int
+) -> int:
+    """Returns the sample rate that applies from row next_number on."""
+    # At row 101 the rejections so far are exactly those of rows 1 to 100.
+    if next_number == FIRST_JUDGED + 1 and row_count > FIRST_JUDGED:
+        return sample_rate_for(rejections)
+    return rate
+
+
 def is_sampled(number: int, rate: int) -> bool:
     after_first = number - FIRST_JUDGED
     # Integer floors keep the rate exact, with no float drift (D-005).
@@ -198,8 +209,11 @@ def judge_part(
     first_number: int,
     rate: int,
     totals: Counter,
-) -> list[dict]:
-    """Returns the rows of a part to write, adding its verdicts to the totals."""
+) -> tuple[list[dict], list[tuple[dict, list[str]]]]:
+    """Returns the rows of a part to write, and those to repair with their failed checks.
+
+    Adds the part's verdicts to the totals.
+    """
     verdicts = judge_sample(inputs, model, rows, first_number, rate)
     # Only an empty list passes; no verdict (None) rejects with no failed check.
     rejected = {
@@ -209,12 +223,36 @@ def judge_part(
     totals["rejected"] += len(rejected)
     for failed in rejected.values():
         totals.update(set(failed or ()))
-    return [row for position, row in enumerate(rows) if position not in rejected]
+    accepted = [row for position, row in enumerate(rows) if position not in rejected]
+    # A row with no verdict is dropped: there is no failed check to repair.
+    to_repair = [
+        (rows[position], failed)
+        for position, failed in rejected.items()
+        if failed is not None
+    ]
+    return accepted, to_repair
 
 
 def append_rows(writer, rows: list[dict], fields: list[Field], totals: Counter) -> None:
     writer.writerows(csv_values(row, fields) for row in rows)
     totals["delivered"] += len(rows)
+
+
+def append_repairs(
+    writer,
+    inputs: Inputs,
+    model: ModelService,
+    to_repair: list[tuple[dict, list[str]]],
+    totals: Counter,
+) -> None:
+    """Makes one repair attempt on each row and appends the repairs that can be kept."""
+    for row, failed_checks in to_repair:
+        repaired = model.repair(inputs.description, inputs.fields, row, failed_checks)
+        if not passes_schema(repaired, inputs.fields):
+            totals["schema"] += 1
+        # R-011: an unchanged repair would write the row in its rejected form.
+        elif csv_values(repaired, inputs.fields) != csv_values(row, inputs.fields):
+            append_rows(writer, [repaired], inputs.fields, totals)
 
 
 def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
@@ -228,14 +266,15 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
     try:
         for first_number, rows, later_rows in schema_valid_parts(inputs, model):
             unwritten = rows + later_rows
-            # At row 101 the rejections so far are exactly those of rows 1 to 100.
-            rate_is_due = (
-                first_number == FIRST_JUDGED + 1 and inputs.rows > FIRST_JUDGED
+            accepted, to_repair = judge_part(
+                inputs, model, rows, first_number, rate, totals
             )
-            rate = sample_rate_for(totals["rejected"]) if rate_is_due else rate
-            accepted = judge_part(inputs, model, rows, first_number, rate, totals)
+            next_number = first_number + len(rows)
+            rate = sample_rate_from(next_number, inputs.rows, totals["rejected"], rate)
             append_rows(writer, accepted, inputs.fields, totals)
+            # Set before the repairs, so a refused repair never writes a rejected row.
             unwritten = later_rows
+            append_repairs(writer, inputs, model, to_repair, totals)
     except QuotaRefused:
         # R-006: these passed the schema check, so they are kept without a verdict.
         append_rows(writer, unwritten, inputs.fields, totals)
@@ -250,6 +289,7 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
         fail_a=totals["a"],
         fail_b=totals["b"],
         fail_c=totals["c"],
+        fail_schema=totals["schema"],
         stopped_by_quota=stopped_by_quota,
         model_failure=model_failure,
     )

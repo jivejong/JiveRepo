@@ -7,6 +7,18 @@ from google import genai
 from google.genai import errors, types
 
 MODEL_CODE = "gemini-3.1-flash-lite"
+VALUE_FORMAT = (
+    "Write every value as a string: integers as digits, decimals as plain "
+    "numbers without thousands separators, booleans as true or false, "
+    "and dates as YYYY-MM-DD."
+)
+CHECKS = {
+    "a": "a (ranges): each value is within the range or distribution the domain "
+    "description states for its field. Where it states none, use your own "
+    "knowledge of the domain.",
+    "b": "b (consistency): the values within the row agree with one another.",
+    "c": "c (vocabulary): the wording of the values suits the domain.",
+}
 VERDICT_SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -41,22 +53,34 @@ class ModelService(Protocol):
         self, description: str, fields: list[Field], rows: list[dict]
     ) -> list[list[str] | None]: ...
 
+    def repair(
+        self,
+        description: str,
+        fields: list[Field],
+        row: dict,
+        failed_checks: list[str],
+    ) -> dict: ...
+
+
+def prompt_header(task: str, fields: list[Field]) -> str:
+    field_lines = "\n".join(f"- {field.name} ({field.type})" for field in fields)
+    return (
+        f"Today's date is {date.today()}. "
+        "An age counts only the birthdays reached by that date.\n"
+        f"{task}\n"
+        f"Fields:\n{field_lines}\n"
+    )
+
 
 class GeminiService:
     def __init__(self, api_key: str):
         self.client = genai.Client(api_key=api_key)
 
     def generate(self, description: str, fields: list[Field], n: int) -> list[dict]:
-        field_lines = "\n".join(f"- {field.name} ({field.type})" for field in fields)
-        prompt = (
-            f"Today's date is {date.today()}. "
-            "An age counts only the birthdays reached by that date.\n"
-            f"Write {n} rows of realistic synthetic data for this domain: {description}\n"
-            f"Fields:\n{field_lines}\n"
+        task = f"Write {n} rows of realistic synthetic data for this domain: "
+        prompt = prompt_header(task + description, fields) + (
             "Keep the values within each row consistent with one another. "
-            "Write every value as a string: integers as digits, decimals as plain "
-            "numbers without thousands separators, booleans as true or false, "
-            "and dates as YYYY-MM-DD."
+            f"{VALUE_FORMAT}"
         )
         row_schema = {
             "type": "OBJECT",
@@ -68,21 +92,13 @@ class GeminiService:
     def judge(
         self, description: str, fields: list[Field], rows: list[dict]
     ) -> list[list[str] | None]:
-        field_lines = "\n".join(f"- {field.name} ({field.type})" for field in fields)
+        check_lines = "\n".join(CHECKS.values())
         row_lines = "\n".join(
             f"Row {number}: {json.dumps(row)}" for number, row in enumerate(rows, 1)
         )
-        prompt = (
-            f"Today's date is {date.today()}. "
-            "An age counts only the birthdays reached by that date.\n"
-            f"Judge each row of synthetic data for this domain: {description}\n"
-            f"Fields:\n{field_lines}\n"
-            "Checks:\n"
-            "a (ranges): each value is within the range or distribution the domain "
-            "description states for its field. Where it states none, use your own "
-            "knowledge of the domain.\n"
-            "b (consistency): the values within the row agree with one another.\n"
-            "c (vocabulary): the wording of the values suits the domain.\n"
+        task = f"Judge each row of synthetic data for this domain: {description}"
+        prompt = prompt_header(task, fields) + (
+            f"Checks:\n{check_lines}\n"
             "For every row, give its row number and the checks it fails. "
             "A row that passes all three has an empty list.\n"
             f"{row_lines}"
@@ -93,6 +109,30 @@ class GeminiService:
             for verdict in self.request_json_array(prompt, VERDICT_SCHEMA)
         }
         return [verdicts.get(number) for number in range(1, len(rows) + 1)]
+
+    def repair(
+        self,
+        description: str,
+        fields: list[Field],
+        row: dict,
+        failed_checks: list[str],
+    ) -> dict:
+        failed_lines = "\n".join(CHECKS[check] for check in failed_checks)
+        task = f"Correct one row of synthetic data for this domain: {description}"
+        prompt = prompt_header(task, fields) + (
+            f"The row fails these checks:\n{failed_lines}\n"
+            "Return the whole row, changed as far as needed to pass them. "
+            f"{VALUE_FORMAT}\n"
+            f"Row: {json.dumps(row)}"
+        )
+        row_schema = {
+            "type": "OBJECT",
+            "properties": {field.name: {"type": "STRING"} for field in fields},
+            "required": [field.name for field in fields],
+        }
+        repaired_rows = self.request_json_array(prompt, row_schema)
+        # An empty answer is a failed repair: {} fails the schema check.
+        return repaired_rows[0] if repaired_rows else {}
 
     def request_json_array(self, prompt: str, item_schema: dict) -> list:
         try:
