@@ -102,7 +102,7 @@ Status: active
 
 ### D-010 uv project, stdlib unittest
 
-Decision: `pyproject.toml` managed by uv, Python >=3.10; tests run with `uv run python -m unittest`. Live smoke tests run with `GEMINI_API_KEY` set and are skipped without it.
+Decision: `pyproject.toml` managed by uv, Python >=3.11 (the floor of the spiked google-genai 3.6.1); tests run with `uv run python -m unittest`. Live smoke tests run with `GEMINI_API_KEY` set and are skipped without it.
 Options: pytest (a dev dependency) | plain venv with requirements.txt (manual setup)
 Why: Fewest dependencies, one repeatable command for every done check, and the stand-in test R-013 needs.
 Basis: ACTUAL

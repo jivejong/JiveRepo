@@ -159,4 +159,88 @@ Why: Test runs create bytecode caches that git would show as new files in a publ
 Basis: SPECULATIVE
 Evidence: `git check-ignore` on a tests/__pycache__ path exited 1 on 2026-11-29, so no rule ignores it.
 Traces: SP-001, S-001
+Status: accepted
+
+## L-014 S-001 also ignores bytecode caches
+
+Date: 2026-11-29
+Stage: build
+Type: PLAN_CHANGE
+What: The S-001 Builds line now adds `__pycache__/` to .gitignore, accepting L-013.
+Why: Test runs create bytecode caches that must stay out of the public repo.
+Basis: ACTUAL
+Evidence: User instruction "next, accept L-013", 2026-11-29.
+Traces: S-001, L-013
+Status: active
+
+## L-015 Python floor raised to 3.11
+
+Date: 2026-11-29
+Stage: build
+Type: DEVIATION
+What: The project requires Python >=3.11 instead of >=3.10; D-010 and the S-001 Builds line are updated to match.
+Why: google-genai 3.6.1, the version SP-001 verified, requires Python >=3.11, and 3.10 would resolve the unverified 2.33.0.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` failed to resolve with requires-python >=3.10, and `uv pip compile --python-version 3.10` chose google-genai 2.33.0; user answer "Require 3.11", 2026-11-29.
+Traces: S-001, D-010, D-002, L-012
+Status: active
+
+## L-016 google-genai added as the runtime dependency
+
+Date: 2026-11-29
+Stage: build
+Type: DECISION
+What: pyproject.toml declares google-genai>=3.6.1 as the only direct dependency, and uv.lock pins 3.6.1.
+Why: It is the approved model client, and the floor is the version SP-001 verified.
+Basis: ACTUAL
+Evidence: SPEC 0.3 constraint "Model client library is google-genai"; pyproject.toml dependencies; D-002.
+Traces: S-001, D-002, R-004
+Status: active
+
+## L-017 Missing output folders are created
+
+Date: 2026-11-29
+Stage: build
+Type: DECISION
+What: When --out points into a folder that does not exist, the CLI creates it before writing the CSV.
+Why: R-007 does not say whether such a path is writable, and out/ is absent on a fresh clone.
+Basis: ACTUAL
+Evidence: User answer "Create it", 2026-11-29; test_r007_file_holds_only_the_latest_run writes into a missing folder.
+Traces: S-001, R-007
+Status: active
+
+## L-018 S-001 walking skeleton writes model rows to CSV
+
+Date: 2026-11-29
+Stage: build
+Type: SLICE
+What: The CLI turns a description, inline schema, and row count into a CSV holding only schema-valid rows from the model.
+Why: First end-to-end path for R-004, R-005, and R-007 criteria 1 and 2.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 3 tests, OK; `uv run --env-file .env python -m data_maker --description "adult residents of Ohio" --schema "name:string, age:integer, city:string, registered:boolean, birth_date:date" --rows 20 --out out/residents.csv` exited 0 with that header and 20 data rows.
+Traces: S-001, R-004, R-005, R-007
+Status: active
+
+## L-019 Clear error for model service failures
+
+Date: 2026-11-29
+Stage: build
+Type: PROPOSAL
+What: In S-004, report non-quota model failures (rejected key, server or network error, blocked or truncated response) as a one-line error naming the cause, with a non-zero exit.
+Why: No requirement criterion or slice covers them, so they end in a Python traceback.
+Basis: SPECULATIVE
+Evidence: data_maker/cli.py has no handler around run(), and data_maker/model.py parses response.text unguarded.
+Traces: S-001, S-004, R-004
+Status: open
+
+## L-020 Give the prompts today's date
+
+Date: 2026-11-29
+Stage: build
+Type: PROPOSAL
+What: In S-003, include today's date in the generation and judge prompts.
+Why: The model appears to compute ages against an earlier year, which breaks consistency between age and birth date.
+Basis: SPECULATIVE
+Evidence: The S-001 live run on 2026-11-29 returned age 45 with birth_date 1979-03-12, a person aged 47 on that date.
+Traces: S-001, S-003, R-008, R-009
 Status: open

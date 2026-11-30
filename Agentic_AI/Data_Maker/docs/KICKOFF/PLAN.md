@@ -39,7 +39,7 @@ Builds:
 - R-005: a row is dropped if a schema key is missing, a key outside the schema is present, or a value is not a JSON string. Type parses: integer `-?\d+`; decimal `-?\d+(\.\d+)?`; boolean `true`/`false` case-insensitive; date a valid calendar date in `YYYY-MM-DD`; string anything, including empty.
 - DC-02: header is the field names in schema order; booleans written lowercase; other values written as received; stdlib `csv` writer on a file opened with `newline=''`.
 - R-007: open the file in truncate mode and write the header before the first model call (D-006); append rows as accepted.
-- `pyproject.toml` (uv, Python >=3.10, dependency `google-genai`); `.gitignore` adds `out/` and `.venv/`.
+- `pyproject.toml` (uv, Python >=3.11, dependency `google-genai`); `.gitignore` adds `out/`, `.venv/`, and `__pycache__/`.
 Touches: `cli`, `core`, `model` (`GeminiService.generate`), `tests/` (`FakeModel`, D-004), `pyproject.toml`, `.gitignore`.
 Interfaces:
 - CLI `uv run python -m data_maker --description TEXT --schema "name:type, ..." --rows N --out PATH` (D-008)
