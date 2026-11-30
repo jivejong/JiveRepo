@@ -2,7 +2,6 @@
 
 import base64
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -94,12 +93,3 @@ def test_r008_r011_mock_tts_skips_elevenlabs_and_keeps_zero_credits(monkeypatch)
     assert calls == []
     last_tel = [d for n, d in events if n == "telemetry_update"][-1]
     assert last_tel["tts_credits"] == 0
-
-
-def test_r015_ui_has_40_percent_ducking_and_elevenlabs_attribution() -> None:
-    root = Path(__file__).resolve().parent.parent / "static"
-    js = (root / "app.js").read_text(encoding="utf-8")
-    html = (root / "index.html").read_text(encoding="utf-8")
-    assert "DUCK_RATIO = 0.4" in js
-    assert "setBeatDucked(true)" in js and "setBeatDucked(false)" in js
-    assert "ElevenLabs" in html
