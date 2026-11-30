@@ -11,12 +11,16 @@ from fastapi.staticfiles import StaticFiles
 from app.agents import (
     create_genai_client,
     evaluate_heat_index,
+    generate_judge_verdict,
     generate_mc_verse,
+    generate_moderator_intro,
     generate_security_intervention,
 )
 from app.models import BattleSession, BattleStartRequest
 from app.orchestrator import (
     HeatEvaluator,
+    JudgeVerdictFn,
+    ModeratorIntroFn,
     SecurityResponder,
     VerseGenerator,
     stream_battle_events,
@@ -67,6 +71,26 @@ def get_security_responder() -> SecurityResponder:
     return _respond
 
 
+def get_moderator_intro() -> ModeratorIntroFn:
+    """Return the default Gemini Moderator intro + coin toss generator."""
+    client = _get_client()
+
+    async def _intro(subject):
+        return await generate_moderator_intro(client, subject)
+
+    return _intro
+
+
+def get_judge_verdict() -> JudgeVerdictFn:
+    """Return the default Gemini Judge verdict evaluator."""
+    client = _get_client()
+
+    async def _judge(subject, transcript):
+        return await generate_judge_verdict(client, subject, transcript)
+
+    return _judge
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(_request, exc: RequestValidationError) -> JSONResponse:
     """Return a flat error message for boundary validation failures."""
@@ -104,6 +128,8 @@ async def battle_events(session_id: str) -> StreamingResponse:
             get_verse_generator(),
             get_heat_evaluator(),
             get_security_responder(),
+            get_moderator_intro(),
+            get_judge_verdict(),
         ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},

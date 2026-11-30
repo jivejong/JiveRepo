@@ -7,7 +7,6 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from app.models import BattleSession, MCName, VerseRecord, validate_heat_index
 
 MAX_ROUNDS = 3
-MC_ORDER: tuple[MCName, ...] = ("East Coast", "West Coast")
 MOCK_BAR_DELAY_SECONDS = 0.5
 HEAT_INTERRUPT_THRESHOLD = 8
 RECORD_SCRATCH_SFX = "/static/audio/scratch3.wav"
@@ -23,6 +22,14 @@ HeatEvaluator = Callable[
 SecurityResponder = Callable[
     [MCName, int, int],
     Awaitable[str],
+]
+ModeratorIntroFn = Callable[
+    [str],
+    Awaitable[tuple[str, MCName]],
+]
+JudgeVerdictFn = Callable[
+    [str, list[VerseRecord]],
+    Awaitable[dict[str, object]],
 ]
 
 
@@ -178,8 +185,10 @@ async def stream_battle_events(
     generate_verse_fn: VerseGenerator,
     evaluate_heat_fn: HeatEvaluator,
     security_fn: SecurityResponder,
+    moderator_fn: ModeratorIntroFn,
+    judge_fn: JudgeVerdictFn,
 ) -> AsyncIterator[str]:
-    """Run up to 3 alternating MC rounds and yield SSE-formatted battle events."""
+    """Run Moderator intro, up to 3 alternating MC rounds, and Judge verdict."""
     yield format_sse(
         "battle_started",
         {
@@ -189,8 +198,12 @@ async def stream_battle_events(
         },
     )
     try:
+        intro_text, first_mc = await moderator_fn(session.subject)
+        yield format_sse("moderator_intro", {"text": intro_text, "first_mc": first_mc})
+        mc_order: tuple[MCName, ...] = (first_mc, _opposing_mc(first_mc))
+
         for round_num in range(1, MAX_ROUNDS + 1):
-            for mc in MC_ORDER:
+            for mc in mc_order:
                 interrupted = False
                 async for frame, was_interrupted in _stream_single_verse(
                     session, mc, round_num, generate_verse_fn, evaluate_heat_fn, security_fn
@@ -201,6 +214,9 @@ async def stream_battle_events(
                         interrupted = True
                 if interrupted:
                     return
+
+        verdict = await judge_fn(session.subject, session.transcript)
+        yield format_sse("verdict", verdict)
         yield format_sse(
             "battle_complete",
             {

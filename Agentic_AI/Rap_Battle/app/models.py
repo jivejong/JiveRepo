@@ -35,11 +35,56 @@ class HeatIndexOutput(BaseModel):
     heat_index: int
 
 
+class ModeratorIntroOutput(BaseModel):
+    """Structured Moderator opening intro and coin toss result."""
+
+    text: str
+    first_mc: str | None = None
+
+
+class JudgeVerdictOutput(BaseModel):
+    """Structured 1-100 Judge verdict returned by Gemini."""
+
+    winner: str | None = None
+    east_coast_score: int | None = None
+    west_coast_score: int | None = None
+    rationale: str | None = None
+
+
 def validate_heat_index(value: object) -> int:
     """Validate Heat Index is a strict integer from 1 to 10 (rejecting bools/floats)."""
     if type(value) is not int or not 1 <= value <= 10:
         raise ValueError(f"Invalid Heat Index {value!r}: must be an integer from 1 to 10.")
     return value
+
+
+def resolve_first_mc(value: object) -> MCName:
+    """Return validated coin toss winner, defaulting to East Coast if omitted."""
+    if value in ("East Coast", "West Coast"):
+        return value  # type: ignore[return-value]
+    return "East Coast"
+
+
+def validate_judge_verdict(raw: dict[str, object]) -> dict[str, object]:
+    """Validate Judge verdict fields (DC-04, D-005: 1-100 scores per MC)."""
+    winner = raw.get("winner")
+    if winner not in ("East Coast", "West Coast"):
+        raise ValueError("Judge verdict missing valid 'winner' (East Coast or West Coast).")
+    east = raw.get("east_coast_score")
+    west = raw.get("west_coast_score")
+    if type(east) is not int or not 1 <= east <= 100:
+        raise ValueError("Judge verdict missing valid 'east_coast_score' (1-100).")
+    if type(west) is not int or not 1 <= west <= 100:
+        raise ValueError("Judge verdict missing valid 'west_coast_score' (1-100).")
+    rationale = str(raw.get("rationale") or "").strip()
+    if not rationale:
+        raise ValueError("Judge verdict missing required 'rationale'.")
+    return {
+        "winner": winner,
+        "outcome": "decision",
+        "scores": {"east_coast": east, "west_coast": west},
+        "rationale": rationale,
+    }
 
 
 @dataclass

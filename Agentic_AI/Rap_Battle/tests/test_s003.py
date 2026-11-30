@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main, orchestrator
-from app.models import HeatIndexOutput, VerseOutput
+from app.models import HeatIndexOutput, ModeratorIntroOutput, VerseOutput
 
 
 class _FakeHeatGeminiClient:
@@ -18,6 +18,8 @@ class _FakeHeatGeminiClient:
     def generate_content(self, **kwargs):
         config = kwargs.get("config")
         schema = getattr(config, "response_schema", None) if config else None
+        if schema is ModeratorIntroOutput:
+            return SimpleNamespace(text=json.dumps({"text": "Welcome to pizza!", "first_mc": "East Coast"}))
         if schema is VerseOutput:
             bars = [f"Bar {i} about pizza" for i in range(1, 9)]
             return SimpleNamespace(text=json.dumps({"bars": bars}))

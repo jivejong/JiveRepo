@@ -158,11 +158,16 @@ input:disabled {
 }
 
 .security-card,
+.moderator-card,
 .verdict-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1rem 1.25rem;
+}
+
+.moderator-card {
+  border-left: 4px solid #a855f7;
 }
 
 .security-card {

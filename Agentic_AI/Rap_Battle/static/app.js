@@ -89,6 +89,19 @@ function connectEventStream(sessionId) {
     roundIndicator.textContent = "Starting...";
   });
 
+  activeSource.addEventListener("moderator_intro", (e) => {
+    const data = JSON.parse(e.data);
+    roundIndicator.textContent = `Coin Toss: ${data.first_mc} goes first`;
+    const card = document.createElement("article");
+    card.className = "moderator-card";
+    const title = document.createElement("strong");
+    title.textContent = `MODERATOR (First up: ${data.first_mc})`;
+    const body = document.createElement("p");
+    body.textContent = data.text;
+    card.append(title, body);
+    transcript.appendChild(card);
+  });
+
   activeSource.addEventListener("verse_bar", (e) => {
     const data = JSON.parse(e.data);
     roundIndicator.textContent = `Round ${data.round} of 3 — ${data.mc}`;
@@ -126,9 +139,15 @@ function connectEventStream(sessionId) {
     card.className = "verdict-card";
     const title = document.createElement("strong");
     title.textContent = `JUDGES VERDICT: ${data.winner} wins by ${data.outcome}`;
+    card.appendChild(title);
+    if (data.scores) {
+      const scoresEl = document.createElement("p");
+      scoresEl.textContent = `Scores — East Coast: ${data.scores.east_coast}/100 | West Coast: ${data.scores.west_coast}/100`;
+      card.appendChild(scoresEl);
+    }
     const body = document.createElement("p");
     body.textContent = data.rationale;
-    card.append(title, body);
+    card.appendChild(body);
     transcript.appendChild(card);
     setBattleLocked(false);
     activeSource.close();

@@ -100,3 +100,15 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests\test_s003.py -v` (11 passed), `python -m pytest tests\ -v` (17 passed), and live uvicorn check (`SFX: 200 172164`, `HEAT_UPDATES: 3`).
 Traces: S-003, D-002, R-004, R-005, R-006, DC-02, DC-04
 Status: active
+
+## L-009 Add Moderator intro, coin toss, and safe-completion Judge verdict (S-004)
+
+Date: 2026-11-29
+Stage: build
+Type: SLICE
+What: Added Moderator pre-round-1 subject introduction and coin toss (defaulting to East Coast if omitted) plus 1-100 Judge scoring and rationale on safe 3-round completion with missing-field error handling.
+Why: Completes the full battle lifecycle from opening coin toss to Judge decision.
+Basis: ACTUAL
+Evidence: `python -m pytest tests\test_s004.py -v` (6 passed), `python -m pytest tests\ -v` (23 passed), and live uvicorn check (`INTRO` + `VERDICT`).
+Traces: S-004, D-002, D-005, R-012, R-013, R-014, DC-04
+Status: active

@@ -11,10 +11,14 @@ from google.genai import types
 
 from app.models import (
     HeatIndexOutput,
+    JudgeVerdictOutput,
     MCName,
+    ModeratorIntroOutput,
     VerseOutput,
     VerseRecord,
+    resolve_first_mc,
     validate_heat_index,
+    validate_judge_verdict,
 )
 
 MODEL_ID = "gemini-3.1-flash-lite"
@@ -150,3 +154,57 @@ async def generate_security_intervention(
     )
     text = (response.text or "").strip()
     return text or f"Security cut {mc}'s mic at Heat Index {heat_index}/10!"
+
+
+async def generate_moderator_intro(
+    client: genai.Client, subject: str
+) -> tuple[str, MCName]:
+    """Generate Moderator intro naming the subject and coin toss winner."""
+    prompt = (
+        f"You are the Rap Battle Moderator. Introduce tonight's battle on '{subject}' "
+        "in 2 punchy sentences that explicitly name the subject, then announce a coin toss "
+        "choosing 'East Coast' or 'West Coast' to go first."
+    )
+    response = await asyncio.to_thread(
+        client.models.generate_content,
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=ModeratorIntroOutput,
+            temperature=0.8,
+        ),
+    )
+    raw = json.loads(response.text or "{}")
+    text = str(raw.get("text") or "").strip()
+    if subject.lower() not in text.lower():
+        text = f"Welcome to the battle on {subject}! {text}".strip()
+    return text, resolve_first_mc(raw.get("first_mc"))
+
+
+async def generate_judge_verdict(
+    client: genai.Client, subject: str, transcript: list[VerseRecord]
+) -> dict[str, object]:
+    """Evaluate the full 3-round transcript and return a validated Judge verdict."""
+    lines = "\n".join(
+        f"Round {v.round} - {v.mc} (Heat {v.heat_index}): " + " | ".join(v.bars)
+        for v in transcript
+    )
+    prompt = (
+        f"You are the Rap Battle Judges evaluating a 3-round battle on '{subject}'.\n"
+        "Score both 'East Coast' and 'West Coast' from 1 to 100 (integers), pick the "
+        "winner ('East Coast' or 'West Coast'), and provide a concise text rationale.\n"
+        f"Transcript:\n{lines}"
+    )
+    response = await asyncio.to_thread(
+        client.models.generate_content,
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=JudgeVerdictOutput,
+            temperature=0.4,
+        ),
+    )
+    raw = json.loads(response.text or "{}")
+    return validate_judge_verdict(raw)
