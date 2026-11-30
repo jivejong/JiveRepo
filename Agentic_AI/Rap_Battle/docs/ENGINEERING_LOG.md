@@ -64,3 +64,15 @@ Basis: ACTUAL
 Evidence: User selected Option A for beat manifest and Judge scale on 2026-11-29 and delegated lighting presets under P4; traces to R-005, R-009, R-010, R-012, DC-03, DC-04.
 Traces: D-005, R-005, R-009, R-010, R-012
 Status: active
+
+## L-006 Verify gemini-3.1-flash-lite SDK behavior (SP-001)
+
+Date: 2026-11-29
+Stage: build
+Type: SPIKE
+What: Confirmed valid model ID `gemini-3.1-flash-lite`, simultaneous `tools` + `response_schema` behavior (returns `function_calls` with `text=None`, requiring a follow-up turn for JSON), and integer `prompt_token_count` / `candidates_token_count` on `usage_metadata`.
+Why: Resolves the `google-genai` call contract and token accounting attributes before building `S-002`–`S-005`.
+Basis: ACTUAL
+Evidence: `python scripts/spike_gemini.py` exited 0 (`prompt_token_count=160, candidates_token_count=46`); `docs/KICKOFF/DESIGN.md` `SP-001` Result line.
+Traces: S-001, SP-001, D-002, R-003, R-009, R-010, R-011
+Status: active

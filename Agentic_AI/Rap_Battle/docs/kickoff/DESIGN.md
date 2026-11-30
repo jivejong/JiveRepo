@@ -68,7 +68,7 @@ Status: active
 Blocks: D-002 / R-003, R-009, R-010, R-011
 Timebox: 0.5 session
 Exit: Runnable Python script calling `gemini-3.1-flash-lite` via `google-genai` that confirms (1) exact valid model ID, (2) whether function calling (`change_beat`, `change_lighting`) and structured JSON output (`response_schema`) work in one call or require a two-step / schema-only pattern, and (3) exact response attributes for input/output token counts.
-Result: (filled when done)
+Result: Valid model ID is `gemini-3.1-flash-lite`. API accepts `tools` + `response_schema` in one `GenerateContentConfig`, but when tools are called `response.function_calls` is populated and `response.text` is `None` (requiring a tool-response follow-up turn or two-step pattern for structured JSON). Token counts are `response.usage_metadata.prompt_token_count` and `response.usage_metadata.candidates_token_count` (integers).
 
 ## Assumptions
 
