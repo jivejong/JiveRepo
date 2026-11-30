@@ -8,13 +8,17 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main, orchestrator
+from app.models import HeatIndexOutput
 
 
 class _FakeGeminiClient:
     def __init__(self) -> None:
         self.models = self
 
-    def generate_content(self, **_kwargs):
+    def generate_content(self, **kwargs):
+        config = kwargs.get("config")
+        if config and getattr(config, "response_schema", None) is HeatIndexOutput:
+            return SimpleNamespace(text=json.dumps({"heat_index": 5}))
         bars = [f"Bar {i} about East vs West pizza on the mic" for i in range(1, 9)]
         return SimpleNamespace(text=json.dumps({"bars": bars}))
 

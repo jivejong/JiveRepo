@@ -1,6 +1,7 @@
 """Gemini 3.1 Flash Lite agent calls and verse validation."""
 
 import asyncio
+import json
 import os
 import re
 
@@ -8,7 +9,13 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from app.models import MCName, VerseOutput, VerseRecord
+from app.models import (
+    HeatIndexOutput,
+    MCName,
+    VerseOutput,
+    VerseRecord,
+    validate_heat_index,
+)
 
 MODEL_ID = "gemini-3.1-flash-lite"
 
@@ -96,3 +103,50 @@ async def generate_mc_verse(
     )
     parsed = VerseOutput.model_validate_json(response.text or "")
     return validate_verse_bars(parsed.bars)
+
+
+async def evaluate_heat_index(
+    client: genai.Client,
+    mc: MCName,
+    round_num: int,
+    subject: str,
+    bars: list[str],
+) -> int:
+    """Score a verse's intensity/heat from 1 to 10 using gemini-3.1-flash-lite."""
+    joined = "\n".join(bars)
+    prompt = (
+        f"You are the Heat Index Evaluator for Round {round_num} ({mc} on '{subject}').\n"
+        "Rate the verse intensity and crowd-ignition risk as an integer from 1 to 10.\n"
+        "Scores 1-7 are safe; 8-10 mean the verse is too explosive and Security must cut the mic.\n"
+        f"Verse:\n{joined}"
+    )
+    response = await asyncio.to_thread(
+        client.models.generate_content,
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=HeatIndexOutput,
+            temperature=0.4,
+        ),
+    )
+    raw = json.loads(response.text or "{}")
+    return validate_heat_index(raw.get("heat_index"))
+
+
+async def generate_security_intervention(
+    client: genai.Client, mc: MCName, round_num: int, heat_index: int
+) -> str:
+    """Generate Security's mic-cut announcement for Heat Index >= 8."""
+    prompt = (
+        f"You are Stage Security. In Round {round_num}, {mc} hit Heat Index {heat_index}/10.\n"
+        "Deliver a punchy 1-2 sentence announcement cutting their mic immediately."
+    )
+    response = await asyncio.to_thread(
+        client.models.generate_content,
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=0.7),
+    )
+    text = (response.text or "").strip()
+    return text or f"Security cut {mc}'s mic at Heat Index {heat_index}/10!"

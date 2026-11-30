@@ -29,6 +29,19 @@ class VerseOutput(BaseModel):
     bars: list[str]
 
 
+class HeatIndexOutput(BaseModel):
+    """Structured Heat Index score (1-10) returned by Gemini."""
+
+    heat_index: int
+
+
+def validate_heat_index(value: object) -> int:
+    """Validate Heat Index is a strict integer from 1 to 10 (rejecting bools/floats)."""
+    if type(value) is not int or not 1 <= value <= 10:
+        raise ValueError(f"Invalid Heat Index {value!r}: must be an integer from 1 to 10.")
+    return value
+
+
 @dataclass
 class VerseRecord:
     """DC-02: Completed or interrupted verse in the session transcript."""
@@ -36,6 +49,7 @@ class VerseRecord:
     round: int
     mc: MCName
     bars: list[str]
+    heat_index: int | None = None
     interrupted: bool = False
 
 

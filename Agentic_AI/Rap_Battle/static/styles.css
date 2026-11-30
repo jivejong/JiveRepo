@@ -137,8 +137,41 @@ input:disabled {
 }
 
 .verse-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   font-weight: 700;
   margin-bottom: 0.5rem;
+}
+
+.heat-badge {
+  font-size: 0.85rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+.heat-badge.hot {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+.security-card,
+.verdict-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+}
+
+.security-card {
+  border-left: 4px solid var(--error);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.verdict-card {
+  border-left: 4px solid var(--accent);
 }
 
 .verse-bars {

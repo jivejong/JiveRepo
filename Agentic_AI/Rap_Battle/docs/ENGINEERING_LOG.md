@@ -88,3 +88,15 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests\test_s002.py -v` (6 passed) and live uvicorn SSE check (`VERSE_COMPLETE_COUNT: 6`, `tts_credits: 0`).
 Traces: S-002, D-001, D-002, R-001, R-002, R-003, R-008, DC-01, DC-02
 Status: active
+
+## L-008 Add parallel Heat Index, Security interrupt, and DQ verdict (S-003)
+
+Date: 2026-11-29
+Stage: build
+Type: SLICE
+What: Added parallel Gemini Heat Index evaluation (1-10 validation), mid-verse Security mic-cut with Web Audio /static/audio/scratch3.wav SFX at Heat Index >= 8, and immediate disqualification verdict for the opposing MC.
+Why: Completes mid-verse moderation and instant DQ termination before round-3 judging and stage controls.
+Basis: ACTUAL
+Evidence: `python -m pytest tests\test_s003.py -v` (11 passed), `python -m pytest tests\ -v` (17 passed), and live uvicorn check (`SFX: 200 172164`, `HEAT_UPDATES: 3`).
+Traces: S-003, D-002, R-004, R-005, R-006, DC-02, DC-04
+Status: active

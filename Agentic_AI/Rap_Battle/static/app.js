@@ -9,6 +9,32 @@ const roundIndicator = document.getElementById("round-indicator");
 const transcript = document.getElementById("transcript");
 
 let activeSource = null;
+let audioCtx = null;
+
+function ensureAudioContext() {
+  if (!audioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) audioCtx = new AudioCtx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+async function playSfx(url) {
+  if (!url) return;
+  try {
+    ensureAudioContext();
+    const res = await fetch(url);
+    const buf = await audioCtx.decodeAudioData(await res.arrayBuffer());
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    src.start(0);
+  } catch {
+    new Audio(url).play().catch(() => {});
+  }
+}
 
 function showError(message) {
   errorBanner.textContent = message;
@@ -37,7 +63,12 @@ function getOrCreateVerseCard(round, mc) {
 
   const header = document.createElement("div");
   header.className = "verse-header";
-  header.textContent = `Round ${round} — ${mc}`;
+  const title = document.createElement("span");
+  title.textContent = `Round ${round} — ${mc}`;
+  const badge = document.createElement("span");
+  badge.className = "heat-badge";
+  badge.textContent = "Heat: --/10";
+  header.append(title, badge);
 
   const list = document.createElement("ol");
   list.className = "verse-bars";
@@ -67,6 +98,43 @@ function connectEventStream(sessionId) {
     card.querySelector(".verse-bars").appendChild(li);
   });
 
+  activeSource.addEventListener("heat_update", (e) => {
+    const data = JSON.parse(e.data);
+    const card = getOrCreateVerseCard(data.round, data.mc);
+    const badge = card.querySelector(".heat-badge");
+    badge.textContent = `Heat: ${data.heat_index}/10`;
+    if (data.heat_index >= 8) badge.classList.add("hot");
+  });
+
+  activeSource.addEventListener("security_interrupt", (e) => {
+    const data = JSON.parse(e.data);
+    playSfx(data.sfx);
+    roundIndicator.textContent = `MIC CUT — Round ${data.round} (${data.mc})`;
+    const card = document.createElement("article");
+    card.className = "security-card";
+    card.innerHTML = `<strong>SECURITY INTERVENTION (Heat ${data.heat_index}/10)</strong>`;
+    const msg = document.createElement("p");
+    msg.textContent = data.message;
+    card.appendChild(msg);
+    transcript.appendChild(card);
+  });
+
+  activeSource.addEventListener("verdict", (e) => {
+    const data = JSON.parse(e.data);
+    roundIndicator.textContent = `Winner: ${data.winner} (${data.outcome})`;
+    const card = document.createElement("article");
+    card.className = "verdict-card";
+    const title = document.createElement("strong");
+    title.textContent = `JUDGES VERDICT: ${data.winner} wins by ${data.outcome}`;
+    const body = document.createElement("p");
+    body.textContent = data.rationale;
+    card.append(title, body);
+    transcript.appendChild(card);
+    setBattleLocked(false);
+    activeSource.close();
+    activeSource = null;
+  });
+
   activeSource.addEventListener("battle_complete", (e) => {
     const data = JSON.parse(e.data);
     roundIndicator.textContent = `Complete (${data.total_verses} verses)`;
@@ -89,6 +157,7 @@ function connectEventStream(sessionId) {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearError();
+  ensureAudioContext();
 
   const res = await fetch("/api/battle/start", {
     method: "POST",
