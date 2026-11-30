@@ -15,6 +15,11 @@ const transcript = document.getElementById("transcript");
 
 const BASE_BEAT_GAIN = 0.6;
 const DUCK_RATIO = 0.4;
+const MOCK_BAR_INTERVAL_MS = 550;
+const MOCK_SPOKEN_PAUSE_MS = 1800;
+const TURN_PAUSE_MS = 400;
+const MIN_INTERRUPT_PLAYBACK_MS = 2500;
+const MAX_INTERRUPT_BARS = 4;
 
 let activeSource = null;
 let audioCtx = null;
@@ -22,8 +27,13 @@ let beatGain = null;
 let beatSource = null;
 let beatLoadSeq = 0;
 let vocalSource = null;
-let vocalQueue = [];
-let vocalPlaying = false;
+let vocalResolve = null;
+
+let currentRunId = 0;
+let eventQueue = [];
+let queueRunning = false;
+let queueWake = null;
+let verseStates = new Map();
 
 function ensureAudioContext() {
   if (!audioCtx) {
@@ -46,50 +56,62 @@ function setBeatDucked(ducked) {
   }
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function stopVocal() {
-  vocalQueue = [];
   if (vocalSource) {
+    vocalSource.onended = null;
     try { vocalSource.stop(); } catch {}
     vocalSource.disconnect();
     vocalSource = null;
   }
-  vocalPlaying = false;
+  if (vocalResolve) {
+    const resolve = vocalResolve;
+    vocalResolve = null;
+    resolve();
+  }
   setBeatDucked(false);
 }
 
-async function _playNextVocal() {
-  if (vocalPlaying || vocalQueue.length === 0) return;
-  const audioB64 = vocalQueue.shift();
-  vocalPlaying = true;
-  try {
-    ensureAudioContext();
-    if (!audioCtx) throw new Error("No AudioContext");
-    const raw = atob(audioB64);
-    const bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
-    const buf = await audioCtx.decodeAudioData(bytes.buffer);
+async function decodeBase64Audio(audioB64) {
+  ensureAudioContext();
+  if (!audioCtx) throw new Error("No AudioContext");
+  const raw = atob(audioB64);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+  return audioCtx.decodeAudioData(bytes.buffer);
+}
+
+function startVocalBuffer(buf) {
+  stopVocal();
+  return new Promise((resolve) => {
+    vocalResolve = resolve;
     vocalSource = audioCtx.createBufferSource();
     vocalSource.buffer = buf;
     vocalSource.connect(audioCtx.destination);
     setBeatDucked(true);
     vocalSource.onended = () => {
       vocalSource = null;
-      vocalPlaying = false;
+      const done = vocalResolve;
+      vocalResolve = null;
       setBeatDucked(false);
-      _playNextVocal();
+      if (done) done();
     };
     vocalSource.start(0);
-  } catch {
-    vocalPlaying = false;
-    setBeatDucked(false);
-    _playNextVocal();
-  }
+  });
 }
 
-function enqueueVocal(audioB64) {
-  if (!audioB64) return;
-  vocalQueue.push(audioB64);
-  _playNextVocal();
+async function playVocalToEnd(audioB64, runId) {
+  if (!audioB64 || runId !== currentRunId) return;
+  try {
+    const buf = await decodeBase64Audio(audioB64);
+    if (runId !== currentRunId) return;
+    await startVocalBuffer(buf);
+  } catch {
+    setBeatDucked(false);
+  }
 }
 
 function stopBeat() {
@@ -127,18 +149,28 @@ function applyStageLighting(theme, strobe) {
   activeLightingEl.textContent = `${theme} / ${strobe}`;
 }
 
-async function playSfx(url) {
-  if (!url) return;
+async function playSfx(url, runId) {
+  if (!url || runId !== currentRunId) return;
   try {
     ensureAudioContext();
     const res = await fetch(url);
     const buf = await audioCtx.decodeAudioData(await res.arrayBuffer());
-    const src = audioCtx.createBufferSource();
-    src.buffer = buf;
-    src.connect(audioCtx.destination);
-    src.start(0);
+    if (runId !== currentRunId) return;
+    await new Promise((resolve) => {
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      const timer = setTimeout(resolve, Math.ceil(buf.duration * 1000) + 150);
+      src.onended = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      src.start(0);
+    });
   } catch {
-    new Audio(url).play().catch(() => {});
+    try {
+      await new Audio(url).play();
+    } catch {}
   }
 }
 
@@ -184,130 +216,428 @@ function getOrCreateVerseCard(round, mc) {
   return card;
 }
 
+function updateHeatBadge(card, heatIndex) {
+  if (heatIndex === null || heatIndex === undefined) return;
+  const badge = card.querySelector(".heat-badge");
+  badge.textContent = `Heat: ${heatIndex}/10`;
+  if (heatIndex >= 8) badge.classList.add("hot");
+}
+
+function resetPlaybackQueue() {
+  currentRunId += 1;
+  eventQueue = [];
+  verseStates = new Map();
+  stopVocal();
+  stopBeat();
+  if (queueWake) {
+    const wake = queueWake;
+    queueWake = null;
+    wake();
+  }
+}
+
+function enqueueEvent(item) {
+  eventQueue.push(item);
+  if (queueWake) {
+    const wake = queueWake;
+    queueWake = null;
+    wake();
+  }
+  if (!queueRunning) {
+    processQueue(currentRunId);
+  }
+}
+
+function getOrCreateVerseState(round, mc) {
+  const key = `${round}:${mc}`;
+  let state = verseStates.get(key);
+  if (!state) {
+    state = {
+      type: "verse",
+      round,
+      mc,
+      audioB64: null,
+      bars: [],
+      heatIndex: null,
+      done: false,
+      interrupted: false,
+      waiters: [],
+    };
+    verseStates.set(key, state);
+    enqueueEvent(state);
+  }
+  return state;
+}
+
+function notifyVerseState(state) {
+  if (!state || state.waiters.length === 0) return;
+  const waiters = state.waiters.splice(0);
+  for (const resolve of waiters) resolve();
+}
+
+function waitForVerseUpdate(state, timeoutMs = null) {
+  return new Promise((resolve) => {
+    let timer = null;
+    const onWake = () => {
+      if (timer !== null) clearTimeout(timer);
+      resolve();
+    };
+    state.waiters.push(onWake);
+    if (timeoutMs !== null) {
+      timer = setTimeout(() => {
+        const idx = state.waiters.indexOf(onWake);
+        if (idx !== -1) state.waiters.splice(idx, 1);
+        resolve();
+      }, timeoutMs);
+    }
+  });
+}
+
+async function playVerse(state, runId) {
+  roundIndicator.textContent = `Round ${state.round} of 3 — ${state.mc}`;
+  const card = getOrCreateVerseCard(state.round, state.mc);
+  const barsList = card.querySelector(".verse-bars");
+
+  let vocalDonePromise = null;
+  let barIntervalMs = MOCK_BAR_INTERVAL_MS;
+  let audioDurationMs = 0;
+
+  if (state.audioB64) {
+    try {
+      const buf = await decodeBase64Audio(state.audioB64);
+      if (runId !== currentRunId) return;
+      audioDurationMs = buf.duration * 1000;
+      barIntervalMs = Math.max(300, audioDurationMs / 8);
+      vocalDonePromise = startVocalBuffer(buf);
+    } catch {
+      setBeatDucked(false);
+    }
+  }
+
+  const startedAt = performance.now();
+  let shownCount = 0;
+
+  while (runId === currentRunId) {
+    while (shownCount >= state.bars.length && !state.done && runId === currentRunId) {
+      await waitForVerseUpdate(state);
+    }
+    if (runId !== currentRunId) return;
+
+    if (shownCount < state.bars.length) {
+      const bar = state.bars[shownCount];
+      const li = document.createElement("li");
+      li.textContent = bar.text;
+      barsList.appendChild(li);
+      shownCount += 1;
+
+      if (state.heatIndex !== null && !state.interrupted) {
+        updateHeatBadge(card, state.heatIndex);
+      }
+
+      const targetWait = barIntervalMs;
+      const sliceEnd = performance.now() + targetWait;
+      while (runId === currentRunId) {
+        const remaining = sliceEnd - performance.now();
+        if (remaining <= 0) break;
+        const elapsed = performance.now() - startedAt;
+        if (state.interrupted && vocalDonePromise && elapsed >= MIN_INTERRUPT_PLAYBACK_MS && shownCount >= Math.min(state.bars.length, MAX_INTERRUPT_BARS)) {
+          break;
+        }
+        await waitForVerseUpdate(state, remaining);
+      }
+      if (runId !== currentRunId) return;
+
+      if (state.interrupted && shownCount >= Math.min(state.bars.length, MAX_INTERRUPT_BARS)) {
+        break;
+      }
+    } else if (state.done) {
+      break;
+    }
+  }
+
+  if (runId !== currentRunId) return;
+
+  if (state.interrupted) {
+    if (vocalDonePromise) {
+      const elapsed = performance.now() - startedAt;
+      const minWait = Math.min(MIN_INTERRUPT_PLAYBACK_MS, audioDurationMs * 0.7);
+      if (elapsed < minWait) {
+        await sleep(minWait - elapsed);
+      }
+    }
+    if (runId !== currentRunId) return;
+    updateHeatBadge(card, state.heatIndex);
+    stopVocal();
+    stopBeat();
+    return;
+  }
+
+  if (vocalDonePromise) {
+    await vocalDonePromise;
+  }
+  if (runId !== currentRunId) return;
+
+  while (!state.done && runId === currentRunId) {
+    await waitForVerseUpdate(state);
+  }
+  if (runId !== currentRunId) return;
+
+  updateHeatBadge(card, state.heatIndex);
+  if (state.interrupted) {
+    stopVocal();
+    stopBeat();
+    return;
+  }
+
+  await sleep(TURN_PAUSE_MS);
+}
+
+async function handleQueuedEvent(item, runId) {
+  if (runId !== currentRunId) return;
+
+  switch (item.type) {
+    case "battle_started":
+      battleSubject.textContent = item.data.subject;
+      battleStatus.classList.remove("hidden");
+      roundIndicator.textContent = "Starting...";
+      break;
+
+    case "stage_beat":
+      activeBeatEl.textContent = item.data.name;
+      await switchBeat(item.data.file);
+      break;
+
+    case "stage_lighting":
+      applyStageLighting(item.data.theme, item.data.strobe);
+      break;
+
+    case "stage_error":
+      showError(`Stage ${item.data.control} rejected: ${item.data.message}`);
+      break;
+
+    case "telemetry_update":
+      telTokens.textContent = String(item.data.llm_tokens);
+      telTools.textContent = String(item.data.tool_calls);
+      telTts.textContent = String(item.data.tts_credits);
+      break;
+
+    case "tts_error":
+      showError(item.data.message);
+      break;
+
+    case "moderator_intro": {
+      const data = item.data;
+      roundIndicator.textContent = `Coin Toss: ${data.first_mc} goes first`;
+      const card = document.createElement("article");
+      card.className = "moderator-card";
+      const title = document.createElement("strong");
+      title.textContent = `MODERATOR (First up: ${data.first_mc})`;
+      const body = document.createElement("p");
+      body.textContent = data.text;
+      card.append(title, body);
+      transcript.appendChild(card);
+
+      if (data.audio_b64) {
+        await playVocalToEnd(data.audio_b64, runId);
+      } else {
+        await sleep(MOCK_SPOKEN_PAUSE_MS);
+      }
+      if (runId === currentRunId) await sleep(TURN_PAUSE_MS);
+      break;
+    }
+
+    case "verse":
+      await playVerse(item, runId);
+      break;
+
+    case "security_interrupt": {
+      const data = item.data;
+      stopVocal();
+      stopBeat();
+      await playSfx(data.sfx, runId);
+      if (runId !== currentRunId) return;
+      roundIndicator.textContent = `MIC CUT — Round ${data.round} (${data.mc})`;
+      const card = document.createElement("article");
+      card.className = "security-card";
+      card.innerHTML = `<strong>SECURITY INTERVENTION (Heat ${data.heat_index}/10)</strong>`;
+      const msg = document.createElement("p");
+      msg.textContent = data.message;
+      card.appendChild(msg);
+      transcript.appendChild(card);
+
+      if (data.audio_b64) {
+        await playVocalToEnd(data.audio_b64, runId);
+      } else {
+        await sleep(MOCK_SPOKEN_PAUSE_MS);
+      }
+      if (runId === currentRunId) await sleep(TURN_PAUSE_MS);
+      break;
+    }
+
+    case "verdict": {
+      const data = item.data;
+      roundIndicator.textContent = `Winner: ${data.winner} (${data.outcome})`;
+      const card = document.createElement("article");
+      card.className = "verdict-card";
+      const title = document.createElement("strong");
+      title.textContent = `JUDGES VERDICT: ${data.winner} wins by ${data.outcome}`;
+      card.appendChild(title);
+      if (data.scores) {
+        const scoresEl = document.createElement("p");
+        scoresEl.textContent = `Scores — East Coast: ${data.scores.east_coast}/100 | West Coast: ${data.scores.west_coast}/100`;
+        card.appendChild(scoresEl);
+      }
+      const body = document.createElement("p");
+      body.textContent = data.rationale;
+      card.appendChild(body);
+      transcript.appendChild(card);
+
+      if (data.audio_b64) {
+        await playVocalToEnd(data.audio_b64, runId);
+      }
+      if (runId !== currentRunId) return;
+      stopBeat();
+      setBattleLocked(false);
+      break;
+    }
+
+    case "error":
+      showError(item.message);
+      stopVocal();
+      stopBeat();
+      setBattleLocked(false);
+      break;
+  }
+}
+
+async function processQueue(runId) {
+  queueRunning = true;
+  try {
+    while (runId === currentRunId) {
+      if (eventQueue.length === 0) {
+        if (!activeSource) break;
+        await new Promise((resolve) => {
+          queueWake = resolve;
+        });
+        continue;
+      }
+      const item = eventQueue.shift();
+      await handleQueuedEvent(item, runId);
+    }
+  } finally {
+    if (runId === currentRunId) {
+      queueRunning = false;
+    }
+  }
+}
+
+function closeEventStream() {
+  if (activeSource) {
+    activeSource.close();
+    activeSource = null;
+  }
+  if (queueWake) {
+    const wake = queueWake;
+    queueWake = null;
+    wake();
+  }
+}
+
 function connectEventStream(sessionId) {
-  if (activeSource) activeSource.close();
+  closeEventStream();
+  resetPlaybackQueue();
+
+  let streamFinished = false;
   activeSource = new EventSource(`/api/battle/${sessionId}/events`);
 
   activeSource.addEventListener("battle_started", (e) => {
-    const data = JSON.parse(e.data);
-    battleSubject.textContent = data.subject;
-    battleStatus.classList.remove("hidden");
-    roundIndicator.textContent = "Starting...";
+    enqueueEvent({ type: "battle_started", data: JSON.parse(e.data) });
   });
 
   activeSource.addEventListener("stage_beat", (e) => {
-    const data = JSON.parse(e.data);
-    activeBeatEl.textContent = data.name;
-    switchBeat(data.file);
+    enqueueEvent({ type: "stage_beat", data: JSON.parse(e.data) });
   });
 
   activeSource.addEventListener("stage_lighting", (e) => {
-    const data = JSON.parse(e.data);
-    applyStageLighting(data.theme, data.strobe);
+    enqueueEvent({ type: "stage_lighting", data: JSON.parse(e.data) });
   });
 
   activeSource.addEventListener("stage_error", (e) => {
-    const data = JSON.parse(e.data);
-    showError(`Stage ${data.control} rejected: ${data.message}`);
+    enqueueEvent({ type: "stage_error", data: JSON.parse(e.data) });
   });
 
   activeSource.addEventListener("telemetry_update", (e) => {
-    const data = JSON.parse(e.data);
-    telTokens.textContent = String(data.llm_tokens);
-    telTools.textContent = String(data.tool_calls);
-    telTts.textContent = String(data.tts_credits);
+    enqueueEvent({ type: "telemetry_update", data: JSON.parse(e.data) });
   });
 
   activeSource.addEventListener("tts_error", (e) => {
-    const data = JSON.parse(e.data);
-    showError(data.message);
+    enqueueEvent({ type: "tts_error", data: JSON.parse(e.data) });
   });
 
   activeSource.addEventListener("moderator_intro", (e) => {
-    const data = JSON.parse(e.data);
-    if (data.audio_b64) enqueueVocal(data.audio_b64);
-    roundIndicator.textContent = `Coin Toss: ${data.first_mc} goes first`;
-    const card = document.createElement("article");
-    card.className = "moderator-card";
-    const title = document.createElement("strong");
-    title.textContent = `MODERATOR (First up: ${data.first_mc})`;
-    const body = document.createElement("p");
-    body.textContent = data.text;
-    card.append(title, body);
-    transcript.appendChild(card);
+    enqueueEvent({ type: "moderator_intro", data: JSON.parse(e.data) });
   });
 
   activeSource.addEventListener("verse_audio", (e) => {
     const data = JSON.parse(e.data);
-    if (data.audio_b64) enqueueVocal(data.audio_b64);
+    const state = getOrCreateVerseState(data.round, data.mc);
+    state.audioB64 = data.audio_b64 || null;
+    notifyVerseState(state);
   });
 
   activeSource.addEventListener("verse_bar", (e) => {
     const data = JSON.parse(e.data);
-    roundIndicator.textContent = `Round ${data.round} of 3 — ${data.mc}`;
-    const card = getOrCreateVerseCard(data.round, data.mc);
-    const li = document.createElement("li");
-    li.textContent = data.text;
-    card.querySelector(".verse-bars").appendChild(li);
+    const state = getOrCreateVerseState(data.round, data.mc);
+    state.bars.push({ bar_index: data.bar_index, text: data.text });
+    notifyVerseState(state);
   });
 
   activeSource.addEventListener("heat_update", (e) => {
     const data = JSON.parse(e.data);
-    const card = getOrCreateVerseCard(data.round, data.mc);
-    const badge = card.querySelector(".heat-badge");
-    badge.textContent = `Heat: ${data.heat_index}/10`;
-    if (data.heat_index >= 8) badge.classList.add("hot");
+    const state = getOrCreateVerseState(data.round, data.mc);
+    state.heatIndex = data.heat_index;
+    notifyVerseState(state);
+  });
+
+  activeSource.addEventListener("verse_complete", (e) => {
+    const data = JSON.parse(e.data);
+    const state = getOrCreateVerseState(data.round, data.mc);
+    state.done = true;
+    notifyVerseState(state);
   });
 
   activeSource.addEventListener("security_interrupt", (e) => {
     const data = JSON.parse(e.data);
-    stopVocal();
-    playSfx(data.sfx);
-    if (data.audio_b64) enqueueVocal(data.audio_b64);
-    roundIndicator.textContent = `MIC CUT — Round ${data.round} (${data.mc})`;
-    const card = document.createElement("article");
-    card.className = "security-card";
-    card.innerHTML = `<strong>SECURITY INTERVENTION (Heat ${data.heat_index}/10)</strong>`;
-    const msg = document.createElement("p");
-    msg.textContent = data.message;
-    card.appendChild(msg);
-    transcript.appendChild(card);
+    const state = getOrCreateVerseState(data.round, data.mc);
+    state.interrupted = true;
+    state.done = true;
+    notifyVerseState(state);
+    enqueueEvent({ type: "security_interrupt", data });
   });
 
   activeSource.addEventListener("verdict", (e) => {
-    const data = JSON.parse(e.data);
-    if (data.audio_b64) enqueueVocal(data.audio_b64);
-    roundIndicator.textContent = `Winner: ${data.winner} (${data.outcome})`;
-    const card = document.createElement("article");
-    card.className = "verdict-card";
-    const title = document.createElement("strong");
-    title.textContent = `JUDGES VERDICT: ${data.winner} wins by ${data.outcome}`;
-    card.appendChild(title);
-    if (data.scores) {
-      const scoresEl = document.createElement("p");
-      scoresEl.textContent = `Scores — East Coast: ${data.scores.east_coast}/100 | West Coast: ${data.scores.west_coast}/100`;
-      card.appendChild(scoresEl);
-    }
-    const body = document.createElement("p");
-    body.textContent = data.rationale;
-    card.appendChild(body);
-    transcript.appendChild(card);
-    stopBeat();
-    setBattleLocked(false);
-    activeSource.close();
-    activeSource = null;
+    streamFinished = true;
+    enqueueEvent({ type: "verdict", data: JSON.parse(e.data) });
+  });
+
+  activeSource.addEventListener("battle_complete", () => {
+    streamFinished = true;
+    closeEventStream();
   });
 
   activeSource.addEventListener("error", (e) => {
-    const message = e.data ? JSON.parse(e.data).message : "Battle stream disconnected.";
-    showError(message);
-    stopVocal();
-    stopBeat();
-    setBattleLocked(false);
-    if (activeSource) {
-      activeSource.close();
-      activeSource = null;
+    if (streamFinished) {
+      closeEventStream();
+      return;
     }
+    streamFinished = true;
+    const message = e.data ? JSON.parse(e.data).message : "Battle stream disconnected.";
+    closeEventStream();
+    for (const state of verseStates.values()) {
+      state.done = true;
+      notifyVerseState(state);
+    }
+    enqueueEvent({ type: "error", message });
   });
 }
 
