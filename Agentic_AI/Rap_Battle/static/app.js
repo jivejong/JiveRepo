@@ -14,7 +14,7 @@ const telTts = document.getElementById("tel-tts");
 const transcript = document.getElementById("transcript");
 
 const BASE_BEAT_GAIN = 0.6;
-const DUCK_RATIO = 0.4;
+const DUCK_RATIO = 0.5;
 const MOCK_BAR_INTERVAL_MS = 550;
 const MOCK_SPOKEN_PAUSE_MS = 1800;
 const TURN_PAUSE_MS = 400;
@@ -220,7 +220,7 @@ function updateHeatBadge(card, heatIndex) {
   if (heatIndex === null || heatIndex === undefined) return;
   const badge = card.querySelector(".heat-badge");
   badge.textContent = `Heat: ${heatIndex}/10`;
-  if (heatIndex >= 8) badge.classList.add("hot");
+  if (heatIndex >= 9) badge.classList.add("hot");
 }
 
 function resetPlaybackQueue() {

@@ -48,7 +48,7 @@ def test_r004_invalid_heat_index_emits_error(monkeypatch, bad_heat) -> None:
     assert not any(name == "heat_update" for name, _ in events)
 
 
-@pytest.mark.parametrize("safe_heat", [1, 7])
+@pytest.mark.parametrize("safe_heat", [1, 8])
 def test_r004_r005_safe_heat_completes_without_interrupt(monkeypatch, safe_heat: int) -> None:
     events = _run_battle(monkeypatch, [safe_heat] * 6)
     heats = [data for name, data in events if name == "heat_update"]
@@ -57,7 +57,7 @@ def test_r004_r005_safe_heat_completes_without_interrupt(monkeypatch, safe_heat:
     assert not any(name == "security_interrupt" for name, _ in events)
 
 
-@pytest.mark.parametrize("hot_heat", [8, 9, 10])
+@pytest.mark.parametrize("hot_heat", [9, 10])
 def test_r005_r006_east_coast_hot_verse_triggers_interrupt_and_west_dq_win(monkeypatch, hot_heat: int) -> None:
     events = _run_battle(monkeypatch, [hot_heat])
     interrupt = [data for name, data in events if name == "security_interrupt"][0]

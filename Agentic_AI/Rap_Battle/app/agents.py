@@ -181,7 +181,7 @@ async def evaluate_heat_index(
     prompt = (
         f"You are the Heat Index Evaluator for Round {round_num} ({mc} on '{subject}').\n"
         "Rate the verse intensity and crowd-ignition risk as an integer from 1 to 10.\n"
-        "Scores 1-7 are safe; 8-10 mean the verse is too explosive and Security must cut the mic.\n"
+        "Scores 1-8 are safe; 9-10 mean the verse is too explosive and Security must cut the mic.\n"
         f"Verse:\n{joined}"
     )
     response = await asyncio.to_thread(

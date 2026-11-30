@@ -25,7 +25,7 @@ from app.tts import synthesize_speech
 
 MAX_ROUNDS = 3
 MOCK_BAR_DELAY_SECONDS = 0.5
-HEAT_INTERRUPT_THRESHOLD = 8
+HEAT_INTERRUPT_THRESHOLD = 9
 RECORD_SCRATCH_SFX = "/static/audio/scratch3.wav"
 
 
