@@ -298,15 +298,6 @@ function connectEventStream(sessionId) {
     activeSource = null;
   });
 
-  activeSource.addEventListener("battle_complete", (e) => {
-    const data = JSON.parse(e.data);
-    roundIndicator.textContent = `Complete (${data.total_verses} verses)`;
-    stopBeat();
-    setBattleLocked(false);
-    activeSource.close();
-    activeSource = null;
-  });
-
   activeSource.addEventListener("error", (e) => {
     const message = e.data ? JSON.parse(e.data).message : "Battle stream disconnected.";
     showError(message);
