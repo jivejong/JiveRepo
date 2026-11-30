@@ -2,8 +2,16 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 
+from app.agents import (
+    StageCall,
+    evaluate_heat_index,
+    generate_judge_verdict,
+    generate_mc_verse,
+    generate_moderator_intro,
+    generate_security_intervention,
+)
 from app.models import (
     LIGHTING_THEMES,
     STROBE_STATES,
@@ -13,37 +21,12 @@ from app.models import (
     load_beats_catalog,
     validate_heat_index,
 )
+from app.tts import synthesize_speech
 
 MAX_ROUNDS = 3
 MOCK_BAR_DELAY_SECONDS = 0.5
 HEAT_INTERRUPT_THRESHOLD = 8
 RECORD_SCRATCH_SFX = "/static/audio/scratch3.wav"
-
-StageCall = tuple[str, dict[str, object]]
-VerseGenerator = Callable[
-    [MCName, int, str, list[VerseRecord]],
-    Awaitable[tuple[list[str], int, list[StageCall]]],
-]
-HeatEvaluator = Callable[
-    [MCName, int, str, list[str]],
-    Awaitable[tuple[int, int]],
-]
-SecurityResponder = Callable[
-    [MCName, int, int],
-    Awaitable[tuple[str, int, list[StageCall]]],
-]
-ModeratorIntroFn = Callable[
-    [str],
-    Awaitable[tuple[str, MCName, int]],
-]
-JudgeVerdictFn = Callable[
-    [str, list[VerseRecord]],
-    Awaitable[tuple[dict[str, object], int]],
-]
-TtsSynthesizer = Callable[
-    [str, str],
-    Awaitable[tuple[str | None, int, str | None]],
-]
 
 
 def format_sse(event: str, data: dict[str, object]) -> str:
@@ -113,12 +96,11 @@ async def _attach_tts(
     session: BattleSession,
     speaker: str,
     text: str,
-    tts_fn: TtsSynthesizer,
 ) -> tuple[dict[str, object], list[str]]:
     """Synthesize speech when mock_tts=False; return audio fields and extra SSE frames."""
     if session.mock_tts:
         return {}, []
-    audio_b64, credits, err = await tts_fn(speaker, text)
+    audio_b64, credits, err = await synthesize_speech(speaker, text)
     if err:
         return {}, [format_sse("tts_error", {"speaker": speaker, "message": err})]
     session.telemetry.tts_credits += credits
@@ -127,13 +109,12 @@ async def _attach_tts(
 
 async def _handle_interrupt(
     session: BattleSession,
+    client: object,
     mc: MCName,
     round_num: int,
     delivered_bars: list[str],
     heat_index: int,
-    security_fn: SecurityResponder,
     beats_catalog: dict[str, dict[str, str]],
-    tts_fn: TtsSynthesizer,
 ) -> AsyncIterator[str]:
     """Emit security_interrupt, stage updates, and DQ verdict when Heat Index >= 8."""
     session.transcript.append(
@@ -145,12 +126,14 @@ async def _handle_interrupt(
             interrupted=True,
         )
     )
-    message, tokens, stage_calls = await security_fn(mc, round_num, heat_index)
+    message, tokens, stage_calls = await generate_security_intervention(
+        client, mc, round_num, heat_index
+    )
     session.telemetry.llm_tokens += tokens
     for frame in _apply_stage_calls(session, stage_calls, beats_catalog):
         yield frame
     yield _telemetry_frame(session)
-    sec_audio, sec_extra = await _attach_tts(session, "Security", message, tts_fn)
+    sec_audio, sec_extra = await _attach_tts(session, "Security", message)
     yield format_sse(
         "security_interrupt",
         {
@@ -169,7 +152,7 @@ async def _handle_interrupt(
         f"{mc} was disqualified in Round {round_num} after Security cut "
         f"the mic at Heat Index {heat_index}."
     )
-    judge_audio, judge_extra = await _attach_tts(session, "Judges", rationale, tts_fn)
+    judge_audio, judge_extra = await _attach_tts(session, "Judges", rationale)
     yield format_sse(
         "verdict",
         {"winner": winner, "outcome": "disqualification", "rationale": rationale, **judge_audio},
@@ -180,13 +163,12 @@ async def _handle_interrupt(
 
 async def _finish_heat_check(
     session: BattleSession,
+    client: object,
     mc: MCName,
     round_num: int,
     delivered: list[str],
     heat_task: asyncio.Task[tuple[int, int]],
-    security_fn: SecurityResponder,
     beats_catalog: dict[str, dict[str, str]],
-    tts_fn: TtsSynthesizer,
 ) -> tuple[list[str], int, bool]:
     """Await heat_task, validate score, update telemetry, and build SSE frames."""
     raw_heat, tokens = await heat_task
@@ -199,7 +181,7 @@ async def _finish_heat_check(
     if heat_index < HEAT_INTERRUPT_THRESHOLD:
         return frames, heat_index, False
     async for frame in _handle_interrupt(
-        session, mc, round_num, delivered, heat_index, security_fn, beats_catalog, tts_fn
+        session, client, mc, round_num, delivered, heat_index, beats_catalog
     ):
         frames.append(frame)
     return frames, heat_index, True
@@ -207,31 +189,28 @@ async def _finish_heat_check(
 
 async def _stream_single_verse(
     session: BattleSession,
+    client: object,
     mc: MCName,
     round_num: int,
-    generate_verse_fn: VerseGenerator,
-    evaluate_heat_fn: HeatEvaluator,
-    security_fn: SecurityResponder,
     beats_catalog: dict[str, dict[str, str]],
-    tts_fn: TtsSynthesizer,
 ) -> AsyncIterator[tuple[str, bool]]:
     """Stream one verse with stage tool calls, optional TTS, and parallel Heat check."""
-    bars, tokens, stage_calls = await generate_verse_fn(
-        mc, round_num, session.subject, session.transcript
+    bars, tokens, stage_calls = await generate_mc_verse(
+        client, mc, round_num, session.subject, session.transcript
     )
     session.telemetry.llm_tokens += tokens
     for frame in _apply_stage_calls(session, stage_calls, beats_catalog):
         yield (frame, False)
     yield (_telemetry_frame(session), False)
 
-    verse_audio, audio_extra = await _attach_tts(session, mc, "\n".join(bars), tts_fn)
+    verse_audio, audio_extra = await _attach_tts(session, mc, "\n".join(bars))
     if verse_audio:
         yield (format_sse("verse_audio", {"round": round_num, "mc": mc, **verse_audio}), False)
     for frame in audio_extra:
         yield (frame, False)
 
     heat_task = asyncio.create_task(
-        evaluate_heat_fn(mc, round_num, session.subject, bars)
+        evaluate_heat_index(client, mc, round_num, session.subject, bars)
     )
     delivered: list[str] = []
     heat_index: int | None = None
@@ -250,7 +229,7 @@ async def _stream_single_verse(
                 await asyncio.sleep(MOCK_BAR_DELAY_SECONDS)
             if heat_index is None and heat_task.done():
                 frames, heat_index, interrupted = await _finish_heat_check(
-                    session, mc, round_num, delivered, heat_task, security_fn, beats_catalog, tts_fn
+                    session, client, mc, round_num, delivered, heat_task, beats_catalog
                 )
                 for frame in frames:
                     yield (frame, False)
@@ -260,7 +239,7 @@ async def _stream_single_verse(
 
         if heat_index is None:
             frames, heat_index, interrupted = await _finish_heat_check(
-                session, mc, round_num, delivered, heat_task, security_fn, beats_catalog, tts_fn
+                session, client, mc, round_num, delivered, heat_task, beats_catalog
             )
             for frame in frames:
                 yield (frame, False)
@@ -292,12 +271,7 @@ async def _stream_single_verse(
 
 async def stream_battle_events(
     session: BattleSession,
-    generate_verse_fn: VerseGenerator,
-    evaluate_heat_fn: HeatEvaluator,
-    security_fn: SecurityResponder,
-    moderator_fn: ModeratorIntroFn,
-    judge_fn: JudgeVerdictFn,
-    tts_fn: TtsSynthesizer,
+    client: object,
 ) -> AsyncIterator[str]:
     """Run Moderator intro, up to 3 alternating MC rounds, and Judge verdict."""
     beats_catalog = load_beats_catalog()
@@ -323,9 +297,9 @@ async def stream_battle_events(
         {"theme": session.lighting_theme, "strobe": session.strobe},
     )
     try:
-        intro_text, first_mc, intro_tokens = await moderator_fn(session.subject)
+        intro_text, first_mc, intro_tokens = await generate_moderator_intro(client, session.subject)
         session.telemetry.llm_tokens += intro_tokens
-        intro_audio, intro_extra = await _attach_tts(session, "Moderator", intro_text, tts_fn)
+        intro_audio, intro_extra = await _attach_tts(session, "Moderator", intro_text)
         yield format_sse(
             "moderator_intro", {"text": intro_text, "first_mc": first_mc, **intro_audio}
         )
@@ -338,14 +312,7 @@ async def stream_battle_events(
             for mc in mc_order:
                 interrupted = False
                 async for frame, was_interrupted in _stream_single_verse(
-                    session,
-                    mc,
-                    round_num,
-                    generate_verse_fn,
-                    evaluate_heat_fn,
-                    security_fn,
-                    beats_catalog,
-                    tts_fn,
+                    session, client, mc, round_num, beats_catalog
                 ):
                     if frame:
                         yield frame
@@ -354,11 +321,11 @@ async def stream_battle_events(
                 if interrupted:
                     return
 
-        verdict, judge_tokens = await judge_fn(session.subject, session.transcript)
-        session.telemetry.llm_tokens += judge_tokens
-        judge_audio, judge_extra = await _attach_tts(
-            session, "Judges", str(verdict["rationale"]), tts_fn
+        verdict, judge_tokens = await generate_judge_verdict(
+            client, session.subject, session.transcript
         )
+        session.telemetry.llm_tokens += judge_tokens
+        judge_audio, judge_extra = await _attach_tts(session, "Judges", str(verdict["rationale"]))
         yield format_sse("verdict", {**verdict, **judge_audio})
         for frame in judge_extra:
             yield frame
