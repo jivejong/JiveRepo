@@ -46,10 +46,6 @@ TtsSynthesizer = Callable[
 ]
 
 
-async def _noop_tts(_speaker: str, _text: str) -> tuple[str | None, int, str | None]:
-    return None, 0, None
-
-
 def format_sse(event: str, data: dict[str, object]) -> str:
     """Format a Server-Sent Events frame."""
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
@@ -301,7 +297,7 @@ async def stream_battle_events(
     security_fn: SecurityResponder,
     moderator_fn: ModeratorIntroFn,
     judge_fn: JudgeVerdictFn,
-    tts_fn: TtsSynthesizer = _noop_tts,
+    tts_fn: TtsSynthesizer,
 ) -> AsyncIterator[str]:
     """Run Moderator intro, up to 3 alternating MC rounds, and Judge verdict."""
     beats_catalog = load_beats_catalog()
