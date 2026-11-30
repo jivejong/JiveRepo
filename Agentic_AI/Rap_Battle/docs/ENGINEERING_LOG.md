@@ -184,3 +184,75 @@ Basis: ACTUAL
 Evidence: Commit `b0c282d`; 4 lines removed; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
 Traces: R-008, L-011
 Status: active
+
+## L-016 Delete write-only BattleSession.active field (T-006)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Deleted the write-only `BattleSession.active` field in `app/models.py` and its `finally` assignment in `app/orchestrator.py` per `T-006`.
+Why: Breaks B7 (unused variable); nothing in code or tests reads `session.active`.
+Basis: ACTUAL
+Evidence: Commit `82efcb6`; 3 lines removed; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
+Traces: L-007
+Status: active
+
+## L-017 Inline pass-through agent factories and callback DI (T-001)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Inlined the five `get_*` pass-through factories in `app/main.py` and removed the six single-implementation `Callable` aliases in `app/orchestrator.py` per `T-001`.
+Why: Breaks B2, B3, and B5; `stream_battle_events` has one caller and can invoke `app.agents.*` and `app.tts.synthesize_speech` directly with `_get_client()`.
+Basis: ACTUAL
+Evidence: Commit `40d9c59`; 106 lines removed net; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
+Traces: R-002, R-003, R-004, R-005, R-006, R-007, R-012, R-013, R-014, L-007, L-008, L-009, L-011
+Status: active
+
+## L-018 Inline single-call-site resolve_voice_id helper (T-003)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Inlined single-call-site `resolve_voice_id` into `synthesize_speech` in `app/tts.py` per `T-003`.
+Why: Breaks B2 (helper with fewer than two call sites not named in DESIGN.md).
+Basis: ACTUAL
+Evidence: Commit `3feff92`; 5 lines removed net; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
+Traces: R-007, L-011
+Status: active
+
+## L-019 Remove unused /assets/audio mount and exists guards (T-004)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Removed the unused `/assets/audio` static mount and redundant `STATIC_DIR.exists()` guard in `app/main.py` per `T-004`.
+Why: Breaks B7 (unreferenced route) and B4 (defensive guard ruled out by app layout).
+Basis: ACTUAL
+Evidence: Commit `8d81663`; 4 lines removed net; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
+Traces: R-009, L-007, L-010
+Status: active
+
+## L-020 Drop Should-item test for R-013 and R-014 (TT-002)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Dropped `test_r013_r014_moderator_intro_and_coin_toss_order` in `tests/test_s004.py` per `TT-002`.
+Why: Exceeds Tier T1 test depth (tests Should items R-013 and R-014 rather than Must items).
+Basis: ACTUAL
+Evidence: Commit `ea6ab36`; 11 lines removed; `python -m pytest tests/ -v` (33 passed, 0 failed, 0 skipped).
+Traces: R-013, R-014, L-009
+Status: active
+
+## L-021 Drop coupled Should-item test for R-015 (TT-003)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Dropped `test_r015_ui_has_40_percent_ducking_and_elevenlabs_attribution` and its unused `Path` import in `tests/test_s006.py` per `TT-003`.
+Why: Breaks B10 (source-string assertions) and exceeds Tier T1 test depth (Should item R-015).
+Basis: ACTUAL
+Evidence: Commit `addf712`; 10 lines removed; `python -m pytest tests/ -v` (32 passed, 0 failed, 0 skipped).
+Traces: R-015, L-011
+Status: active
