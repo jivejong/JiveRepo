@@ -19,7 +19,7 @@ A stateless, turn-based multi-agent hip-hop battle web app featuring distinct LL
 
 - **Backend:** Python 3.10+, FastAPI, Server-Sent Events (SSE), `asyncio` state machine
 - **LLM:** Google `gemini-3.1-flash-lite` via `google-genai`
-- **Voice Synthesis:** ElevenLabs REST TTS (`eleven_multilingual_v2`, free-tier premade voices)
+- **Voice Synthesis:** ElevenLabs REST TTS (`eleven_flash_v2_5`, 0.5 credits/char, free-tier premade voices)
 - **Frontend:** Vanilla HTML/CSS/JS + Browser Web Audio API (no build step, no database, no auth)
 - **Deployment:** Docker container ready for Google Cloud Run
 

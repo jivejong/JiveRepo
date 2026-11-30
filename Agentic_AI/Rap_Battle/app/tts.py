@@ -1,13 +1,14 @@
 """ElevenLabs REST TTS integration with character credit accounting."""
 
 import base64
+import math
 import os
 
 import httpx
 from dotenv import load_dotenv
 
 ELEVENLABS_BASE_URL = "https://api.elevenlabs.io/v1/text-to-speech"
-TTS_MODEL_ID = "eleven_multilingual_v2"
+TTS_MODEL_ID = "eleven_flash_v2_5"
 TTS_TIMEOUT_SECONDS = 20.0
 
 ROLE_VOICE_CONFIG: dict[str, tuple[str, str]] = {
@@ -42,6 +43,6 @@ async def synthesize_speech(
         if res.status_code != 200:
             return None, 0, f"TTS failed for {speaker} (HTTP {res.status_code})."
         audio_b64 = base64.b64encode(res.content).decode("ascii")
-        return audio_b64, len(text), None
+        return audio_b64, math.ceil(len(text) * 0.5), None
     except httpx.HTTPError as exc:
         return None, 0, f"TTS network error for {speaker}: {exc}"
