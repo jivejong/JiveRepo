@@ -25,6 +25,7 @@ from app.orchestrator import (
     VerseGenerator,
     stream_battle_events,
 )
+from app.tts import synthesize_speech
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -130,6 +131,7 @@ async def battle_events(session_id: str) -> StreamingResponse:
             get_security_responder(),
             get_moderator_intro(),
             get_judge_verdict(),
+            synthesize_speech,
         ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},

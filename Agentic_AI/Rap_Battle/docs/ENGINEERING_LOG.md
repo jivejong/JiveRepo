@@ -124,3 +124,15 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests\test_s005.py -v` (6 passed), `python -m pytest tests\ -v` (29 passed), and live uvicorn check (`MANIFEST: 200 10`, `BEATS: 5`, `LIGHTS: 6`, `llm_tokens: 6810`, `tool_calls: 9`).
 Traces: S-005, D-001, D-002, D-005, R-009, R-010, R-011, DC-03, DC-05
 Status: active
+
+## L-011 Add live ElevenLabs TTS, error fallback, and 40% beat auto-ducking (S-006)
+
+Date: 2026-11-29
+Stage: build
+Type: SLICE
+What: Added ElevenLabs REST TTS client with role voice IDs and character credit tracking, SSE base64 MP3 delivery with text-only tts_error fallback, Web Audio 40% beat auto-ducking, and ElevenLabs footer attribution.
+Why: Completes live voice playback with graceful error handling and automatic beat ducking.
+Basis: ACTUAL
+Evidence: `python -m pytest tests\test_s006.py -v` (6 passed) and `python -m pytest tests\ -v` (35 passed).
+Traces: S-006, D-003, R-007, R-008, R-011, R-015, DC-05
+Status: active

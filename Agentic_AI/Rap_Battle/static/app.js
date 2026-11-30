@@ -13,11 +13,17 @@ const telTools = document.getElementById("tel-tools");
 const telTts = document.getElementById("tel-tts");
 const transcript = document.getElementById("transcript");
 
+const BASE_BEAT_GAIN = 0.6;
+const DUCK_RATIO = 0.4;
+
 let activeSource = null;
 let audioCtx = null;
 let beatGain = null;
 let beatSource = null;
 let beatLoadSeq = 0;
+let vocalSource = null;
+let vocalQueue = [];
+let vocalPlaying = false;
 
 function ensureAudioContext() {
   if (!audioCtx) {
@@ -25,13 +31,65 @@ function ensureAudioContext() {
     if (AudioCtx) {
       audioCtx = new AudioCtx();
       beatGain = audioCtx.createGain();
-      beatGain.gain.value = 0.6;
+      beatGain.gain.value = BASE_BEAT_GAIN;
       beatGain.connect(audioCtx.destination);
     }
   }
   if (audioCtx && audioCtx.state === "suspended") {
     audioCtx.resume();
   }
+}
+
+function setBeatDucked(ducked) {
+  if (beatGain) {
+    beatGain.gain.value = ducked ? BASE_BEAT_GAIN * DUCK_RATIO : BASE_BEAT_GAIN;
+  }
+}
+
+function stopVocal() {
+  vocalQueue = [];
+  if (vocalSource) {
+    try { vocalSource.stop(); } catch {}
+    vocalSource.disconnect();
+    vocalSource = null;
+  }
+  vocalPlaying = false;
+  setBeatDucked(false);
+}
+
+async function _playNextVocal() {
+  if (vocalPlaying || vocalQueue.length === 0) return;
+  const audioB64 = vocalQueue.shift();
+  vocalPlaying = true;
+  try {
+    ensureAudioContext();
+    if (!audioCtx) throw new Error("No AudioContext");
+    const raw = atob(audioB64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+    const buf = await audioCtx.decodeAudioData(bytes.buffer);
+    vocalSource = audioCtx.createBufferSource();
+    vocalSource.buffer = buf;
+    vocalSource.connect(audioCtx.destination);
+    setBeatDucked(true);
+    vocalSource.onended = () => {
+      vocalSource = null;
+      vocalPlaying = false;
+      setBeatDucked(false);
+      _playNextVocal();
+    };
+    vocalSource.start(0);
+  } catch {
+    vocalPlaying = false;
+    setBeatDucked(false);
+    _playNextVocal();
+  }
+}
+
+function enqueueVocal(audioB64) {
+  if (!audioB64) return;
+  vocalQueue.push(audioB64);
+  _playNextVocal();
 }
 
 function stopBeat() {
@@ -160,8 +218,14 @@ function connectEventStream(sessionId) {
     telTts.textContent = String(data.tts_credits);
   });
 
+  activeSource.addEventListener("tts_error", (e) => {
+    const data = JSON.parse(e.data);
+    showError(data.message);
+  });
+
   activeSource.addEventListener("moderator_intro", (e) => {
     const data = JSON.parse(e.data);
+    if (data.audio_b64) enqueueVocal(data.audio_b64);
     roundIndicator.textContent = `Coin Toss: ${data.first_mc} goes first`;
     const card = document.createElement("article");
     card.className = "moderator-card";
@@ -171,6 +235,11 @@ function connectEventStream(sessionId) {
     body.textContent = data.text;
     card.append(title, body);
     transcript.appendChild(card);
+  });
+
+  activeSource.addEventListener("verse_audio", (e) => {
+    const data = JSON.parse(e.data);
+    if (data.audio_b64) enqueueVocal(data.audio_b64);
   });
 
   activeSource.addEventListener("verse_bar", (e) => {
@@ -192,7 +261,9 @@ function connectEventStream(sessionId) {
 
   activeSource.addEventListener("security_interrupt", (e) => {
     const data = JSON.parse(e.data);
+    stopVocal();
     playSfx(data.sfx);
+    if (data.audio_b64) enqueueVocal(data.audio_b64);
     roundIndicator.textContent = `MIC CUT — Round ${data.round} (${data.mc})`;
     const card = document.createElement("article");
     card.className = "security-card";
@@ -205,6 +276,7 @@ function connectEventStream(sessionId) {
 
   activeSource.addEventListener("verdict", (e) => {
     const data = JSON.parse(e.data);
+    if (data.audio_b64) enqueueVocal(data.audio_b64);
     roundIndicator.textContent = `Winner: ${data.winner} (${data.outcome})`;
     const card = document.createElement("article");
     card.className = "verdict-card";
@@ -238,6 +310,7 @@ function connectEventStream(sessionId) {
   activeSource.addEventListener("error", (e) => {
     const message = e.data ? JSON.parse(e.data).message : "Battle stream disconnected.";
     showError(message);
+    stopVocal();
     stopBeat();
     setBattleLocked(false);
     if (activeSource) {

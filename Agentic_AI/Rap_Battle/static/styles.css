@@ -220,3 +220,14 @@ input:disabled {
 .hidden {
   display: none;
 }
+
+.attribution {
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.attribution a {
+  color: var(--accent);
+}
