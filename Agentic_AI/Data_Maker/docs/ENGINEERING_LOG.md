@@ -1,0 +1,162 @@
+# Engineering log: synthetic-data-generator
+
+Opened: 2026-11-29
+SPEC version: 0.3
+Lock: tier T1; situation greenfield; style minimalist_surgeon
+Standard: engineering-log-standard log_standard@2
+
+## L-001 One core pipeline, two thin front ends
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: The CLI and the web UI both call one core run() and one input checker (D-001).
+Why: R-019 needs identical validation and R-021 needs the same values as the report file.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-001; SPEC R-019, R-021.
+Traces: D-001, R-001, R-002, R-003, R-019, R-020, R-021
+Status: active
+
+## L-002 Model client is google-genai with key from GEMINI_API_KEY
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Call gemini-3.1-flash-lite through the google-genai SDK, key read from GEMINI_API_KEY (D-002); recorded in SPEC 0.3 as a chosen constraint.
+Why: It is the only dependency the constraints allow, and the key never touches a file.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-002; SPEC 0.3 constraints (model, deps, API key, google-genai).
+Traces: D-002, R-004
+Status: active
+
+## L-003 JSON mode with all values as strings
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Requests use JSON output with a response schema of string-valued objects; all type parsing is local (D-003).
+Why: Local parsing makes R-005 uniform across all five DC-01 types.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-003; SPEC R-005 criterion examples.
+Traces: D-003, R-004, R-005
+Status: active
+
+## L-004 ModelService seam with a scripted stand-in
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: The core takes a ModelService; tests pass a scripted FakeModel that counts calls, plus live smoke tests skipped without a key (D-004).
+Why: It resolves the SPEC open question on test fixtures and makes the R-013 repair count testable.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-004; user answer 2b, 2026-11-29.
+Traces: D-004, R-009, R-011, R-012, R-013
+Status: active
+
+## L-005 Batched pipeline with deterministic sampling
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Batches of 50 for generation and judging; first 100 schema-valid rows all judged, then a fixed rate applied with a floor accumulator (D-005).
+Why: It gives an exact, repeatable rate for the R-009 and R-010 checks without seeding (F-15, later).
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-005; SPEC R-009 rate table.
+Traces: D-005, R-008, R-009, R-010, R-011, R-013, R-014
+Status: active
+
+## L-006 Write the CSV as rows are accepted, report beside it
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Truncate the CSV and write the header before any model call, append accepted rows, and write the report to <csv stem>.report.txt (D-006).
+Why: R-007 catches a bad path before model calls, and R-006 partial output falls out naturally.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-006; SPEC DC-02, DC-03.
+Traces: D-006, R-006, R-007, R-010, R-015, R-016
+Status: active
+
+## L-007 Schema text format
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Inline schema is name:type pairs separated by commas; a file holds the same text, separated by commas or newlines (D-007).
+Why: One form serves R-002, R-017, and R-018, so a printed suggestion pastes back unchanged.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-007; SPEC DC-01.
+Traces: D-007, R-002, R-017, R-018
+Status: active
+
+## L-008 CLI flags via argparse
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: Flags --description, --schema or --schema-file (mutually exclusive), --rows, and --out, with non-zero exit on every failure (D-008).
+Why: Stdlib only, and argparse enforces the R-002 both-schemas rejection.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-008; SPEC R-001 to R-003, R-007, R-017.
+Traces: D-008, R-001, R-002, R-003, R-007, R-017
+Status: active
+
+## L-009 Web UI on stdlib http.server, loopback only
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: ThreadingHTTPServer bound to 127.0.0.1:8765 with a form, a synchronous run route, and a download route (D-009).
+Why: Meets R-019 to R-022 with no added dependency; binding to loopback refuses other machines.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-009; SPEC R-022 and the deps constraint.
+Traces: D-009, R-019, R-020, R-021, R-022
+Status: active
+
+## L-010 uv project with stdlib unittest
+
+Date: 2026-11-29
+Stage: design
+Type: DECISION
+What: pyproject.toml managed by uv, Python >=3.10, tests run with uv run python -m unittest (D-010).
+Why: Fewest dependencies and one repeatable command for every done check.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-010; Python 3.10.6 and uv 0.12.13 present on the workstation, 2026-11-29.
+Traces: D-010, R-013
+Status: active
+
+## L-011 SP-001 done check supplies the SDK and key on the command
+
+Date: 2026-11-29
+Stage: build
+Type: PLAN_CHANGE
+What: The SP-001 done check is now `uv run --env-file .env --with google-genai python spikes/sp001_gemini.py`; later live checks also load the key from .env.
+Why: The old command could not run, because no pyproject.toml exists until S-001 and uv's Python lacks google-genai.
+Basis: ACTUAL
+Evidence: Importing google.genai under `uv run python` raised ModuleNotFoundError; user instruction "approve", 2026-11-29.
+Traces: SP-001, D-002, D-010
+Status: active
+
+## L-012 SP-001 google-genai drives gemini-3.1-flash-lite as designed
+
+Date: 2026-11-29
+Stage: build
+Type: SPIKE
+What: JSON mode returned 50 string-valued rows. A 429 raises google.genai.errors.ClientError (code 429, status RESOURCE_EXHAUSTED), and the client does not retry by default.
+Why: R-006 and D-002, D-003, and D-005 depend on these behaviors; all three decisions stand.
+Basis: ACTUAL
+Evidence: `uv run --env-file .env --with google-genai python spikes/sp001_gemini.py` printed row count 50 with 50 conforming rows (google-genai 3.6.1); a local 429 stub received 1 request, matching errors.py raise_error and _api_client.py retry_args.
+Traces: SP-001, R-006, D-002, D-003, D-005
+Status: active
+
+## L-013 Ignore Python bytecode caches
+
+Date: 2026-11-29
+Stage: build
+Type: PROPOSAL
+What: Add `__pycache__/` to .gitignore in S-001, beside the `out/` and `.venv/` lines PLAN already lists.
+Why: Test runs create bytecode caches that git would show as new files in a public repo.
+Basis: SPECULATIVE
+Evidence: `git check-ignore` on a tests/__pycache__ path exited 1 on 2026-11-29, so no rule ignores it.
+Traces: SP-001, S-001
+Status: open
