@@ -137,4 +137,3 @@ class BattleSession:
     current_beat_id: str = "beat_01"
     lighting_theme: str = "default"
     strobe: str = "off"
-    active: bool = True

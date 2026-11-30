@@ -373,5 +373,3 @@ async def stream_battle_events(
         )
     except Exception as exc:
         yield format_sse("error", {"message": str(exc)})
-    finally:
-        session.active = False
