@@ -292,3 +292,63 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 12 tests, OK, on 2026-11-30.
 Traces: S-002, R-001, R-002, R-003, R-007
 Status: active
+
+## L-025 Judge verdicts carry row numbers and can be None
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: The judge response is an array of {row, failed_checks} objects, not string values keyed by field name (D-003), and judge() returns list[list[str] | None] instead of list[list[str]] (S-003 Interfaces).
+Why: Matching by row number stops a skipped row from shifting later verdicts, and None marks a row with no verdict, which the DESIGN assumption drops.
+Basis: ACTUAL
+Evidence: GeminiService.judge in data_maker/model.py; DESIGN Assumptions, "A row the judge returns no verdict for".
+Traces: S-003, D-003, D-004, R-008, R-011
+Status: active
+
+## L-026 S-003 also changes the CLI
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: S-003 prints the summary line from data_maker/cli.py, which its Touches line does not list.
+Why: Printing in core would put terminal output into the pipeline the web UI also calls, and S-004 already assigns this line to the CLI.
+Basis: ACTUAL
+Evidence: data_maker/cli.py main(); PLAN S-004 Builds, "The CLI prints"; DESIGN D-001.
+Traces: S-003, S-004, D-001, R-010
+Status: active
+
+## L-027 S-003 judges rows, samples above 100, and prints the summary line
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: Schema-valid rows are judged (all of the first 100, then at the R-009 rate), rejected rows are left out of the CSV, and each run ends with the judging summary line. This completes R-008, R-009, R-011, R-012, and R-010 criteria 1 and 2.
+Why: Adds the realism checks to the walking skeleton.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 17 tests, OK with the live test skipped, and `uv run --env-file .env python -m unittest tests.test_live -v` ran 1 test, OK, on 2026-11-30.
+Traces: S-003, R-008, R-009, R-010, R-011, R-012, L-020
+Status: active
+
+## L-028 Ages are one year high before the birthday
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Tell the generation and judge prompts that an age counts only birthdays already reached by today's date.
+Why: The model appears to subtract years only, and the judge passes the result under check (b).
+Basis: SPECULATIVE
+Evidence: A live 150-row Ohio run on 2026-11-30 had 10 rows, all with December birth dates, whose age was one year high; the judge saw 8 of them and rejected none.
+Traces: S-003, L-020, R-008
+Status: open
+
+## L-029 Settle which rows survive a refusal during judging
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Before S-004, decide whether schema-valid rows still awaiting a verdict are written or dropped when the judge request is refused.
+Why: R-006 keeps rows that "passed validation", PLAN S-004 keeps rows "accepted so far", and R-008 requires judging every row at 100 or fewer.
+Basis: SPECULATIVE
+Evidence: SPEC R-006 and R-008; PLAN S-004 Builds; run() in data_maker/core.py writes a part only after its verdicts return.
+Traces: S-004, R-006, R-008
+Status: open

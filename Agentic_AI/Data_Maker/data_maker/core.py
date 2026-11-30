@@ -1,5 +1,7 @@
 import csv
 import re
+from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -10,6 +12,9 @@ from .model import Field, ModelService
 BATCH_SIZE = 50
 MIN_ROWS = 10
 MAX_ROWS = 100_000
+FIRST_JUDGED = 100
+# R-009: more than this many rejections in the first 100 rows -> percent judged after.
+RATE_STEPS = ((49, 100), (40, 80), (30, 60), (20, 40), (10, 20), (-1, 10))
 
 
 @dataclass(frozen=True)
@@ -22,6 +27,12 @@ class Inputs:
 @dataclass(frozen=True)
 class RunResult:
     delivered: int
+    judged: int
+    rejected: int
+    sample_rate: int
+    fail_a: int
+    fail_b: int
+    fail_c: int
 
 
 def parse_schema(text: str) -> list[Field]:
@@ -127,16 +138,84 @@ def csv_values(row: dict, fields: list[Field]) -> list[str]:
     ]
 
 
-def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
-    writer = csv.writer(out_stream)
-    writer.writerow(field.name for field in inputs.fields)
-    delivered = 0
+def schema_valid_parts(
+    inputs: Inputs, model: ModelService
+) -> Iterator[tuple[int, list[dict]]]:
+    """Yields schema-valid rows with the number of the first one, counting from 1.
+
+    Each batch comes in two parts, split after row 100, so no part holds rows from
+    both sides of it. Either part may be empty.
+    """
+    next_number = 1
     for batch_start in range(0, inputs.rows, BATCH_SIZE):
         batch_size = min(BATCH_SIZE, inputs.rows - batch_start)
         generated = model.generate(inputs.description, inputs.fields, batch_size)
-        accepted = [
+        valid = [
             row for row in generated[:batch_size] if passes_schema(row, inputs.fields)
         ]
+        head = valid[: max(FIRST_JUDGED + 1 - next_number, 0)]
+        yield next_number, head
+        yield next_number + len(head), valid[len(head) :]
+        next_number += len(valid)
+
+
+def sample_rate_for(rejections: int) -> int:
+    return next(rate for above, rate in RATE_STEPS if rejections > above)
+
+
+def is_sampled(number: int, rate: int) -> bool:
+    after_first = number - FIRST_JUDGED
+    # Integer floors keep the rate exact, with no float drift (D-005).
+    return after_first <= 0 or (
+        after_first * rate // 100 > (after_first - 1) * rate // 100
+    )
+
+
+def judge_sample(
+    inputs: Inputs, model: ModelService, rows: list[dict], first_number: int, rate: int
+) -> dict[int, list[str] | None]:
+    """Maps the position in rows of each sampled row to its verdict."""
+    positions = [
+        position
+        for position in range(len(rows))
+        if is_sampled(first_number + position, rate)
+    ]
+    if not positions:
+        return {}
+    sampled = [rows[position] for position in positions]
+    verdicts = model.judge(inputs.description, inputs.fields, sampled)
+    return dict(zip(positions, verdicts))
+
+
+def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
+    writer = csv.writer(out_stream)
+    writer.writerow(field.name for field in inputs.fields)
+    totals = Counter()
+    rate = 100
+    for first_number, rows in schema_valid_parts(inputs, model):
+        # Row 101 is next, so the verdicts so far are exactly those of rows 1 to 100.
+        if first_number == FIRST_JUDGED + 1 and inputs.rows > FIRST_JUDGED:
+            rate = sample_rate_for(totals["rejected"])
+        verdicts = judge_sample(inputs, model, rows, first_number, rate)
+        # Only an empty list passes; no verdict (None) rejects with no failed check.
+        rejected = {
+            position: failed for position, failed in verdicts.items() if failed != []
+        }
+        accepted = [
+            row for position, row in enumerate(rows) if position not in rejected
+        ]
         writer.writerows(csv_values(row, inputs.fields) for row in accepted)
-        delivered += len(accepted)
-    return RunResult(delivered)
+        totals["delivered"] += len(accepted)
+        totals["judged"] += len(verdicts)
+        totals["rejected"] += len(rejected)
+        for failed in rejected.values():
+            totals.update(set(failed or ()))
+    return RunResult(
+        delivered=totals["delivered"],
+        judged=totals["judged"],
+        rejected=totals["rejected"],
+        sample_rate=rate,
+        fail_a=totals["a"],
+        fail_b=totals["b"],
+        fail_c=totals["c"],
+    )

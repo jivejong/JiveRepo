@@ -1,11 +1,23 @@
 import json
 from dataclasses import dataclass
+from datetime import date
 from typing import Protocol
 
 from google import genai
 from google.genai import types
 
 MODEL_CODE = "gemini-3.1-flash-lite"
+VERDICT_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "row": {"type": "INTEGER"},
+        "failed_checks": {
+            "type": "ARRAY",
+            "items": {"type": "STRING", "enum": ["a", "b", "c"]},
+        },
+    },
+    "required": ["row", "failed_checks"],
+}
 
 
 @dataclass(frozen=True)
@@ -17,6 +29,10 @@ class Field:
 class ModelService(Protocol):
     def generate(self, description: str, fields: list[Field], n: int) -> list[dict]: ...
 
+    def judge(
+        self, description: str, fields: list[Field], rows: list[dict]
+    ) -> list[list[str] | None]: ...
+
 
 class GeminiService:
     def __init__(self, api_key: str):
@@ -25,6 +41,7 @@ class GeminiService:
     def generate(self, description: str, fields: list[Field], n: int) -> list[dict]:
         field_lines = "\n".join(f"- {field.name} ({field.type})" for field in fields)
         prompt = (
+            f"Today's date is {date.today()}.\n"
             f"Write {n} rows of realistic synthetic data for this domain: {description}\n"
             f"Fields:\n{field_lines}\n"
             "Keep the values within each row consistent with one another. "
@@ -46,3 +63,39 @@ class GeminiService:
             ),
         )
         return json.loads(response.text)
+
+    def judge(
+        self, description: str, fields: list[Field], rows: list[dict]
+    ) -> list[list[str] | None]:
+        field_lines = "\n".join(f"- {field.name} ({field.type})" for field in fields)
+        row_lines = "\n".join(
+            f"Row {number}: {json.dumps(row)}" for number, row in enumerate(rows, 1)
+        )
+        prompt = (
+            f"Today's date is {date.today()}.\n"
+            f"Judge each row of synthetic data for this domain: {description}\n"
+            f"Fields:\n{field_lines}\n"
+            "Checks:\n"
+            "a (ranges): each value is within the range or distribution the domain "
+            "description states for its field. Where it states none, use your own "
+            "knowledge of the domain.\n"
+            "b (consistency): the values within the row agree with one another.\n"
+            "c (vocabulary): the wording of the values suits the domain.\n"
+            "For every row, give its row number and the checks it fails. "
+            "A row that passes all three has an empty list.\n"
+            f"{row_lines}"
+        )
+        response = self.client.models.generate_content(
+            model=MODEL_CODE,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema={"type": "ARRAY", "items": VERDICT_SCHEMA},
+            ),
+        )
+        # Verdicts are matched by row number, so a skipped row cannot shift the rest.
+        verdicts = {
+            verdict["row"]: verdict["failed_checks"]
+            for verdict in json.loads(response.text)
+        }
+        return [verdicts.get(number) for number in range(1, len(rows) + 1)]

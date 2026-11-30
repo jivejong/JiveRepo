@@ -26,7 +26,7 @@ class CliTest(unittest.TestCase):
         self.folder = Path(folder.name)
         self.out = self.folder / "out" / "residents.csv"
 
-    def run_cli(self, returned_rows=(), **changed_flags):
+    def run_cli(self, returned_rows=(), verdicts=(), **changed_flags):
         flags = {"description": "adult residents of Ohio", "schema": SCHEMA}
         flags |= {"rows": 10, "out": self.out} | changed_flags
         argv = []
@@ -34,7 +34,11 @@ class CliTest(unittest.TestCase):
             # None leaves the flag off the command.
             if value is not None:
                 argv += [f"--{flag.replace('_', '-')}", str(value)]
-        main(argv, FakeModel(returned_rows))
+        self.model = FakeModel(returned_rows, verdicts)
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            main(argv, self.model)
+        self.printed = stdout.getvalue().splitlines()
         return self.out.read_text(encoding="utf-8").splitlines()
 
     def assert_rejected(self, named, **changed_flags):
@@ -122,3 +126,53 @@ class CliTest(unittest.TestCase):
         for out in [plain_file / "residents.csv", self.folder]:
             with self.subTest(out=out):
                 self.assert_rejected(str(out), out=out)
+
+    def test_r008_up_to_100_rows_every_schema_valid_row_is_judged(self):
+        bad = GOOD | {"age": "?"}
+        cases = [(50, [GOOD] * 45 + [bad] * 5, 45), (100, [GOOD] * 50, 100)]
+        for row_count, returned, judged in cases:
+            with self.subTest(row_count=row_count):
+                self.run_cli(returned, [["a"]] * 20, rows=row_count)
+                self.assertEqual(len(self.model.judged_rows), judged)
+                self.assertIn(f"{judged} judged, 20 rejected", self.printed[-1])
+
+    def test_r009_rate_is_fixed_by_the_first_100_schema_valid_rows(self):
+        # 49 valid rows a batch, so the third of 20 batches straddles row 100.
+        valid = [GOOD | {"name": f"row {number}"} for number in range(49)]
+        returned = [*valid, GOOD | {"age": "?"}]
+        # (rejections in rows 1 to 100, rate)
+        cases = [(0, 10), (5, 10), (10, 10), (11, 20), (21, 40)]
+        cases += [(31, 60), (35, 60), (41, 80), (49, 80), (50, 100)]
+        for rejections, rate in cases:
+            with self.subTest(rejections=rejections):
+                # Every sampled row after row 100 is rejected; the rate must not move.
+                verdicts = [[]] * (100 - rejections) + [["a"]] * rejections
+                lines = self.run_cli(returned, verdicts + [["b"]] * 880, rows=1000)
+                sampled = 880 * rate // 100
+                self.assertEqual(self.model.judged_rows[:100], (valid * 3)[:100])
+                self.assertEqual(
+                    self.printed[-1],
+                    f"Judging: {100 + sampled} judged, {rejections + sampled} "
+                    f"rejected, sample rate {rate}%",
+                )
+                self.assertEqual(len(lines) - 1, 980 - rejections - sampled)
+
+    def test_r010_closing_line_shows_the_judging_summary(self):
+        # The last two runs never pass 100 schema-valid rows, or never exceed N=100.
+        cases = [
+            (50, [GOOD] * 50, "50 judged, 0 rejected, sample rate 100%"),
+            (1000, [GOOD] * 50, "190 judged, 0 rejected, sample rate 10%"),
+            (150, [GOOD] * 20, "60 judged, 0 rejected, sample rate 100%"),
+            (100, [GOOD] * 50, "100 judged, 0 rejected, sample rate 100%"),
+        ]
+        for row_count, returned, summary in cases:
+            with self.subTest(row_count=row_count):
+                self.run_cli(returned, rows=row_count)
+                self.assertEqual(self.printed[-1], f"Judging: {summary}")
+
+    def test_r011_rejected_rows_are_absent(self):
+        returned = [GOOD | {"name": name} for name in ["Ada", "Bo", "Cy"]]
+        # None stands for a row the judge returned no verdict for.
+        lines = self.run_cli(returned, [["c"], [], None])
+        self.assertEqual(lines[1:], [GOOD_LINE.replace("Ada Quill", "Bo")])
+        self.assertIn("3 judged, 2 rejected", self.printed[-1])

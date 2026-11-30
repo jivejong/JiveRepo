@@ -30,4 +30,8 @@ def main(argv: list[str] | None = None, model: ModelService | None = None) -> No
     except OSError as failure:
         sys.exit(f"error: cannot write to output path {args.out}: {failure.strerror}")
     with out_stream:
-        run(inputs, model, out_stream)
+        result = run(inputs, model, out_stream)
+    print(
+        f"Judging: {result.judged} judged, {result.rejected} rejected, "
+        f"sample rate {result.sample_rate}%"
+    )
