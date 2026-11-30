@@ -11,11 +11,11 @@ TTS_MODEL_ID = "eleven_multilingual_v2"
 TTS_TIMEOUT_SECONDS = 20.0
 
 ROLE_VOICE_CONFIG: dict[str, tuple[str, str]] = {
-    "East Coast": ("ELEVENLABS_VOICE_EAST", "pNInz6obpgDQGcFmaJgB"),
-    "West Coast": ("ELEVENLABS_VOICE_WEST", "TxGEqnHWrfWFTfGW9XjX"),
-    "Security": ("ELEVENLABS_VOICE_SECURITY", "VR6AewLTigWG4xSOukaG"),
-    "Judges": ("ELEVENLABS_VOICE_JUDGES", "ErXwobaYiN019PkySvjV"),
-    "Moderator": ("ELEVENLABS_VOICE_MODERATOR", "EXAVITQu4vr4xnSDxMaL"),
+    "East Coast": ("ELEVENLABS_VOICE_EAST", "pNInz6obpgDQGcFmaJgB"),  # Adam (premade)
+    "West Coast": ("ELEVENLABS_VOICE_WEST", "CwhRBWXzGAHq8TQ4Fs17"),  # Roger (premade)
+    "Security": ("ELEVENLABS_VOICE_SECURITY", "nPczCjzI2devNBz1zQrb"),  # Brian (premade)
+    "Judges": ("ELEVENLABS_VOICE_JUDGES", "pqHfZKP75CvOlQylNhV4"),  # Bill (premade)
+    "Moderator": ("ELEVENLABS_VOICE_MODERATOR", "EXAVITQu4vr4xnSDxMaL"),  # Sarah (premade)
 }
 
 
