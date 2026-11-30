@@ -5,20 +5,68 @@ const startBtn = document.getElementById("start-btn");
 const errorBanner = document.getElementById("error-banner");
 const battleStatus = document.getElementById("battle-status");
 const battleSubject = document.getElementById("battle-subject");
+const activeBeatEl = document.getElementById("active-beat");
+const activeLightingEl = document.getElementById("active-lighting");
 const roundIndicator = document.getElementById("round-indicator");
+const telTokens = document.getElementById("tel-tokens");
+const telTools = document.getElementById("tel-tools");
+const telTts = document.getElementById("tel-tts");
 const transcript = document.getElementById("transcript");
 
 let activeSource = null;
 let audioCtx = null;
+let beatGain = null;
+let beatSource = null;
+let beatLoadSeq = 0;
 
 function ensureAudioContext() {
   if (!audioCtx) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) audioCtx = new AudioCtx();
+    if (AudioCtx) {
+      audioCtx = new AudioCtx();
+      beatGain = audioCtx.createGain();
+      beatGain.gain.value = 0.6;
+      beatGain.connect(audioCtx.destination);
+    }
   }
   if (audioCtx && audioCtx.state === "suspended") {
     audioCtx.resume();
   }
+}
+
+function stopBeat() {
+  beatLoadSeq += 1;
+  if (beatSource) {
+    try { beatSource.stop(); } catch {}
+    beatSource.disconnect();
+    beatSource = null;
+  }
+}
+
+async function switchBeat(url) {
+  if (!url) return;
+  const seq = ++beatLoadSeq;
+  try {
+    ensureAudioContext();
+    if (!audioCtx) return;
+    const res = await fetch(url);
+    const buf = await audioCtx.decodeAudioData(await res.arrayBuffer());
+    if (seq !== beatLoadSeq) return;
+    if (beatSource) {
+      try { beatSource.stop(); } catch {}
+      beatSource.disconnect();
+    }
+    beatSource = audioCtx.createBufferSource();
+    beatSource.buffer = buf;
+    beatSource.loop = true;
+    beatSource.connect(beatGain);
+    beatSource.start(0);
+  } catch {}
+}
+
+function applyStageLighting(theme, strobe) {
+  document.body.className = `theme-${theme} strobe-${strobe}`;
+  activeLightingEl.textContent = `${theme} / ${strobe}`;
 }
 
 async function playSfx(url) {
@@ -89,6 +137,29 @@ function connectEventStream(sessionId) {
     roundIndicator.textContent = "Starting...";
   });
 
+  activeSource.addEventListener("stage_beat", (e) => {
+    const data = JSON.parse(e.data);
+    activeBeatEl.textContent = data.name;
+    switchBeat(data.file);
+  });
+
+  activeSource.addEventListener("stage_lighting", (e) => {
+    const data = JSON.parse(e.data);
+    applyStageLighting(data.theme, data.strobe);
+  });
+
+  activeSource.addEventListener("stage_error", (e) => {
+    const data = JSON.parse(e.data);
+    showError(`Stage ${data.control} rejected: ${data.message}`);
+  });
+
+  activeSource.addEventListener("telemetry_update", (e) => {
+    const data = JSON.parse(e.data);
+    telTokens.textContent = String(data.llm_tokens);
+    telTools.textContent = String(data.tool_calls);
+    telTts.textContent = String(data.tts_credits);
+  });
+
   activeSource.addEventListener("moderator_intro", (e) => {
     const data = JSON.parse(e.data);
     roundIndicator.textContent = `Coin Toss: ${data.first_mc} goes first`;
@@ -149,6 +220,7 @@ function connectEventStream(sessionId) {
     body.textContent = data.rationale;
     card.appendChild(body);
     transcript.appendChild(card);
+    stopBeat();
     setBattleLocked(false);
     activeSource.close();
     activeSource = null;
@@ -157,6 +229,7 @@ function connectEventStream(sessionId) {
   activeSource.addEventListener("battle_complete", (e) => {
     const data = JSON.parse(e.data);
     roundIndicator.textContent = `Complete (${data.total_verses} verses)`;
+    stopBeat();
     setBattleLocked(false);
     activeSource.close();
     activeSource = null;
@@ -165,6 +238,7 @@ function connectEventStream(sessionId) {
   activeSource.addEventListener("error", (e) => {
     const message = e.data ? JSON.parse(e.data).message : "Battle stream disconnected.";
     showError(message);
+    stopBeat();
     setBattleLocked(false);
     if (activeSource) {
       activeSource.close();

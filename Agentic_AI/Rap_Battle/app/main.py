@@ -138,6 +138,9 @@ async def battle_events(session_id: str) -> StreamingResponse:
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    audio_dir = STATIC_DIR / "audio"
+    if audio_dir.exists():
+        app.mount("/assets/audio", StaticFiles(directory=audio_dir), name="assets_audio")
 
 
 @app.get("/")

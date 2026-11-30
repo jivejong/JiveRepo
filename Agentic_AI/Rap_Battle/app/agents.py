@@ -10,16 +10,21 @@ from google import genai
 from google.genai import types
 
 from app.models import (
+    LIGHTING_THEMES,
+    STROBE_STATES,
     HeatIndexOutput,
     JudgeVerdictOutput,
     MCName,
     ModeratorIntroOutput,
     VerseOutput,
     VerseRecord,
+    load_beats_catalog,
     resolve_first_mc,
     validate_heat_index,
     validate_judge_verdict,
 )
+
+StageCall = tuple[str, dict[str, object]]
 
 MODEL_ID = "gemini-3.1-flash-lite"
 
@@ -44,6 +49,25 @@ MC_PERSONAS: dict[MCName, str] = {
     "East Coast": "gritty, lyrical New York boom-bap battle MC with sharp internal rhymes",
     "West Coast": "smooth, hard-hitting Los Angeles G-funk battle MC with ruthless punchlines",
 }
+
+
+def change_beat(beat_id: str) -> str:
+    """Switch the active background beat to a beat_id from beat_01 through beat_10."""
+    return beat_id
+
+
+def change_lighting(theme: str, strobe: str) -> str:
+    """Update stage lighting theme (default, east_coast, west_coast, hype, lockdown) and strobe (off, slow, fast)."""
+    return f"{theme}:{strobe}"
+
+
+def _extract_tokens(response: object) -> int:
+    usage = getattr(response, "usage_metadata", None)
+    if usage is None:
+        return 0
+    return int(getattr(usage, "prompt_token_count", 0) or 0) + int(
+        getattr(usage, "candidates_token_count", 0) or 0
+    )
 
 
 def create_genai_client() -> genai.Client:
@@ -76,11 +100,19 @@ def _build_verse_prompt(
     )
     prior_block = f"Recent verses:\n{prior}\n" if prior else ""
     banned = ", ".join(sorted(BANNED_FILLER_WORDS))
+    beats = ", ".join(
+        f"{bid} ({t['name']} - {t['style']})" for bid, t in load_beats_catalog().items()
+    )
+    themes = ", ".join(sorted(LIGHTING_THEMES))
+    strobes = ", ".join(sorted(STROBE_STATES))
     return (
         f"You are the {mc} MC ({persona}) in Round {round_num} of 3.\n"
         f"Battle subject: {subject}\n"
         f"{prior_block}"
-        "Write exactly 8 bars (8 lines) directly addressing the battle subject.\n"
+        f"Available beats: {beats}.\n"
+        f"Stage lighting themes: {themes}. Strobe states: {strobes}.\n"
+        "Optionally call change_beat and/or change_lighting to set the stage vibe, "
+        "then write exactly 8 bars (8 lines) directly addressing the battle subject.\n"
         "Use strict AABB or ABAB end-rhyme schemes with punchlines.\n"
         f"NEVER use these filler words: {banned}."
     )
@@ -92,21 +124,49 @@ async def generate_mc_verse(
     round_num: int,
     subject: str,
     history: list[VerseRecord],
-) -> list[str]:
-    """Generate and validate an 8-bar verse from gemini-3.1-flash-lite."""
+) -> tuple[list[str], int, list[StageCall]]:
+    """Generate an 8-bar verse plus token count and stage tool calls."""
     prompt = _build_verse_prompt(mc, round_num, subject, history)
-    response = await asyncio.to_thread(
-        client.models.generate_content,
-        model=MODEL_ID,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=VerseOutput,
-            temperature=0.9,
-        ),
+    config = types.GenerateContentConfig(
+        tools=[change_beat, change_lighting],
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        response_mime_type="application/json",
+        response_schema=VerseOutput,
+        temperature=0.9,
     )
+    response = await asyncio.to_thread(
+        client.models.generate_content, model=MODEL_ID, contents=prompt, config=config
+    )
+    tokens = _extract_tokens(response)
+    raw_calls = getattr(response, "function_calls", None) or []
+    stage_calls: list[StageCall] = [
+        (fc.name, dict(fc.args or {})) for fc in raw_calls
+    ]
+
+    if stage_calls:
+        fn_parts = [
+            types.Part.from_function_response(name=name, response={"status": "applied"})
+            for name, _args in stage_calls
+        ]
+        follow_up = await asyncio.to_thread(
+            client.models.generate_content,
+            model=MODEL_ID,
+            contents=[
+                prompt,
+                response.candidates[0].content,
+                types.Content(role="tool", parts=fn_parts),
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=VerseOutput,
+                temperature=0.9,
+            ),
+        )
+        tokens += _extract_tokens(follow_up)
+        response = follow_up
+
     parsed = VerseOutput.model_validate_json(response.text or "")
-    return validate_verse_bars(parsed.bars)
+    return validate_verse_bars(parsed.bars), tokens, stage_calls
 
 
 async def evaluate_heat_index(
@@ -115,8 +175,8 @@ async def evaluate_heat_index(
     round_num: int,
     subject: str,
     bars: list[str],
-) -> int:
-    """Score a verse's intensity/heat from 1 to 10 using gemini-3.1-flash-lite."""
+) -> tuple[int, int]:
+    """Score a verse's intensity/heat from 1 to 10; returns (heat_index, tokens)."""
     joined = "\n".join(bars)
     prompt = (
         f"You are the Heat Index Evaluator for Round {round_num} ({mc} on '{subject}').\n"
@@ -135,30 +195,61 @@ async def evaluate_heat_index(
         ),
     )
     raw = json.loads(response.text or "{}")
-    return validate_heat_index(raw.get("heat_index"))
+    return validate_heat_index(raw.get("heat_index")), _extract_tokens(response)
 
 
 async def generate_security_intervention(
     client: genai.Client, mc: MCName, round_num: int, heat_index: int
-) -> str:
-    """Generate Security's mic-cut announcement for Heat Index >= 8."""
+) -> tuple[str, int, list[StageCall]]:
+    """Generate Security's mic-cut announcement and optional lockdown lighting call."""
     prompt = (
         f"You are Stage Security. In Round {round_num}, {mc} hit Heat Index {heat_index}/10.\n"
-        "Deliver a punchy 1-2 sentence announcement cutting their mic immediately."
+        "Call change_lighting(theme='lockdown', strobe='fast') and deliver a punchy "
+        "1-2 sentence announcement cutting their mic immediately."
     )
     response = await asyncio.to_thread(
         client.models.generate_content,
         model=MODEL_ID,
         contents=prompt,
-        config=types.GenerateContentConfig(temperature=0.7),
+        config=types.GenerateContentConfig(
+            tools=[change_lighting],
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            temperature=0.7,
+        ),
     )
+    tokens = _extract_tokens(response)
+    raw_calls = getattr(response, "function_calls", None) or []
+    stage_calls: list[StageCall] = [
+        (fc.name, dict(fc.args or {})) for fc in raw_calls
+    ]
     text = (response.text or "").strip()
-    return text or f"Security cut {mc}'s mic at Heat Index {heat_index}/10!"
+    if not text and stage_calls:
+        fn_parts = [
+            types.Part.from_function_response(name=name, response={"status": "applied"})
+            for name, _args in stage_calls
+        ]
+        follow_up = await asyncio.to_thread(
+            client.models.generate_content,
+            model=MODEL_ID,
+            contents=[
+                prompt,
+                response.candidates[0].content,
+                types.Content(role="tool", parts=fn_parts),
+            ],
+            config=types.GenerateContentConfig(temperature=0.7),
+        )
+        tokens += _extract_tokens(follow_up)
+        text = (follow_up.text or "").strip()
+    return (
+        text or f"Security cut {mc}'s mic at Heat Index {heat_index}/10!",
+        tokens,
+        stage_calls,
+    )
 
 
 async def generate_moderator_intro(
     client: genai.Client, subject: str
-) -> tuple[str, MCName]:
+) -> tuple[str, MCName, int]:
     """Generate Moderator intro naming the subject and coin toss winner."""
     prompt = (
         f"You are the Rap Battle Moderator. Introduce tonight's battle on '{subject}' "
@@ -179,12 +270,12 @@ async def generate_moderator_intro(
     text = str(raw.get("text") or "").strip()
     if subject.lower() not in text.lower():
         text = f"Welcome to the battle on {subject}! {text}".strip()
-    return text, resolve_first_mc(raw.get("first_mc"))
+    return text, resolve_first_mc(raw.get("first_mc")), _extract_tokens(response)
 
 
 async def generate_judge_verdict(
     client: genai.Client, subject: str, transcript: list[VerseRecord]
-) -> dict[str, object]:
+) -> tuple[dict[str, object], int]:
     """Evaluate the full 3-round transcript and return a validated Judge verdict."""
     lines = "\n".join(
         f"Round {v.round} - {v.mc} (Heat {v.heat_index}): " + " | ".join(v.bars)
@@ -207,4 +298,4 @@ async def generate_judge_verdict(
         ),
     )
     raw = json.loads(response.text or "{}")
-    return validate_judge_verdict(raw)
+    return validate_judge_verdict(raw), _extract_tokens(response)

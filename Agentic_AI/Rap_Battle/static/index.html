@@ -38,7 +38,15 @@
 
     <section id="battle-status" class="status-bar hidden">
       <span>Subject: <strong id="battle-subject"></strong></span>
+      <span>Beat: <strong id="active-beat">—</strong></span>
+      <span>Lighting: <strong id="active-lighting">default / off</strong></span>
       <span id="round-indicator">Idle</span>
+    </section>
+
+    <section id="telemetry-panel" class="telemetry-panel">
+      <div>LLM Tokens: <strong id="tel-tokens">0</strong></div>
+      <div>Tool Calls: <strong id="tel-tools">0</strong></div>
+      <div>TTS Credits: <strong id="tel-tts">0</strong></div>
     </section>
 
     <section id="transcript" class="transcript" aria-live="polite"></section>

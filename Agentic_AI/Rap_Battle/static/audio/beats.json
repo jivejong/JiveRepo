@@ -1,0 +1,12 @@
+[
+  {"id": "beat_01", "name": "Gritty Boom-Bap", "style": "East Coast", "file": "/static/audio/east_01_gritty_boombap.mp3"},
+  {"id": "beat_02", "name": "Jazz Rap", "style": "East Coast", "file": "/static/audio/east_02_jazz_rap.mp3"},
+  {"id": "beat_03", "name": "Dark Subway", "style": "East Coast", "file": "/static/audio/east_03_dark_subway.mp3"},
+  {"id": "beat_04", "name": "Chopped Soul", "style": "East Coast", "file": "/static/audio/east_04_chopped_soul.mp3"},
+  {"id": "beat_05", "name": "Hardcore 90s", "style": "East Coast", "file": "/static/audio/east_05_hardcore_90s.mp3"},
+  {"id": "beat_06", "name": "G-Funk Whine", "style": "West Coast", "file": "/static/audio/west_01_gfunk_whine.mp3"},
+  {"id": "beat_07", "name": "Lowrider Bounce", "style": "West Coast", "file": "/static/audio/west_02_lowrider_bounce.mp3"},
+  {"id": "beat_08", "name": "Hyphy Slap", "style": "West Coast", "file": "/static/audio/west_03_hyphy_slap.mp3"},
+  {"id": "beat_09", "name": "Sunset Funk", "style": "West Coast", "file": "/static/audio/west_04_sunset_funk.mp3"},
+  {"id": "beat_10", "name": "Menace Bass", "style": "West Coast", "file": "/static/audio/west_05_menace_bass.mp3"}
+]

@@ -1,11 +1,22 @@
 """Domain models and boundary validation for Rap_Battle."""
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, field_validator
 
 MCName = Literal["East Coast", "West Coast"]
+LIGHTING_THEMES = frozenset({"default", "east_coast", "west_coast", "hype", "lockdown"})
+STROBE_STATES = frozenset({"off", "slow", "fast"})
+BEATS_MANIFEST_PATH = Path(__file__).resolve().parent.parent / "static" / "audio" / "beats.json"
+
+
+def load_beats_catalog() -> dict[str, dict[str, str]]:
+    """Load the 10-track beats.json manifest keyed by beat id (DC-03)."""
+    items = json.loads(BEATS_MANIFEST_PATH.read_text(encoding="utf-8"))
+    return {item["id"]: item for item in items}
 
 
 class BattleStartRequest(BaseModel):
@@ -99,6 +110,22 @@ class VerseRecord:
 
 
 @dataclass
+class SessionTelemetry:
+    """DC-05: Cumulative in-session telemetry counters."""
+
+    llm_tokens: int = 0
+    tool_calls: int = 0
+    tts_credits: int = 0
+
+    def to_dict(self) -> dict[str, int]:
+        return {
+            "llm_tokens": self.llm_tokens,
+            "tool_calls": self.tool_calls,
+            "tts_credits": self.tts_credits,
+        }
+
+
+@dataclass
 class BattleSession:
     """In-memory ephemeral state for a single battle session."""
 
@@ -106,4 +133,8 @@ class BattleSession:
     subject: str
     mock_tts: bool
     transcript: list[VerseRecord] = field(default_factory=list)
+    telemetry: SessionTelemetry = field(default_factory=SessionTelemetry)
+    current_beat_id: str = "beat_01"
+    lighting_theme: str = "default"
+    strobe: str = "off"
     active: bool = True

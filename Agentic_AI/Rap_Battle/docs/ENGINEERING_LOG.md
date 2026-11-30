@@ -112,3 +112,15 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests\test_s004.py -v` (6 passed), `python -m pytest tests\ -v` (23 passed), and live uvicorn check (`INTRO` + `VERDICT`).
 Traces: S-004, D-002, D-005, R-012, R-013, R-014, DC-04
 Status: active
+
+## L-010 Add dynamic beats, CSS stage lighting, and session telemetry (S-005)
+
+Date: 2026-11-29
+Stage: build
+Type: SLICE
+What: Added 10-track beats.json manifest, Web Audio looping beat player, 5 CSS lighting themes + 3 strobe states, boundary-validated change_beat/change_lighting tool calls, and live Session Telemetry panel.
+Why: Enables agent-controlled stage atmosphere and real-time token/tool/TTS credit observability.
+Basis: ACTUAL
+Evidence: `python -m pytest tests\test_s005.py -v` (6 passed), `python -m pytest tests\ -v` (29 passed), and live uvicorn check (`MANIFEST: 200 10`, `BEATS: 5`, `LIGHTS: 6`, `llm_tokens: 6810`, `tool_calls: 9`).
+Traces: S-005, D-001, D-002, D-005, R-009, R-010, R-011, DC-03, DC-05
+Status: active
