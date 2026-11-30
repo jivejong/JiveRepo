@@ -256,3 +256,15 @@ Basis: ACTUAL
 Evidence: Commit `addf712`; 10 lines removed; `python -m pytest tests/ -v` (32 passed, 0 failed, 0 skipped).
 Traces: R-015, L-011
 Status: active
+
+## L-022 Close out Rap_Battle trim stage
+
+Date: 2026-11-29
+Stage: close
+Type: CLOSE
+What: Closed out Rap_Battle (`SPEC.md` v0.2, Tier T1) after applying 9 of 17 trim findings (`T-001`–`T-007`, `TT-002`, `TT-003`), removing 242 source lines and 21 test lines.
+Why: Completes the trim stage with all Must-level acceptance tests green and deferred clarity/rewrite items documented.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; `python -m pytest tests/ -v` at `7709453` (32 passed, 0 failed, 0 skipped in 2.03s).
+Traces: L-021
+Status: active
