@@ -19,14 +19,6 @@ ROLE_VOICE_CONFIG: dict[str, tuple[str, str]] = {
 }
 
 
-def resolve_voice_id(speaker: str) -> str:
-    """Return configured ElevenLabs voice ID for a speaker role."""
-    env_key, default_id = ROLE_VOICE_CONFIG.get(
-        speaker, ("ELEVENLABS_VOICE_MODERATOR", "EXAVITQu4vr4xnSDxMaL")
-    )
-    return os.environ.get(env_key, "").strip() or default_id
-
-
 async def synthesize_speech(
     speaker: str, text: str
 ) -> tuple[str | None, int, str | None]:
@@ -36,7 +28,10 @@ async def synthesize_speech(
     if not api_key:
         return None, 0, f"TTS unavailable for {speaker}: ELEVENLABS_API_KEY is not set."
 
-    voice_id = resolve_voice_id(speaker)
+    env_key, default_id = ROLE_VOICE_CONFIG.get(
+        speaker, ("ELEVENLABS_VOICE_MODERATOR", "EXAVITQu4vr4xnSDxMaL")
+    )
+    voice_id = os.environ.get(env_key, "").strip() or default_id
     url = f"{ELEVENLABS_BASE_URL}/{voice_id}"
     headers = {"xi-api-key": api_key, "Accept": "audio/mpeg"}
     payload = {"text": text, "model_id": TTS_MODEL_ID}
