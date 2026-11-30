@@ -29,6 +29,8 @@ let audioCtx = null;
 let beatGain = null;
 let beatSource = null;
 let beatLoadSeq = 0;
+let lastBeatUrl = null;
+const beatBufferCache = new Map();
 let vocalSource = null;
 let vocalResolve = null;
 
@@ -131,12 +133,21 @@ function stopBeat() {
 
 async function switchBeat(url) {
   if (!url) return;
+  lastBeatUrl = url;
   const seq = ++beatLoadSeq;
   try {
     ensureAudioContext();
     if (!audioCtx) return;
-    const res = await fetch(url);
-    const buf = await audioCtx.decodeAudioData(await res.arrayBuffer());
+    if (audioCtx.state === "suspended") {
+      await audioCtx.resume();
+    }
+    let buf = beatBufferCache.get(url);
+    if (!buf) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading beat ${url}`);
+      buf = await audioCtx.decodeAudioData(await res.arrayBuffer());
+      beatBufferCache.set(url, buf);
+    }
     if (seq !== beatLoadSeq) return;
     if (beatSource) {
       try { beatSource.stop(); } catch {}
@@ -146,8 +157,11 @@ async function switchBeat(url) {
     beatSource.buffer = buf;
     beatSource.loop = true;
     beatSource.connect(beatGain);
+    setBeatDucked(Boolean(vocalSource));
     beatSource.start(0);
-  } catch {}
+  } catch (err) {
+    console.error("Failed to switch beat:", url, err);
+  }
 }
 
 function applyStageLighting(theme, strobe) {
@@ -306,6 +320,11 @@ async function playVerse(state, runId) {
   roundIndicator.textContent = `Round ${state.round} of ${activeMaxRounds} — ${state.mc}`;
   const card = getOrCreateVerseCard(state.round, state.mc);
   const barsList = card.querySelector(".verse-bars");
+
+  if (!beatSource && lastBeatUrl) {
+    await switchBeat(lastBeatUrl);
+    if (runId !== currentRunId) return;
+  }
 
   let vocalDonePromise = null;
   let barIntervalMs = MOCK_BAR_INTERVAL_MS;

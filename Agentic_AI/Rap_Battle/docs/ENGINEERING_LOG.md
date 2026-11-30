@@ -268,3 +268,52 @@ Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`; `python -m pytest tests/ -v` at `7709453` (32 passed, 0 failed, 0 skipped in 2.03s).
 Traces: L-021
 Status: active
+
+
+## L-023 Add sequential client playback director and beat caching
+
+Date: 2026-11-30
+Stage: fix
+Type: CHANGE
+What: Replaced immediate SSE DOM/audio handlers in `static/app.js` with a sequential event/playback queue (`processQueue`, `playVerse`, `playVocalToEnd`, `beatBufferCache`, and `lastBeatUrl` guard) that plays each speaker to `onended`, paces bars across decoded audio duration, awaits record-scratch SFX before Security speaks, and caches/restarts looping beats.
+Why: Eliminates the SSE-vs-playback race condition where the server outran live audio and rendered MC 1 bars/beat changes while the Moderator was still speaking, and prevents dropped backing tracks between MCs.
+Basis: ACTUAL
+Evidence: `node --check static/app.js` (exit 0); simulated rapid-SSE timeline check verified strict turn ordering; `python -m pytest tests/ -v` (38 passed).
+Traces: D-001, R-002, R-005, R-007, R-009, R-015, L-007, L-011
+Status: active
+
+## L-024 Add configurable bars, rounds, heat trigger, and 50% beat ducking
+
+Date: 2026-11-30
+Stage: fix
+Type: CHANGE
+What: Added pre-battle UI and API options for `bars_per_verse` (`2, 4, 6, 8`; default `8`), `max_rounds` (`1-3`; default `3`), and `heat_threshold` (`7-10`; default `9`), raised beat auto-ducking (`DUCK_RATIO`) from `0.4` to `0.5`, removed the hardcoded `8-bar` docstring from `VerseOutput`, and trimmed overshoot bars in `validate_verse_bars`.
+Why: Gives the user direct control over battle length and moderation sensitivity while preventing Gemini from returning 8 bars when fewer bars are requested and making background beats more audible during vocals.
+Basis: ACTUAL
+Evidence: Added `tests/test_options.py` (8 tests); `python -m pytest tests/ -v` (38 passed).
+Traces: R-001, R-002, R-003, R-005, R-015, DC-01, L-007, L-008, L-011
+Status: active
+
+## L-025 Migrate live TTS from ElevenLabs to Google Gemini native TTS
+
+Date: 2026-11-30
+Stage: fix
+Type: DECISION
+What: Replaced ElevenLabs REST TTS in `app/tts.py` with Google Gemini `gemini-3.8-flash-lite-tts` (`response_modalities=["AUDIO"]`, verbatim `contents=text`, per-role prebuilt voices `Fenrir`/`Charon`/`Orus`/`Alnilam`/`Puck` overridable via `GEMINI_VOICE_*`, native `audio/wav` SSE payload, and audio token tracking) and updated UI attribution and `tests/test_s006.py`.
+Why: ElevenLabs Free Tier exhausted its 10,000-character monthly quota rapidly and returned HTTP 402 on legacy premade voices; Gemini TTS uses the existing `GEMINI_API_KEY`, includes a Free Tier, and removes the second external API key requirement.
+Basis: ACTUAL
+Evidence: Live smoke test against `gemini-3.8-flash-lite-tts` returned `audio/wav` (277,468 bytes, 141 audio tokens); `python -m pytest tests/ -v` (38 passed).
+Traces: D-003, R-007, R-008, R-011, DC-05, L-003, L-011
+Status: active
+
+## L-026 Enforce strict Literal tool schemas and add root README
+
+Date: 2026-11-30
+Stage: fix
+Type: CHANGE
+What: Typed `change_beat` and `change_lighting` in `app/agents.py` with strict `Literal` enums (`BeatId`, `LightingTheme`, `StrobeState`), prompted MCs to select a beat matching their coast, and created `README.md` at the app root.
+Why: Prevents Gemini function calling from emitting malformed lighting strings (e.g., `'off, theme:'`) and documents the v1.0 architecture, setup, and test workflow.
+Basis: ACTUAL
+Evidence: `python -m pytest tests/ -v` (38 passed in 1.98s); `README.md` created and aligned with Gemini TTS and configurable battle options.
+Traces: R-009, R-010, DC-03, L-010
+Status: active

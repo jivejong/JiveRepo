@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import re
+from typing import Literal
 
 from dotenv import load_dotenv
 from google import genai
@@ -51,13 +52,29 @@ MC_PERSONAS: dict[MCName, str] = {
 }
 
 
-def change_beat(beat_id: str) -> str:
+BeatId = Literal[
+    "beat_01",
+    "beat_02",
+    "beat_03",
+    "beat_04",
+    "beat_05",
+    "beat_06",
+    "beat_07",
+    "beat_08",
+    "beat_09",
+    "beat_10",
+]
+LightingTheme = Literal["default", "east_coast", "west_coast", "hype", "lockdown"]
+StrobeState = Literal["off", "slow", "fast"]
+
+
+def change_beat(beat_id: BeatId) -> str:
     """Switch the active background beat to a beat_id from beat_01 through beat_10."""
     return beat_id
 
 
-def change_lighting(theme: str, strobe: str) -> str:
-    """Update stage lighting theme (default, east_coast, west_coast, hype, lockdown) and strobe (off, slow, fast)."""
+def change_lighting(theme: LightingTheme, strobe: StrobeState) -> str:
+    """Update stage lighting theme and strobe state."""
     return f"{theme}:{strobe}"
 
 
@@ -118,7 +135,7 @@ def _build_verse_prompt(
         f"{prior_block}"
         f"Available beats: {beats}.\n"
         f"Stage lighting themes: {themes}. Strobe states: {strobes}.\n"
-        "Optionally call change_beat and/or change_lighting to set the stage vibe, "
+        "Call change_beat to pick a beat matching your coast and optionally call change_lighting to set the stage vibe, "
         f"then write EXACTLY {bars_per_verse} bars ({bars_per_verse} lines) directly addressing the battle subject.\n"
         f'Your JSON "bars" array MUST have length {bars_per_verse} (no more, no fewer).\n'
         "Use strict AABB or ABAB end-rhyme schemes with punchlines.\n"

@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rap_Battle — East Coast vs. West Coast</title>
+  <title>Rap Battle — East Coast vs. West Coast</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <main class="stage">
     <header class="stage-header">
-      <h1>Rap_Battle</h1>
+      <h1>Rap Battle</h1>
       <p class="subtitle">East Coast vs. West Coast</p>
     </header>
 
@@ -74,13 +77,13 @@
     <section id="telemetry-panel" class="telemetry-panel">
       <div>LLM Tokens: <strong id="tel-tokens">0</strong></div>
       <div>Tool Calls: <strong id="tel-tools">0</strong></div>
-      <div>TTS Credits: <strong id="tel-tts">0</strong></div>
+      <div>TTS Tokens: <strong id="tel-tts">0</strong></div>
     </section>
 
     <section id="transcript" class="transcript" aria-live="polite"></section>
   </main>
   <footer class="attribution">
-    Voice synthesis powered by <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>
+    Voice synthesis powered by <a href="https://ai.google.dev" target="_blank" rel="noopener">Google Gemini TTS</a>
   </footer>
   <script src="/static/app.js"></script>
 </body>

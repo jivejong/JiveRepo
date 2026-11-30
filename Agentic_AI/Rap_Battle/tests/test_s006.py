@@ -4,7 +4,6 @@ import base64
 import json
 from types import SimpleNamespace
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -37,27 +36,28 @@ class _FakeGeminiClient:
         return SimpleNamespace(text="{}", usage_metadata=usage)
 
 
-def _run_battle(monkeypatch, mock_tts: bool, status_code: int = 200, raise_err: bool = False):
+def _run_battle(monkeypatch, mock_tts: bool, empty_audio: bool = False, raise_err: bool = False):
     calls = []
 
-    class _FakeAsyncClient:
-        def __init__(self, **_kwargs):
-            pass
+    class _FakeTtsClient:
+        def __init__(self):
+            self.models = self
 
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_args):
-            return False
-
-        async def post(self, url, **_kwargs):
-            calls.append(url)
+        def generate_content(self, **kwargs):
+            calls.append(kwargs.get("model"))
             if raise_err:
-                raise httpx.ConnectError("upstream down")
-            return SimpleNamespace(status_code=status_code, content=b"FAKE_MP3")
+                raise RuntimeError("upstream down")
+            if empty_audio:
+                return SimpleNamespace(candidates=[])
+            part = SimpleNamespace(
+                inline_data=SimpleNamespace(mime_type="audio/wav", data=b"RIFF_FAKE_WAV")
+            )
+            return SimpleNamespace(
+                candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))],
+                usage_metadata=SimpleNamespace(candidates_token_count=120),
+            )
 
-    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
-    monkeypatch.setattr(tts.httpx, "AsyncClient", _FakeAsyncClient)
+    monkeypatch.setattr(tts, "_tts_client", _FakeTtsClient())
     monkeypatch.setattr(main, "_genai_client", _FakeGeminiClient())
     monkeypatch.setattr(orchestrator, "MOCK_BAR_DELAY_SECONDS", 0)
     client = TestClient(main.app)
@@ -70,25 +70,25 @@ def _run_battle(monkeypatch, mock_tts: bool, status_code: int = 200, raise_err: 
     return events, calls
 
 
-def test_r007_r011_live_tts_delivers_base64_mp3_and_counts_credits(monkeypatch) -> None:
-    events, calls = _run_battle(monkeypatch, mock_tts=False, status_code=200)
+def test_r007_r011_live_tts_delivers_base64_wav_and_counts_tokens(monkeypatch) -> None:
+    events, calls = _run_battle(monkeypatch, mock_tts=False)
     assert len(calls) == 8  # 1 intro + 6 verses + 1 judge verdict
     verse_audio = [d for n, d in events if n == "verse_audio"]
     assert len(verse_audio) == 6
-    assert verse_audio[0]["mime_type"] == "audio/mpeg"
-    assert base64.b64decode(verse_audio[0]["audio_b64"]) == b"FAKE_MP3"
+    assert verse_audio[0]["mime_type"] == "audio/wav"
+    assert base64.b64decode(verse_audio[0]["audio_b64"]) == b"RIFF_FAKE_WAV"
     last_tel = [d for n, d in events if n == "telemetry_update"][-1]
     assert last_tel["tts_credits"] > 0
 
 
-@pytest.mark.parametrize("status_code,raise_err", [(400, False), (500, False), (200, True)])
-def test_r007_tts_failure_emits_error_and_renders_text(monkeypatch, status_code: int, raise_err: bool) -> None:
-    events, _calls = _run_battle(monkeypatch, mock_tts=False, status_code=status_code, raise_err=raise_err)
+@pytest.mark.parametrize("empty_audio,raise_err", [(True, False), (False, True)])
+def test_r007_tts_failure_emits_error_and_renders_text(monkeypatch, empty_audio: bool, raise_err: bool) -> None:
+    events, _calls = _run_battle(monkeypatch, mock_tts=False, empty_audio=empty_audio, raise_err=raise_err)
     assert any(n == "tts_error" and "TTS" in d["message"] for n, d in events)
     assert len([d for n, d in events if n == "verse_complete"]) == 6
 
 
-def test_r008_r011_mock_tts_skips_elevenlabs_and_keeps_zero_credits(monkeypatch) -> None:
+def test_r008_r011_mock_tts_skips_gemini_tts_and_keeps_zero_credits(monkeypatch) -> None:
     events, calls = _run_battle(monkeypatch, mock_tts=True)
     assert calls == []
     last_tel = [d for n, d in events if n == "telemetry_update"][-1]

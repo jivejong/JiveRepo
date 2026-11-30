@@ -104,7 +104,7 @@ async def _attach_tts(
     if err:
         return {}, [format_sse("tts_error", {"speaker": speaker, "message": err})]
     session.telemetry.tts_credits += credits
-    return {"audio_b64": audio_b64, "mime_type": "audio/mpeg"}, [_telemetry_frame(session)]
+    return {"audio_b64": audio_b64, "mime_type": "audio/wav"}, [_telemetry_frame(session)]
 
 
 async def _handle_interrupt(
