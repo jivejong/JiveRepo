@@ -26,7 +26,9 @@ class CliTest(unittest.TestCase):
         self.folder = Path(folder.name)
         self.out = self.folder / "out" / "residents.csv"
 
-    def run_cli(self, returned_rows=(), verdicts=(), **changed_flags):
+    def run_cli(
+        self, returned_rows=(), verdicts=(), refused_call=None, **changed_flags
+    ):
         flags = {"description": "adult residents of Ohio", "schema": SCHEMA}
         flags |= {"rows": 10, "out": self.out} | changed_flags
         argv = []
@@ -34,11 +36,13 @@ class CliTest(unittest.TestCase):
             # None leaves the flag off the command.
             if value is not None:
                 argv += [f"--{flag.replace('_', '-')}", str(value)]
-        self.model = FakeModel(returned_rows, verdicts)
+        self.model = FakeModel(returned_rows, verdicts, refused_call)
         stdout = io.StringIO()
-        with contextlib.redirect_stdout(stdout):
-            main(argv, self.model)
-        self.printed = stdout.getvalue().splitlines()
+        try:
+            with contextlib.redirect_stdout(stdout):
+                main(argv, self.model)
+        finally:
+            self.printed = stdout.getvalue().splitlines()
         return self.out.read_text(encoding="utf-8").splitlines()
 
     def assert_rejected(self, named, **changed_flags):
@@ -115,6 +119,29 @@ class CliTest(unittest.TestCase):
         ]
         lines = self.run_cli([GOOD, *bad_rows, other_good])
         self.assertEqual(lines[1:], [GOOD_LINE, ",-7,10,false,1984-02-29"])
+
+    def test_r006_r010_quota_stop_keeps_validated_rows_and_prints_the_summary(self):
+        # Calls 1-5 generate and judge two batches and generate a third, which
+        # straddles row 100: call 6 judges up to row 100 and call 7 the rest.
+        returned = [GOOD] * 49 + [GOOD | {"age": "?"}]
+        cases = [
+            (1, 0, "0 judged, 0 rejected, sample rate 100%"),
+            (3, 48, "49 judged, 1 rejected, sample rate 100%"),
+            (4, 97, "49 judged, 1 rejected, sample rate 100%"),
+            (6, 146, "98 judged, 1 rejected, sample rate 100%"),
+            (7, 146, "100 judged, 1 rejected, sample rate 10%"),
+        ]
+        for refused_call, written, summary in cases:
+            with self.subTest(refused_call=refused_call):
+                with self.assertRaises(SystemExit) as stop:
+                    self.run_cli(returned, [["a"]], refused_call, rows=150)
+                self.assertEqual(stop.exception.code, 1)
+                lines = self.out.read_text(encoding="utf-8").splitlines()
+                self.assertEqual(lines, [HEADER] + [GOOD_LINE] * written)
+                refusal = "model service refused the request (rate limit or quota)"
+                self.assertEqual(
+                    self.printed, [f"stopped: {refusal}", f"Judging: {summary}"]
+                )
 
     def test_r007_file_holds_only_the_latest_run(self):
         self.run_cli([GOOD, GOOD])

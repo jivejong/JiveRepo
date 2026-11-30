@@ -339,7 +339,7 @@ Why: The model appears to subtract years only, and the judge passes the result u
 Basis: SPECULATIVE
 Evidence: A live 150-row Ohio run on 2026-11-30 had 10 rows, all with December birth dates, whose age was one year high; the judge saw 8 of them and rejected none.
 Traces: S-003, L-020, R-008
-Status: open
+Status: accepted
 
 ## L-029 Settle which rows survive a refusal during judging
 
@@ -351,4 +351,88 @@ Why: R-006 keeps rows that "passed validation", PLAN S-004 keeps rows "accepted 
 Basis: SPECULATIVE
 Evidence: SPEC R-006 and R-008; PLAN S-004 Builds; run() in data_maker/core.py writes a part only after its verdicts return.
 Traces: S-004, R-006, R-008
+Status: accepted
+
+## L-030 S-004 writes rows awaiting a verdict on a quota stop
+
+Date: 2026-11-30
+Stage: build
+Type: PLAN_CHANGE
+What: The S-004 Builds list now says a quota refusal during judging writes the schema-valid rows still awaiting a verdict, accepting L-029 with its recommended option.
+Why: R-006 keeps the rows that passed validation, and a refused judge request cannot judge them.
+Basis: ACTUAL
+Evidence: User instruction "L29 accept recommended", 2026-11-30.
+Traces: S-004, L-029, R-006, R-008
+Status: active
+
+## L-031 S-004 tells the prompts how to count age
+
+Date: 2026-11-30
+Stage: build
+Type: PLAN_CHANGE
+What: The S-004 Builds list now says both prompts state that an age counts only the birthdays reached by today's date, accepting L-028.
+Why: A live run showed ages one year high that the judge passed.
+Basis: ACTUAL
+Evidence: User instruction "Accept l28", 2026-11-30.
+Traces: S-004, L-028, R-008
+Status: active
+
+## L-032 The caller closes the output stream
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: run() does not close the stream as the S-004 Builds line says; the CLI's with block closes it after run() returns.
+Why: S-008 runs into an in-memory stream and reads it afterwards, which closing inside run() would prevent.
+Basis: ACTUAL
+Evidence: data_maker/cli.py main(); PLAN S-008 Builds, "calls run() into an in-memory stream".
+Traces: S-004, S-008, D-001, D-006
+Status: active
+
+## L-033 Other model failures return through RunResult
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: RunResult also gains model_failure, so a non-quota failure returns the counts and the CLI prints the summary line after the error. Rows still awaiting a verdict are not written, since D-006 appends only accepted rows.
+Why: R-010 requires the summary line at the end of every run, and the S-004 Interfaces line names only stopped_by_quota.
+Basis: ACTUAL
+Evidence: SPEC R-010 statement; run() in data_maker/core.py; a stub 503 on the judge request on 2026-11-30 exited 1 with the error, the summary line, and no data rows.
+Traces: S-004, L-019, R-010, D-006
+Status: active
+
+## L-034 S-004 keeps validated rows on a quota stop
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: A rate-limit or quota refusal now writes every schema-valid row, prints the cause and the summary line, and exits 1; other model failures exit 1 with a one-line error. This completes R-006 and R-010 criterion 3.
+Why: A cut-short run must still deliver its rows.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 18 tests, OK with the live test skipped, and `uv run --env-file .env python -m unittest tests.test_live -v` ran 1 test, OK, on 2026-11-30. The CLI against a local stub on 429, 400, 503, blocked, truncated, and unreachable responses exited 1 each time with the expected message.
+Traces: S-004, R-006, R-010, L-019, L-028, L-029
+Status: active
+
+## L-035 Age arithmetic is still wrong in both prompts
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Replace the L-028 sentence with a stronger instruction, such as a worked example of an age before the birthday, and measure it live before keeping it.
+Why: The generator still writes December-born ages one year high, and the judge still passes wrong rows in full runs and rejects correct ones in a probe.
+Basis: SPECULATIVE
+Evidence: Two live 150-row runs on 2026-11-30 delivered 15 December-born rows, all one year high, including at least 7 the judge saw and passed; in 20 judgments of each probe group the judge rejected 20 wrong, 15 correct December, and 0 correct March rows, against 0, 20, and 10 without the sentence.
+Traces: S-004, L-028, L-031, R-008
+Status: open
+
+## L-036 Rows lost on a non-quota failure during judging
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Decide whether a non-quota failure during judging should also write the schema-valid rows awaiting a verdict.
+Why: Up to 50 generated rows are lost today, and R-006 covers only rate-limit and quota refusals.
+Basis: SPECULATIVE
+Evidence: SPEC R-006; the stub 503 run in L-033 delivered no data rows from 10 schema-valid rows.
+Traces: S-004, R-006, L-033
 Status: open

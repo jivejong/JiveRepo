@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from typing import TextIO
 
-from .model import Field, ModelService
+from .model import Field, ModelFailure, ModelService, QuotaRefused
 
 BATCH_SIZE = 50
 MIN_ROWS = 10
@@ -33,6 +33,8 @@ class RunResult:
     fail_a: int
     fail_b: int
     fail_c: int
+    stopped_by_quota: bool
+    model_failure: str | None
 
 
 def parse_schema(text: str) -> list[Field]:
@@ -140,11 +142,12 @@ def csv_values(row: dict, fields: list[Field]) -> list[str]:
 
 def schema_valid_parts(
     inputs: Inputs, model: ModelService
-) -> Iterator[tuple[int, list[dict]]]:
-    """Yields schema-valid rows with the number of the first one, counting from 1.
+) -> Iterator[tuple[int, list[dict], list[dict]]]:
+    """Yields the number of a part's first row, the part, and its batch's later rows.
 
-    Each batch comes in two parts, split after row 100, so no part holds rows from
-    both sides of it. Either part may be empty.
+    Rows are the schema-valid ones, numbered from 1. Each batch comes in two parts,
+    split after row 100, so no part holds rows from both sides of it. Either part
+    may be empty.
     """
     next_number = 1
     for batch_start in range(0, inputs.rows, BATCH_SIZE):
@@ -154,8 +157,9 @@ def schema_valid_parts(
             row for row in generated[:batch_size] if passes_schema(row, inputs.fields)
         ]
         head = valid[: max(FIRST_JUDGED + 1 - next_number, 0)]
-        yield next_number, head
-        yield next_number + len(head), valid[len(head) :]
+        tail = valid[len(head) :]
+        yield next_number, head, tail
+        yield next_number + len(head), tail, []
         next_number += len(valid)
 
 
@@ -187,29 +191,57 @@ def judge_sample(
     return dict(zip(positions, verdicts))
 
 
+def judge_part(
+    inputs: Inputs,
+    model: ModelService,
+    rows: list[dict],
+    first_number: int,
+    rate: int,
+    totals: Counter,
+) -> list[dict]:
+    """Returns the rows of a part to write, adding its verdicts to the totals."""
+    verdicts = judge_sample(inputs, model, rows, first_number, rate)
+    # Only an empty list passes; no verdict (None) rejects with no failed check.
+    rejected = {
+        position: failed for position, failed in verdicts.items() if failed != []
+    }
+    totals["judged"] += len(verdicts)
+    totals["rejected"] += len(rejected)
+    for failed in rejected.values():
+        totals.update(set(failed or ()))
+    return [row for position, row in enumerate(rows) if position not in rejected]
+
+
+def append_rows(writer, rows: list[dict], fields: list[Field], totals: Counter) -> None:
+    writer.writerows(csv_values(row, fields) for row in rows)
+    totals["delivered"] += len(rows)
+
+
 def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
     writer = csv.writer(out_stream)
     writer.writerow(field.name for field in inputs.fields)
     totals = Counter()
     rate = 100
-    for first_number, rows in schema_valid_parts(inputs, model):
-        # Row 101 is next, so the verdicts so far are exactly those of rows 1 to 100.
-        if first_number == FIRST_JUDGED + 1 and inputs.rows > FIRST_JUDGED:
-            rate = sample_rate_for(totals["rejected"])
-        verdicts = judge_sample(inputs, model, rows, first_number, rate)
-        # Only an empty list passes; no verdict (None) rejects with no failed check.
-        rejected = {
-            position: failed for position, failed in verdicts.items() if failed != []
-        }
-        accepted = [
-            row for position, row in enumerate(rows) if position not in rejected
-        ]
-        writer.writerows(csv_values(row, inputs.fields) for row in accepted)
-        totals["delivered"] += len(accepted)
-        totals["judged"] += len(verdicts)
-        totals["rejected"] += len(rejected)
-        for failed in rejected.values():
-            totals.update(set(failed or ()))
+    unwritten = []
+    stopped_by_quota = False
+    model_failure = None
+    try:
+        for first_number, rows, later_rows in schema_valid_parts(inputs, model):
+            unwritten = rows + later_rows
+            # At row 101 the rejections so far are exactly those of rows 1 to 100.
+            rate_is_due = (
+                first_number == FIRST_JUDGED + 1 and inputs.rows > FIRST_JUDGED
+            )
+            rate = sample_rate_for(totals["rejected"]) if rate_is_due else rate
+            accepted = judge_part(inputs, model, rows, first_number, rate, totals)
+            append_rows(writer, accepted, inputs.fields, totals)
+            unwritten = later_rows
+    except QuotaRefused:
+        # R-006: these passed the schema check, so they are kept without a verdict.
+        append_rows(writer, unwritten, inputs.fields, totals)
+        stopped_by_quota = True
+    except ModelFailure as failure:
+        model_failure = str(failure)
     return RunResult(
         delivered=totals["delivered"],
         judged=totals["judged"],
@@ -218,4 +250,6 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
         fail_a=totals["a"],
         fail_b=totals["b"],
         fail_c=totals["c"],
+        stopped_by_quota=stopped_by_quota,
+        model_failure=model_failure,
     )

@@ -31,7 +31,14 @@ def main(argv: list[str] | None = None, model: ModelService | None = None) -> No
         sys.exit(f"error: cannot write to output path {args.out}: {failure.strerror}")
     with out_stream:
         result = run(inputs, model, out_stream)
+    if result.stopped_by_quota:
+        print("stopped: model service refused the request (rate limit or quota)")
+    if result.model_failure:
+        # Library error text can span lines; the error stays on one.
+        print(f"error: {' '.join(result.model_failure.split())}", file=sys.stderr)
     print(
         f"Judging: {result.judged} judged, {result.rejected} rejected, "
         f"sample rate {result.sample_rate}%"
     )
+    if result.stopped_by_quota or result.model_failure:
+        sys.exit(1)

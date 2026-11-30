@@ -90,6 +90,8 @@ Builds:
 - `run` catches `QuotaRefused`, stops, keeps every row accepted so far, closes the stream, and returns `stopped_by_quota=True`.
 - The CLI prints `stopped: model service refused the request (rate limit or quota)`, then the R-010 summary line, and exits 1.
 - L-019: any other model-service failure (rejected key, server or network error, blocked or truncated response) exits non-zero with a one-line error naming the cause.
+- L-029: on a quota refusal during judging, the schema-valid rows still awaiting a verdict are written.
+- L-028: the generation and judge prompts state that an age counts only the birthdays reached by today's date.
 Touches: `core`, `model`, `cli`.
 Interfaces: `QuotaRefused` exception and `RunResult.stopped_by_quota` (D-004, D-006).
 Done check: Unit: FakeModel raises `QuotaRefused` on its 3rd call → CSV holds every row accepted before the refusal; exit code 1; refusal message and summary line printed.
