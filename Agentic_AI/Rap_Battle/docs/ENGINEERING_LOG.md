@@ -148,3 +148,39 @@ Basis: ACTUAL
 Evidence: `docker build -t rap-battle .` (exit 0), containerized `GET /` (200) + Mock TTS battle (`event: verdict`), and `python -m pytest tests\ -v` (35 passed).
 Traces: S-007, D-001, D-004, R-001
 Status: active
+
+## L-013 Delete completed spike_gemini.py script (T-007)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Deleted the unreferenced `scripts/spike_gemini.py` exploration script after user approval of `T-007`.
+Why: Breaks B7 (unused code); SP-001 findings are already recorded in `docs/kickoff/DESIGN.md` and `L-006`.
+Basis: ACTUAL
+Evidence: Commit `402bb42`; 111 lines removed; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
+Traces: SP-001, L-006
+Status: active
+
+## L-014 Delete unreachable battle_complete SSE listener (T-002)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Deleted the unreachable `battle_complete` EventSource listener in `static/app.js` per `T-002`.
+Why: Breaks B7 (dead code) because the `verdict` listener always fires first and closes `activeSource`.
+Basis: ACTUAL
+Evidence: Commit `ceb94d2`; 9 lines removed; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
+Traces: R-002, L-007, L-008
+Status: active
+
+## L-015 Delete unused _noop_tts default callback (T-005)
+
+Date: 2026-11-29
+Stage: trim
+Type: CHANGE
+What: Deleted unused `_noop_tts` function and default parameter binding in `app/orchestrator.py` per `T-005`.
+Why: Breaks B7 (unused code); the sole caller `app/main.py` always passes `synthesize_speech`.
+Basis: ACTUAL
+Evidence: Commit `b0c282d`; 4 lines removed; `python -m pytest tests/ -v` (35 passed, 0 failed, 0 skipped).
+Traces: R-008, L-011
+Status: active
