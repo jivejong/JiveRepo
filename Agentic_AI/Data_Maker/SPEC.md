@@ -317,7 +317,7 @@
 <constraint basis="chosen" area="working">Opus medium plans; Sonnet medium codes.</constraint>
 <constraint basis="chosen" area="working">Weekday commits and pushes only after 6 PM.</constraint>
 <constraint basis="chosen" area="working">Review at each build-plan phase gate.</constraint>
-<constraint basis="chosen" area="working">Agent persona names (Stan Lee, Comic Book Guy, The Borg) stay in the public repo.</constraint>
+<constraint basis="chosen" area="working">Agent persona names (Stan Lee, Comic Book Guy) stay in the public repo.</constraint>
 <constraint basis="given" area="working">BRAINSTORM.md is archived: excluded from downstream stages and from publication.</constraint>
 </constraints>
 

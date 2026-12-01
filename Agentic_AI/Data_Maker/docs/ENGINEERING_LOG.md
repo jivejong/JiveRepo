@@ -712,3 +712,15 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30. Running `uv run python -m data_maker.web` twice with a placeholder key the same day made the second exit 1 naming the address, and a restart right after use served the form.
 Traces: S-010, R-025, D-009, L-047
 Status: active
+
+## L-060 S-011 tests the new R-002 cases
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: A type not written in lowercase and field names differing only in letter case now have tests, with no code change.
+Why: SPEC 0.4 added these Must criteria, and no test covered them.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 37 tests, OK with 3 live tests skipped, on 2026-11-30. Both new checks failed against a scratch copy of data_maker/core.py changed to ignore letter case in types and names.
+Traces: S-011, R-002, L-053
+Status: active

@@ -105,6 +105,7 @@ class CliTest(unittest.TestCase):
         cases = [
             ("'age'", {"schema": "age:integer, age:string"}),
             ("'age'", {"schema": "age:number"}),
+            ("'age'", {"schema": "age:Integer"}),
             ("'age'", {"schema": "age"}),
             ("':integer'", {"schema": ":integer"}),
             ("no fields", {"schema": " , "}),
@@ -116,6 +117,9 @@ class CliTest(unittest.TestCase):
 
     def test_r002_schema_file_with_inline_schema_is_rejected(self):
         self.assert_rejected("not allowed with", schema_file="schema.txt")
+
+    def test_r002_field_names_differing_in_letter_case_are_separate(self):
+        self.assertEqual(self.run_cli(schema="age:integer, Age:integer"), ["age,Age"])
 
     def test_r003_row_counts_at_the_limits_start_the_run(self):
         for rows in [10, 100_000]:
