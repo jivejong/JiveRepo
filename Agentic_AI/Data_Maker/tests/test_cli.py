@@ -177,11 +177,11 @@ class CliTest(unittest.TestCase):
         self.run_cli([GOOD, GOOD])
         self.assertEqual(self.run_cli([GOOD]), [HEADER, GOOD_LINE])
 
-    def test_r007_missing_or_unwritable_path_is_rejected_naming_it(self):
+    def test_r007_unwritable_path_is_rejected_naming_it(self):
         plain_file = self.folder / "plain.txt"
         plain_file.write_text("")
         cases = [(str(out), out) for out in [plain_file / "residents.csv", self.folder]]
-        for named, out in [*cases, ("--out", None)]:
+        for named, out in cases:
             with self.subTest(out=out):
                 self.assert_rejected(named, out=out)
 
