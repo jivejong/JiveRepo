@@ -1,45 +1,81 @@
 # Agentic AI Projects
 
-Five independent Streamlit applications that demonstrate distinct agentic-AI patterns. The themes are playful; the implementations focus on explicit orchestration, controlled model calls, structured outputs, retrieval, multimodal interaction, and visible runtime behavior.
+Seven independent applications that demonstrate distinct agentic-AI patterns. The themes are playful; the implementations focus on explicit orchestration, controlled model calls, structured outputs, retrieval, multimodal interaction, and visible runtime behavior.
 
 ## Projects
 
-| Project | Pattern | Summary |
+| Project | Interface | Pattern | Summary |
+| --- | --- | --- | --- |
+| [Agentic Adversarial](Agentic_Adversarial/) | Streamlit | Adversarial multi-agent RAG | Bart, Marge, and a rogue Homer negotiate snack choices against configurable household nutrition rules. |
+| [Agentic Approval](Agentic_Approval/) | Streamlit | State-machine orchestration | A spoken idea is transcribed, scored, and routed through an escalating Bundy-household response flow. |
+| [Agentic Collaborative](Agentic_Collaborative/) | Streamlit | Compound multimodal pipeline | A TMNT team turns an uploaded or camera image into a verified poem, narration, and mood-matched music. |
+| [Canonical Data Maker](Data_Maker/) | Command line and local web page | Generate, judge, and repair pipeline | Stan Lee writes synthetic dataset rows, Comic Book Guy judges and retcons them, and Mr. Burns reports the tokens spent. |
+| [No Cap](No_Cap/) | Streamlit | Structured single-agent classification | A cultural-linguist prompt evaluates slang and returns a constrained `bussin` / `mid` / `unc` verdict. |
+| [Rap Battle](Rap_Battle/) | FastAPI and vanilla JavaScript | Turn-based multi-agent show with moderation | East Coast and West Coast MCs trade AI-written verses with voices and beats, while security can cut a mic mid-verse and judges pick a winner. |
+| [South Park Debate](South_Park_Debate/) | Streamlit | Multi-agent simulation | Configurable character debates produce a generated topic, debate transcript, independent judging, and final announcement. |
+
+## What they share
+
+Each application defaults to Gemini `gemini-3.1-flash-lite` and needs your own API key. They are independent: install dependencies and run commands from the project's folder, ideally in a separate virtual environment per project because some pin older library versions than others need.
+
+| Projects | Configuration | Access |
 | --- | --- | --- |
-| [Agentic Adversarial](Agentic_Adversarial/) | Adversarial multi-agent RAG | Bart, Marge, and a rogue Homer negotiate snack choices against configurable household nutrition rules. |
-| [Agentic Approval](Agentic_Approval/) | State-machine orchestration | A spoken idea is transcribed, scored, and routed through an escalating Bundy-household response flow. |
-| [Agentic Collaborative](Agentic_Collaborative/) | Compound multimodal pipeline | A TMNT team turns an uploaded or camera image into a verified poem, narration, and mood-matched music. |
-| [No Cap](No_Cap/) | Structured single-agent classification | A cultural-linguist prompt evaluates slang and returns a constrained `bussin` / `mid` / `unc` verdict. |
-| [South Park Debate](South_Park_Debate/) | Multi-agent simulation | Configurable character debates produce a generated topic, debate transcript, independent judging, and final announcement. |
+| The five Streamlit apps | Local Streamlit Secrets, copied from the tracked `.streamlit/secrets.toml.example`. The `gemini` setting can switch them to models served by Groq. | A private-demo access gate, on by default: the `owner` code is unlimited and other codes have a per-session quota. |
+| Rap Battle | `GEMINI_API_KEY` in a local `.env` file. Voices use Gemini TTS (`gemini-3.8-flash-lite-tts`), with a mock mode that spends no TTS tokens. | No authentication. |
+| Canonical Data Maker | `GEMINI_API_KEY` in the environment, for example from a local `.env` file. | The web page accepts connections from the same machine only. |
 
-## Shared approach
-
-All applications use Streamlit and Gemini `gemini-3.1-flash-lite`, configured through local Streamlit Secrets. They are intentionally independent: install dependencies and run commands from the individual project directory.
-
-Each app includes a tracked `.streamlit/secrets.toml.example` template and a private-demo access gate. The `owner` access code is unlimited; other configured identities are subject to a per-session quota. This protects a portfolio demo from casual model spending, but is not a replacement for authentication, provider-side rate limits, or spending controls.
+The access gate protects a portfolio demo from casual model spending. It is not a replacement for authentication, provider-side rate limits, or spending controls. Never commit a secrets file or `.env` file.
 
 ## Quick start
 
-Choose a project, follow its README, then run its Streamlit entry point:
+### Streamlit apps
 
 ```powershell
 cd Agentic_AI\Agentic_Adversarial
 pip install -r requirements.txt
 Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml
-# Add your Gemini API key and strong access codes to the local secrets file.
+# Add your API keys and strong access codes to the local secrets file.
 streamlit run app.py
 ```
 
-`No_Cap` has no requirements file; install `streamlit` and `requests`, then run `streamlit run nocap.py`.
+Use the same steps for `Agentic_Approval`, `Agentic_Collaborative`, and `South_Park_Debate`. `No_Cap` has no requirements file: install `streamlit` and `requests`, then run `streamlit run nocap.py`.
+
+### Rap Battle
+
+```powershell
+cd Agentic_AI\Rap_Battle
+pip install -r requirements.txt
+# Create a .env file containing GEMINI_API_KEY=your-key
+uvicorn app.main:app --reload
+```
+
+Open <http://127.0.0.1:8000>.
+
+### Canonical Data Maker
+
+Needs Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
+
+```powershell
+cd Agentic_AI\Data_Maker
+# Create a .env file containing GEMINI_API_KEY=your-key
+uv run --env-file .env python -m data_maker.web
+```
+
+Open <http://127.0.0.1:8765>. Its [README](Data_Maker/README.md) covers the command line.
 
 ## Techniques represented
 
-- Agent handoffs and goal conflict: snack negotiation and character debate
-- Explicit state and branching: the approval workflow
-- Multimodal image-to-audio composition: the collaborative poet
-- Structured JSON outputs and prompt-constrained classification: No Cap
+- Agent handoffs and competing goals: snack negotiation, character debate, and rap battle
+- Explicit state and branching: the approval workflow and the rap battle's `asyncio` state machine
+- Model output checked before it is accepted: the data maker's schema check, sampled judging, and single repair; the poet's moderator and rewrites
+- Independent model judges: the debate and the rap battle
+- Parallel moderation with a circuit breaker: the rap battle's Heat Index and mic cut
+- Tool calls with constrained arguments: the rap battle's beat and lighting controls
+- Multimodal composition: image to narrated poem, and generated verses to synthesized speech over beats
+- Structured JSON outputs and prompt-constrained classification: No Cap and the data maker
 - Retrieval with local embeddings and fallbacks: the snack negotiation app
-- Session-aware quotas, deliberate user-triggered calls, and saved results to avoid accidental repeat inference
-- OpenTelemetry traces and usage telemetry: the approval workflow and debate app
+- Live progress in the browser: server-sent events in the rap battle and a streamed page in the data maker
+- Session quotas, deliberate user-triggered calls, and saved results to avoid accidental repeat inference: the Streamlit apps
+- Observability: OpenTelemetry in the approval workflow and debate app, and in-app token reporting in the debate app, rap battle, and data maker
 
 See the individual READMEs for architecture, configuration, and operational details.
