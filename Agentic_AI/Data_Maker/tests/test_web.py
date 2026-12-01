@@ -1,28 +1,49 @@
 import contextlib
 import io
+import socket
 import threading
+import time
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from data_maker.web import create_server
+from data_maker.web import create_server, run_form
 from tests.fake_model import FakeModel
 from tests.test_cli import GOOD, GOOD_LINE, HEADER, REPORT, SCHEMA
 
 IMAGE_FOLDER = Path(__file__).parent.parent / "images"
+FORM_INPUT = {"description": "adult residents of Ohio", "schema": SCHEMA, "rows": "10"}
+
+
+def watch_steps(**model_script):
+    """Runs the form, noting the latest part of the page at each model request.
+
+    Returns every part shown, then the one noted for each request.
+    """
+    model = FakeModel([GOOD], **model_script)
+    shown, at_each_request = [], []
+    count_call = model.count_call
+
+    def note_the_page_then_count_the_call():
+        at_each_request.append(shown[-1])
+        count_call()
+
+    model.count_call = note_the_page_then_count_the_call
+    run_form(FORM_INPUT, model, shown.append)
+    return shown, at_each_request
 
 
 class WebTest(unittest.TestCase):
     def start_server(self, refused_call=None):
         self.model = FakeModel([GOOD], refused_call=refused_call)
-        server = create_server(self.model, 0)
-        threading.Thread(target=server.serve_forever).start()
+        self.server = create_server(self.model, 0)
+        threading.Thread(target=self.server.serve_forever).start()
         # Cleanups run last first: stop serving, then close the socket.
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-        self.host, self.port = server.server_address
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.host, self.port = self.server.server_address
 
     def fetch(self, path, form=None):
         body = None if form is None else urlencode(form).encode()
@@ -36,8 +57,7 @@ class WebTest(unittest.TestCase):
         return headers, body.decode("utf-8")
 
     def submit(self, **changed_fields):
-        form = {"description": "adult residents of Ohio", "schema": SCHEMA, "rows": 10}
-        return self.request("/run", form | changed_fields)[1]
+        return self.request("/run", FORM_INPUT | changed_fields)[1]
 
     def test_r019_r021_valid_form_runs_and_shows_the_report(self):
         self.start_server()
@@ -94,3 +114,44 @@ class WebTest(unittest.TestCase):
             self.fetch("/images/other.png")
         caught.exception.close()
         self.assertEqual(caught.exception.code, 404)
+
+    def test_r028_each_step_is_shown_before_its_request_is_made(self):
+        at_each_request = watch_steps(verdicts=[["a"]])[1]
+        steps = [
+            ("stanLee.png", "Stan Lee is generating"),
+            ("comicBookGuy.png", "Comic Book Guy is judging"),
+            ("comicBookGuy.png", "Comic Book Guy is retconning"),
+        ]
+        self.assertEqual(len(at_each_request), len(steps))
+        for panel, (image, words) in zip(at_each_request, steps):
+            self.assertIn(f'src="/images/{image}"', panel)
+            self.assertIn(words, panel)
+
+    def test_r028_a_run_with_no_repair_request_shows_no_repair_step(self):
+        shown = watch_steps()[0]
+        self.assertNotIn("retconning", "".join(shown))
+
+    def test_r028_a_run_finishes_after_the_browser_closes(self):
+        self.start_server()
+        browser_closed = threading.Event()
+        count_call = self.model.count_call
+
+        def count_the_call_once_the_browser_has_closed():
+            browser_closed.wait(timeout=5)
+            count_call()
+
+        self.model.count_call = count_the_call_once_the_browser_has_closed
+        # Ten batches, so there are many panels left to write to the closed browser.
+        body = urlencode(FORM_INPUT | {"rows": "500"}).encode()
+        head = f"POST /run HTTP/1.0\r\nContent-Length: {len(body)}\r\n\r\n".encode()
+        with contextlib.redirect_stderr(io.StringIO()):
+            address = (self.host, self.port)
+            with socket.create_connection(address, timeout=2) as browser:
+                browser.sendall(head + body)
+                browser.recv(1)  # times out unless the page starts during the run
+            browser_closed.set()
+            deadline = time.monotonic() + 5
+            while self.server.last_csv is None and time.monotonic() < deadline:
+                time.sleep(0.01)
+        text = self.request("/download")[1]
+        self.assertEqual(text.splitlines(), [HEADER] + [GOOD_LINE] * 10)

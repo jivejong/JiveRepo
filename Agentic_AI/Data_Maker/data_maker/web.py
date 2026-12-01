@@ -1,7 +1,8 @@
+import contextlib
 import html
 import io
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -9,7 +10,7 @@ from urllib.parse import parse_qsl
 
 from .cli import QUOTA_REFUSAL, connect_model, error_lines, one_line
 from .core import RunResult, check_inputs, format_report, run
-from .model import ModelService
+from .model import Field, ModelService
 
 # R-022: bound to the loopback address, the server cannot be reached from elsewhere.
 LOOPBACK = "127.0.0.1"
@@ -62,8 +63,64 @@ def render_result(result: RunResult) -> str:
     )
 
 
-def run_form(form: dict[str, str], model: ModelService) -> tuple[str, str | None]:
-    """Returns what to show for a submitted form, plus its CSV if a run took place."""
+def step_panel(image: str, name: str, action: str) -> str:
+    return (
+        f'<figure class="step"><img src="/images/{image}" alt="{name}">'
+        f'<figcaption class="bubble">{name} is {action}...</figcaption></figure>\n'
+    )
+
+
+# R-028: what the page shows while each kind of request is in progress.
+GENERATING = step_panel("stanLee.png", "Stan Lee", "generating rows")
+JUDGING = step_panel("comicBookGuy.png", "Comic Book Guy", "judging the rows")
+REPAIRING = step_panel("comicBookGuy.png", "Comic Book Guy", "retconning rejected rows")
+# The panels sit on a stage, which is hidden once the run is over.
+OPEN_STAGE = '<div class="stage">\n'
+CLOSE_STAGE = "</div>\n<style>.stage { display: none; }</style>\n"
+
+
+class NarratedModel:
+    """Shows the step each request belongs to, then passes it to the model (D-011)."""
+
+    def __init__(self, model: ModelService, show: Callable[[str], None]):
+        self.model = model
+        self.show = show
+        self.panel = None
+
+    def show_step(self, panel: str) -> None:
+        # Repairs come one request per row, so a panel is shown only on a change.
+        if panel != self.panel:
+            self.show(panel)
+            self.panel = panel
+
+    def generate(self, description: str, fields: list[Field], n: int) -> list[dict]:
+        self.show_step(GENERATING)
+        return self.model.generate(description, fields, n)
+
+    def judge(
+        self, description: str, fields: list[Field], rows: list[dict]
+    ) -> list[list[str] | None]:
+        self.show_step(JUDGING)
+        return self.model.judge(description, fields, rows)
+
+    def repair(
+        self,
+        description: str,
+        fields: list[Field],
+        row: dict,
+        failed_checks: list[str],
+    ) -> dict:
+        self.show_step(REPAIRING)
+        return self.model.repair(description, fields, row, failed_checks)
+
+
+def run_form(
+    form: dict[str, str], model: ModelService, show: Callable[[str], None]
+) -> tuple[str, str | None]:
+    """Returns what to show for a submitted form, plus its CSV if a run took place.
+
+    While a run is in progress, show is given the panel of each step.
+    """
     # A blank field is absent from the form; the schema is then checked as empty text.
     inputs = check_inputs(
         form.get("description"), form.get("schema", ""), None, form.get("rows")
@@ -71,7 +128,9 @@ def run_form(form: dict[str, str], model: ModelService) -> tuple[str, str | None
     if isinstance(inputs, list):
         return paragraphs(error_lines(inputs)), None
     out_stream = io.StringIO()
-    result = run(inputs, model, out_stream)
+    show(OPEN_STAGE)
+    result = run(inputs, NarratedModel(model, show), out_stream)
+    show(CLOSE_STAGE)
     return render_result(result), out_stream.getvalue()
 
 
@@ -92,10 +151,23 @@ class WebHandler(BaseHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         body = self.rfile.read(int(self.headers["Content-Length"]))
-        shown, csv_text = run_form(dict(parse_qsl(body.decode())), self.server.model)
+        form = dict(parse_qsl(body.decode()))
+        # No Content-Length: the page is written in parts, and closing the
+        # connection ends it (D-011).
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.show(FORM)
+        shown, csv_text = run_form(form, self.server.model, self.show)
         if csv_text is not None:
             self.server.last_csv = csv_text
-        self.send_text("text/html", FORM + shown)
+        self.show(shown)
+
+    def show(self, part: str) -> None:
+        """Writes one part of a page, if the browser is still there."""
+        # R-028: a closed browser must not end the run, so a failed write is ignored.
+        with contextlib.suppress(OSError):
+            self.wfile.write(part.encode("utf-8"))
 
     def send_text(
         self, content_type: str, text: str, disposition: str | None = None

@@ -6,6 +6,8 @@
   --white: #fff;
   --headline: "Bangers", Impact, "Arial Black", sans-serif;
   --lettering: "Comic Neue", "Comic Sans MS", cursive;
+  /* Halftone dots, as on newsprint. */
+  --halftone: radial-gradient(rgb(209 0 0 / 18%) 20%, transparent 22%) 0 0 / 14px 14px;
 }
 
 body {
@@ -13,10 +15,7 @@ body {
   margin: 0 auto;
   padding: 1rem 1.5rem 3rem;
   color: var(--black);
-  background-color: var(--yellow);
-  /* Halftone dots, as on newsprint. */
-  background-image: radial-gradient(rgb(209 0 0 / 18%) 20%, transparent 22%);
-  background-size: 14px 14px;
+  background: var(--halftone) var(--yellow);
   font: 700 1.1rem/1.5 var(--lettering);
 }
 
@@ -116,4 +115,59 @@ pre {
   color: var(--red);
   border: 4px solid var(--red);
   font-size: 1.25rem;
+}
+
+/* R-028: the stage covers the window while a run is in progress. */
+.stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: var(--halftone) var(--yellow);
+}
+
+/* Every step takes the same cell, so each new panel covers the one before. */
+.step {
+  grid-area: 1 / 1;
+  /* Keeps a panel's bubble from showing through the panels that follow it. */
+  z-index: 0;
+  display: flex;
+  box-sizing: border-box;
+  width: min(40rem, 90vw);
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+  margin: 0;
+  padding: 1.5rem;
+  background: var(--yellow);
+  border: 4px solid var(--black);
+  box-shadow: 10px 10px 0 var(--red);
+}
+
+.step img {
+  height: 200px;
+}
+
+.bubble {
+  position: relative;
+  padding: 1rem 1.5rem;
+  background: var(--white);
+  border: 4px solid var(--black);
+  border-radius: 1.5rem;
+  font: 400 1.8rem/1.3 var(--headline);
+  letter-spacing: 0.05em;
+}
+
+/* The tail of the speech bubble, pointing at the character. */
+.bubble::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 12px);
+  left: -14px;
+  width: 20px;
+  height: 20px;
+  background: var(--white);
+  border: solid var(--black);
+  border-width: 0 0 4px 4px;
+  rotate: 45deg;
 }
