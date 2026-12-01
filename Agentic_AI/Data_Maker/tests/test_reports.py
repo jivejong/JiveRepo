@@ -118,3 +118,48 @@ class ReportTest(unittest.TestCase):
         report = section(page, "Retcon Report")
         self.assertIn("Dropped: the run stopped before its repair", report)
         self.assertIn("Rows dropped: 1", report)
+
+    def assert_delivered_by(self, image, **model_script):
+        with self.subTest(**model_script):
+            report = section(run_page(**model_script)[0], "The Run Stopped")
+            self.assertIn(f'src="/images/{image}"', report)
+
+    def test_r032_stan_lee_delivers_a_stopped_generation_request(self):
+        self.assert_delivered_by("stanLee.png", failed_calls=(1,))
+        self.assert_delivered_by("stanLee.png", refused_call=1)
+        # Call 2, judging, fails, and so does call 3, the further generation.
+        self.assert_delivered_by("stanLee.png", failed_calls=(2, 3))
+
+    def test_r032_comic_book_guy_delivers_a_stopped_judging_or_repair_request(self):
+        # Call 2 is judging and call 4 the judging of the regenerated rows.
+        self.assert_delivered_by("comicBookGuy.png", failed_calls=(2, 4))
+        self.assert_delivered_by("comicBookGuy.png", refused_call=2)
+        # Call 3 is the repair request.
+        rejected = [["a"]]
+        self.assert_delivered_by(
+            "comicBookGuy.png", verdicts=rejected, failed_calls=(3,)
+        )
+        self.assert_delivered_by(
+            "comicBookGuy.png", verdicts=rejected, refused_call=3
+        )
+
+    def test_r032_the_cause_is_named_and_the_message_makes_no_request(self):
+        causes = [
+            ({"failed_calls": (1,)}, "error: scripted model failure"),
+            ({"refused_call": 1}, "stopped: model service refused the request"),
+        ]
+        for model_script, cause in causes:
+            with self.subTest(cause=cause):
+                page, model = run_page(**model_script)
+                self.assertIn(cause, section(page, "The Run Stopped"))
+                self.assertEqual(model.calls, 1)
+
+    def test_r032_a_completed_run_shows_no_error_message(self):
+        self.assertNotIn("The Run Stopped", run_page()[0])
+        # One failed judging request, recovered under R-024.
+        self.assertNotIn("The Run Stopped", run_page(failed_calls=(2,))[0])
+
+    def test_r032_a_form_error_is_shown_without_a_character(self):
+        page = run_page(rows="9")[0]
+        self.assertIn("allowed range", page)
+        self.assertNotIn("<img", page)

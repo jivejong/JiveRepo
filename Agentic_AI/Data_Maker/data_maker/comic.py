@@ -21,6 +21,18 @@ CHECK_COMPLAINTS = {
     "b": "The continuity error is so glaring that I have drafted a letter.",
     "c": "No true native of this domain would ever put it that way.",
 }
+# R-032: what a character says when their request stops a run. The second part of
+# each key says whether a quota refusal was the reason.
+STOP_REMARKS = {
+    (STAN_LEE, False): "Hold the presses, true believer! Something went haywire in "
+    "the bullpen, and this issue stops right here!",
+    (STAN_LEE, True): "Whoa there, true believer! We have blown through our print "
+    "run. Come back for the next thrilling installment!",
+    (COMIC_BOOK_GUY, False): "My review has been cut short by a technical failure. "
+    "Worst. Interruption. Ever.",
+    (COMIC_BOOK_GUY, True): "We have exceeded our quota. I respect a limited print "
+    "run, but not when it limits me.",
+}
 
 
 def speaker(character: tuple[str, str], words: str) -> str:
@@ -58,23 +70,25 @@ class NarratedModel:
         self.model = model
         self.show = show
         self.shown = set()
+        self.character = STAN_LEE  # whose request was made last
         self.listed: list[Rejection] = []  # the first rejected rows
         self.example: Rejection | None = None  # the first with a failed check
         self.retconned = 0
 
-    def show_step(self, panel: str) -> None:
+    def start_step(self, character: tuple[str, str], panel: str) -> None:
+        self.character = character
         if panel not in self.shown:
             self.show(panel)
             self.shown.add(panel)
 
     def generate(self, description: str, fields: list[Field], n: int) -> list[dict]:
-        self.show_step(GENERATING)
+        self.start_step(STAN_LEE, GENERATING)
         return self.model.generate(description, fields, n)
 
     def judge(
         self, description: str, fields: list[Field], rows: list[dict]
     ) -> list[list[str] | None]:
-        self.show_step(JUDGING)
+        self.start_step(COMIC_BOOK_GUY, JUDGING)
         verdicts = self.model.judge(description, fields, rows)
         for row, verdict in zip(rows, verdicts):
             if is_rejection(verdict):
@@ -94,7 +108,7 @@ class NarratedModel:
         row: dict,
         failed_checks: list[str],
     ) -> dict:
-        self.show_step(REPAIRING)
+        self.start_step(COMIC_BOOK_GUY, REPAIRING)
         repaired = self.model.repair(description, fields, row, failed_checks)
         problem = repair_problem(row, repaired, fields)
         if problem is None:
@@ -229,6 +243,12 @@ def retcon_list(
     if unlisted:
         body += f"<p>Rejected rows not listed here: {unlisted}</p>\n"
     return body
+
+
+def stop_report(result: RunResult, narrator: NarratedModel, cause: str) -> str:
+    """Returns the message of the character whose request stopped the run (R-032)."""
+    remark = STOP_REMARKS[narrator.character, result.stopped_by_quota]
+    return report_section("The Run Stopped", narrator.character, remark, cause)
 
 
 def reports(result: RunResult, narrator: NarratedModel, fields: list[Field]) -> str:

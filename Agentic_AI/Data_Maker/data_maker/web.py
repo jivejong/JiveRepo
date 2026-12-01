@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 from .cli import QUOTA_REFUSAL, connect_model, error_lines, one_line
-from .comic import COMIC_BOOK_GUY, STAN_LEE, NarratedModel, reports
+from .comic import COMIC_BOOK_GUY, STAN_LEE, NarratedModel, reports, stop_report
 from .core import RunResult, check_inputs, run
 from .model import Field, ModelService
 
@@ -64,13 +64,14 @@ def paragraphs(lines: Iterable[str]) -> str:
 def render_result(
     result: RunResult, narrator: NarratedModel, fields: list[Field]
 ) -> str:
-    messages = []
+    causes = []
     if result.stopped_by_quota:
-        messages.append(f"stopped: {QUOTA_REFUSAL}")
+        causes.append(f"stopped: {QUOTA_REFUSAL}")
     if result.model_failure:
-        messages.append(f"error: {one_line(result.model_failure)}")
+        causes.append(f"error: {one_line(result.model_failure)}")
+    stopped = stop_report(result, narrator, paragraphs(causes)) if causes else ""
     return (
-        f"{paragraphs(messages)}{reports(result, narrator, fields)}"
+        f"{stopped}{reports(result, narrator, fields)}"
         '<p><a href="/download">Download CSV</a></p>\n'
     )
 

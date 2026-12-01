@@ -85,6 +85,29 @@ def prompt_header(task: str, fields: list[Field]) -> str:
     )
 
 
+def read_objects(text: str) -> list[dict]:
+    """Reads a reply as the array of objects that every request asks for."""
+    try:
+        items = json.loads(text)
+    except ValueError as failure:
+        raise ModelFailure(f"model response is not valid JSON: {failure}") from failure
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        raise ModelFailure("model response is not a JSON array of objects")
+    return items
+
+
+def read_verdict(item: dict) -> tuple[int, list[str]]:
+    number, failed = item.get("row"), item.get("failed_checks")
+    if (
+        not isinstance(number, int)
+        or not isinstance(failed, list)
+        # Compared with a list, a value that cannot be hashed is simply not found.
+        or any(check not in list(CHECKS) for check in failed)
+    ):
+        raise ModelFailure("model response holds an unreadable verdict")
+    return number, failed
+
+
 class GeminiService:
     def __init__(self, api_key: str):
         self.client = genai.Client(api_key=api_key)
@@ -117,10 +140,8 @@ class GeminiService:
             f"{row_lines}"
         )
         # Verdicts are matched by row number, so a skipped row cannot shift the rest.
-        verdicts = {
-            verdict["row"]: verdict["failed_checks"]
-            for verdict in self.request_json_array(prompt, VERDICT_SCHEMA)
-        }
+        replies = self.request_json_array(prompt, VERDICT_SCHEMA)
+        verdicts = dict(read_verdict(reply) for reply in replies)
         return [verdicts.get(number) for number in range(1, len(rows) + 1)]
 
     def repair(
@@ -155,9 +176,15 @@ class GeminiService:
             "underscores, and the one type that fits it."
         )
         suggested = self.request_json_array(prompt, SUGGESTED_FIELD_SCHEMA)
+        if any(not {"name", "type"} <= field.keys() for field in suggested):
+            raise ModelFailure("model response holds a field with no name or type")
         return ", ".join(f"{field['name']}:{field['type']}" for field in suggested)
 
-    def request_json_array(self, prompt: str, item_schema: dict) -> list:
+    def request_json_array(self, prompt: str, item_schema: dict) -> list[dict]:
+        return read_objects(self.request_text(prompt, item_schema))
+
+    def request_text(self, prompt: str, item_schema: dict) -> str:
+        """Makes one request for an array of such items; returns the reply's text."""
         try:
             response = self.client.models.generate_content(
                 model=MODEL_CODE,
@@ -188,4 +215,4 @@ class GeminiService:
             raise ModelFailure(
                 f"model response was blocked or truncated: {finish_reason}"
             )
-        return json.loads(response.text)
+        return response.text
