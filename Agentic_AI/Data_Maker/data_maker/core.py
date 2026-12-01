@@ -1,7 +1,6 @@
 import csv
 import re
 from collections import Counter
-from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -160,20 +159,6 @@ def generate_valid_rows(
     return valid
 
 
-def unwritten_batches(
-    inputs: Inputs, model: ModelService, totals: Counter
-) -> Iterator[list[dict]]:
-    """Yields a batch's schema-valid rows, again and again until the caller empties it.
-
-    The next batch is generated only then.
-    """
-    for batch_start in range(0, inputs.rows, BATCH_SIZE):
-        batch_size = min(BATCH_SIZE, inputs.rows - batch_start)
-        unwritten = generate_valid_rows(inputs, model, batch_size, totals)
-        while unwritten:
-            yield unwritten
-
-
 def first_part(rows: list[dict], first_number: int) -> list[dict]:
     """Returns the leading rows to judge together: none from both sides of row 100."""
     if first_number > FIRST_JUDGED:
@@ -301,32 +286,13 @@ def append_repairs(
             append_rows(writer, [repaired], inputs.fields, totals)
 
 
-def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
-    writer = csv.writer(out_stream)
-    writer.writerow(field.name for field in inputs.fields)
-    totals = Counter()
-    next_number = 1
-    rate = 100
-    unwritten = []
-    stopped_by_quota = False
-    model_failure = None
-    try:
-        for unwritten in unwritten_batches(inputs, model, totals):
-            part_size, accepted, to_repair = judge_next_part(
-                inputs, model, unwritten, next_number, rate, totals
-            )
-            next_number += part_size
-            rate = sample_rate_from(next_number, inputs.rows, totals["rejected"], rate)
-            append_rows(writer, accepted, inputs.fields, totals)
-            # Removed before the repairs, so a refused repair writes no rejected row.
-            del unwritten[:part_size]
-            append_repairs(writer, inputs, model, to_repair, totals)
-    except QuotaRefused:
-        # R-006: these passed the schema check, so they are kept without a verdict.
-        append_rows(writer, unwritten, inputs.fields, totals)
-        stopped_by_quota = True
-    except ModelFailure as failure:
-        model_failure = str(failure)
+def run_result(
+    inputs: Inputs,
+    totals: Counter,
+    rate: int,
+    stopped_by_quota: bool,
+    model_failure: str | None,
+) -> RunResult:
     return RunResult(
         requested=inputs.rows,
         delivered=totals["delivered"],
@@ -340,6 +306,41 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
         stopped_by_quota=stopped_by_quota,
         model_failure=model_failure,
     )
+
+
+def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
+    writer = csv.writer(out_stream)
+    writer.writerow(field.name for field in inputs.fields)
+    totals = Counter()
+    next_number = 1
+    rate = 100
+    unwritten = []
+    stopped_by_quota = False
+    model_failure = None
+    try:
+        for batch_start in range(0, inputs.rows, BATCH_SIZE):
+            batch_size = min(BATCH_SIZE, inputs.rows - batch_start)
+            unwritten = generate_valid_rows(inputs, model, batch_size, totals)
+            while unwritten:
+                part_size, accepted, to_repair = judge_next_part(
+                    inputs, model, unwritten, next_number, rate, totals
+                )
+                next_number += part_size
+                rate = sample_rate_from(
+                    next_number, inputs.rows, totals["rejected"], rate
+                )
+                append_rows(writer, accepted, inputs.fields, totals)
+                # Removed before the repairs, so a refused repair writes no
+                # rejected row.
+                del unwritten[:part_size]
+                append_repairs(writer, inputs, model, to_repair, totals)
+    except QuotaRefused:
+        # R-006: these passed the schema check, so they are kept without a verdict.
+        append_rows(writer, unwritten, inputs.fields, totals)
+        stopped_by_quota = True
+    except ModelFailure as failure:
+        model_failure = str(failure)
+    return run_result(inputs, totals, rate, stopped_by_quota, model_failure)
 
 
 def format_report(result: RunResult) -> str:
