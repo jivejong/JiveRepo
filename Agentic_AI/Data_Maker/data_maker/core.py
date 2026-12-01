@@ -166,17 +166,17 @@ def first_part(rows: list[dict], first_number: int) -> list[dict]:
     return rows[: FIRST_JUDGED + 1 - first_number]
 
 
-def sample_rate_for(rejections: int) -> int:
+def rate_for_rejections(rejections: int) -> int:
     return next(rate for above, rate in RATE_STEPS if rejections > above)
 
 
-def sample_rate_from(
+def rate_after_part(
     next_number: int, row_count: int, rejections: int, rate: int
 ) -> int:
     """Returns the sample rate that applies from row next_number on."""
     # At row 101 the rejections so far are exactly those of rows 1 to 100.
     if next_number == FIRST_JUDGED + 1 and row_count > FIRST_JUDGED:
-        return sample_rate_for(rejections)
+        return rate_for_rejections(rejections)
     return rate
 
 
@@ -334,7 +334,7 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
                     inputs, model, unwritten, next_number, rate, totals
                 )
                 next_number += part_size
-                rate = sample_rate_from(
+                rate = rate_after_part(
                     next_number, inputs.rows, totals["rejected"], rate
                 )
                 append_rows(writer, accepted, inputs.fields, totals)
