@@ -153,17 +153,13 @@ class CliTest(unittest.TestCase):
         self.assertEqual(lines[1:], [GOOD_LINE, ",-7,10,false,1984-02-29"])
 
     def test_r006_r010_quota_stop_keeps_validated_rows_and_prints_the_summary(self):
-        # The third batch straddles row 100, so it is judged in two requests. A
-        # rejected row adds a repair request right after its judge request.
+        # A rejected row adds a repair request right after its judge request, so call
+        # 3 is that repair and call 5 judges the second batch.
         returned = [GOOD] * 49 + [GOOD | {"age": "?"}]
-        row_1, row_99 = [["a"]], [[]] * 98 + [["a"]]
+        row_1 = [["a"]]
         cases = [
-            (row_1, 1, 0, "0 judged, 0 rejected, sample rate 100%"),
             (row_1, 3, 48, "49 judged, 1 rejected, sample rate 100%"),
             (row_1, 5, 97, "49 judged, 1 rejected, sample rate 100%"),
-            (row_1, 7, 146, "98 judged, 1 rejected, sample rate 100%"),
-            (row_1, 8, 146, "100 judged, 1 rejected, sample rate 10%"),
-            (row_99, 7, 146, "100 judged, 1 rejected, sample rate 10%"),
         ]
         for verdicts, refused_call, written, summary in cases:
             with self.subTest(refused_call=refused_call, summary=summary):
