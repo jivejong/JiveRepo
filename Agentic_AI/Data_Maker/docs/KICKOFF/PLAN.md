@@ -1,4 +1,4 @@
-# PLAN: synthetic-data-generator (SPEC version: 0.5)
+# PLAN: synthetic-data-generator (SPEC version: 0.6)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
@@ -16,7 +16,7 @@
 | S-011 | Tests for new Must cases | R-002 | Lowercase-type and letter-case cases are tested | Unit tests pass | S | S-008 |
 | S-012 | Comic book theme | R-027, R-028 | Titled, themed page at 127.0.0.1:8765 | Unit tests pass; manual browser check passes | S | S-008 |
 | S-013 | Characters during a run | R-028 | Stan Lee and Comic Book Guy appear as the run moves | Unit tests pass; manual live run in the browser passes | S | S-012 |
-| S-014 | Quality and retcon reports | R-029, R-030 | Results show both reports with remarks | Unit tests pass; manual live run in the browser passes | M | S-013 |
+| S-014 | Characters and reports on the page | R-028, R-029, R-030, R-031 | Each character stays on the page with a remark and report | Unit tests pass; manual live run in the browser passes | M | S-013 |
 
 Sizes: 7 S + 2 M = 5.5 sessions = 11 hours at about 2 hours per session; appetite is 11 hours max (SPEC 0.3), so no margin.
 Must slices (SP-001 to S-004) come before should slices (S-005 to S-008).
@@ -206,17 +206,19 @@ Done check:
 - Manual: a live run in the browser shows the panels changing.
 Not in this slice: reports and remarks (S-014).
 
-## S-014 Quality and retcon reports
+## S-014 Characters and reports on the page
 
 Builds:
-- R-029: the DC-03 text appears under a data quality report heading with a remark chosen from lines written in the code and filled with the run's numbers and, for a rejected row with a failed check, that check and one of the row's values.
-- R-030: a retcon report with a sarcastic remark, the retconned and dropped counts, and the first 20 rejected rows with failed checks, outcome, and changed values; all row values are escaped.
-- R-030: the rule for keeping a repair moves into one `core` function, with no change to what the pipeline writes.
-Touches: `web`, `core`, `theme.css`, `tests/`.
-Interfaces: `repair_problem(row, repaired, fields) -> str | None` in `core`, naming why a repair is not kept (D-011).
+- R-028: the panels of S-013 move onto the page below the form, each written the first time its step is reached and left there until the run ends; the page scrolls to them as the run starts, and the form posts to `/run#report`.
+- R-031: Stan Lee's generation report with a remark stating rows requested and delivered.
+- R-029: the DC-03 text appears under a data quality report heading with Comic Book Guy and a remark filled with the run's numbers and, for a rejected row with a failed check, that check and one of the row's values.
+- R-030: a retcon report with Comic Book Guy, a sarcastic remark, the retconned and dropped counts, and the first 20 rejected rows with failed checks, outcome, and changed values; all row values are escaped.
+- All remarks are lines written in the code. The rules for rejecting a row and keeping a repair move into `core` functions, with no change to what the pipeline writes.
+Touches: `web`, `comic` (new), `core`, `theme.css`, `tests/`.
+Interfaces: `is_rejection(verdict) -> bool` and `repair_problem(row, repaired, fields) -> str | None` in `core`, the second naming why a repair is not kept (D-011).
 Done check:
-- Unit (FakeModel): one test per R-029 and R-030 criterion.
-- Manual: a live run in the browser shows both reports.
+- Unit (FakeModel): one test per criterion of R-029, R-030, and R-031, and of the amended R-028 that a test can observe.
+- Manual: a live run in the browser shows the panels staying on the page, then the three reports.
 Not in this slice: showing rows in the command-line report (DC-03 is unchanged).
 
 ## Gate report (2026-11-29)

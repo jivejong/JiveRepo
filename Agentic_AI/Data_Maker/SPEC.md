@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.5" project="synthetic-data-generator">
+<requirements_spec source="user_chat" version="0.6" project="synthetic-data-generator">
 
 <goal>
 <idea>LLM-backed generator that produces synthetic single-table datasets for development use.</idea>
@@ -277,10 +277,11 @@
 
 <requirement id="R-028" priority="should" source="user: web UI theme, 2026-11-30" status="active">
 <title>Characters during a web run</title>
-<statement>While a web run is in progress, the web UI SHOULD show the character for the current step.</statement>
+<statement>While a web run is in progress, the web UI SHOULD show on its page the character for each step the run has reached.</statement>
 <verification>
 <criterion>Given a web run, when a generation request is made, then the page shows Stan Lee.</criterion>
 <criterion>Given a web run, when a judging or repair request is made, then the page shows Comic Book Guy judging or repairing to match the request.</criterion>
+<criterion>Given a character already shown, when the run moves to another step, then that character stays on the page, uncovered, until the run ends.</criterion>
 <criterion>Given a web run with no repair request, then no repair step is shown.</criterion>
 <criterion>Given a browser that closes during a web run, when the run ends, then it has run to completion and its CSV can be downloaded.</criterion>
 </verification>
@@ -291,6 +292,7 @@
 <statement>After each web run, the web UI SHOULD show the DC-03 report as Comic Book Guy's data quality report, with a pedantic remark from him about the rows judged.</statement>
 <verification>
 <criterion>Given a completed web run, then the data quality report shows every DC-03 field with the values R-021 requires.</criterion>
+<criterion>Given a completed web run, then the data quality report shows Comic Book Guy with his remark.</criterion>
 <criterion>Given a completed web run, then the remark states the numbers of rows judged and rejected.</criterion>
 <criterion>Given a rejected row with a failed check, then the remark names a failed check and a value from such a row.</criterion>
 <criterion>Given no rejected rows, then the remark says none were rejected.</criterion>
@@ -308,6 +310,16 @@
 <criterion>Given no rejected rows, then the report says there is nothing to retcon.</criterion>
 <criterion>Given a row value holding HTML markup, then the page shows it as text.</criterion>
 <criterion>Given a run stopped before a rejected row was repaired, then that row is listed as dropped because the run stopped.</criterion>
+<criterion>Given any web run, then the retcon report shows Comic Book Guy with his remark.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-031" priority="should" source="user: characters on the page, 2026-11-30" status="active">
+<title>Generation report</title>
+<statement>After each web run, the web UI SHOULD show Stan Lee with a remark from him about the rows generated.</statement>
+<verification>
+<criterion>Given a completed web run, then Stan Lee is shown with a remark that states the numbers of rows requested and delivered.</criterion>
+<criterion>Given a web run, then no model-service request is made for the remark.</criterion>
 </verification>
 </requirement>
 
@@ -388,6 +400,7 @@
 <entry version="0.3" date="2026-11-29">Design stage (D5): appended chosen technical constraint "Model client library is google-genai (Python SDK)." per DESIGN D-002.</entry>
 <entry version="0.4" date="2026-11-30" r_ids="R-001, R-002, R-006, R-007, R-010, R-011, R-013 to R-017, R-019 to R-021, R-023 to R-026">After the trim review: stated behavior already built (R-023, R-026, and amended requirements); added regeneration after a failed judging request (R-024, with a tier deviation) and a single web server (R-025); recorded the age limitation and the unchecked web request origin.</entry>
 <entry version="0.5" date="2026-11-30" r_ids="R-027 to R-030">Added the web UI comic book theme, the characters shown during a run, the data quality report, and the retcon report.</entry>
+<entry version="0.6" date="2026-11-30" r_ids="R-028 to R-031">After a live run: the characters stay on the page instead of passing one over another; the reports show Comic Book Guy; added Stan Lee's generation report (R-031).</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-11-29">

@@ -940,3 +940,27 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 38 tests, OK with 3 live tests skipped, on 2026-11-30, and headless Edge screenshots the same day showed the theme, with installed fonts when Google Fonts was blocked. The user reported on the manual browser check that "the page looks right" on 2026-11-30.
 Traces: S-012, R-027, R-028, D-011
 Status: active
+
+## L-079 S-013 shows the characters during a web run
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: A web run shows Stan Lee while rows are generated and Comic Book Guy while they are judged and repaired, in a panel covering the window, and a closed browser does not stop the run. This completes R-028.
+Why: The user asked for the characters to appear as the data is generated, judged, and fixed.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 41 tests, OK with 3 live tests skipped, on 2026-11-30; the new tests failed against scratch copies of data_maker/web.py with the ignored write or the panel order broken; headless Edge screenshots showed each panel during a run. The user reported on the manual live run "It works" on 2026-11-30, and that the characters pass too quickly to read.
+Traces: S-013, R-028, D-011
+Status: active
+
+## L-080 SPEC 0.6 keeps the characters on the page
+
+Date: 2026-11-30
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC 0.6 amends R-028 so each character stays on the page during a run, has the reports of R-029 and R-030 show Comic Book Guy, and adds R-031, Stan Lee's generation report. D-011 is amended, and S-014 takes the new layout.
+Why: In a live run the panels passed too quickly to read.
+Basis: ACTUAL
+Evidence: User request "Can we place them inline of the main page as part of the generation report, and just add their remarks?" and answer "Panels stack up (Recommended)", 2026-11-30.
+Traces: R-028, R-029, R-030, R-031, D-011, S-014, L-079
+Status: active

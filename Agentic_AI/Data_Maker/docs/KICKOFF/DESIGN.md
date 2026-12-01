@@ -1,4 +1,4 @@
-# DESIGN: synthetic-data-generator (SPEC version: 0.5)
+# DESIGN: synthetic-data-generator (SPEC version: 0.6)
 
 ## Shape
 
@@ -6,6 +6,7 @@
 - `model`: `ModelService` interface with `generate`, `judge`, `repair`, `suggest_schema`. `GeminiService` is the real implementation; a scripted `FakeModel` exists in tests only.
 - `cli`: argparse front end (`python -m data_maker`).
 - `web`: stdlib HTTP front end bound to 127.0.0.1 (`python -m data_maker.web`).
+- `comic`: the characters on the web page: their panels, remarks, and reports (D-011).
 - Flow: inputs → generate a batch → schema check → judge (all rows, or a sample) → one repair per rejection → schema check of the repair → append to CSV → report.
 
 ## Decisions
@@ -112,12 +113,12 @@ Status: active
 
 ### D-011 Web page streamed as the run progresses
 
-Decision: `POST /run` writes the page in parts: the form, then a panel each time the run moves to generating, judging, or repairing, then the results. A `ModelService` wrapper in `web` sees each step as its request is made, and CSS draws each panel over the one before. The rule for keeping a repair is one `core` function that the pipeline and the retcon report share. Styles live in `data_maker/theme.css`, inlined into the page; fonts are Bangers and Comic Neue from Google Fonts with installed fallbacks; the two character images are served from `images/`.
-Options: a background thread with the page polling a status route (shared state and JavaScript) | one loading screen for the whole run (does not follow the steps) | progress callbacks in `core` (changes the pipeline both front ends share)
-Why: R-028 needs each step shown as it happens, and this keeps the synchronous run of D-009 with no new dependency, thread, or script.
+Decision: `POST /run` writes the page in parts: the form, then a panel the first time the run reaches generating, judging, and repairing, each below the one before. When the run ends, CSS hides those panels and the reports, each with its character and remark, are written in their place. A `ModelService` wrapper in `comic` sees each step as its request is made and notes the rejected rows and their repairs. The rules for rejecting a row and keeping a repair are `core` functions that the pipeline and the retcon report share. A one-line script scrolls to the panels as the run starts, and the form posts to `/run#report`, so the finished page and input errors are scrolled to as well. Styles live in `data_maker/theme.css`, inlined into the page; fonts are Bangers and Comic Neue from Google Fonts with installed fallbacks; the two character images are served from `images/`.
+Options: a background thread with the page polling a status route (shared state and JavaScript) | one loading screen for the whole run (does not follow the steps) | progress callbacks in `core` (changes the pipeline both front ends share) | one panel over the whole window, replaced at each step (built in S-013; passes too quickly to read)
+Why: R-028 needs each step shown as it happens, and this keeps the synchronous run of D-009 with no new dependency or thread.
 Basis: ACTUAL
-Traces: R-027, R-028, R-029, R-030
-Revisit when: the panels of a long run make the page too heavy for the browser, or a step must be shown that makes no model request.
+Traces: R-027, R-028, R-029, R-030, R-031
+Revisit when: a step must be shown that makes no model request.
 Status: active
 
 ## Spikes
