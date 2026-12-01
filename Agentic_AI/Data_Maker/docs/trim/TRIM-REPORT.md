@@ -116,6 +116,8 @@ Action: rewrite plainly: one loop in `run` that generates a batch into a local l
 Risk: Medium: R-006 partial writes and the R-024 quota cases (L-055) depend on exactly which rows are in the list at each refusal point; `test_r006_r010_*`, `test_r024_*` and `test_r006_r024_*` cover them.
 Lines: 30
 
+Amended 2026-11-30 (user answer "A"): applied in part. Remove `unwritten_batches`, put the batch loop and an inner `while` in `run`, and move `RunResult` construction to `run_result`. `judge_next_part` keeps replacing rows in place, because a quota refusal of the further judging request must see the new rows (L-055), and judging them in `run` would nest four levels (CL3).
+
 ### TC-007 `judge_part` judges, tallies and partitions
 Location: data_maker/core.py:222-250
 Rule: CL2

@@ -724,3 +724,159 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 37 tests, OK with 3 live tests skipped, on 2026-11-30. Both new checks failed against a scratch copy of data_maker/core.py changed to ignore letter case in types and names.
 Traces: S-011, R-002, L-053
 Status: active
+
+## L-061 T-001 deletes the SP-001 spike script
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: spikes/sp001_gemini.py is deleted; its result stays in DESIGN SP-001 and L-012.
+Why: The spike is complete and nothing imported the script (B7), and the user answered "delete the spike script" to U-003.
+Basis: ACTUAL
+Evidence: Commit 1147d77 removed 42 lines; `uv run python -m unittest` ran 37 tests, OK with 3 live tests skipped, on 2026-11-30. The file remains in history at 5b9a496.
+Traces: R-006, L-012
+Status: active
+
+## L-062 TT-002 folds the inline-header test into the file test
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: One test now checks the CSV header for both the file and the inline schema, and the separate inline test is removed.
+Why: Its assertion repeated one made elsewhere (B11).
+Basis: ACTUAL
+Evidence: Commit a6de2a4 changed tests/test_cli.py (3 lines added, 3 removed); `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30.
+Traces: R-002
+Status: active
+
+## L-063 TT-003 drops the extra quota-refusal cases
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The R-006 quota-stop test now has two cases, a refused repair request and a refused judging request.
+Why: The user asked to remove test cases that go beyond the Must acceptance criteria (B11).
+Basis: ACTUAL
+Evidence: Commit 0cd520f changed tests/test_cli.py (3 lines added, 7 removed); `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30.
+Traces: R-006, R-010
+Status: active
+
+## L-064 TT-004 drops the missing --out test case
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The R-007 path test no longer checks a missing --out flag, and its name no longer says "missing".
+Why: No acceptance criterion names the case (B11), and the user asked to remove such cases.
+Basis: ACTUAL
+Evidence: Commit 69c607a changed tests/test_cli.py (2 lines added, 2 removed); `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30.
+Traces: R-007
+Status: active
+
+## L-065 TT-005 drops the row-100 regeneration case
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The R-024 test no longer checks that rows after row 100 are replaced; the sampled regeneration case stays.
+Why: The SPEC does not state that behavior (L-054), and the user answered "Keep" for the sampled case, which checks R-024 criterion 1.
+Basis: ACTUAL
+Evidence: Commit 01e3cdc removed 4 lines from tests/test_cli.py; `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30.
+Traces: R-024, L-054
+Status: active
+
+## L-066 TT-006 drops the empty web schema case
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The R-019 web test now checks only a row count of 9.
+Why: No acceptance criterion names the empty-schema case (B11), and the user asked to remove such cases.
+Basis: ACTUAL
+Evidence: Commit f95d233 changed tests/test_web.py (2 lines added, 8 removed); `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30.
+Traces: R-019
+Status: active
+
+## L-067 TC-006 moves the batch loop into run
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The batch loop now sits in run and RunResult is built in run_result; judge_next_part still replaces rows in place, as the user chose (answer "A").
+Why: The re-yielded shared list was hard to follow (CL6), and judging replacement rows in run would have nested four levels (CL3).
+Basis: ACTUAL
+Evidence: Commit ae44523 changed data_maker/core.py (39 lines added, 38 removed); the suite ran 36 tests, OK with 3 skipped, the tests from 71f5f5a ran 37, OK with 3 skipped, and 20,000 random model scripts gave identical output from the old and new run, on 2026-11-30.
+Traces: R-006, R-009, R-024, L-054, L-056
+Status: active
+
+## L-068 TC-007 splits the verdict tally out of judge_part
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The lines that add verdicts to the totals are now the function tally_verdicts, called by judge_part.
+Why: judge_part judged, counted and partitioned in one body (CL2).
+Basis: ACTUAL
+Evidence: Commit a7ac041 changed data_maker/core.py (12 lines added, 4 removed); the suite ran 36 tests, OK with 3 skipped, on 2026-11-30, and 20,000 random model scripts gave identical output before and after.
+Traces: R-008, R-011, R-013, R-015
+Status: active
+
+## L-069 TC-008 renames the two sample-rate functions
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: sample_rate_for is now rate_for_rejections and sample_rate_from is now rate_after_part.
+Why: The two names differed by one preposition and did not say what each does (CL1).
+Basis: ACTUAL
+Evidence: Commit bf89934 changed data_maker/core.py (4 lines added, 4 removed); `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30.
+Traces: R-009
+Status: active
+
+## L-070 TC-009 formats input errors in one function
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The command-line run, schema suggestion and the web form now prefix input errors through error_lines in cli.py.
+Why: The same formatting was written three times (CL5).
+Basis: ACTUAL
+Evidence: Commit 4ebf550 changed data_maker/cli.py and web.py (8 lines added, 4 removed); the suite ran 36 tests, OK with 3 skipped, on 2026-11-30, and 186 bad-input cases gave identical output before and after.
+Traces: R-001, R-003, R-017, R-019
+Status: active
+
+## L-071 TC-010 renames the quota-stop verdict variable
+
+Date: 2026-11-30
+Stage: trim
+Type: CHANGE
+What: The variable row_1 in the quota-stop test is now rejects_row_1.
+Why: The name read as a row but held verdicts that reject row 1 (CL1).
+Basis: ACTUAL
+Evidence: Commit 9097554 changed tests/test_cli.py (3 lines added, 3 removed); `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30.
+Traces: R-006
+Status: active
+
+## L-072 Test a blank schema in the web form
+
+Date: 2026-11-30
+Stage: trim
+Type: PROPOSAL
+What: Propose restoring a test that submits a blank schema through the web form.
+Why: Without the empty-text default in run_form such a request would crash, and no test has covered it since TT-006.
+Basis: ACTUAL
+Evidence: On 2026-11-30 a scratch copy with the default removed from data_maker/web.py passed the suite (36 tests, 3 skipped), and a blank schema raised TypeError there.
+Traces: R-019, L-066
+Status: open
+
+## L-073 State a tier deviation for Should-item tests
+
+Date: 2026-11-30
+Stage: trim
+Type: PROPOSAL
+What: Propose a SPEC tier deviation that allows tests of Should items.
+Why: The user chose to keep those tests, and tier T1 tests Must criteria only.
+Basis: ACTUAL
+Evidence: The SPEC 0.4 tier element names only the R-024 deviation; user answer "Keep the tests for should", 2026-11-30.
+Traces: R-013, R-014, R-015, R-016, R-017, R-018, R-019, R-020, R-021, R-022, R-023, R-024, R-025
+Status: open
