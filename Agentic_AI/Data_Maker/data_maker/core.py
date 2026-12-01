@@ -145,28 +145,40 @@ def csv_values(row: dict, fields: list[Field]) -> list[str]:
     ]
 
 
-def schema_valid_parts(
-    inputs: Inputs, model: ModelService, totals: Counter
-) -> Iterator[tuple[int, list[dict], list[dict]]]:
-    """Yields the number of a part's first row, the part, and its batch's later rows.
+def generate_valid_rows(
+    inputs: Inputs, model: ModelService, count: int, totals: Counter
+) -> list[dict]:
+    """Asks for count rows and returns those that pass the schema check.
 
-    Rows are the schema-valid ones, numbered from 1; the others are added to the
-    schema failures in totals. Each batch comes in two parts, split after row 100, so
-    no part holds rows from both sides of it. Either part may be empty.
+    The others are added to the schema failures in totals.
     """
-    next_number = 1
+    generated = model.generate(inputs.description, inputs.fields, count)
+    # Rows past the number asked for are discarded unchecked.
+    kept = generated[:count]
+    valid = [row for row in kept if passes_schema(row, inputs.fields)]
+    totals["schema"] += len(kept) - len(valid)
+    return valid
+
+
+def unwritten_batches(
+    inputs: Inputs, model: ModelService, totals: Counter
+) -> Iterator[list[dict]]:
+    """Yields a batch's schema-valid rows, again and again until the caller empties it.
+
+    The next batch is generated only then.
+    """
     for batch_start in range(0, inputs.rows, BATCH_SIZE):
         batch_size = min(BATCH_SIZE, inputs.rows - batch_start)
-        generated = model.generate(inputs.description, inputs.fields, batch_size)
-        # Rows past the number asked for are discarded unchecked.
-        kept = generated[:batch_size]
-        valid = [row for row in kept if passes_schema(row, inputs.fields)]
-        totals["schema"] += len(kept) - len(valid)
-        head = valid[: max(FIRST_JUDGED + 1 - next_number, 0)]
-        tail = valid[len(head) :]
-        yield next_number, head, tail
-        yield next_number + len(head), tail, []
-        next_number += len(valid)
+        unwritten = generate_valid_rows(inputs, model, batch_size, totals)
+        while unwritten:
+            yield unwritten
+
+
+def first_part(rows: list[dict], first_number: int) -> list[dict]:
+    """Returns the leading rows to judge together: none from both sides of row 100."""
+    if first_number > FIRST_JUDGED:
+        return rows
+    return rows[: FIRST_JUDGED + 1 - first_number]
 
 
 def sample_rate_for(rejections: int) -> int:
@@ -238,6 +250,35 @@ def judge_part(
     return accepted, to_repair
 
 
+def judge_next_part(
+    inputs: Inputs,
+    model: ModelService,
+    unwritten: list[dict],
+    first_number: int,
+    rate: int,
+    totals: Counter,
+) -> tuple[int, list[dict], list[tuple[dict, list[str]]]]:
+    """Judges the first part of the unwritten rows, on new rows if the request fails.
+
+    Returns the size of the part judged, then what judge_part returns for it. A
+    failure on the new rows is raised.
+    """
+    try:
+        part = first_part(unwritten, first_number)
+        accepted, to_repair = judge_part(
+            inputs, model, part, first_number, rate, totals
+        )
+    except ModelFailure:
+        # R-024: replaced in place and only once the new rows exist, so a quota
+        # refusal writes whichever rows are unwritten at that moment.
+        unwritten[:] = generate_valid_rows(inputs, model, len(unwritten), totals)
+        part = first_part(unwritten, first_number)
+        accepted, to_repair = judge_part(
+            inputs, model, part, first_number, rate, totals
+        )
+    return len(part), accepted, to_repair
+
+
 def append_rows(writer, rows: list[dict], fields: list[Field], totals: Counter) -> None:
     writer.writerows(csv_values(row, fields) for row in rows)
     totals["delivered"] += len(rows)
@@ -264,22 +305,21 @@ def run(inputs: Inputs, model: ModelService, out_stream: TextIO) -> RunResult:
     writer = csv.writer(out_stream)
     writer.writerow(field.name for field in inputs.fields)
     totals = Counter()
-    parts = schema_valid_parts(inputs, model, totals)
+    next_number = 1
     rate = 100
     unwritten = []
     stopped_by_quota = False
     model_failure = None
     try:
-        for first_number, rows, later_rows in parts:
-            unwritten = rows + later_rows
-            accepted, to_repair = judge_part(
-                inputs, model, rows, first_number, rate, totals
+        for unwritten in unwritten_batches(inputs, model, totals):
+            part_size, accepted, to_repair = judge_next_part(
+                inputs, model, unwritten, next_number, rate, totals
             )
-            next_number = first_number + len(rows)
+            next_number += part_size
             rate = sample_rate_from(next_number, inputs.rows, totals["rejected"], rate)
             append_rows(writer, accepted, inputs.fields, totals)
-            # Set before the repairs, so a refused repair never writes a rejected row.
-            unwritten = later_rows
+            # Removed before the repairs, so a refused repair writes no rejected row.
+            del unwritten[:part_size]
             append_repairs(writer, inputs, model, to_repair, totals)
     except QuotaRefused:
         # R-006: these passed the schema check, so they are kept without a verdict.

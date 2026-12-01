@@ -43,6 +43,8 @@ class CliTest(unittest.TestCase):
         refused_call=None,
         repairs=(),
         suggestion="",
+        failed_calls=(),
+        batches=(),
         **changed_flags,
     ):
         flags = {"description": "adult residents of Ohio", "schema": SCHEMA}
@@ -53,7 +55,13 @@ class CliTest(unittest.TestCase):
             if value is not None:
                 argv += [f"--{flag.replace('_', '-')}", str(value)]
         self.model = FakeModel(
-            returned_rows, verdicts, refused_call, repairs, suggestion
+            returned_rows,
+            verdicts,
+            refused_call,
+            repairs,
+            suggestion,
+            failed_calls,
+            batches,
         )
         stdout = io.StringIO()
         try:
@@ -309,3 +317,67 @@ class CliTest(unittest.TestCase):
         self.assertEqual(self.run_cli(schema=printed), ["name,age"])
         edited = printed.replace(", age:integer", "")
         self.assertEqual(self.run_cli(schema=edited), ["name"])
+
+    def test_r023_r024_a_failure_in_the_further_attempt_stops_the_run(self):
+        kept, lost = [GOOD] * 50, [GOOD | {"name": "lost"}] * 50
+        # Call 3 generates the second batch and call 4 judges it. A failed generation
+        # request gets no further attempt; a failed judging request gets one.
+        for failed_calls in [{3}, {4, 5}, {4, 6}]:
+            with self.subTest(failed_calls=failed_calls):
+                stderr, batches = io.StringIO(), [kept, lost, lost]
+                captured = contextlib.redirect_stderr(stderr)
+                with captured, self.assertRaises(SystemExit) as stop:
+                    self.run_cli(batches=batches, failed_calls=failed_calls, rows=100)
+                self.assertEqual(stop.exception.code, 1)
+                # No request follows the one that ends the run.
+                self.assertEqual(self.model.calls, max(failed_calls))
+                self.assertEqual(
+                    stderr.getvalue().splitlines(), ["error: scripted model failure"]
+                )
+                report = REPORT.format(100, 50, 0, 0, 0, 0, 50, 0, 100).splitlines()
+                self.assertEqual(self.printed[:-1], report)
+                self.assertIn("50 judged, 0 rejected", self.printed[-1])
+                lines = self.out.read_text(encoding="utf-8").splitlines()
+                self.assertEqual(lines[1:], [GOOD_LINE] * 50)
+
+    def test_r024_a_failed_judging_request_replaces_every_unwritten_row(self):
+        bad = GOOD | {"age": "?"}
+        lost = GOOD | {"name": "lost"}
+        full, lost_full = [GOOD] * 50, [lost] * 50
+        # 49 valid rows a batch, so the third batch straddles row 100.
+        short, lost_short = [GOOD] * 49 + [bad], [lost] * 49 + [bad]
+        # (rows, generated batches, failed calls, counts asked for, written, judged)
+        cases = [
+            (10, [[lost] * 7 + [bad] * 3, [GOOD] * 7], {2}, [10, 7], 7, 7),
+            # Two failures with a success between them get a further attempt each.
+            (100, [lost_full, full, lost_full, full], {2, 6}, [50] * 4, 100, 100),
+            # A sampled request: the rows never sent to the judge are replaced too.
+            (150, [full, full, lost_full, full], {6}, [50] * 4, 150, 105),
+            # The request up to row 100: the batch's rows after it are replaced too.
+            (150, [short, short, lost_short, short], {6}, [50, 50, 50, 49], 147, 104),
+        ]
+        for row_count, batches, failed_calls, asked, written, judged in cases:
+            with self.subTest(row_count=row_count, failed_calls=failed_calls):
+                lines = self.run_cli(
+                    batches=batches, failed_calls=failed_calls, rows=row_count
+                )
+                self.assertEqual(self.model.requested_counts, asked)
+                self.assertEqual(lines[1:], [GOOD_LINE] * written)
+                self.assertIn(f"{judged} judged, 0 rejected", self.printed[-1])
+
+    def test_r006_r024_quota_stop_in_the_further_attempt_keeps_validated_rows(self):
+        old, new = GOOD | {"name": "old"}, GOOD | {"name": "new"}
+        # Call 2 fails to judge, call 3 generates again, and call 4 judges again.
+        for refused_call, written in [(3, "old"), (4, "new")]:
+            with self.subTest(refused_call=refused_call):
+                with self.assertRaises(SystemExit) as stop:
+                    self.run_cli(
+                        batches=[[old] * 10, [new] * 10],
+                        failed_calls={2},
+                        refused_call=refused_call,
+                    )
+                self.assertEqual(stop.exception.code, 1)
+                lines = self.out.read_text(encoding="utf-8").splitlines()
+                line = GOOD_LINE.replace("Ada Quill", written)
+                self.assertEqual(lines[1:], [line] * 10)
+                self.assertIn("0 judged, 0 rejected", self.printed[-1])

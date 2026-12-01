@@ -1,11 +1,22 @@
-from data_maker.model import QuotaRefused
+from data_maker.model import ModelFailure, QuotaRefused
 
 
 class FakeModel:
     def __init__(
-        self, rows, verdicts=(), refused_call=None, repairs=(), suggestion=""
+        self,
+        rows,
+        verdicts=(),
+        refused_call=None,
+        repairs=(),
+        suggestion="",
+        failed_calls=(),
+        batches=(),
     ):
         self.rows = rows
+        # One per generate request, in order; requests past the end get rows.
+        self.batches = list(batches)
+        self.requested_counts = []
+        self.failed_calls = failed_calls
         self.suggestion = suggestion
         # One per row, in the order rows are judged; rows past the end pass.
         self.verdicts = list(verdicts)
@@ -18,7 +29,8 @@ class FakeModel:
 
     def generate(self, description, fields, n):
         self.count_call()
-        return self.rows
+        self.requested_counts.append(n)
+        return self.batches.pop(0) if self.batches else self.rows
 
     def judge(self, description, fields, rows):
         self.count_call()
@@ -40,3 +52,5 @@ class FakeModel:
         self.calls += 1
         if self.calls == self.refused_call:
             raise QuotaRefused
+        if self.calls in self.failed_calls:
+            raise ModelFailure("scripted model failure")

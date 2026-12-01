@@ -153,7 +153,7 @@ Not in this slice: schema suggestion (non_goals); background jobs or progress (n
 
 Builds:
 - R-024: when a judge request raises `ModelFailure`, `run` discards the rows awaiting its verdict, requests that many new rows from `generate` once, and puts them through the schema check and the same sampling positions. No further top-up if some of the new rows fail the schema check.
-- R-023: a `ModelFailure` from that further generation or judge request stops the run as today. A `QuotaRefused` during it follows R-006.
+- R-023: a `ModelFailure` from that further generation or judge request stops the run as today. A `QuotaRefused` during it follows R-006: a refused generation request writes the old rows without a verdict; a refused judge request writes the new ones.
 Touches: `core`, `tests/` (`FakeModel` gains a scripted model failure).
 Interfaces: none new.
 Done check: Unit: one failed judge call → the run completes, the discarded rows are absent, and one further `generate` call asks for that many rows. A second failure on the further attempt → exit code 1, one-line error, report and summary line, earlier rows kept. Two separate failures each get one further attempt. A quota refusal on the further attempt behaves as R-006.

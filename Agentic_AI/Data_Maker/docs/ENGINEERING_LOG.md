@@ -640,3 +640,63 @@ Basis: ACTUAL
 Evidence: User instruction "Spec gaps - Address the gaps", 2026-11-30; docs/trim/TRIM-REPORT.md sections 3 and 4.
 Traces: R-001, R-002, R-006, R-007, R-010, R-011, R-013, R-014, R-015, R-016, R-017, R-019, R-020, R-021, R-023, R-026, L-023, S-011
 Status: active
+
+## L-054 A failed judging request replaces every unwritten row of its batch
+
+Date: 2026-11-30
+Stage: build
+Type: DECISION
+What: Regeneration replaces every row of the batch not yet written, whether or not it was sent to the judge, including rows after row 100 when the request up to row 100 fails.
+Why: R-024 does not settle either case, and these are the rows the failure would otherwise lose.
+Basis: ACTUAL
+Evidence: User answers "All unwritten rows (Recommended)" and "Replace them too (Recommended)", 2026-11-30; judge_next_part in data_maker/core.py.
+Traces: S-009, R-024, D-005, L-036
+Status: active
+
+## L-055 S-009 states which rows a quota refusal keeps
+
+Date: 2026-11-30
+Stage: build
+Type: PLAN_CHANGE
+What: The S-009 Builds line now says a quota refusal of the further generation request writes the old rows without a verdict, and a refusal of the further judge request writes the new ones.
+Why: R-006 keeps every row validated before a refusal, and until new rows exist nothing has replaced the old ones.
+Basis: ACTUAL
+Evidence: User answer "Write them (Recommended)", 2026-11-30; SPEC R-006 and R-024 criterion 3.
+Traces: S-009, R-006, R-024, L-054
+Status: active
+
+## L-056 S-009 regenerates once after a failed judging request
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: A failed judging request now gets one further attempt on newly generated rows, and a failure in that attempt stops the run. This completes R-024 and adds tests for R-023 criterion 1.
+Why: One failed judging request no longer ends the run.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 35 tests, OK with 3 live tests skipped, on 2026-11-30. The R-024 tests failed against the previous data_maker/core.py.
+Traces: S-009, R-006, R-023, R-024
+Status: active
+
+## L-057 Say when rows were regenerated
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Propose telling the user, on the terminal and the web page, that a judging request failed and its rows were generated again.
+Why: A recovered failure leaves no trace, so its cause is never seen.
+Basis: SPECULATIVE
+Evidence: judge_next_part in data_maker/core.py discards the first ModelFailure; SPEC R-024 and DC-03 name no such message.
+Traces: S-009, R-024
+Status: open
+
+## L-058 An unreadable model response is not a model failure
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Propose treating a response that is not the expected JSON as a model-service failure, so it follows R-023 and R-024.
+Why: It would end the run in a Python traceback, with no further attempt for a judging request.
+Basis: SPECULATIVE
+Evidence: request_json_array in data_maker/model.py calls json.loads outside its try block, and judge reads verdict["row"] unguarded; no such response has been observed.
+Traces: S-009, R-023, R-024
+Status: open
