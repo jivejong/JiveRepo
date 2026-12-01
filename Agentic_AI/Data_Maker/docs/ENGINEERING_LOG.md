@@ -1012,3 +1012,27 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 63 tests, OK with 3 live tests skipped, on 2026-11-30, and headless Edge screenshots with stand-in models the same day showed both characters' messages. The user answered "pass" on 2026-11-30 to a request to reply once the live tests and the manual browser check looked right.
 Traces: S-015, R-023, R-024, R-032, D-003, D-011, L-058, L-083
 Status: active
+
+## L-085 SPEC 0.8 adds a token usage report
+
+Date: 2026-11-30
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC 0.8 adds R-033, a web report of the run's tokens by step delivered by Mr. Burns, DESIGN adds D-012, and slice S-016 is added outside the unchanged 11-hour appetite. The command line and DC-03 are unchanged, and there is no cost estimate.
+Why: The user wants telemetry on what a run uses.
+Basis: ACTUAL
+Evidence: User instruction "Let's add a token usage report at the end delivered by Mr Burns" and answers "Web page only (Recommended)" and "By step (Recommended)", 2026-11-30.
+Traces: R-033, D-012, S-016
+Status: active
+
+## L-086 Meter the model service once per run
+
+Date: 2026-11-30
+Stage: design
+Type: DECISION
+What: ModelService gains metered(on_usage), which returns a service reporting each reply's token counts to that run alone (D-012).
+Why: The web server shares one service between runs, so totals kept on it would mix.
+Basis: ACTUAL
+Evidence: create_server in data_maker/web.py holds one model for a ThreadingHTTPServer; google-genai 3.6.1 replies carry usage_metadata with prompt, candidates, thoughts, and total token counts.
+Traces: D-012, D-011, D-004, R-033
+Status: active

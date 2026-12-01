@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.7" project="synthetic-data-generator">
+<requirements_spec source="user_chat" version="0.8" project="synthetic-data-generator">
 
 <goal>
 <idea>LLM-backed generator that produces synthetic single-table datasets for development use.</idea>
@@ -336,6 +336,19 @@
 </verification>
 </requirement>
 
+<requirement id="R-033" priority="should" source="user: telemetry, 2026-11-30" status="active">
+<title>Token usage report</title>
+<statement>After each web run, the web UI SHOULD show Mr. Burns with a report of the tokens the run used, as counted by the model service.</statement>
+<verification>
+<criterion>Given a web run, then the report shows for generating, judging, and repairing, and for the run as a whole, the requests made and the input, output, thinking, and total tokens counted.</criterion>
+<criterion>Given a reply that cannot be used (blocked, cut off, or unreadable) but carries token counts, then those tokens are included.</criterion>
+<criterion>Given a request that returns no token count, such as a refused one, then it is counted as a request and adds no tokens.</criterion>
+<criterion>Given a run stopped by a failure or a quota refusal, then the report shows the usage up to the stop.</criterion>
+<criterion>Given two web runs, then each report shows only its own run's usage.</criterion>
+<criterion>Given a web run, then Mr. Burns makes a remark that states the run's total tokens, and no model-service request is made for it.</criterion>
+</verification>
+</requirement>
+
 </requirements>
 
 <data_contracts>
@@ -415,6 +428,7 @@
 <entry version="0.5" date="2026-11-30" r_ids="R-027 to R-030">Added the web UI comic book theme, the characters shown during a run, the data quality report, and the retcon report.</entry>
 <entry version="0.6" date="2026-11-30" r_ids="R-028 to R-031">After a live run: the characters stay on the page instead of passing one over another; the reports show Comic Book Guy; added Stan Lee's generation report (R-031).</entry>
 <entry version="0.7" date="2026-11-30" r_ids="R-023, R-032">L-058: an unreadable model response is a model-service failure (R-023); a stopped web run reports its error in a character's voice (R-032).</entry>
+<entry version="0.8" date="2026-11-30" r_ids="R-033">Added the web token usage report delivered by Mr. Burns (R-033).</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-11-29">

@@ -1,9 +1,9 @@
-# DESIGN: synthetic-data-generator (SPEC version: 0.7)
+# DESIGN: synthetic-data-generator (SPEC version: 0.8)
 
 ## Shape
 
 - `core`: input checker, pipeline `run()`, CSV writer, report formatter. The CLI and the web UI both call it.
-- `model`: `ModelService` interface with `generate`, `judge`, `repair`, `suggest_schema`. `GeminiService` is the real implementation; a scripted `FakeModel` exists in tests only.
+- `model`: `ModelService` interface with `generate`, `judge`, `repair`, `suggest_schema`, `metered`. `GeminiService` is the real implementation; a scripted `FakeModel` exists in tests only.
 - `cli`: argparse front end (`python -m data_maker`).
 - `web`: stdlib HTTP front end bound to 127.0.0.1 (`python -m data_maker.web`).
 - `comic`: the characters on the web page: their panels, remarks, and reports (D-011).
@@ -119,6 +119,16 @@ Why: R-028 needs each step shown as it happens, and this keeps the synchronous r
 Basis: ACTUAL
 Traces: R-027, R-028, R-029, R-030, R-031, R-032
 Revisit when: a step must be shown that makes no model request.
+Status: active
+
+### D-012 Token counts reach a run through a metered service
+
+Decision: `ModelService.metered(on_usage)` returns a service that calls `on_usage` with the token counts of each reply that carries them. `GeminiService` returns a copy of itself that shares its client, and reads the counts from the reply before checking it, so an unusable reply is still counted. The web wrapper of D-011 meters its model, once per run, and adds each count to the step whose request is in progress.
+Options: totals kept on the one service the web server shares (two runs at once would mix) | counts returned by `generate`, `judge`, and `repair` (changes `core` and every caller) | thread-local storage (hidden state)
+Why: R-033 needs each run's own counts by step.
+Basis: ACTUAL
+Traces: R-033
+Revisit when: the command line needs the counts, or the client library stops reporting them.
 Status: active
 
 ## Spikes

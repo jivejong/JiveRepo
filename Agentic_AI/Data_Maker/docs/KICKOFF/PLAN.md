@@ -1,4 +1,4 @@
-# PLAN: synthetic-data-generator (SPEC version: 0.7)
+# PLAN: synthetic-data-generator (SPEC version: 0.8)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
@@ -18,12 +18,14 @@
 | S-013 | Characters during a run | R-028 | Stan Lee and Comic Book Guy appear as the run moves | Unit tests pass; manual live run in the browser passes | S | S-012 |
 | S-014 | Characters and reports on the page | R-028, R-029, R-030, R-031 | Each character stays on the page with a remark and report | Unit tests pass; manual live run in the browser passes | M | S-013 |
 | S-015 | Unreadable responses and errors in character | R-023, R-032 | A stopped run shows its reports and a character's error message | Unit tests pass; manual browser check passes | S | S-014 |
+| S-016 | Token usage report | R-033 | Mr. Burns reports the run's tokens by step | Unit and live tests pass; manual live run in the browser passes | S | S-015 |
 
 Sizes: 7 S + 2 M = 5.5 sessions = 11 hours at about 2 hours per session; appetite is 11 hours max (SPEC 0.3), so no margin.
 Must slices (SP-001 to S-004) come before should slices (S-005 to S-008).
 Deviation (2026-11-30): S-009 to S-011, added for SPEC 0.4, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
 Deviation (2026-11-30): S-012 to S-014, added for SPEC 0.5, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
 Deviation (2026-11-30): S-015, added for SPEC 0.7, is not in the sizes above and falls outside the 11-hour appetite, which is unchanged.
+Deviation (2026-11-30): S-016, added for SPEC 0.8, is not in the sizes above and falls outside the 11-hour appetite, which is unchanged.
 
 Notes:
 - Every done check also requires the full suite to pass: `uv run python -m unittest` exits 0.
@@ -234,6 +236,20 @@ Done check:
 - Unit: each kind of unreadable reply raises `ModelFailure` from `generate`, `judge`, `repair`, or `suggest_schema`, and a readable one is returned as before; one test per R-032 criterion.
 - Manual: a stopped run in the browser shows the character's message, the cause, and the reports.
 Not in this slice: character voices on the command line (R-032 is the web UI); retries beyond R-024.
+
+## S-016 Token usage report
+
+Builds:
+- R-033: a fourth report after the retcon report, with Mr. Burns, a remark written in the code that states the run's total tokens, and a table of requests and input, output, thinking, and total tokens for generating, judging, repairing, and the run.
+- R-033: the counts come from each reply's usage data, including a reply that is then found unusable; a count the reply omits shows as 0.
+- `GET /images/Mr_Burns.png` serves the third character image.
+Touches: `model`, `comic`, `web`, `theme.css`, `tests/`.
+Interfaces: `ModelService.metered(on_usage) -> ModelService` and `Usage(input_tokens, output_tokens, thinking_tokens, total_tokens)` (D-012).
+Done check:
+- Unit: one test per R-033 criterion (`FakeModel` gains scripted counts); a constructed client-library reply, whole or unusable, reports its counts; two metered services report separately.
+- Live: with the key set, `uv run python -m unittest tests.test_live -v` passes with nothing skipped, including a request that reports a total above 0.
+- Manual: a live run in the browser shows Mr. Burns' report.
+Not in this slice: a cost estimate (not requested); token counts on the command line or in the report file (DC-03 is unchanged); keeping counts after the page is closed.
 
 ## Gate report (2026-11-29)
 
