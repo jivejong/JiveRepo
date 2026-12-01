@@ -156,10 +156,10 @@ class CliTest(unittest.TestCase):
         # A rejected row adds a repair request right after its judge request, so call
         # 3 is that repair and call 5 judges the second batch.
         returned = [GOOD] * 49 + [GOOD | {"age": "?"}]
-        row_1 = [["a"]]
+        rejects_row_1 = [["a"]]
         cases = [
-            (row_1, 3, 48, "49 judged, 1 rejected, sample rate 100%"),
-            (row_1, 5, 97, "49 judged, 1 rejected, sample rate 100%"),
+            (rejects_row_1, 3, 48, "49 judged, 1 rejected, sample rate 100%"),
+            (rejects_row_1, 5, 97, "49 judged, 1 rejected, sample rate 100%"),
         ]
         for verdicts, refused_call, written, summary in cases:
             with self.subTest(refused_call=refused_call, summary=summary):
