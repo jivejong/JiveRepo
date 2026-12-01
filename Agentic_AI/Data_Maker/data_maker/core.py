@@ -204,6 +204,17 @@ def judge_sample(
     return dict(zip(positions, verdicts))
 
 
+def tally_verdicts(
+    verdicts: dict[int, list[str] | None],
+    rejected: dict[int, list[str] | None],
+    totals: Counter,
+) -> None:
+    totals["judged"] += len(verdicts)
+    totals["rejected"] += len(rejected)
+    for failed in rejected.values():
+        totals.update(set(failed or ()))
+
+
 def judge_part(
     inputs: Inputs,
     model: ModelService,
@@ -221,10 +232,7 @@ def judge_part(
     rejected = {
         position: failed for position, failed in verdicts.items() if failed != []
     }
-    totals["judged"] += len(verdicts)
-    totals["rejected"] += len(rejected)
-    for failed in rejected.values():
-        totals.update(set(failed or ()))
+    tally_verdicts(verdicts, rejected, totals)
     accepted = [row for position, row in enumerate(rows) if position not in rejected]
     # A row with no verdict is dropped: there is no failed check to repair.
     to_repair = [
