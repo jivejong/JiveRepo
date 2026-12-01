@@ -1036,3 +1036,15 @@ Basis: ACTUAL
 Evidence: create_server in data_maker/web.py holds one model for a ThreadingHTTPServer; google-genai 3.6.1 replies carry usage_metadata with prompt, candidates, thoughts, and total token counts.
 Traces: D-012, D-011, D-004, R-033
 Status: active
+
+## L-087 S-016 reports the tokens each web run uses
+
+Date: 2026-12-01
+Stage: build
+Type: SLICE
+What: A finished web run now ends with Mr. Burns' token usage report: a remark and the requests and input, output, thinking, and total tokens for generating, judging, repairing, and the run. This completes R-033.
+Why: The user wants telemetry on what a run uses.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 74 tests, OK with 4 live tests skipped, on 2026-12-01, and a headless Edge screenshot with a stand-in model showed the report on 2026-11-30. The user answered "Pass" on 2026-12-01 to a request to reply once the live tests and the manual browser check looked right.
+Traces: S-016, R-033, D-012, L-085, L-086
+Status: active
