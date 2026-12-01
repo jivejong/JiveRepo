@@ -1,4 +1,4 @@
-# PLAN: synthetic-data-generator (SPEC version: 0.4)
+# PLAN: synthetic-data-generator (SPEC version: 0.5)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
@@ -14,10 +14,14 @@
 | S-009 | Regenerate once after a failed judging request | R-023, R-024 | One failed judging request no longer ends the run | Unit tests pass | S | S-008 |
 | S-010 | One web server at a time | R-025 | A second server start fails, naming the address | Unit tests pass; manual two-server check passes | S | S-008 |
 | S-011 | Tests for new Must cases | R-002 | Lowercase-type and letter-case cases are tested | Unit tests pass | S | S-008 |
+| S-012 | Comic book theme | R-027, R-028 | Titled, themed page at 127.0.0.1:8765 | Unit tests pass; manual browser check passes | S | S-008 |
+| S-013 | Characters during a run | R-028 | Stan Lee and Comic Book Guy appear as the run moves | Unit tests pass; manual live run in the browser passes | S | S-012 |
+| S-014 | Quality and retcon reports | R-029, R-030 | Results show both reports with remarks | Unit tests pass; manual live run in the browser passes | M | S-013 |
 
 Sizes: 7 S + 2 M = 5.5 sessions = 11 hours at about 2 hours per session; appetite is 11 hours max (SPEC 0.3), so no margin.
 Must slices (SP-001 to S-004) come before should slices (S-005 to S-008).
 Deviation (2026-11-30): S-009 to S-011, added for SPEC 0.4, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
+Deviation (2026-11-30): S-012 to S-014, added for SPEC 0.5, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
 
 Notes:
 - Every done check also requires the full suite to pass: `uv run python -m unittest` exits 0.
@@ -177,6 +181,43 @@ Touches: `tests/test_cli.py`.
 Interfaces: none.
 Done check: Unit: `age:Integer` is rejected naming the field; `age:integer, Age:integer` gives the header `age,Age`.
 Not in this slice: code changes.
+
+## S-012 Comic book theme
+
+Builds:
+- R-027: the tab title and heading read `Canonical Data Maker`; the background is yellow and text and elements are red and black, with white in input boxes; fonts are Bangers and Comic Neue from Google Fonts, falling back to Impact and Comic Sans MS.
+- R-028, groundwork: `GET /images/stanLee.png` and `GET /images/comicBookGuy.png` serve the two images, and no other name is served.
+Touches: `web`, `data_maker/theme.css` (new), `images/` (new), `tests/test_web.py`.
+Interfaces: `GET /images/<name>` (D-011).
+Done check:
+- Unit: the page's title and heading read `Canonical Data Maker`; each image is served as `image/png`, and another name under `/images/` returns 404.
+- Manual: the page in a browser has a yellow background, red and black elements, and comic fonts.
+Not in this slice: characters on the page (S-013); reports and remarks (S-014).
+
+## S-013 Characters during a run
+
+Builds:
+- R-028: `POST /run` writes the form at once, then a panel each time the run moves to generating (Stan Lee), judging, or repairing (Comic Book Guy), each drawn over the one before. The panels are hidden once the results are written.
+- R-028: a write that fails because the browser has gone is ignored, so the run finishes and its CSV is kept.
+Touches: `web`, `theme.css`, `tests/`.
+Interfaces: a `ModelService` wrapper in `web` that reports the step before passing each request on (D-004, D-011).
+Done check:
+- Unit: each step's panel is written before its request is made; a run with no rejections writes no repair panel; a run whose page writes all fail still returns its CSV.
+- Manual: a live run in the browser shows the panels changing.
+Not in this slice: reports and remarks (S-014).
+
+## S-014 Quality and retcon reports
+
+Builds:
+- R-029: the DC-03 text appears under a data quality report heading with a remark chosen from lines written in the code and filled with the run's numbers and, for a rejected row with a failed check, that check and one of the row's values.
+- R-030: a retcon report with a sarcastic remark, the retconned and dropped counts, and the first 20 rejected rows with failed checks, outcome, and changed values; all row values are escaped.
+- R-030: the rule for keeping a repair moves into one `core` function, with no change to what the pipeline writes.
+Touches: `web`, `core`, `theme.css`, `tests/`.
+Interfaces: `repair_problem(row, repaired, fields) -> str | None` in `core`, naming why a repair is not kept (D-011).
+Done check:
+- Unit (FakeModel): one test per R-029 and R-030 criterion.
+- Manual: a live run in the browser shows both reports.
+Not in this slice: showing rows in the command-line report (DC-03 is unchanged).
 
 ## Gate report (2026-11-29)
 

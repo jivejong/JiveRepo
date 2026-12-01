@@ -892,3 +892,39 @@ Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; on 2026-11-30 at 535538f `uv run python -m unittest` ran 36 tests, OK with 3 skipped, and `uv run --env-file .env python -m unittest tests.test_live -v` ran those 3, OK.
 Traces: L-073
 Status: active
+
+## L-075 SPEC 0.5 adds a comic book web UI
+
+Date: 2026-11-30
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC 0.5 adds R-027 to R-030 (theme, characters during a run, data quality report, retcon report), DESIGN adds D-011, and slices S-012 to S-014 are added outside the unchanged 11-hour appetite. The remarks are written in the code, and the retcon report lists the first 20 rejected rows.
+Why: The user asked for an action comic book web UI, which the SPEC did not cover and PLAN S-008 left without progress display.
+Basis: ACTUAL
+Evidence: User request, answers "Live per batch (Recommended)", "Written in code (Recommended)" and "Before and after (Recommended)", and approval "go" of the proposed requirements, 2026-11-30.
+Traces: R-027, R-028, R-029, R-030, D-011, S-012, S-013, S-014
+Status: active
+
+## L-076 Stream the web page as the run progresses
+
+Date: 2026-11-30
+Stage: design
+Type: DECISION
+What: The web run stays one synchronous request whose page is written in parts, with a ModelService wrapper in the web module seeing each step (D-011).
+Why: R-028 needs each step shown as it happens, with no new dependency, thread, or script.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-011; SPEC R-028; user answer "Live per batch (Recommended)", 2026-11-30.
+Traces: D-011, D-004, D-009, R-027, R-028, R-029, R-030
+Status: active
+
+## L-077 Commit the character images
+
+Date: 2026-11-30
+Stage: design
+Type: DECISION
+What: The images of Stan Lee and Comic Book Guy in images/ are committed to the public repository.
+Why: The user wants a clone of the repository to have the full look, having been told the art is likely copyrighted.
+Basis: ACTUAL
+Evidence: User answer "Commit them", 2026-11-30.
+Traces: S-012, R-027, R-028
+Status: active

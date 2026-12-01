@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.4" project="synthetic-data-generator">
+<requirements_spec source="user_chat" version="0.5" project="synthetic-data-generator">
 
 <goal>
 <idea>LLM-backed generator that produces synthetic single-table datasets for development use.</idea>
@@ -265,6 +265,52 @@
 </verification>
 </requirement>
 
+<requirement id="R-027" priority="should" source="user: web UI theme, 2026-11-30" status="active">
+<title>Comic book theme</title>
+<statement>The web UI SHOULD present its page as "Canonical Data Maker" in an action comic book style.</statement>
+<verification>
+<criterion>Given the UI running, when the page loads, then its tab title and its heading read "Canonical Data Maker".</criterion>
+<criterion>Given the page, then its background is yellow and its text and elements are red and black, with white only inside speech bubbles and input boxes.</criterion>
+<criterion>Given comic book fonts that cannot be loaded, when the page loads, then installed fonts are used in their place.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-028" priority="should" source="user: web UI theme, 2026-11-30" status="active">
+<title>Characters during a web run</title>
+<statement>While a web run is in progress, the web UI SHOULD show the character for the current step.</statement>
+<verification>
+<criterion>Given a web run, when a generation request is made, then the page shows Stan Lee.</criterion>
+<criterion>Given a web run, when a judging or repair request is made, then the page shows Comic Book Guy judging or repairing to match the request.</criterion>
+<criterion>Given a web run with no repair request, then no repair step is shown.</criterion>
+<criterion>Given a browser that closes during a web run, when the run ends, then it has run to completion and its CSV can be downloaded.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-029" priority="should" source="user: web UI theme, 2026-11-30" status="active">
+<title>Data quality report</title>
+<statement>After each web run, the web UI SHOULD show the DC-03 report as Comic Book Guy's data quality report, with a pedantic remark from him about the rows judged.</statement>
+<verification>
+<criterion>Given a completed web run, then the data quality report shows every DC-03 field with the values R-021 requires.</criterion>
+<criterion>Given a completed web run, then the remark states the numbers of rows judged and rejected.</criterion>
+<criterion>Given a rejected row with a failed check, then the remark names a failed check and a value from such a row.</criterion>
+<criterion>Given no rejected rows, then the remark says none were rejected.</criterion>
+<criterion>Given a web run, then no model-service request is made for a remark.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-030" priority="should" source="user: web UI theme, 2026-11-30" status="active">
+<title>Retcon report</title>
+<statement>After each web run, the web UI SHOULD show a retcon report of the rejected rows, with a sarcastic remark from Comic Book Guy.</statement>
+<verification>
+<criterion>Given a run with rejected rows, then the report shows the numbers of rows retconned (their repair was written) and rows dropped, which add up to rows rejected.</criterion>
+<criterion>Given a listed rejected row, then it shows its failed checks and its outcome: for a retconned row, the old and new value of each changed field; for a dropped row, why it was dropped.</criterion>
+<criterion>Given more than 20 rejected rows, then the report lists the first 20 and says how many more there are.</criterion>
+<criterion>Given no rejected rows, then the report says there is nothing to retcon.</criterion>
+<criterion>Given a row value holding HTML markup, then the page shows it as text.</criterion>
+<criterion>Given a run stopped before a rejected row was repaired, then that row is listed as dropped because the run stopped.</criterion>
+</verification>
+</requirement>
+
 </requirements>
 
 <data_contracts>
@@ -341,6 +387,7 @@
 <entry version="0.2" date="2026-11-29">Appetite raised to 11 hours max, 5–6 sessions of about 2 hours; full plan sized at 5.5 sessions (design stage).</entry>
 <entry version="0.3" date="2026-11-29">Design stage (D5): appended chosen technical constraint "Model client library is google-genai (Python SDK)." per DESIGN D-002.</entry>
 <entry version="0.4" date="2026-11-30" r_ids="R-001, R-002, R-006, R-007, R-010, R-011, R-013 to R-017, R-019 to R-021, R-023 to R-026">After the trim review: stated behavior already built (R-023, R-026, and amended requirements); added regeneration after a failed judging request (R-024, with a tier deviation) and a single web server (R-025); recorded the age limitation and the unchecked web request origin.</entry>
+<entry version="0.5" date="2026-11-30" r_ids="R-027 to R-030">Added the web UI comic book theme, the characters shown during a run, the data quality report, and the retcon report.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-11-29">

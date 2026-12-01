@@ -1,4 +1,4 @@
-# DESIGN: synthetic-data-generator (SPEC version: 0.4)
+# DESIGN: synthetic-data-generator (SPEC version: 0.5)
 
 ## Shape
 
@@ -108,6 +108,16 @@ Why: Fewest dependencies, one repeatable command for every done check, and the s
 Basis: ACTUAL
 Traces: R-013 | constraints: Python, deps
 Revisit when: the test count makes unittest awkward.
+Status: active
+
+### D-011 Web page streamed as the run progresses
+
+Decision: `POST /run` writes the page in parts: the form, then a panel each time the run moves to generating, judging, or repairing, then the results. A `ModelService` wrapper in `web` sees each step as its request is made, and CSS draws each panel over the one before. The rule for keeping a repair is one `core` function that the pipeline and the retcon report share. Styles live in `data_maker/theme.css`, inlined into the page; fonts are Bangers and Comic Neue from Google Fonts with installed fallbacks; the two character images are served from `images/`.
+Options: a background thread with the page polling a status route (shared state and JavaScript) | one loading screen for the whole run (does not follow the steps) | progress callbacks in `core` (changes the pipeline both front ends share)
+Why: R-028 needs each step shown as it happens, and this keeps the synchronous run of D-009 with no new dependency, thread, or script.
+Basis: ACTUAL
+Traces: R-027, R-028, R-029, R-030
+Revisit when: the panels of a long run make the page too heavy for the browser, or a step must be shown that makes no model request.
 Status: active
 
 ## Spikes
