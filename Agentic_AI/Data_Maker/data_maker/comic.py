@@ -4,17 +4,30 @@ Every remark is written here, so none needs a model request.
 """
 
 import html
+from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from .core import RunResult, csv_values, format_report, is_rejection, repair_problem
-from .model import Field, ModelService
+from .model import Field, ModelService, Usage
 
 # A character's name and the file of its image.
 STAN_LEE = ("Stan Lee", "stanLee.png")
 COMIC_BOOK_GUY = ("Comic Book Guy", "comicBookGuy.png")
+MR_BURNS = ("Mr. Burns", "Mr_Burns.png")
+CHARACTERS = (STAN_LEE, COMIC_BOOK_GUY, MR_BURNS)
 # R-030: how many rejected rows the retcon report lists.
 LISTED_ROWS = 20
+# R-033: the steps that tokens are counted under, and the token report's columns,
+# each a title and the name it is counted by.
+STEPS = ("Generating", "Judging", "Repairing")
+TOKEN_COLUMNS = (
+    ("Requests", "requests"),
+    ("Input", "input_tokens"),
+    ("Output", "output_tokens"),
+    ("Thinking", "thinking_tokens"),
+    ("Total", "total_tokens"),
+)
 CHECK_NAMES = {"a": "(a) ranges", "b": "(b) consistency", "c": "(c) vocabulary"}
 CHECK_COMPLAINTS = {
     "a": "Such a thing is not canon in any universe I recognize.",
@@ -64,31 +77,38 @@ class Rejection:
 
 
 class NarratedModel:
-    """Passes requests to a model, showing each step and noting what was rejected."""
+    """Passes one run's requests to a model, noting what the page needs to tell."""
 
     def __init__(self, model: ModelService, show: Callable[[str], None]):
-        self.model = model
+        self.model = model.metered(self.count_tokens)
         self.show = show
         self.shown = set()
         self.character = STAN_LEE  # whose request was made last
+        self.step = STEPS[0]  # the step of that request
+        self.usage = {step: Counter() for step in STEPS}
         self.listed: list[Rejection] = []  # the first rejected rows
         self.example: Rejection | None = None  # the first with a failed check
         self.retconned = 0
 
-    def start_step(self, character: tuple[str, str], panel: str) -> None:
+    def start_step(self, step: str, character: tuple[str, str], panel: str) -> None:
+        self.step = step
+        self.usage[step]["requests"] += 1
         self.character = character
         if panel not in self.shown:
             self.show(panel)
             self.shown.add(panel)
 
+    def count_tokens(self, usage: Usage) -> None:
+        self.usage[self.step].update(asdict(usage))
+
     def generate(self, description: str, fields: list[Field], n: int) -> list[dict]:
-        self.start_step(STAN_LEE, GENERATING)
+        self.start_step("Generating", STAN_LEE, GENERATING)
         return self.model.generate(description, fields, n)
 
     def judge(
         self, description: str, fields: list[Field], rows: list[dict]
     ) -> list[list[str] | None]:
-        self.start_step(COMIC_BOOK_GUY, JUDGING)
+        self.start_step("Judging", COMIC_BOOK_GUY, JUDGING)
         verdicts = self.model.judge(description, fields, rows)
         for row, verdict in zip(rows, verdicts):
             if is_rejection(verdict):
@@ -108,7 +128,7 @@ class NarratedModel:
         row: dict,
         failed_checks: list[str],
     ) -> dict:
-        self.start_step(COMIC_BOOK_GUY, REPAIRING)
+        self.start_step("Repairing", COMIC_BOOK_GUY, REPAIRING)
         repaired = self.model.repair(description, fields, row, failed_checks)
         problem = repair_problem(row, repaired, fields)
         if problem is None:
@@ -245,6 +265,37 @@ def retcon_list(
     return body
 
 
+def token_remark(total: int, delivered: int) -> str:
+    if total == 0:
+        return (
+            f"{total} tokens on the ledger. Either this run was free or my "
+            "accountants are asleep. Smithers, find out which."
+        )
+    if delivered == 0:
+        return (
+            f"{total:,} tokens spent and not a single row to show for it. "
+            "Smithers, release the hounds."
+        )
+    return (
+        f"Excellent. {total:,} tokens spent to deliver {count_rows(delivered)}. "
+        "Smithers, see that it never costs me a token more."
+    )
+
+
+def token_table(usage: dict[str, Counter]) -> str:
+    """Shows what each step used, and what the run used in all."""
+    lines = [*usage.items(), ("Run total", sum(usage.values(), Counter()))]
+    titles = "".join(f'<th scope="col">{title}</th>' for title, _ in TOKEN_COLUMNS)
+    body = ""
+    for name, counts in lines:
+        cells = "".join(f"<td>{counts[key]:,}</td>" for _, key in TOKEN_COLUMNS)
+        body += f'<tr><th scope="row">{name}</th>{cells}</tr>\n'
+    return (
+        f'<div class="tokens">\n<table>\n<tr><td></td>{titles}</tr>\n'
+        f"{body}</table>\n</div>\n"
+    )
+
+
 def stop_report(result: RunResult, narrator: NarratedModel, cause: str) -> str:
     """Returns the message of the character whose request stopped the run (R-032)."""
     remark = STOP_REMARKS[narrator.character, result.stopped_by_quota]
@@ -252,7 +303,7 @@ def stop_report(result: RunResult, narrator: NarratedModel, cause: str) -> str:
 
 
 def reports(result: RunResult, narrator: NarratedModel, fields: list[Field]) -> str:
-    """Returns the three report sections of a finished run (R-029 to R-031)."""
+    """Returns the report sections of a finished run (R-029 to R-031, R-033)."""
     generation = report_section(
         "Generation Report", STAN_LEE, generation_remark(result)
     )
@@ -268,4 +319,11 @@ def reports(result: RunResult, narrator: NarratedModel, fields: list[Field]) -> 
         retcon_remark(result.rejected, narrator.retconned),
         retcon_list(result, narrator, fields),
     )
-    return generation + quality + retcon
+    total = sum(counts["total_tokens"] for counts in narrator.usage.values())
+    tokens = report_section(
+        "Token Usage Report",
+        MR_BURNS,
+        token_remark(total, result.delivered),
+        token_table(narrator.usage),
+    )
+    return generation + quality + retcon + tokens

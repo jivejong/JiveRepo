@@ -1,4 +1,6 @@
+import copy
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
@@ -57,6 +59,16 @@ class Field:
     type: str
 
 
+@dataclass(frozen=True)
+class Usage:
+    """The token counts of one reply, as the model service reports them."""
+
+    input_tokens: int
+    output_tokens: int
+    thinking_tokens: int
+    total_tokens: int
+
+
 class ModelService(Protocol):
     def generate(self, description: str, fields: list[Field], n: int) -> list[dict]: ...
 
@@ -73,6 +85,10 @@ class ModelService(Protocol):
     ) -> dict: ...
 
     def suggest_schema(self, description: str) -> str: ...
+
+    def metered(self, on_usage: Callable[[Usage], None]) -> "ModelService":
+        """Returns a service that calls on_usage with each reply's token counts."""
+        ...
 
 
 def prompt_header(task: str, fields: list[Field]) -> str:
@@ -108,9 +124,28 @@ def read_verdict(item: dict) -> tuple[int, list[str]]:
     return number, failed
 
 
+def read_usage(counts: types.GenerateContentResponseUsageMetadata) -> Usage:
+    # A count that does not apply to a reply is left out of it.
+    return Usage(
+        input_tokens=counts.prompt_token_count or 0,
+        output_tokens=counts.candidates_token_count or 0,
+        thinking_tokens=counts.thoughts_token_count or 0,
+        total_tokens=counts.total_token_count or 0,
+    )
+
+
 class GeminiService:
+    # Called with the token counts of each reply that has them; set by metered.
+    on_usage: Callable[[Usage], None] | None = None
+
     def __init__(self, api_key: str):
         self.client = genai.Client(api_key=api_key)
+
+    def metered(self, on_usage: Callable[[Usage], None]) -> "GeminiService":
+        """Returns a copy, sharing this client, that reports each reply's counts."""
+        service = copy.copy(self)
+        service.on_usage = on_usage
+        return service
 
     def generate(self, description: str, fields: list[Field], n: int) -> list[dict]:
         task = f"Write {n} rows of realistic synthetic data for this domain: "
@@ -208,6 +243,13 @@ class GeminiService:
             raise ModelFailure(
                 f"model request failed: {type(failure).__name__}: {failure}"
             ) from failure
+        return self.read_response(response)
+
+    def read_response(self, response: types.GenerateContentResponse) -> str:
+        """Reports the reply's token counts, then returns its text if it is whole."""
+        # Counted first, because an unusable reply has used its tokens too.
+        if self.on_usage and response.usage_metadata:
+            self.on_usage(read_usage(response.usage_metadata))
         if not response.candidates:
             raise ModelFailure(f"model blocked the prompt: {response.prompt_feedback}")
         finish_reason = response.candidates[0].finish_reason

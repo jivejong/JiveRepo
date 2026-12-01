@@ -1,5 +1,6 @@
 import unittest
 
+from data_maker.model import Usage
 from data_maker.web import run_form
 from tests.fake_model import FakeModel
 from tests.test_cli import GOOD, REPORT
@@ -9,6 +10,10 @@ BOB = GOOD | {"name": "Bob Reed", "age": "-5"}
 CY = GOOD | {"name": "Cy Moss"}
 DEE = GOOD | {"name": "Dee Park"}
 FIXED_BOB = BOB | {"age": "40"}
+# Input, output, thinking, and total tokens of one reply each.
+WRITING = Usage(900, 600, 0, 1500)
+JUDGING = Usage(400, 50, 10, 460)
+REPAIRING = Usage(200, 30, 5, 235)
 
 
 def run_page(rows="10", **model_script):
@@ -163,3 +168,52 @@ class ReportTest(unittest.TestCase):
         page = run_page(rows="9")[0]
         self.assertIn("allowed range", page)
         self.assertNotIn("<img", page)
+
+    def assert_token_rows(self, page, *rows):
+        """Checks rows of the token table, each a name and its five numbers."""
+        report = section(page, "Token Usage Report")
+        for name, *numbers in rows:
+            cells = "".join(f"<td>{number}</td>" for number in numbers)
+            self.assertIn(f'<tr><th scope="row">{name}</th>{cells}</tr>', report)
+
+    def test_r033_the_report_shows_the_usage_of_each_step_and_of_the_run(self):
+        # Two batches of one row; the first row is rejected and repaired.
+        usages = [WRITING, JUDGING, REPAIRING, WRITING, JUDGING]
+        page = run_page(rows="100", verdicts=[["a"]], usages=usages)[0]
+        self.assert_token_rows(
+            page,
+            ("Generating", "2", "1,800", "1,200", "0", "3,000"),
+            ("Judging", "2", "800", "100", "20", "920"),
+            ("Repairing", "1", "200", "30", "5", "235"),
+            ("Run total", "5", "2,800", "1,330", "25", "4,155"),
+        )
+
+    def test_r033_a_reply_that_fails_still_has_its_tokens_counted(self):
+        page = run_page(failed_calls=(1,), usages=[WRITING])[0]
+        self.assert_token_rows(page, ("Generating", "1", "900", "600", "0", "1,500"))
+
+    def test_r033_a_request_without_a_count_is_a_request_with_no_tokens(self):
+        page = run_page(refused_call=2, usages=[WRITING, None])[0]
+        self.assert_token_rows(
+            page,
+            ("Judging", "1", "0", "0", "0", "0"),
+            ("Run total", "2", "900", "600", "0", "1,500"),
+        )
+
+    def test_r033_a_stopped_run_shows_the_usage_up_to_the_stop(self):
+        page = run_page(refused_call=3, rows="100", usages=[WRITING, JUDGING])[0]
+        self.assertIn("The Run Stopped", page)
+        self.assert_token_rows(page, ("Run total", "3", "1,300", "650", "10", "1,960"))
+
+    def test_r033_each_run_reports_only_its_own_usage(self):
+        model = FakeModel([GOOD], usages=[WRITING, JUDGING, REPAIRING, JUDGING])
+        run_form(FORM_INPUT, model, lambda part: None)
+        page = run_form(FORM_INPUT, model, lambda part: None)[0]
+        self.assert_token_rows(page, ("Run total", "2", "600", "80", "15", "695"))
+
+    def test_r033_mr_burns_states_the_total_and_makes_no_request(self):
+        page, model = run_page(usages=[WRITING, JUDGING])
+        report = section(page, "Token Usage Report")
+        self.assertIn('src="/images/Mr_Burns.png"', report)
+        self.assertIn("1,960 tokens", report.split("</p>")[0])
+        self.assertEqual(model.calls, 2)

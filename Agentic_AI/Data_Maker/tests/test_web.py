@@ -104,9 +104,9 @@ class WebTest(unittest.TestCase):
         self.assertIn("<title>Canonical Data Maker</title>", page)
         self.assertIn("<h1>Canonical Data Maker</h1>", page)
 
-    def test_r028_only_the_two_character_images_are_served(self):
+    def test_r028_r033_only_the_character_images_are_served(self):
         self.start_server()
-        for name in ("stanLee.png", "comicBookGuy.png"):
+        for name in ("stanLee.png", "comicBookGuy.png", "Mr_Burns.png"):
             headers, body = self.fetch(f"/images/{name}")
             self.assertEqual(headers["Content-Type"], "image/png")
             self.assertEqual(body, (IMAGE_FOLDER / name).read_bytes())

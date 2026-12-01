@@ -191,6 +191,37 @@ h2 {
   margin: 0.2rem 0;
 }
 
+/* R-033: the token table, which scrolls if the window is too narrow for it. */
+.tokens {
+  margin-top: 1.5rem;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+tr + tr td {
+  border: 3px solid var(--black);
+}
+
+th,
+td {
+  padding: 0.3rem 0.7rem;
+  text-align: right;
+}
+
+th[scope="row"] {
+  text-align: left;
+}
+
+/* The run total. */
+tr:last-child > * {
+  color: var(--red);
+}
+
 strong,
 del {
   color: var(--red);

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 from .cli import QUOTA_REFUSAL, connect_model, error_lines, one_line
-from .comic import COMIC_BOOK_GUY, STAN_LEE, NarratedModel, reports, stop_report
+from .comic import CHARACTERS, NarratedModel, reports, stop_report
 from .core import RunResult, check_inputs, run
 from .model import Field, ModelService
 
@@ -19,10 +19,7 @@ PORT = 8765
 STYLE = Path(__file__).with_name("theme.css").read_text(encoding="utf-8")
 IMAGE_FOLDER = Path(__file__).parent.parent / "images"
 # Only these paths are served from disk, so a request cannot reach another file.
-IMAGES = {
-    f"/images/{image}": IMAGE_FOLDER / image
-    for _, image in (STAN_LEE, COMIC_BOOK_GUY)
-}
+IMAGES = {f"/images/{image}": IMAGE_FOLDER / image for _, image in CHARACTERS}
 # If this cannot be loaded, the style sheet falls back to installed fonts.
 FONTS = (
     "https://fonts.googleapis.com/css2?family=Bangers"

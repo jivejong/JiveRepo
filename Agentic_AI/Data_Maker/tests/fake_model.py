@@ -11,8 +11,12 @@ class FakeModel:
         suggestion="",
         failed_calls=(),
         batches=(),
+        usages=(),
     ):
         self.rows = rows
+        # One per request, in order; None, or a request past the end, has no count.
+        self.usages = list(usages)
+        self.on_usage = None
         # One per generate request, in order; requests past the end get rows.
         self.batches = list(batches)
         self.requested_counts = []
@@ -48,8 +52,16 @@ class FakeModel:
         self.count_call()
         return self.suggestion
 
+    def metered(self, on_usage):
+        self.on_usage = on_usage
+        return self
+
     def count_call(self):
         self.calls += 1
+        usage = self.usages.pop(0) if self.usages else None
+        # Reported before any scripted failure, as for a reply found unusable.
+        if usage and self.on_usage:
+            self.on_usage(usage)
         if self.calls == self.refused_call:
             raise QuotaRefused
         if self.calls in self.failed_calls:

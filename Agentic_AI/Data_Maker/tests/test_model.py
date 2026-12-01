@@ -1,10 +1,24 @@
 import unittest
 
-from data_maker.model import Field, GeminiService, ModelFailure
+from google.genai import types
+
+from data_maker.model import Field, GeminiService, ModelFailure, Usage
 from data_maker.web import run_form
 from tests.test_web import FORM_INPUT
 
 FIELDS = [Field("name", "string")]
+COUNTS = types.GenerateContentResponseUsageMetadata(
+    prompt_token_count=7, candidates_token_count=5, total_token_count=12
+)
+# The reply omits the thinking count, which is then 0.
+USAGE = Usage(7, 5, 0, 12)
+
+
+def reply(finish_reason=types.FinishReason.STOP, text="[]", counts=COUNTS):
+    """Builds a reply as the client library returns it."""
+    content = types.Content(parts=[types.Part(text=text)])
+    candidate = types.Candidate(finish_reason=finish_reason, content=content)
+    return types.GenerateContentResponse(candidates=[candidate], usage_metadata=counts)
 
 
 class ScriptedService(GeminiService):
@@ -72,3 +86,40 @@ class ModelReplyTest(unittest.TestCase):
         self.assertIn("<h2>Data Quality Report</h2>", page)
         self.assertIn('href="/download"', page)
         self.assertIsNotNone(csv_text)
+
+
+class TokenCountTest(unittest.TestCase):
+    def setUp(self):
+        # An empty reply text is enough: no request is made.
+        self.service = ScriptedService("[]")
+        self.counted = []
+        self.metered = self.service.metered(self.counted.append)
+
+    def test_r033_a_whole_reply_reports_its_token_counts(self):
+        self.assertEqual(self.metered.read_response(reply()), "[]")
+        self.assertEqual(self.counted, [USAGE])
+
+    def test_r033_an_unusable_reply_reports_its_token_counts(self):
+        unusable = [
+            reply(types.FinishReason.MAX_TOKENS),
+            reply(text=""),
+            types.GenerateContentResponse(usage_metadata=COUNTS),  # blocked prompt
+        ]
+        for response in unusable:
+            with self.assertRaises(ModelFailure):
+                self.metered.read_response(response)
+        self.assertEqual(self.counted, [USAGE] * 3)
+
+    def test_r033_a_reply_without_counts_reports_nothing(self):
+        self.metered.read_response(reply(counts=None))
+        self.assertEqual(self.counted, [])
+
+    def test_r033_each_metered_service_reports_only_its_own_replies(self):
+        other_counted = []
+        other = self.service.metered(other_counted.append)
+        self.metered.read_response(reply())
+        self.assertEqual((self.counted, other_counted), ([USAGE], []))
+        # The service that was copied is left unmetered.
+        self.service.read_response(reply())
+        other.read_response(reply())
+        self.assertEqual((self.counted, other_counted), ([USAGE], [USAGE]))

@@ -26,6 +26,16 @@ class LiveModelTest(unittest.TestCase):
         self.assertTrue(passes_schema(repaired, FIELDS), repaired)
         self.assertNotEqual(repaired["age"], "-5")
 
+    def test_r033_a_request_reports_the_tokens_it_used(self):
+        counted = []
+        service = GeminiService(os.environ["GEMINI_API_KEY"]).metered(counted.append)
+        service.generate("adult residents of Ohio", FIELDS, 2)
+        self.assertEqual(len(counted), 1)
+        usage = counted[0]
+        self.assertGreater(usage.input_tokens, 0)
+        self.assertGreater(usage.output_tokens, 0)
+        self.assertGreaterEqual(usage.total_tokens, usage.input_tokens)
+
     def test_r017_suggested_schema_for_a_fictional_census_parses(self):
         service = GeminiService(os.environ["GEMINI_API_KEY"])
         suggestion = service.suggest_schema("census of Minas Tirith residents")
