@@ -880,3 +880,15 @@ Basis: ACTUAL
 Evidence: The SPEC 0.4 tier element names only the R-024 deviation; user answer "Keep the tests for should", 2026-11-30.
 Traces: R-013, R-014, R-015, R-016, R-017, R-018, R-019, R-020, R-021, R-022, R-023, R-024, R-025
 Status: open
+
+## L-074 Close-out of the SPEC 0.4 trim
+
+Date: 2026-11-30
+Stage: close
+Type: CLOSE
+What: SPEC 0.4 is closed out with 11 of 11 findings in TRIM-REPORT.md applied, TT-005 as amended and TC-006 in part.
+Why: The user asked to close out after the approved findings were applied.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; on 2026-11-30 at 535538f `uv run python -m unittest` ran 36 tests, OK with 3 skipped, and `uv run --env-file .env python -m unittest tests.test_live -v` ran those 3, OK.
+Traces: L-073
+Status: active
