@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None, model: ModelService | None = None) -> No
         parser.error("the following arguments are required: --out")
     inputs = check_inputs(args.description, args.schema, args.schema_file, args.rows)
     if isinstance(inputs, list):
-        sys.exit("\n".join(f"error: {message}" for message in inputs))
+        sys.exit("\n".join(error_lines(inputs)))
     if model is None:
         model = connect_model()
     try:
@@ -57,12 +57,16 @@ def one_line(text: str) -> str:
     return " ".join(text.split())
 
 
+def error_lines(messages: list[str]) -> list[str]:
+    return [f"error: {message}" for message in messages]
+
+
 def print_suggested_schema(
     description: str | None, rows_text: str | None, model: ModelService | None
 ) -> None:
     errors = check_request(description, rows_text)
     if errors:
-        sys.exit("\n".join(f"error: {message}" for message in errors))
+        sys.exit("\n".join(error_lines(errors)))
     if model is None:
         model = connect_model()
     try:

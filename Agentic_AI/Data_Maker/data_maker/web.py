@@ -6,7 +6,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl
 
-from .cli import QUOTA_REFUSAL, connect_model, one_line
+from .cli import QUOTA_REFUSAL, connect_model, error_lines, one_line
 from .core import RunResult, check_inputs, format_report, run
 from .model import ModelService
 
@@ -52,7 +52,7 @@ def run_form(form: dict[str, str], model: ModelService) -> tuple[str, str | None
         form.get("description"), form.get("schema", ""), None, form.get("rows")
     )
     if isinstance(inputs, list):
-        return paragraphs(f"error: {message}" for message in inputs), None
+        return paragraphs(error_lines(inputs)), None
     out_stream = io.StringIO()
     result = run(inputs, model, out_stream)
     return render_result(result), out_stream.getvalue()
