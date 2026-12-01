@@ -2,12 +2,16 @@ import contextlib
 import io
 import threading
 import unittest
+from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from data_maker.web import create_server
 from tests.fake_model import FakeModel
 from tests.test_cli import GOOD, GOOD_LINE, HEADER, REPORT, SCHEMA
+
+IMAGE_FOLDER = Path(__file__).parent.parent / "images"
 
 
 class WebTest(unittest.TestCase):
@@ -20,12 +24,16 @@ class WebTest(unittest.TestCase):
         self.addCleanup(server.shutdown)
         self.host, self.port = server.server_address
 
-    def request(self, path, form=None):
+    def fetch(self, path, form=None):
         body = None if form is None else urlencode(form).encode()
         # The server logs each request to stderr.
         with contextlib.redirect_stderr(io.StringIO()):
             with urlopen(f"http://{self.host}:{self.port}{path}", body) as response:
-                return response.headers, response.read().decode("utf-8")
+                return response.headers, response.read()
+
+    def request(self, path, form=None):
+        headers, body = self.fetch(path, form)
+        return headers, body.decode("utf-8")
 
     def submit(self, **changed_fields):
         form = {"description": "adult residents of Ohio", "schema": SCHEMA, "rows": 10}
@@ -69,3 +77,20 @@ class WebTest(unittest.TestCase):
         with self.assertRaises(OSError):
             create_server(self.model, self.port)
         self.assertIn('action="/run"', self.request("/")[1])
+
+    def test_r027_the_tab_title_and_heading_name_the_tool(self):
+        self.start_server()
+        page = self.request("/")[1]
+        self.assertIn("<title>Canonical Data Maker</title>", page)
+        self.assertIn("<h1>Canonical Data Maker</h1>", page)
+
+    def test_r028_only_the_two_character_images_are_served(self):
+        self.start_server()
+        for name in ("stanLee.png", "comicBookGuy.png"):
+            headers, body = self.fetch(f"/images/{name}")
+            self.assertEqual(headers["Content-Type"], "image/png")
+            self.assertEqual(body, (IMAGE_FOLDER / name).read_bytes())
+        with self.assertRaises(HTTPError) as caught:
+            self.fetch("/images/other.png")
+        caught.exception.close()
+        self.assertEqual(caught.exception.code, 404)

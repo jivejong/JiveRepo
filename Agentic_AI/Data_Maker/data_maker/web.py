@@ -4,6 +4,7 @@ import sys
 from collections.abc import Iterable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qsl
 
 from .cli import QUOTA_REFUSAL, connect_model, error_lines, one_line
@@ -13,10 +14,26 @@ from .model import ModelService
 # R-022: bound to the loopback address, the server cannot be reached from elsewhere.
 LOOPBACK = "127.0.0.1"
 PORT = 8765
-FORM = """<!doctype html>
+STYLE = Path(__file__).with_name("theme.css").read_text(encoding="utf-8")
+IMAGE_FOLDER = Path(__file__).parent.parent / "images"
+# Only these paths are served from disk, so a request cannot reach another file.
+IMAGES = {
+    f"/images/{name}": IMAGE_FOLDER / name
+    for name in ("stanLee.png", "comicBookGuy.png")
+}
+# If this cannot be loaded, the style sheet falls back to installed fonts.
+FONTS = (
+    "https://fonts.googleapis.com/css2?family=Bangers"
+    "&amp;family=Comic+Neue:wght@700&amp;display=swap"
+)
+FORM = f"""<!doctype html>
 <meta charset="utf-8">
-<title>Data Maker</title>
-<h1>Data Maker</h1>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canonical Data Maker</title>
+<link rel="stylesheet" href="{FONTS}">
+<style>
+{STYLE}</style>
+<h1>Canonical Data Maker</h1>
 <form method="post" action="/run">
 <p><label>Description<br>
 <textarea name="description" rows="3" cols="80"></textarea></label></p>
@@ -30,7 +47,7 @@ FORM = """<!doctype html>
 
 def paragraphs(lines: Iterable[str]) -> str:
     # Error text can quote what was typed into the form, so it is escaped.
-    return "".join(f"<p>{html.escape(line)}</p>\n" for line in lines)
+    return "".join(f'<p class="message">{html.escape(line)}</p>\n' for line in lines)
 
 
 def render_result(result: RunResult) -> str:
@@ -65,6 +82,8 @@ class WebHandler(BaseHTTPRequestHandler):
         elif self.path == "/download" and self.server.last_csv is not None:
             disposition = "attachment; filename=data.csv"
             self.send_text("text/csv", self.server.last_csv, disposition)
+        elif self.path in IMAGES:
+            self.send_body("image/png", IMAGES[self.path].read_bytes())
         else:
             self.send_error(HTTPStatus.NOT_FOUND)
 
@@ -82,8 +101,13 @@ class WebHandler(BaseHTTPRequestHandler):
         self, content_type: str, text: str, disposition: str | None = None
     ) -> None:
         body = text.encode("utf-8")
+        self.send_body(f"{content_type}; charset=utf-8", body, disposition)
+
+    def send_body(
+        self, content_type: str, body: bytes, disposition: str | None = None
+    ) -> None:
         self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         if disposition:
             self.send_header("Content-Disposition", disposition)

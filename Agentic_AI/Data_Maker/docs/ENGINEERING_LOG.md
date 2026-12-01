@@ -928,3 +928,15 @@ Basis: ACTUAL
 Evidence: User answer "Commit them", 2026-11-30.
 Traces: S-012, R-027, R-028
 Status: active
+
+## L-078 S-012 gives the web UI a comic book theme
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: The web page is titled Canonical Data Maker, with a yellow background, red and black elements, and comic fonts, and the two character images are served for S-013. This completes R-027.
+Why: The user asked for an action comic book style web UI.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 38 tests, OK with 3 live tests skipped, on 2026-11-30, and headless Edge screenshots the same day showed the theme, with installed fonts when Google Fonts was blocked. The user reported on the manual browser check that "the page looks right" on 2026-11-30.
+Traces: S-012, R-027, R-028, D-011
+Status: active
