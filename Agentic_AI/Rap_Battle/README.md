@@ -43,11 +43,11 @@ GEMINI_API_KEY=your_gemini_api_key
 Optional per-role Gemini TTS prebuilt voice overrides:
 
 ```env
-GEMINI_VOICE_EAST=Fenrir
-GEMINI_VOICE_WEST=Charon
+GEMINI_VOICE_EAST=Sadachbia
+GEMINI_VOICE_WEST=Zubenelgenubi
 GEMINI_VOICE_SECURITY=Orus
-GEMINI_VOICE_JUDGES=Alnilam
-GEMINI_VOICE_MODERATOR=Puck
+GEMINI_VOICE_JUDGES=Charon
+GEMINI_VOICE_MODERATOR=Autonoe
 ```
 
 ### 3. Run the App

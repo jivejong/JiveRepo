@@ -4,16 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rap Battle — East Coast vs. West Coast</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
 </head>
 <body>
+  <div id="mc-backdrop" class="mc-backdrop" aria-hidden="true">
+    <img id="mc-backdrop-img" src="" alt="" />
+  </div>
   <main class="stage">
     <header class="stage-header">
-      <h1>Rap Battle</h1>
-      <p class="subtitle">East Coast vs. West Coast</p>
+      <img
+        src="/static/images/Banner.jpg"
+        alt="Rap Battle — East Coast vs. West Coast"
+        class="stage-banner"
+      />
     </header>
 
     <section class="controls-card">
@@ -85,6 +88,6 @@
   <footer class="attribution">
     Voice synthesis powered by <a href="https://ai.google.dev" target="_blank" rel="noopener">Google Gemini TTS</a>
   </footer>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>

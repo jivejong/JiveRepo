@@ -15,12 +15,14 @@ const telTokens = document.getElementById("tel-tokens");
 const telTools = document.getElementById("tel-tools");
 const telTts = document.getElementById("tel-tts");
 const transcript = document.getElementById("transcript");
+const mcBackdrop = document.getElementById("mc-backdrop");
+const mcBackdropImg = document.getElementById("mc-backdrop-img");
 
-const BASE_BEAT_GAIN = 0.6;
-const DUCK_RATIO = 0.5;
+const BASE_BEAT_GAIN = 0.8;
+const DUCK_RATIO = 0.6;
 const MOCK_BAR_INTERVAL_MS = 550;
 const MOCK_SPOKEN_PAUSE_MS = 1800;
-const TURN_PAUSE_MS = 400;
+const TURN_PAUSE_MS = 2000;
 const MIN_INTERRUPT_PLAYBACK_MS = 2500;
 const MAX_INTERRUPT_BARS = 4;
 
@@ -59,8 +61,23 @@ function ensureAudioContext() {
 }
 
 function setBeatDucked(ducked) {
-  if (beatGain) {
-    beatGain.gain.value = ducked ? BASE_BEAT_GAIN * DUCK_RATIO : BASE_BEAT_GAIN;
+  if (beatGain && audioCtx) {
+    const target = ducked ? BASE_BEAT_GAIN * DUCK_RATIO : BASE_BEAT_GAIN;
+    beatGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    beatGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.06);
+  }
+}
+
+function setMcBackdrop(mc) {
+  if (!mcBackdrop || !mcBackdropImg) return;
+  if (mc === "East Coast") {
+    mcBackdropImg.src = "/static/images/EastCoast.jpg";
+    mcBackdrop.classList.add("visible");
+  } else if (mc === "West Coast") {
+    mcBackdropImg.src = "/static/images/WestCoast.jpg";
+    mcBackdrop.classList.add("visible");
+  } else {
+    mcBackdrop.classList.remove("visible");
   }
 }
 
@@ -125,6 +142,7 @@ async function playVocalToEnd(audioB64, runId) {
 function stopBeat() {
   beatLoadSeq += 1;
   if (beatSource) {
+    beatSource.onended = null;
     try { beatSource.stop(); } catch {}
     beatSource.disconnect();
     beatSource = null;
@@ -150,13 +168,21 @@ async function switchBeat(url) {
     }
     if (seq !== beatLoadSeq) return;
     if (beatSource) {
+      beatSource.onended = null;
       try { beatSource.stop(); } catch {}
       beatSource.disconnect();
+      beatSource = null;
     }
-    beatSource = audioCtx.createBufferSource();
-    beatSource.buffer = buf;
-    beatSource.loop = true;
-    beatSource.connect(beatGain);
+    const nextSource = audioCtx.createBufferSource();
+    nextSource.buffer = buf;
+    nextSource.loop = true;
+    nextSource.connect(beatGain);
+    nextSource.onended = () => {
+      if (beatSource === nextSource) {
+        beatSource = null;
+      }
+    };
+    beatSource = nextSource;
     setBeatDucked(Boolean(vocalSource));
     beatSource.start(0);
   } catch (err) {
@@ -252,6 +278,7 @@ function resetPlaybackQueue() {
   verseStates = new Map();
   stopVocal();
   stopBeat();
+  setMcBackdrop(null);
   if (queueWake) {
     const wake = queueWake;
     queueWake = null;
@@ -317,6 +344,7 @@ function waitForVerseUpdate(state, timeoutMs = null) {
 }
 
 async function playVerse(state, runId) {
+  setMcBackdrop(state.mc);
   roundIndicator.textContent = `Round ${state.round} of ${activeMaxRounds} — ${state.mc}`;
   const card = getOrCreateVerseCard(state.round, state.mc);
   const barsList = card.querySelector(".verse-bars");
@@ -458,6 +486,7 @@ async function handleQueuedEvent(item, runId) {
       break;
 
     case "moderator_intro": {
+      setMcBackdrop(null);
       const data = item.data;
       roundIndicator.textContent = `Coin Toss: ${data.first_mc} goes first`;
       const card = document.createElement("article");
@@ -483,6 +512,7 @@ async function handleQueuedEvent(item, runId) {
       break;
 
     case "security_interrupt": {
+      setMcBackdrop(null);
       const data = item.data;
       stopVocal();
       stopBeat();
@@ -507,6 +537,9 @@ async function handleQueuedEvent(item, runId) {
     }
 
     case "verdict": {
+      setMcBackdrop(null);
+      stopBeat();
+      applyStageLighting("default", "off");
       const data = item.data;
       roundIndicator.textContent = `Winner: ${data.winner} (${data.outcome})`;
       const card = document.createElement("article");
@@ -528,12 +561,12 @@ async function handleQueuedEvent(item, runId) {
         await playVocalToEnd(data.audio_b64, runId);
       }
       if (runId !== currentRunId) return;
-      stopBeat();
       setBattleLocked(false);
       break;
     }
 
     case "error":
+      setMcBackdrop(null);
       showError(item.message);
       stopVocal();
       stopBeat();

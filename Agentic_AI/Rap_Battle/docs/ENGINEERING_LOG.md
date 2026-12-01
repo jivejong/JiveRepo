@@ -317,3 +317,39 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests/ -v` (38 passed in 1.98s); `README.md` created and aligned with Gemini TTS and configurable battle options.
 Traces: R-009, R-010, DC-03, L-010
 Status: active
+
+## L-027 Polish stage UI with banner, MC backdrops, 2s turn pause, and 60% beat mix
+
+Date: 2026-12-01
+Stage: fix
+Type: CHANGE
+What: Replaced the text title with `/static/images/Banner.jpg`, updated `static/styles.css` to match the banner's cyan/gold/magenta night palette with frosted cards, added a full-viewport faded `#mc-backdrop` (`EastCoast.jpg` / `WestCoast.jpg`) during each MC's verse, increased `TURN_PAUSE_MS` to `2000`, raised `BASE_BEAT_GAIN` to `0.8` and `DUCK_RATIO` to `0.6` with smooth gain ramps, added `beatSource.onended` recovery, and turned off stage lighting (`default` / `off`) and music at the start of `verdict`.
+Why: Improves visual polish and stage atmosphere, gives smoother pacing between MCs, ensures louder/more reliable backing tracks, and keeps the judging round clean without leftover strobe lights or looping music.
+Basis: ACTUAL
+Evidence: `node --check static/app.js` (exit 0); `python -m pytest tests/ -v` (38 passed in 2.12s); user verified live UI.
+Traces: D-001, R-009, R-010, R-012, R-015, L-023, L-024
+Status: active
+
+## L-028 Update default Gemini TTS role voices
+
+Date: 2026-12-01
+Stage: fix
+Type: CHANGE
+What: Updated `ROLE_VOICE_CONFIG` in `app/tts.py` (and matching defaults in `README.md`) to `Sadachbia` (East Coast MC), `Zubenelgenubi` (West Coast MC), `Charon` (Judges), and `Vindemiatrix` (Moderator/Announcer), keeping `Orus` for Security.
+Why: User requested these voices; verified `Sadachbia` (correct Gemini API spelling vs. `Sadachiba`), `Zubenelgenubi`, `Charon`, and `Vindemiatrix` against `gemini-3.8-flash-lite-tts`.
+Basis: ACTUAL
+Evidence: Live `gemini-3.8-flash-lite-tts` check returned OK for all four voices; `python -m pytest tests/ -v` (38 passed).
+Traces: D-003, R-007, L-025
+Status: active
+
+## L-029 Switch Moderator host voice to Autonoe
+
+Date: 2026-12-01
+Stage: fix
+Type: CHANGE
+What: Updated the `Moderator` default voice in `app/tts.py` (and `README.md`) from `Vindemiatrix` to `Autonoe`.
+Why: User requested `Autonoe` for the host's voice.
+Basis: ACTUAL
+Evidence: Live `gemini-3.8-flash-lite-tts` check returned `Autonoe OK`; `python -m pytest tests/ -v` (38 passed).
+Traces: D-003, R-007, L-028
+Status: active

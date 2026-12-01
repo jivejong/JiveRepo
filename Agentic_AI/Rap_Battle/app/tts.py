@@ -13,11 +13,11 @@ from google.genai import types
 TTS_MODEL_ID = "gemini-3.8-flash-lite-tts"
 
 ROLE_VOICE_CONFIG: dict[str, tuple[str, str]] = {
-    "East Coast": ("GEMINI_VOICE_EAST", "Fenrir"),
-    "West Coast": ("GEMINI_VOICE_WEST", "Charon"),
+    "East Coast": ("GEMINI_VOICE_EAST", "Sadachbia"),
+    "West Coast": ("GEMINI_VOICE_WEST", "Zubenelgenubi"),
     "Security": ("GEMINI_VOICE_SECURITY", "Orus"),
-    "Judges": ("GEMINI_VOICE_JUDGES", "Alnilam"),
-    "Moderator": ("GEMINI_VOICE_MODERATOR", "Puck"),
+    "Judges": ("GEMINI_VOICE_JUDGES", "Charon"),
+    "Moderator": ("GEMINI_VOICE_MODERATOR", "Autonoe"),
 }
 
 _tts_client: genai.Client | None = None
@@ -57,7 +57,7 @@ async def synthesize_speech(
         return None, 0, f"TTS unavailable for {speaker}: {exc}"
 
     env_key, default_voice = ROLE_VOICE_CONFIG.get(
-        speaker, ("GEMINI_VOICE_MODERATOR", "Puck")
+        speaker, ("GEMINI_VOICE_MODERATOR", "Autonoe")
     )
     voice_name = os.environ.get(env_key, "").strip() or default_voice
     config = types.GenerateContentConfig(
