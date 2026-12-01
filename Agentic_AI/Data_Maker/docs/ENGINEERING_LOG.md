@@ -1000,3 +1000,15 @@ Basis: ACTUAL
 Evidence: User instruction "L58 - write an error message in the character's voice" and answer "Any error (Recommended)", 2026-11-30.
 Traces: L-058, R-023, R-024, R-032, D-003, D-011, S-015
 Status: active
+
+## L-084 S-015 reports stopped runs in a character's voice
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: An unreadable model response now stops a run like any other model failure instead of ending it in a traceback, and a stopped web run opens its results with an error message from Stan Lee or Comic Book Guy above the plain cause. This completes R-023 as amended and R-032.
+Why: A run ended by such a response left no report, and on the web it left the progress panels on the page.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 63 tests, OK with 3 live tests skipped, on 2026-11-30, and headless Edge screenshots with stand-in models the same day showed both characters' messages. The user answered "pass" on 2026-11-30 to a request to reply once the live tests and the manual browser check looked right.
+Traces: S-015, R-023, R-024, R-032, D-003, D-011, L-058, L-083
+Status: active
