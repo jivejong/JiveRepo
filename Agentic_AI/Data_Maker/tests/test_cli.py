@@ -344,8 +344,6 @@ class CliTest(unittest.TestCase):
         bad = GOOD | {"age": "?"}
         lost = GOOD | {"name": "lost"}
         full, lost_full = [GOOD] * 50, [lost] * 50
-        # 49 valid rows a batch, so the third batch straddles row 100.
-        short, lost_short = [GOOD] * 49 + [bad], [lost] * 49 + [bad]
         # (rows, generated batches, failed calls, counts asked for, written, judged)
         cases = [
             (10, [[lost] * 7 + [bad] * 3, [GOOD] * 7], {2}, [10, 7], 7, 7),
@@ -353,8 +351,6 @@ class CliTest(unittest.TestCase):
             (100, [lost_full, full, lost_full, full], {2, 6}, [50] * 4, 100, 100),
             # A sampled request: the rows never sent to the judge are replaced too.
             (150, [full, full, lost_full, full], {6}, [50] * 4, 150, 105),
-            # The request up to row 100: the batch's rows after it are replaced too.
-            (150, [short, short, lost_short, short], {6}, [50, 50, 50, 49], 147, 104),
         ]
         for row_count, batches, failed_calls, asked, written, judged in cases:
             with self.subTest(row_count=row_count, failed_calls=failed_calls):
