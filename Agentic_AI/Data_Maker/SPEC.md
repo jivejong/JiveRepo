@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.3" project="synthetic-data-generator">
+<requirements_spec source="user_chat" version="0.4" project="synthetic-data-generator">
 
 <goal>
 <idea>LLM-backed generator that produces synthetic single-table datasets for development use.</idea>
@@ -11,7 +11,7 @@
 </actors>
 </goal>
 
-<tier visibility="public">T1; tier rules apply by reference. <deviation>none</deviation></tier>
+<tier visibility="public">T1; tier rules apply by reference. <deviation>T1 allows no retries; R-024 makes one further attempt after a failed judging request.</deviation></tier>
 
 <requirements>
 
@@ -21,6 +21,7 @@
 <verification>
 <criterion>Given a non-empty description, when the tool is run, then generation starts.</criterion>
 <criterion>Given an empty or missing description, when the tool is run, then it exits non-zero, prints a message naming the description, and writes no CSV.</criterion>
+<criterion>Given a description holding only whitespace, when the tool is run, then it is rejected like an empty one.</criterion>
 </verification>
 </requirement>
 
@@ -32,6 +33,9 @@
 <criterion>Given the same schema inline, when the tool is run, then the CSV header is identical to the file-path run.</criterion>
 <criterion>Given a schema that is unreadable, has a duplicate field name, or uses a type outside DC-01, when the tool is run, then it exits non-zero, prints a message naming the bad field, and writes no CSV.</criterion>
 <criterion>Given both a schema file and an inline schema, when the tool is run, then it exits non-zero and writes no CSV.</criterion>
+<criterion>Given a schema with no fields, a field with no name, or a type not written in lowercase as in DC-01, when the tool is run, then it exits non-zero, prints a message naming the problem, and writes no CSV.</criterion>
+<criterion>Given two field names that differ only in letter case, when the tool is run, then they are treated as separate fields.</criterion>
+<criterion>Given a schema file that starts with a byte order mark, when the tool is run, then the CSV header is the same as without it.</criterion>
 </verification>
 </requirement>
 
@@ -65,6 +69,8 @@
 <statement>When the model service refuses requests for rate-limit or quota reasons, the tool MUST write the rows that passed validation so far.</statement>
 <verification>
 <criterion>Given a run cut short by a rate-limit or quota refusal, when the tool stops, then the CSV contains every row validated before the refusal, the tool exits non-zero, and it prints a message naming the refusal as the cause.</criterion>
+<criterion>Given a refusal of a judging request, when the tool stops, then the schema-valid rows awaiting a verdict are written without one.</criterion>
+<criterion>Given a refusal of a repair request, when the tool stops, then no rejected row is written and every other validated row is.</criterion>
 </verification>
 </requirement>
 
@@ -75,6 +81,7 @@
 <criterion>Given a writable path, when the run completes, then a CSV matching DC-02 exists at that path.</criterion>
 <criterion>Given a path to an existing file, when the run completes, then the file holds only this run's output.</criterion>
 <criterion>Given an unwritable path, when the tool is run, then it exits non-zero and prints a message naming the path.</criterion>
+<criterion>Given a path inside a folder that does not exist, when the tool is run, then the folder is created and the CSV is written there.</criterion>
 </verification>
 </requirement>
 
@@ -98,11 +105,12 @@
 
 <requirement id="R-010" priority="must" source="user: makes F-05 judging observable" status="active">
 <title>Judging summary line</title>
-<statement>The tool MUST print a closing line at the end of every run with rows judged, rows rejected, and the sample rate.</statement>
+<statement>The tool MUST print a closing line at the end of every command-line generation run with rows judged, rows rejected, and the sample rate.</statement>
 <verification>
 <criterion>Given a completed run with N=1,000, when the tool exits, then its closing output includes rows judged, rows rejected, and a sample rate from R-009.</criterion>
 <criterion>Given N=50, then the sample rate shows 100%.</criterion>
 <criterion>Given a run stopped by a quota refusal, then the line is still printed.</criterion>
+<criterion>Given a run that never reaches 100 schema-valid rows, then the sample rate shows 100%.</criterion>
 </verification>
 </requirement>
 
@@ -111,6 +119,8 @@
 <statement>The tool MUST NOT write a row in the form the judge rejected.</statement>
 <verification>
 <criterion>Given a row the judge rejects, when the run completes, then that row with its rejected values is absent from the CSV.</criterion>
+<criterion>Given a row the judge returns no verdict for, when the run completes, then it is absent from the CSV and is counted as judged and rejected, with no check failure counted.</criterion>
+<criterion>Given a repair that would write the same CSV line as the rejected row, when the run completes, then that line is absent from the CSV.</criterion>
 </verification>
 </requirement>
 
@@ -125,10 +135,11 @@
 
 <requirement id="R-013" priority="should" source="F-06" status="active">
 <title>Repair attempt</title>
-<statement>The tool SHOULD make exactly one repair attempt on each row the judge rejects.</statement>
+<statement>The tool SHOULD make exactly one repair attempt on each row the judge rejects for at least one check.</statement>
 <verification>
 <criterion>Given a rejected row with age −5 in an adult-residents domain, when the run completes, then no row in the CSV has age −5.</criterion>
 <criterion>Given a test stand-in for the model service whose repairs always fail, when the run completes, then the stand-in received exactly one repair request per rejected row.</criterion>
+<criterion>Given a row the judge returns no verdict for, when the run completes, then no repair request was made for it.</criterion>
 </verification>
 </requirement>
 
@@ -137,13 +148,13 @@
 <statement>The tool SHOULD write a repaired row only if it passes schema validation.</statement>
 <verification>
 <criterion>Given a repaired row that passes schema validation, when the run completes, then it appears in the CSV and is not counted again in rows judged.</criterion>
-<criterion>Given a repaired row that fails schema validation, then it is absent from the CSV.</criterion>
+<criterion>Given a repaired row that fails schema validation, then it is absent from the CSV and is counted under schema-validation failures.</criterion>
 </verification>
 </requirement>
 
 <requirement id="R-015" priority="should" source="F-07" status="active">
 <title>Run report on terminal</title>
-<statement>The tool SHOULD print a run report matching DC-03 at the end of every run.</statement>
+<statement>The tool SHOULD print a run report matching DC-03 at the end of every command-line generation run.</statement>
 <verification>
 <criterion>Given a run requesting 1,000 rows that delivers 940, when the tool exits, then the terminal shows 1,000 requested, 940 delivered, and a failure count for each check.</criterion>
 <criterion>Given a run stopped by a quota refusal, then the report is still printed.</criterion>
@@ -152,10 +163,11 @@
 
 <requirement id="R-016" priority="should" source="F-07" status="active">
 <title>Run report file</title>
-<statement>The tool SHOULD write the run report to a file whose path is derived from the CSV path.</statement>
+<statement>The tool SHOULD write the report of a command-line generation run to a file whose path is derived from the CSV path.</statement>
 <verification>
 <criterion>Given the output path out/residents.csv, when the run completes, then a plain-text report file exists beside it with content identical to the terminal report.</criterion>
 <criterion>Given a second run to the same path, then the report file holds only the second run's report.</criterion>
+<criterion>Given a report file that cannot be written, when the run ends, then the tool exits non-zero and prints a message naming the report path.</criterion>
 </verification>
 </requirement>
 
@@ -165,6 +177,8 @@
 <verification>
 <criterion>Given "census of Minas Tirith residents", a valid row count, and no schema, when the tool is run, then it prints a schema in which every field has a unique name and one DC-01 type, and writes no CSV.</criterion>
 <criterion>Given a description, no schema, and no row count, then it exits non-zero per R-003.</criterion>
+<criterion>Given a successful suggestion, when the tool exits, then it has printed only the schema line, with no run report or closing line, and has ignored any output path.</criterion>
+<criterion>Given a suggestion that is not a valid DC-01 schema, or any model-service failure including a quota refusal, then the tool exits non-zero with a one-line message and prints no schema.</criterion>
 </verification>
 </requirement>
 
@@ -183,6 +197,7 @@
 <verification>
 <criterion>Given a valid description, schema, and row count of 500 entered in the UI, when submitted, then generation starts.</criterion>
 <criterion>Given a row count of 9, then the UI shows the allowed range and nothing is generated.</criterion>
+<criterion>Given no API key, when the web UI is started, then it exits non-zero with a message naming the missing environment variable.</criterion>
 </verification>
 </requirement>
 
@@ -192,6 +207,7 @@
 <verification>
 <criterion>Given a completed web run, when it finishes, then the browser offers a download matching DC-02.</criterion>
 <criterion>Given a web run stopped by a quota refusal, then the download holds the rows validated before the refusal and the page names the refusal as the cause.</criterion>
+<criterion>Given no web run since the UI started, when the download is requested, then no file is served.</criterion>
 </verification>
 </requirement>
 
@@ -200,6 +216,7 @@
 <statement>The web UI SHOULD show the DC-03 run report on the page after each web run.</statement>
 <verification>
 <criterion>Given a completed web run, when it finishes, then the page shows every DC-03 field with the same values the report file would hold.</criterion>
+<criterion>Given a completed web run, then no report file is written and no separate closing line is shown.</criterion>
 </verification>
 </requirement>
 
@@ -212,10 +229,46 @@
 </verification>
 </requirement>
 
+<requirement id="R-023" priority="should" source="user: spec gaps, 2026-11-30" status="active">
+<title>Model-service failure</title>
+<statement>When a model-service request fails for a reason other than a rate-limit or quota refusal, and R-024 does not recover it, the tool SHOULD stop and report the cause in one line.</statement>
+<verification>
+<criterion>Given such a failure in a command-line generation run, when the tool stops, then rows already written stay in the CSV, rows awaiting a verdict are not written, the run report and closing line are printed, and the tool exits non-zero.</criterion>
+<criterion>Given such a failure in a web run, when the run stops, then the page shows the cause, the run report, and a download of the rows already written.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-024" priority="should" source="user: L-036, 2026-11-30" status="active">
+<title>Regeneration after a failed judging request</title>
+<statement>When a judging request fails for a reason other than a rate-limit or quota refusal, the tool SHOULD once generate new rows in place of those awaiting its verdict and judge them.</statement>
+<verification>
+<criterion>Given a judging request that fails once, when the run completes, then the rows that awaited its verdict are absent, one further generation request was made for that many rows, and the new schema-valid rows were judged under the same sampling rules.</criterion>
+<criterion>Given a further generation or judging request that also fails for such a reason, then the run stops under R-023.</criterion>
+<criterion>Given a quota refusal during the further attempt, then R-006 applies.</criterion>
+<criterion>Given two failed judging requests with a successful one between them, then each gets its own further attempt.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-025" priority="should" source="user: L-047, 2026-11-30" status="active">
+<title>Single web server</title>
+<statement>The tool SHOULD allow only one web UI server on the UI's address at a time.</statement>
+<verification>
+<criterion>Given the web UI running, when a second one is started, then the second exits non-zero with a message naming the address and the first keeps serving.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-026" priority="should" source="user: spec gaps, 2026-11-30" status="active">
+<title>Run date as age reference</title>
+<statement>The tool SHOULD tell the model service the date of the run, and that an age counts only the birthdays reached by that date, when generating, judging, and repairing rows.</statement>
+<verification>
+<criterion>Given a generation, judging, or repair request, when it is sent, then it states the run date and that age rule.</criterion>
+</verification>
+</requirement>
+
 </requirements>
 
 <data_contracts>
-<contract id="DC-01">Schema: an ordered list of fields; each has a unique name and one type from {string, integer, decimal, boolean, date}. No ranges or distributions; those appear optionally in the domain description. Supplied as a file path or inline; the printed suggestion (R-017) uses the inline form.</contract>
+<contract id="DC-01">Schema: an ordered list of fields; each has a unique name (compared exactly, including letter case) and one type from {string, integer, decimal, boolean, date}. No ranges or distributions; those appear optionally in the domain description. Supplied as a file path or inline; the printed suggestion (R-017) uses the inline form.</contract>
 <contract id="DC-02">CSV output: header line of schema field names in schema order, then one line per row. Date as YYYY-MM-DD; boolean as true/false; decimal as a plain number with no thousands separator. Overwritten on each run to the same path.</contract>
 <contract id="DC-03">Run report: rows requested; rows delivered; failure counts for schema validation and realism checks (a), (b), (c), where a row failing several checks counts once under each; rows judged, rows rejected, sample rate. Plain text; file path derived from the CSV path, overwritten each run.</contract>
 </data_contracts>
@@ -224,10 +277,11 @@
 <item>Hosted synthetic-data service (F-16): build chosen over buy.</item>
 <item>Cross-table relationship check (d) (F-18): single table this run.</item>
 <item>External data sources as input (F-19): rows come from the model only.</item>
-<item>Replacement rows for dropped rows: a run may deliver fewer than N.</item>
+<item>Replacement rows for dropped rows, other than the R-024 regeneration: a run may deliver fewer than N.</item>
 <item>Repair of rows that fail schema validation: they are dropped; the fixer handles judge rejections only.</item>
 <item>Re-judging repaired rows: repaired rows get schema validation only.</item>
 <item>Schema suggestion in the web UI: CLI only.</item>
+<item>Checking where a web request comes from: the UI runs locally only, so the user accepts that another page in a browser on this machine may submit the form.</item>
 </non_goals>
 
 <later>
@@ -274,6 +328,7 @@
 <assumption status="confirmed">Missing ranges fall back to the model's own knowledge.</assumption>
 <assumption status="confirmed">Actors are the CLI developer, the local web UI developer, and the model service.</assumption>
 <assumption status="confirmed">Schema suggestion is CLI-only.</assumption>
+<assumption status="confirmed">Known limitation: an age may be one year high before the birthday is reached, and the judge may pass such a row.</assumption>
 </assumptions_and_debt>
 
 <open_questions>
@@ -285,6 +340,7 @@
 <entry version="0.1" date="2026-11-29" r_ids="R-001 to R-022">Initial spec from kickoff handoff packet.</entry>
 <entry version="0.2" date="2026-11-29">Appetite raised to 11 hours max, 5–6 sessions of about 2 hours; full plan sized at 5.5 sessions (design stage).</entry>
 <entry version="0.3" date="2026-11-29">Design stage (D5): appended chosen technical constraint "Model client library is google-genai (Python SDK)." per DESIGN D-002.</entry>
+<entry version="0.4" date="2026-11-30" r_ids="R-001, R-002, R-006, R-007, R-010, R-011, R-013 to R-017, R-019 to R-021, R-023 to R-026">After the trim review: stated behavior already built (R-023, R-026, and amended requirements); added regeneration after a failed judging request (R-024, with a tier deviation) and a single web server (R-025); recorded the age limitation and the unchecked web request origin.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-11-29">

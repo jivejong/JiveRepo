@@ -423,7 +423,7 @@ Why: The generator still writes December-born ages one year high, and the judge 
 Basis: SPECULATIVE
 Evidence: Two live 150-row runs on 2026-11-30 delivered 15 December-born rows, all one year high, including at least 7 the judge saw and passed; in 20 judgments of each probe group the judge rejected 20 wrong, 15 correct December, and 0 correct March rows, against 0, 20, and 10 without the sentence.
 Traces: S-004, L-028, L-031, R-008
-Status: open
+Status: rejected
 
 ## L-036 Rows lost on a non-quota failure during judging
 
@@ -435,7 +435,7 @@ Why: Up to 50 generated rows are lost today, and R-006 covers only rate-limit an
 Basis: SPECULATIVE
 Evidence: SPEC R-006; the stub 503 run in L-033 delivered no data rows from 10 schema-valid rows.
 Traces: S-004, R-006, L-033
-Status: open
+Status: accepted
 
 ## L-037 An unchanged repair is not written
 
@@ -555,7 +555,7 @@ Why: Another web page open in a browser on this machine may be able to submit th
 Basis: SPECULATIVE
 Evidence: WebHandler in data_maker/web.py reads neither header; not tried from a browser.
 Traces: S-008, R-022, D-009
-Status: open
+Status: rejected
 
 ## L-047 A second web server starts without an error on Windows
 
@@ -567,7 +567,7 @@ Why: A second server binds the same port without complaint, so it is unclear whi
 Basis: SPECULATIVE
 Evidence: Two create_server calls on one port both succeeded on this Windows workstation on 2026-11-30.
 Traces: S-008, D-009
-Status: open
+Status: accepted
 
 ## L-048 S-008 serves the tool as a local web UI
 
@@ -579,4 +579,64 @@ Why: A developer on this machine can run the tool from a browser under the same 
 Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 32 tests, OK with 3 live tests skipped, and the 3 live tests passed on 2026-11-30. The user reported the manual browser check as "pass" on 2026-11-30, and connections to this machine's network addresses were refused the same day.
 Traces: S-008, R-019, R-020, R-021, R-022, D-009
+Status: active
+
+## L-049 Accept ages one year high as a known limitation
+
+Date: 2026-11-30
+Stage: design
+Type: DECISION
+What: L-035 is rejected, so the age wording stays as built, and SPEC 0.4 records that an age may be one year high before the birthday.
+Why: The user accepted the limitation instead of trying a stronger prompt.
+Basis: ACTUAL
+Evidence: User answer "Accept limitation (Recommended)" on L-035, 2026-11-30; SPEC 0.4 assumptions.
+Traces: L-035, L-031, R-026
+Status: active
+
+## L-050 The origin of a web request is not checked
+
+Date: 2026-11-30
+Stage: design
+Type: DECISION
+What: L-046 is rejected and SPEC 0.4 lists the check under non_goals. Another page open in a browser on this machine may still be able to submit the form and spend model calls.
+Why: The user judged that a UI running only locally does not need the check.
+Basis: ACTUAL
+Evidence: User instruction "L46 - Since it only runs local now, not an issue", 2026-11-30; SPEC 0.4 non_goals.
+Traces: L-046, R-022
+Status: active
+
+## L-051 Regenerate once after a failed judging request
+
+Date: 2026-11-30
+Stage: design
+Type: PLAN_CHANGE
+What: L-036 is accepted as regeneration: SPEC 0.4 adds R-024 with a T1 deviation and a non-goal exception, D-005 is amended, and slice S-009 is added.
+Why: Rows awaiting a verdict are lost today when a judging request fails.
+Basis: ACTUAL
+Evidence: User instruction "L36 - regenerate the rows" and answer "Once, same run (Recommended)", 2026-11-30.
+Traces: L-036, R-023, R-024, D-005, S-009
+Status: active
+
+## L-052 Only one web server may run
+
+Date: 2026-11-30
+Stage: design
+Type: PLAN_CHANGE
+What: L-047 is accepted: SPEC 0.4 adds R-025, D-009 is amended, and slice S-010 is added.
+Why: A second server binds the same port without complaint on Windows.
+Basis: ACTUAL
+Evidence: User instruction "L47 - Only one webserver should run", 2026-11-30.
+Traces: L-047, R-025, D-009, S-010
+Status: active
+
+## L-053 SPEC 0.4 states behavior already built
+
+Date: 2026-11-30
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC 0.4 amends requirements and adds R-023 and R-026 to match built behavior it did not state, including the L-023 input cases. Slice S-011 adds the missing tests for new Must cases, outside the unchanged 11-hour appetite.
+Why: The trim review found the SPEC silent on this behavior or worded more broadly than the code.
+Basis: ACTUAL
+Evidence: User instruction "Spec gaps - Address the gaps", 2026-11-30; docs/trim/TRIM-REPORT.md sections 3 and 4.
+Traces: R-001, R-002, R-006, R-007, R-010, R-011, R-013, R-014, R-015, R-016, R-017, R-019, R-020, R-021, R-023, R-026, L-023, S-011
 Status: active

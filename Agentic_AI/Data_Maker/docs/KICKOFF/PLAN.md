@@ -1,19 +1,23 @@
-# PLAN: synthetic-data-generator (SPEC version: 0.3)
+# PLAN: synthetic-data-generator (SPEC version: 0.4)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
 | SP-001 | Confirm google-genai drives gemini-3.1-flash-lite with JSON output; find the quota refusal shape | R-006 (blocks D-002, D-003, D-005) | Spike script prints 50 string-valued rows | `uv run --env-file .env --with google-genai python spikes/sp001_gemini.py`: prints 50 JSON rows; SPIKE log entry records exception class, status code, retry default | S | none |
 | S-001 | Walking skeleton: description + inline schema → rows → schema check → CSV | R-004, R-005, R-007 | A real CSV of Ohio residents | Unit tests pass; live smoke command writes a CSV with the expected header | S | SP-001 |
 | S-002 | Full input checks | R-001, R-002, R-003, R-007 | Bad inputs fail cleanly with no CSV | Unit tests pass, one per criterion | S | S-001 |
-| S-003 | Judge, sampling, summary line | R-008, R-009, R-010, R-011, R-012 | Summary line shows judged, rejected, rate | Unit tests pass (rates for 5, 35, 50 rejections); live judge test rejects age -5, accepts 42 | M | S-002 |
-| S-004 | Partial output on quota stop | R-006, R-010 | Quota stop leaves partial CSV, exits non-zero | Unit tests pass with FakeModel raising QuotaRefused on call 3 | S | S-003 |
+| S-003 | Judge, sampling, summary line | R-008, R-009, R-010, R-011, R-012, R-026 | Summary line shows judged, rejected, rate | Unit tests pass (rates for 5, 35, 50 rejections); live judge test rejects age -5, accepts 42 | M | S-002 |
+| S-004 | Partial output on quota stop | R-006, R-010, R-023 | Quota stop leaves partial CSV, exits non-zero | Unit tests pass with FakeModel raising QuotaRefused on call 3 | S | S-003 |
 | S-005 | One repair per rejected row | R-013, R-014 | Rejected rows come back repaired | Unit tests pass; repair calls equal rejections | S | S-004 |
 | S-006 | DC-03 run report on terminal and file | R-015, R-016 | `out/residents.report.txt` matches the terminal | Unit tests pass; report file equals stdout report | S | S-005 |
 | S-007 | Schema suggestion and paste-back | R-017, R-018 | Suggested schema prints and pastes back | Unit tests pass; live suggestion test passes | S | S-006 |
 | S-008 | Local web UI | R-019, R-020, R-021, R-022 | Form at 127.0.0.1:8765 gives download and report | Unit tests pass; manual browser check passes | M | S-006 |
+| S-009 | Regenerate once after a failed judging request | R-023, R-024 | One failed judging request no longer ends the run | Unit tests pass | S | S-008 |
+| S-010 | One web server at a time | R-025 | A second server start fails, naming the address | Unit tests pass; manual two-server check passes | S | S-008 |
+| S-011 | Tests for new Must cases | R-002 | Lowercase-type and letter-case cases are tested | Unit tests pass | S | S-008 |
 
 Sizes: 7 S + 2 M = 5.5 sessions = 11 hours at about 2 hours per session; appetite is 11 hours max (SPEC 0.3), so no margin.
 Must slices (SP-001 to S-004) come before should slices (S-005 to S-008).
+Deviation (2026-11-30): S-009 to S-011, added for SPEC 0.4, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
 
 Notes:
 - Every done check also requires the full suite to pass: `uv run python -m unittest` exits 0.
@@ -144,6 +148,35 @@ Done check:
 - Unit (server on an ephemeral port with FakeModel): POST with row count 500 → 200 with the report; row count 9 → range message and zero model calls; `/download` → CSV with the DC-02 header; quota stop → partial download and a page naming the refusal; the server's bound address is 127.0.0.1.
 - Manual: open `http://127.0.0.1:8765`, run 20 rows live; the download opens as a CSV.
 Not in this slice: schema suggestion (non_goals); background jobs or progress (no requirement).
+
+## S-009 Regenerate once after a failed judging request
+
+Builds:
+- R-024: when a judge request raises `ModelFailure`, `run` discards the rows awaiting its verdict, requests that many new rows from `generate` once, and puts them through the schema check and the same sampling positions. No further top-up if some of the new rows fail the schema check.
+- R-023: a `ModelFailure` from that further generation or judge request stops the run as today. A `QuotaRefused` during it follows R-006.
+Touches: `core`, `tests/` (`FakeModel` gains a scripted model failure).
+Interfaces: none new.
+Done check: Unit: one failed judge call → the run completes, the discarded rows are absent, and one further `generate` call asks for that many rows. A second failure on the further attempt → exit code 1, one-line error, report and summary line, earlier rows kept. Two separate failures each get one further attempt. A quota refusal on the further attempt behaves as R-006.
+Not in this slice: further attempts for generate or repair requests; waiting between attempts (not specified).
+
+## S-010 One web server at a time
+
+Builds:
+- R-025: the server does not reuse its address, and a start on a port already in use prints `error: cannot start the web UI on 127.0.0.1:8765: <cause>` and exits non-zero.
+Touches: `web`, `tests/`.
+Interfaces: none new.
+Done check:
+- Unit: a second server on the first server's port fails to start, and the first still serves the form.
+- Manual: run `uv run python -m data_maker.web` twice; the second exits non-zero naming the address.
+Not in this slice: a port option (no requirement).
+
+## S-011 Tests for new Must cases
+
+Builds: R-002 tests only, for criteria SPEC 0.4 added that have no test.
+Touches: `tests/test_cli.py`.
+Interfaces: none.
+Done check: Unit: `age:Integer` is rejected naming the field; `age:integer, Age:integer` gives the header `age,Age`.
+Not in this slice: code changes.
 
 ## Gate report (2026-11-29)
 

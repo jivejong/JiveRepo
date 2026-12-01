@@ -1,4 +1,4 @@
-# DESIGN: synthetic-data-generator (SPEC version: 0.3)
+# DESIGN: synthetic-data-generator (SPEC version: 0.4)
 
 ## Shape
 
@@ -52,11 +52,11 @@ Status: active
 
 ### D-005 Batched pipeline with deterministic sampling
 
-Decision: Generate in batches of 50, requesting N rows in total with no top-up. Judge in batches of 50. Judge all of the first 100 schema-valid rows, then fix the R-009 rate once. After that, judge schema-valid row i (counted from 1 after the first 100) when floor(i*rate) > floor((i-1)*rate). One repair request per rejected row; a repaired row gets the schema check only and is not counted as judged.
+Decision: Generate in batches of 50, requesting N rows in total with no top-up. Judge in batches of 50. Judge all of the first 100 schema-valid rows, then fix the R-009 rate once. After that, judge schema-valid row i (counted from 1 after the first 100) when floor(i*rate) > floor((i-1)*rate). One repair request per rejected row; a repaired row gets the schema check only and is not counted as judged. The one exception to no top-up is R-024: after a failed judging request, the rows awaiting its verdict are generated again once.
 Options: random sampling (done checks not repeatable; seeding is F-15, in later) | every k-th row (40%, 60%, and 80% have no integer k)
 Why: It gives an exact, repeatable rate for the R-009 and R-010 checks.
 Basis: ACTUAL
-Traces: R-008, R-009, R-010, R-011, R-013, R-014 | constraint: batches | non_goals: replacement rows, re-judging repairs
+Traces: R-008, R-009, R-010, R-011, R-013, R-014, R-024 | constraint: batches | non_goals: replacement rows, re-judging repairs
 Revisit when: a batch of 50 exceeds the model's output limit (SP-001).
 Status: active
 
@@ -92,11 +92,11 @@ Status: active
 
 ### D-009 Web UI on stdlib http.server, loopback only
 
-Decision: `ThreadingHTTPServer` bound to 127.0.0.1:8765 with `GET /` (form), `POST /run` (synchronous run, renders report or input errors), and `GET /download` (last run's CSV from memory, as an attachment).
+Decision: `ThreadingHTTPServer` bound to 127.0.0.1:8765 with `GET /` (form), `POST /run` (synchronous run, renders report or input errors), and `GET /download` (last run's CSV from memory, as an attachment). Address reuse is turned off, so a second server on the same port fails to start (R-025).
 Options: Flask (a dependency) | FastAPI plus uvicorn (two or more dependencies; async not needed)
 Why: The constraints and R-022 are met with no dependency; binding to loopback refuses other machines.
 Basis: ACTUAL
-Traces: R-019, R-020, R-021, R-022 | constraint: deps
+Traces: R-019, R-020, R-021, R-022, R-025 | constraint: deps
 Revisit when: a blocking request becomes a problem (no performance budget today).
 Status: active
 
@@ -135,6 +135,7 @@ Result: Yes (2026-11-29, google-genai 3.6.1); D-002, D-003, and D-005 stand.
 - A row the judge returns no verdict for is dropped and counted as judged and rejected, with no check failure counted: SPEC silent; accepted 2026-11-29.
 - A repaired row that fails the schema check counts under schema-validation failures in DC-03: SPEC silent; accepted 2026-11-29.
 - A suggested schema that fails DC-01 parsing exits non-zero with a message and prints no schema: SPEC silent; accepted 2026-11-29.
+- SPEC 0.4 now states the four behaviors marked "SPEC silent" above.
 
 ## Open questions
 
