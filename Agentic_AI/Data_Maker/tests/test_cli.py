@@ -42,6 +42,7 @@ class CliTest(unittest.TestCase):
         verdicts=(),
         refused_call=None,
         repairs=(),
+        suggestion="",
         **changed_flags,
     ):
         flags = {"description": "adult residents of Ohio", "schema": SCHEMA}
@@ -51,13 +52,18 @@ class CliTest(unittest.TestCase):
             # None leaves the flag off the command.
             if value is not None:
                 argv += [f"--{flag.replace('_', '-')}", str(value)]
-        self.model = FakeModel(returned_rows, verdicts, refused_call, repairs)
+        self.model = FakeModel(
+            returned_rows, verdicts, refused_call, repairs, suggestion
+        )
         stdout = io.StringIO()
         try:
             with contextlib.redirect_stdout(stdout):
                 main(argv, self.model)
         finally:
             self.printed = stdout.getvalue().splitlines()
+        # None means the run wrote no CSV.
+        if not self.out.exists():
+            return None
         return self.out.read_text(encoding="utf-8").splitlines()
 
     def assert_rejected(self, named, **changed_flags):
@@ -94,7 +100,6 @@ class CliTest(unittest.TestCase):
             ("'age'", {"schema": "age"}),
             ("':integer'", {"schema": ":integer"}),
             ("no fields", {"schema": " , "}),
-            ("schema required (--schema or --schema-file)", {"schema": None}),
             ("absent.txt", {"schema": None, "schema_file": absent}),
         ]
         for named, flags in cases:
@@ -164,12 +169,13 @@ class CliTest(unittest.TestCase):
         self.run_cli([GOOD, GOOD])
         self.assertEqual(self.run_cli([GOOD]), [HEADER, GOOD_LINE])
 
-    def test_r007_unwritable_path_is_rejected_naming_it(self):
+    def test_r007_missing_or_unwritable_path_is_rejected_naming_it(self):
         plain_file = self.folder / "plain.txt"
         plain_file.write_text("")
-        for out in [plain_file / "residents.csv", self.folder]:
+        cases = [(str(out), out) for out in [plain_file / "residents.csv", self.folder]]
+        for named, out in [*cases, ("--out", None)]:
             with self.subTest(out=out):
-                self.assert_rejected(str(out), out=out)
+                self.assert_rejected(named, out=out)
 
     def test_r008_up_to_100_rows_every_schema_valid_row_is_judged(self):
         bad = GOOD | {"age": "?"}
@@ -271,3 +277,35 @@ class CliTest(unittest.TestCase):
         report = REPORT.format(10, 10, 0, 0, 0, 0, 0, 0, 100).splitlines()
         self.assertEqual(self.printed[:-2], report)
         self.assertEqual(report_file.read_text(encoding="utf-8").splitlines(), report)
+
+    def test_r017_suggestion_prints_one_schema_line_and_writes_no_csv(self):
+        census = "census of Minas Tirith residents"
+        for suggestion in ["name:string, age:integer", "name : string\nage:integer\n"]:
+            with self.subTest(suggestion=suggestion):
+                lines = self.run_cli(
+                    schema=None, out=None, description=census, suggestion=suggestion
+                )
+                self.assertEqual(self.printed, ["name:string, age:integer"])
+                self.assertIsNone(lines)
+        # With --out given, suggestion mode still writes nothing there.
+        self.assertIsNone(self.run_cli(schema=None, suggestion="name:string"))
+
+    def test_r017_unusable_suggestion_or_missing_row_count_prints_no_schema(self):
+        cases = [
+            ("suggested schema", {"suggestion": "name:string, name:date"}),
+            ("suggested schema", {"suggestion": "name:text"}),
+            ("suggested schema", {"suggestion": ""}),
+            ("allowed range: 10 to 100000", {"rows": None}),
+            ("description", {"description": ""}),
+        ]
+        for named, flags in cases:
+            with self.subTest(flags=flags):
+                self.assert_rejected(named, schema=None, **flags)
+                self.assertEqual(self.printed, [])
+
+    def test_r018_printed_suggestion_works_as_the_inline_schema(self):
+        self.run_cli(schema=None, suggestion="name:string, age:integer")
+        [printed] = self.printed
+        self.assertEqual(self.run_cli(schema=printed), ["name,age"])
+        edited = printed.replace(", age:integer", "")
+        self.assertEqual(self.run_cli(schema=edited), ["name"])

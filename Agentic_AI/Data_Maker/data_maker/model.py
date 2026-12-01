@@ -30,6 +30,17 @@ VERDICT_SCHEMA = {
     },
     "required": ["row", "failed_checks"],
 }
+SUGGESTED_FIELD_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "name": {"type": "STRING"},
+        "type": {
+            "type": "STRING",
+            "enum": ["string", "integer", "decimal", "boolean", "date"],
+        },
+    },
+    "required": ["name", "type"],
+}
 
 
 class QuotaRefused(Exception):
@@ -60,6 +71,8 @@ class ModelService(Protocol):
         row: dict,
         failed_checks: list[str],
     ) -> dict: ...
+
+    def suggest_schema(self, description: str) -> str: ...
 
 
 def prompt_header(task: str, fields: list[Field]) -> str:
@@ -133,6 +146,16 @@ class GeminiService:
         repaired_rows = self.request_json_array(prompt, row_schema)
         # An empty answer is a failed repair: {} fails the schema check.
         return repaired_rows[0] if repaired_rows else {}
+
+    def suggest_schema(self, description: str) -> str:
+        prompt = (
+            "Suggest the fields of a single-table dataset for this domain: "
+            f"{description}\n"
+            "Give each field a unique name, in lowercase words joined by "
+            "underscores, and the one type that fits it."
+        )
+        suggested = self.request_json_array(prompt, SUGGESTED_FIELD_SCHEMA)
+        return ", ".join(f"{field['name']}:{field['type']}" for field in suggested)
 
     def request_json_array(self, prompt: str, item_schema: dict) -> list:
         try:

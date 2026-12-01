@@ -69,8 +69,6 @@ def load_schema(schema_text: str | None, schema_file: Path | None) -> list[Field
         except (OSError, UnicodeDecodeError) as failure:
             message = f"cannot read schema file {schema_file}: {failure}"
             raise ValueError(message) from failure
-    if schema_text is None:
-        raise ValueError("schema required (--schema or --schema-file)")
     return parse_schema(schema_text)
 
 
@@ -82,28 +80,33 @@ def parse_row_count(rows_text: str | None) -> int | None:
     return rows if MIN_ROWS <= rows <= MAX_ROWS else None
 
 
+def check_request(description: str | None, rows_text: str | None) -> list[str]:
+    """Checks what every request needs, with or without a schema."""
+    errors = []
+    if not description or not description.strip():
+        errors.append("description is missing or empty")
+    if parse_row_count(rows_text) is None:
+        errors.append(
+            f"row count {rows_text or '(missing)'} is not valid; "
+            f"allowed range: {MIN_ROWS} to {MAX_ROWS}"
+        )
+    return errors
+
+
 def check_inputs(
     description: str | None,
     schema_text: str | None,
     schema_file: Path | None,
     rows_text: str | None,
 ) -> Inputs | list[str]:
-    errors = []
-    if not description or not description.strip():
-        errors.append("description is missing or empty")
+    errors = check_request(description, rows_text)
     try:
         fields = load_schema(schema_text, schema_file)
     except ValueError as failure:
         errors.append(str(failure))
-    rows = parse_row_count(rows_text)
-    if rows is None:
-        errors.append(
-            f"row count {rows_text or '(missing)'} is not valid; "
-            f"allowed range: {MIN_ROWS} to {MAX_ROWS}"
-        )
     if errors:
         return errors
-    return Inputs(description, fields, rows)
+    return Inputs(description, fields, parse_row_count(rows_text))
 
 
 def is_calendar_date(value: str) -> bool:

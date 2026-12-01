@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from data_maker.core import passes_schema
+from data_maker.core import parse_schema, passes_schema
 from data_maker.model import Field, GeminiService
 
 FIELDS = [Field("name", "string"), Field("age", "integer"), Field("city", "string")]
@@ -25,3 +25,9 @@ class LiveModelTest(unittest.TestCase):
         repaired = service.repair("adult residents of Ohio", FIELDS, row, ["a"])
         self.assertTrue(passes_schema(repaired, FIELDS), repaired)
         self.assertNotEqual(repaired["age"], "-5")
+
+    def test_r017_suggested_schema_for_a_fictional_census_parses(self):
+        service = GeminiService(os.environ["GEMINI_API_KEY"])
+        suggestion = service.suggest_schema("census of Minas Tirith residents")
+        # parse_schema raises on a repeated name or a type outside DC-01.
+        self.assertTrue(parse_schema(suggestion), suggestion)

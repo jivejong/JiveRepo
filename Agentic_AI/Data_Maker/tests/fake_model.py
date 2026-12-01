@@ -2,8 +2,11 @@ from data_maker.model import QuotaRefused
 
 
 class FakeModel:
-    def __init__(self, rows, verdicts=(), refused_call=None, repairs=()):
+    def __init__(
+        self, rows, verdicts=(), refused_call=None, repairs=(), suggestion=""
+    ):
         self.rows = rows
+        self.suggestion = suggestion
         # One per row, in the order rows are judged; rows past the end pass.
         self.verdicts = list(verdicts)
         # One per repair request, in order; requests past the end get a failing row.
@@ -28,6 +31,10 @@ class FakeModel:
         self.count_call()
         self.repair_requests.append((row, failed_checks))
         return self.repairs.pop(0) if self.repairs else {}
+
+    def suggest_schema(self, description):
+        self.count_call()
+        return self.suggestion
 
     def count_call(self):
         self.calls += 1

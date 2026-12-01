@@ -484,3 +484,39 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 23 tests, OK with 2 live tests skipped, on 2026-11-30. A live 120-row run the same day wrote a report file identical to the terminal report.
 Traces: S-006, R-010, R-015, R-016, L-038
 Status: active
+
+## L-041 S-007 also changes the input checker
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: S-007 changes data_maker/core.py, which its Touches line does not list: the description and row-count checks became check_request, and the "schema required" error was removed. check_inputs now expects a schema text or file, so S-008 must pass the form's schema text even when it is empty.
+Why: Suggestion mode needs those two checks without a schema, and the error became unreachable.
+Basis: ACTUAL
+Evidence: check_request and load_schema in data_maker/core.py; PLAN S-002 Builds, "until S-007 replaces it".
+Traces: S-007, S-002, S-008, D-001, R-001, R-003, R-017
+Status: active
+
+## L-042 A suggestion prints only the schema line
+
+Date: 2026-11-30
+Stage: build
+Type: DECISION
+What: Suggestion mode prints one schema line with no report or judging summary, ignores --out, and ends a quota refusal or other model failure with a one-line error and a non-zero exit.
+Why: No rows are generated or judged, so R-010 and R-015 are read as covering generation runs, and the line must paste back cleanly.
+Basis: ACTUAL
+Evidence: PLAN S-007 done check, "stdout is that line"; DESIGN D-008; print_suggested_schema in data_maker/cli.py.
+Traces: S-007, D-008, R-010, R-015, R-017, R-018
+Status: active
+
+## L-043 S-007 suggests a schema that pastes back
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: With a description, a row count, and no schema, the CLI prints a suggested inline schema and writes no CSV; the line works as --schema.
+Why: A user with no schema can start from the model's suggestion.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 27 tests, OK with 3 live tests skipped, and `uv run --env-file .env python -m unittest tests.test_live` ran 3 tests, OK, on 2026-11-30. A live Minas Tirith suggestion pasted back the same day delivered 20 rows under its field names.
+Traces: S-007, R-017, R-018
+Status: active
