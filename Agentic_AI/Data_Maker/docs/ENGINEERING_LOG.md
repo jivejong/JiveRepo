@@ -700,3 +700,15 @@ Basis: SPECULATIVE
 Evidence: request_json_array in data_maker/model.py calls json.loads outside its try block, and judge reads verdict["row"] unguarded; no such response has been observed.
 Traces: S-009, R-023, R-024
 Status: open
+
+## L-059 S-010 allows one web server at a time
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: Starting the web UI while another holds 127.0.0.1:8765 now exits non-zero with a one-line error naming the address, and the first keeps serving. This completes R-025.
+Why: A second server bound the same port without complaint on Windows.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 36 tests, OK with 3 live tests skipped, on 2026-11-30. Running `uv run python -m data_maker.web` twice with a placeholder key the same day made the second exit 1 naming the address, and a restart right after use served the form.
+Traces: S-010, R-025, D-009, L-047
+Status: active

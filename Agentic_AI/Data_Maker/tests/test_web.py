@@ -69,3 +69,9 @@ class WebTest(unittest.TestCase):
         self.start_server()
         self.assertIn('action="/run"', self.request("/")[1])
         self.assertEqual(self.host, "127.0.0.1")
+
+    def test_r025_a_second_server_fails_and_the_first_keeps_serving(self):
+        self.start_server()
+        with self.assertRaises(OSError):
+            create_server(self.model, self.port)
+        self.assertIn('action="/run"', self.request("/")[1])

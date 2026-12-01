@@ -1,5 +1,6 @@
 import html
 import io
+import sys
 from collections.abc import Iterable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -90,15 +91,27 @@ class WebHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def create_server(model: ModelService, port: int) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer((LOOPBACK, port), WebHandler)
+class WebServer(ThreadingHTTPServer):
+    # R-025: with reuse on, Windows lets a second server bind a port already in use.
+    allow_reuse_address = False
+
+
+def create_server(model: ModelService, port: int) -> WebServer:
+    server = WebServer((LOOPBACK, port), WebHandler)
     server.model = model
     server.last_csv = None
     return server
 
 
 def main() -> None:
-    create_server(connect_model(), PORT).serve_forever()
+    model = connect_model()
+    try:
+        server = create_server(model, PORT)
+    except OSError as failure:
+        sys.exit(
+            f"error: cannot start the web UI on {LOOPBACK}:{PORT}: {failure.strerror}"
+        )
+    server.serve_forever()
 
 
 if __name__ == "__main__":
