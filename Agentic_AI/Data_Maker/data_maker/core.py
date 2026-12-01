@@ -14,6 +14,9 @@ MAX_ROWS = 100_000
 FIRST_JUDGED = 100
 # R-009: more than this many rejections in the first 100 rows -> percent judged after.
 RATE_STEPS = ((49, 100), (40, 80), (30, 60), (20, 40), (10, 20), (-1, 10))
+# Why a repair is not kept.
+FAILED_SCHEMA = "its repair failed the schema check"
+UNCHANGED = "its repair changed nothing"
 
 
 @dataclass(frozen=True)
@@ -204,6 +207,11 @@ def judge_sample(
     return dict(zip(positions, verdicts))
 
 
+def is_rejection(verdict: list[str] | None) -> bool:
+    # Only an empty list passes; no verdict (None) rejects with no failed check.
+    return verdict != []
+
+
 def tally_verdicts(
     verdicts: dict[int, list[str] | None],
     rejected: dict[int, list[str] | None],
@@ -228,9 +236,10 @@ def judge_part(
     Adds the part's verdicts to the totals.
     """
     verdicts = judge_sample(inputs, model, rows, first_number, rate)
-    # Only an empty list passes; no verdict (None) rejects with no failed check.
     rejected = {
-        position: failed for position, failed in verdicts.items() if failed != []
+        position: failed
+        for position, failed in verdicts.items()
+        if is_rejection(failed)
     }
     tally_verdicts(verdicts, rejected, totals)
     accepted = [row for position, row in enumerate(rows) if position not in rejected]
@@ -277,6 +286,16 @@ def append_rows(writer, rows: list[dict], fields: list[Field], totals: Counter) 
     totals["delivered"] += len(rows)
 
 
+def repair_problem(row: dict, repaired: dict, fields: list[Field]) -> str | None:
+    """Says why a repair of row is not kept, or returns None if it is kept."""
+    if not passes_schema(repaired, fields):
+        return FAILED_SCHEMA
+    # R-011: an unchanged repair would write the row in its rejected form.
+    if csv_values(repaired, fields) == csv_values(row, fields):
+        return UNCHANGED
+    return None
+
+
 def append_repairs(
     writer,
     inputs: Inputs,
@@ -287,10 +306,10 @@ def append_repairs(
     """Makes one repair attempt on each row and appends the repairs that can be kept."""
     for row, failed_checks in to_repair:
         repaired = model.repair(inputs.description, inputs.fields, row, failed_checks)
-        if not passes_schema(repaired, inputs.fields):
+        problem = repair_problem(row, repaired, inputs.fields)
+        if problem == FAILED_SCHEMA:
             totals["schema"] += 1
-        # R-011: an unchanged repair would write the row in its rejected form.
-        elif csv_values(repaired, inputs.fields) != csv_values(row, inputs.fields):
+        elif problem is None:
             append_rows(writer, [repaired], inputs.fields, totals)
 
 

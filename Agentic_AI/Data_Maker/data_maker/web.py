@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import parse_qsl
 
 from .cli import QUOTA_REFUSAL, connect_model, error_lines, one_line
-from .core import RunResult, check_inputs, format_report, run
+from .comic import COMIC_BOOK_GUY, STAN_LEE, NarratedModel, reports
+from .core import RunResult, check_inputs, run
 from .model import Field, ModelService
 
 # R-022: bound to the loopback address, the server cannot be reached from elsewhere.
@@ -19,8 +20,8 @@ STYLE = Path(__file__).with_name("theme.css").read_text(encoding="utf-8")
 IMAGE_FOLDER = Path(__file__).parent.parent / "images"
 # Only these paths are served from disk, so a request cannot reach another file.
 IMAGES = {
-    f"/images/{name}": IMAGE_FOLDER / name
-    for name in ("stanLee.png", "comicBookGuy.png")
+    f"/images/{image}": IMAGE_FOLDER / image
+    for _, image in (STAN_LEE, COMIC_BOOK_GUY)
 }
 # If this cannot be loaded, the style sheet falls back to installed fonts.
 FONTS = (
@@ -35,7 +36,7 @@ FORM = f"""<!doctype html>
 <style>
 {STYLE}</style>
 <h1>Canonical Data Maker</h1>
-<form method="post" action="/run">
+<form method="post" action="/run#report">
 <p><label>Description<br>
 <textarea name="description" rows="3" cols="80"></textarea></label></p>
 <p><label>Schema (name:type, ...)<br>
@@ -43,7 +44,16 @@ FORM = f"""<!doctype html>
 <p><label>Rows<br><input name="rows"></label></p>
 <p><button>Generate</button></p>
 </form>
+<div id="report"></div>
 """
+# The panels shown during a run are hidden by the part written once it is over.
+# The browser follows #report only after the whole page arrives, so a script
+# brings the panels into view as the run starts.
+OPEN_LIVE = (
+    '<div class="live">\n'
+    '<script>document.getElementById("report").scrollIntoView()</script>\n'
+)
+CLOSE_LIVE = "</div>\n<style>.live { display: none; }</style>\n"
 
 
 def paragraphs(lines: Iterable[str]) -> str:
@@ -51,67 +61,18 @@ def paragraphs(lines: Iterable[str]) -> str:
     return "".join(f'<p class="message">{html.escape(line)}</p>\n' for line in lines)
 
 
-def render_result(result: RunResult) -> str:
+def render_result(
+    result: RunResult, narrator: NarratedModel, fields: list[Field]
+) -> str:
     messages = []
     if result.stopped_by_quota:
         messages.append(f"stopped: {QUOTA_REFUSAL}")
     if result.model_failure:
         messages.append(f"error: {one_line(result.model_failure)}")
     return (
-        f"{paragraphs(messages)}<pre>{format_report(result)}</pre>\n"
+        f"{paragraphs(messages)}{reports(result, narrator, fields)}"
         '<p><a href="/download">Download CSV</a></p>\n'
     )
-
-
-def step_panel(image: str, name: str, action: str) -> str:
-    return (
-        f'<figure class="step"><img src="/images/{image}" alt="{name}">'
-        f'<figcaption class="bubble">{name} is {action}...</figcaption></figure>\n'
-    )
-
-
-# R-028: what the page shows while each kind of request is in progress.
-GENERATING = step_panel("stanLee.png", "Stan Lee", "generating rows")
-JUDGING = step_panel("comicBookGuy.png", "Comic Book Guy", "judging the rows")
-REPAIRING = step_panel("comicBookGuy.png", "Comic Book Guy", "retconning rejected rows")
-# The panels sit on a stage, which is hidden once the run is over.
-OPEN_STAGE = '<div class="stage">\n'
-CLOSE_STAGE = "</div>\n<style>.stage { display: none; }</style>\n"
-
-
-class NarratedModel:
-    """Shows the step each request belongs to, then passes it to the model (D-011)."""
-
-    def __init__(self, model: ModelService, show: Callable[[str], None]):
-        self.model = model
-        self.show = show
-        self.panel = None
-
-    def show_step(self, panel: str) -> None:
-        # Repairs come one request per row, so a panel is shown only on a change.
-        if panel != self.panel:
-            self.show(panel)
-            self.panel = panel
-
-    def generate(self, description: str, fields: list[Field], n: int) -> list[dict]:
-        self.show_step(GENERATING)
-        return self.model.generate(description, fields, n)
-
-    def judge(
-        self, description: str, fields: list[Field], rows: list[dict]
-    ) -> list[list[str] | None]:
-        self.show_step(JUDGING)
-        return self.model.judge(description, fields, rows)
-
-    def repair(
-        self,
-        description: str,
-        fields: list[Field],
-        row: dict,
-        failed_checks: list[str],
-    ) -> dict:
-        self.show_step(REPAIRING)
-        return self.model.repair(description, fields, row, failed_checks)
 
 
 def run_form(
@@ -119,7 +80,7 @@ def run_form(
 ) -> tuple[str, str | None]:
     """Returns what to show for a submitted form, plus its CSV if a run took place.
 
-    While a run is in progress, show is given the panel of each step.
+    While a run is in progress, show is given the panel of each step it reaches.
     """
     # A blank field is absent from the form; the schema is then checked as empty text.
     inputs = check_inputs(
@@ -128,10 +89,12 @@ def run_form(
     if isinstance(inputs, list):
         return paragraphs(error_lines(inputs)), None
     out_stream = io.StringIO()
-    show(OPEN_STAGE)
-    result = run(inputs, NarratedModel(model, show), out_stream)
-    show(CLOSE_STAGE)
-    return render_result(result), out_stream.getvalue()
+    narrator = NarratedModel(model, show)
+    show(OPEN_LIVE)
+    result = run(inputs, narrator, out_stream)
+    show(CLOSE_LIVE)
+    shown = render_result(result, narrator, inputs.fields)
+    return shown, out_stream.getvalue()
 
 
 class WebHandler(BaseHTTPRequestHandler):

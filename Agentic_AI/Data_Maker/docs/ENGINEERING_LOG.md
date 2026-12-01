@@ -964,3 +964,27 @@ Basis: ACTUAL
 Evidence: User request "Can we place them inline of the main page as part of the generation report, and just add their remarks?" and answer "Panels stack up (Recommended)", 2026-11-30.
 Traces: R-028, R-029, R-030, R-031, D-011, S-014, L-079
 Status: active
+
+## L-081 A script scrolls to the panels as a run starts
+
+Date: 2026-11-30
+Stage: build
+Type: DECISION
+What: A one-line script at the start of the live panels scrolls the page to them, which D-011 and the S-014 Builds line now state.
+Why: The browser follows the #report fragment only once the whole page has arrived, so the panels stayed below the window during a run.
+Basis: ACTUAL
+Evidence: In headless Edge on 2026-11-30, six seconds into a run the page had not scrolled without the script, and with it had scrolled to #report.
+Traces: S-014, D-011, R-028
+Status: active
+
+## L-082 S-014 puts the characters and their reports on the page
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: During a web run each character's panel is added below the form and stays, and a finished run shows Stan Lee's generation report and Comic Book Guy's data quality and retcon reports, each with a remark. This completes R-028 as amended, R-029, R-030, and R-031.
+Why: The user asked for the characters on the main page as part of the report, with their remarks.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 55 tests, OK with 3 live tests skipped, on 2026-11-30. The same day, 5,000 random model scripts gave the same CSV and result from the old and new data_maker/core.py, and headless Edge showed the panels during a run and the three reports after it. The user answered "pass" to the manual browser check on 2026-11-30.
+Traces: S-014, R-028, R-029, R-030, R-031, D-011, L-080, L-081
+Status: active

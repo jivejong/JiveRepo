@@ -17,10 +17,10 @@ IMAGE_FOLDER = Path(__file__).parent.parent / "images"
 FORM_INPUT = {"description": "adult residents of Ohio", "schema": SCHEMA, "rows": "10"}
 
 
-def watch_steps(**model_script):
+def watch_steps(rows="10", **model_script):
     """Runs the form, noting the latest part of the page at each model request.
 
-    Returns every part shown, then the one noted for each request.
+    Returns every part shown during the run, then the one noted for each request.
     """
     model = FakeModel([GOOD], **model_script)
     shown, at_each_request = [], []
@@ -31,7 +31,7 @@ def watch_steps(**model_script):
         count_call()
 
     model.count_call = note_the_page_then_count_the_call
-    run_form(FORM_INPUT, model, shown.append)
+    run_form(FORM_INPUT | {"rows": rows}, model, shown.append)
     return shown, at_each_request
 
 
@@ -89,14 +89,14 @@ class WebTest(unittest.TestCase):
 
     def test_r022_page_loads_from_a_server_bound_to_loopback_only(self):
         self.start_server()
-        self.assertIn('action="/run"', self.request("/")[1])
+        self.assertIn('action="/run#report"', self.request("/")[1])
         self.assertEqual(self.host, "127.0.0.1")
 
     def test_r025_a_second_server_fails_and_the_first_keeps_serving(self):
         self.start_server()
         with self.assertRaises(OSError):
             create_server(self.model, self.port)
-        self.assertIn('action="/run"', self.request("/")[1])
+        self.assertIn('action="/run#report"', self.request("/")[1])
 
     def test_r027_the_tab_title_and_heading_name_the_tool(self):
         self.start_server()
@@ -127,6 +127,16 @@ class WebTest(unittest.TestCase):
             self.assertIn(f'src="/images/{image}"', panel)
             self.assertIn(words, panel)
 
+    def test_r028_a_shown_character_stays_on_the_page_until_the_run_ends(self):
+        # Two batches, so generating and judging each happen twice.
+        shown = watch_steps(rows="100", verdicts=[["a"]])[0]
+        page = "".join(shown)
+        for action in ("is generating", "is judging", "is retconning"):
+            self.assertEqual(page.count(action), 1)
+        # The one thing that hides the panels is written last, after the run.
+        self.assertEqual(page.count("display: none"), 1)
+        self.assertIn("display: none", shown[-1])
+
     def test_r028_a_run_with_no_repair_request_shows_no_repair_step(self):
         shown = watch_steps()[0]
         self.assertNotIn("retconning", "".join(shown))
@@ -141,7 +151,7 @@ class WebTest(unittest.TestCase):
             count_call()
 
         self.model.count_call = count_the_call_once_the_browser_has_closed
-        # Ten batches, so there are many panels left to write to the closed browser.
+        # Several parts of the page are still unwritten when the browser closes.
         body = urlencode(FORM_INPUT | {"rows": "500"}).encode()
         head = f"POST /run HTTP/1.0\r\nContent-Length: {len(body)}\r\n\r\n".encode()
         with contextlib.redirect_stderr(io.StringIO()):

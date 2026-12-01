@@ -1,0 +1,120 @@
+import unittest
+
+from data_maker.web import run_form
+from tests.fake_model import FakeModel
+from tests.test_cli import GOOD, REPORT
+from tests.test_web import FORM_INPUT
+
+BOB = GOOD | {"name": "Bob Reed", "age": "-5"}
+CY = GOOD | {"name": "Cy Moss"}
+DEE = GOOD | {"name": "Dee Park"}
+FIXED_BOB = BOB | {"age": "40"}
+
+
+def run_page(rows="10", **model_script):
+    """Runs the form against the stand-in model; returns the results and the model."""
+    model = FakeModel([GOOD], **model_script)
+    page = run_form(FORM_INPUT | {"rows": rows}, model, lambda part: None)[0]
+    return page, model
+
+
+def section(page, heading):
+    """Returns the part of the results from a report's heading to its end."""
+    start = page.index(f"<h2>{heading}</h2>")
+    return page[start : page.index("</section>", start)]
+
+
+class ReportTest(unittest.TestCase):
+    def test_r031_stan_lee_states_the_rows_requested_and_delivered(self):
+        report = section(run_page()[0], "Generation Report")
+        self.assertIn('src="/images/stanLee.png"', report)
+        self.assertIn("asked for 10 rows", report)
+        self.assertIn("1 row made it to print", report)
+
+    def test_r029_r031_no_model_request_is_made_for_a_remark(self):
+        model = run_page()[1]
+        self.assertEqual(model.calls, 2)  # one generation and one judging request
+
+    def test_r029_the_report_shows_comic_book_guy_and_every_field(self):
+        report = section(run_page()[0], "Data Quality Report")
+        self.assertIn('src="/images/comicBookGuy.png"', report)
+        fields = REPORT.format(10, 1, 0, 0, 0, 0, 1, 0, 100)
+        self.assertIn(f"<pre>{fields}</pre>", report)
+
+    def test_r029_the_remark_states_the_rows_judged_and_rejected(self):
+        page = run_page(batches=[[GOOD, BOB]], verdicts=[[], ["a"]])[0]
+        report = section(page, "Data Quality Report")
+        self.assertIn("judged 2 rows and rejected 1 row", report)
+
+    def test_r029_the_remark_names_a_failed_check_and_a_value_of_that_row(self):
+        # The schema's first field is name.
+        page = run_page(batches=[[GOOD, BOB]], verdicts=[[], ["b"]])[0]
+        report = section(page, "Data Quality Report")
+        self.assertIn("check (b) consistency", report)
+        self.assertIn("Bob Reed", report)
+        self.assertNotIn("Ada Quill", report)
+
+    def test_r029_with_no_rejected_rows_the_remark_says_so(self):
+        report = section(run_page()[0], "Data Quality Report")
+        self.assertIn("rejected none", report)
+
+    def test_r030_the_report_shows_comic_book_guy_with_a_remark(self):
+        report = section(run_page(verdicts=[["a"]])[0], "Retcon Report")
+        self.assertIn('src="/images/comicBookGuy.png"', report)
+        self.assertIn('<p class="bubble">', report)
+
+    def test_r030_retconned_and_dropped_rows_add_up_to_the_rejected_rows(self):
+        page = run_page(
+            batches=[[GOOD, BOB, CY]],
+            verdicts=[[], ["a"], ["c"]],
+            repairs=[FIXED_BOB, {}],
+        )[0]
+        self.assertIn("Rows rejected: 2", page)
+        report = section(page, "Retcon Report")
+        self.assertIn("Rows retconned: 1", report)
+        self.assertIn("Rows dropped: 1", report)
+
+    def test_r030_each_listed_row_shows_its_failed_checks_and_outcome(self):
+        page = run_page(
+            batches=[[BOB, GOOD, CY, DEE]],
+            verdicts=[["a", "b"], ["a"], ["c"], None],
+            repairs=[FIXED_BOB, GOOD | {"age": "old"}, CY],
+        )[0]
+        entries = section(page, "Retcon Report").split("<li>")[1:]
+        self.assertEqual(len(entries), 4)
+        self.assertIn("(a) ranges, (b) consistency", entries[0])
+        self.assertIn("Retconned", entries[0])
+        self.assertIn("age: <del>-5</del> &rarr; <ins>40</ins>", entries[0])
+        self.assertEqual(entries[0].count("<del>"), 1)
+        self.assertIn("Dropped: its repair failed the schema check", entries[1])
+        self.assertIn("Dropped: its repair changed nothing", entries[2])
+        self.assertIn("Dropped: the judge returned no verdict", entries[3])
+
+    def test_r030_only_the_first_20_rejected_rows_are_listed(self):
+        rows = [GOOD | {"name": f"Person {number}."} for number in range(1, 26)]
+        page = run_page(rows="25", batches=[rows], verdicts=[["a"]] * 25)[0]
+        report = section(page, "Retcon Report")
+        self.assertEqual(report.count("<li>"), 20)
+        self.assertIn("Person 20.", report)
+        self.assertNotIn("Person 21.", report)
+        self.assertIn("Rejected rows not listed here: 5", report)
+
+    def test_r030_with_no_rejected_rows_there_is_nothing_to_retcon(self):
+        report = section(run_page()[0], "Retcon Report")
+        self.assertIn("nothing to retcon", report)
+
+    def test_r030_row_values_holding_markup_are_shown_as_text(self):
+        marked = BOB | {"name": "<script>x</script>"}
+        repaired = marked | {"name": "<b>Bob</b>"}
+        page = run_page(batches=[[marked]], verdicts=[["a"]], repairs=[repaired])[0]
+        self.assertNotIn("<script>", page)
+        self.assertNotIn("<b>", page)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt;", page)
+        self.assertIn("&lt;b&gt;Bob&lt;/b&gt;", page)
+
+    def test_r030_a_row_left_unrepaired_by_a_stopped_run_is_listed_as_dropped(self):
+        # Call 3 is the repair request.
+        page = run_page(verdicts=[["a"]], refused_call=3)[0]
+        report = section(page, "Retcon Report")
+        self.assertIn("Dropped: the run stopped before its repair", report)
+        self.assertIn("Rows dropped: 1", report)

@@ -30,14 +30,10 @@ h1 {
   transform: rotate(-2deg);
 }
 
-form,
-pre {
-  background: var(--yellow);
-  border: 4px solid var(--black);
-}
-
 form {
   padding: 0.5rem 1.5rem;
+  background: var(--yellow);
+  border: 4px solid var(--black);
   box-shadow: 10px 10px 0 var(--black);
 }
 
@@ -102,9 +98,7 @@ a:active {
 }
 
 pre {
-  margin: 2.5rem 0 1.5rem;
-  padding: 1rem 1.5rem;
-  box-shadow: 10px 10px 0 var(--red);
+  margin: 1.5rem 0 0;
   font: 700 1.2rem/1.6 var(--lettering);
   white-space: pre-wrap;
 }
@@ -117,45 +111,51 @@ pre {
   font-size: 1.25rem;
 }
 
-/* R-028: the stage covers the window while a run is in progress. */
-.stage {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  background: var(--halftone) var(--yellow);
+/* Room below the form, so the first panel of a run can be scrolled to the top. */
+.live {
+  /* Keeps the panels' margins inside, so they cannot shift what was scrolled to. */
+  display: flow-root;
+  min-height: 100vh;
 }
 
-/* Every step takes the same cell, so each new panel covers the one before. */
-.step {
-  grid-area: 1 / 1;
-  /* Keeps a panel's bubble from showing through the panels that follow it. */
-  z-index: 0;
-  display: flex;
-  box-sizing: border-box;
-  width: min(40rem, 90vw);
-  align-items: center;
-  justify-content: center;
-  gap: 2.5rem;
-  margin: 0;
+/* The panels of a running run and of its reports. */
+.panel {
+  margin: 2.5rem 0;
   padding: 1.5rem;
   background: var(--yellow);
   border: 4px solid var(--black);
   box-shadow: 10px 10px 0 var(--red);
 }
 
-.step img {
+h2 {
+  margin: 0 0 1.2rem;
+  color: var(--red);
+  font: 400 2.4rem/1.2 var(--headline);
+  letter-spacing: 0.05em;
+  text-shadow: 2px 2px 0 var(--black);
+}
+
+.speaker {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.speaker img {
+  flex: none;
   height: 200px;
 }
 
 .bubble {
   position: relative;
+  flex: 1;
+  margin: 0;
   padding: 1rem 1.5rem;
   background: var(--white);
   border: 4px solid var(--black);
   border-radius: 1.5rem;
-  font: 400 1.8rem/1.3 var(--headline);
-  letter-spacing: 0.05em;
+  font: 700 1.35rem/1.5 var(--lettering);
+  overflow-wrap: anywhere;
 }
 
 /* The tail of the speech bubble, pointing at the character. */
@@ -170,4 +170,33 @@ pre {
   border: solid var(--black);
   border-width: 0 0 4px 4px;
   rotate: 45deg;
+}
+
+/* R-030: the rejected rows. */
+.retcon {
+  padding-left: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.retcon li {
+  padding: 0.5rem 0;
+  border-top: 3px dashed var(--black);
+}
+
+.retcon li::marker {
+  color: var(--red);
+}
+
+.retcon p {
+  margin: 0.2rem 0;
+}
+
+strong,
+del {
+  color: var(--red);
+}
+
+ins {
+  text-decoration: none;
+  border-bottom: 3px solid var(--black);
 }
