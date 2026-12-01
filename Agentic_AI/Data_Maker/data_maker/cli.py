@@ -52,6 +52,11 @@ def connect_model() -> GeminiService:
     return GeminiService(api_key)
 
 
+def one_line(text: str) -> str:
+    """Joins error text that can span lines, as library errors do, onto one line."""
+    return " ".join(text.split())
+
+
 def print_suggested_schema(
     description: str | None, rows_text: str | None, model: ModelService | None
 ) -> None:
@@ -65,7 +70,7 @@ def print_suggested_schema(
     except QuotaRefused:
         sys.exit(f"error: {QUOTA_REFUSAL}")
     except ModelFailure as failure:
-        sys.exit(f"error: {' '.join(str(failure).split())}")
+        sys.exit(f"error: {one_line(str(failure))}")
     try:
         fields = parse_schema(suggestion)
     except ValueError as failure:
@@ -80,8 +85,7 @@ def report_outcome(result: RunResult, report_path: Path) -> None:
     if result.stopped_by_quota:
         print(f"stopped: {QUOTA_REFUSAL}")
     if result.model_failure:
-        # Library error text can span lines; the error stays on one.
-        print(f"error: {' '.join(result.model_failure.split())}", file=sys.stderr)
+        print(f"error: {one_line(result.model_failure)}", file=sys.stderr)
     print(
         f"Judging: {result.judged} judged, {result.rejected} rejected, "
         f"sample rate {result.sample_rate}%"

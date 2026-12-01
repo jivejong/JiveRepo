@@ -520,3 +520,63 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 27 tests, OK with 3 live tests skipped, and `uv run --env-file .env python -m unittest tests.test_live` ran 3 tests, OK, on 2026-11-30. A live Minas Tirith suggestion pasted back the same day delivered 20 rows under its field names.
 Traces: S-007, R-017, R-018
 Status: active
+
+## L-044 S-008 also changes the command-line module
+
+Date: 2026-11-30
+Stage: build
+Type: DEVIATION
+What: S-008 changes data_maker/cli.py, which its Touches line does not list: the one-line error formatting became one_line, and the web module imports it with connect_model and QUOTA_REFUSAL.
+Why: The web UI needs the same key check and messages, and the formatting would otherwise appear a third time.
+Basis: ACTUAL
+Evidence: one_line in data_maker/cli.py; imports in data_maker/web.py.
+Traces: S-008, D-001, R-020
+Status: active
+
+## L-045 Web behavior that PLAN does not state
+
+Date: 2026-11-30
+Stage: build
+Type: DECISION
+What: A non-quota model failure shows a one-line error above the report and download, a download before any run returns 404, and the key is checked when the server starts. A web run writes no report file and adds no separate judging line.
+Why: The error and key check follow the command line, and the report on the page already holds rows judged, rows rejected, and sample rate.
+Basis: ACTUAL
+Evidence: do_GET, render_result, and main in data_maker/web.py; L-019. A run against a local stub on 2026-11-30 showed the one-line error for a 503.
+Traces: S-008, R-010, R-016, R-020, R-021
+Status: active
+
+## L-046 Check where a web request comes from
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Propose rejecting requests whose Host or Origin header is not the server's own loopback address.
+Why: Another web page open in a browser on this machine may be able to submit the form and spend model calls, which R-022 does not cover.
+Basis: SPECULATIVE
+Evidence: WebHandler in data_maker/web.py reads neither header; not tried from a browser.
+Traces: S-008, R-022, D-009
+Status: open
+
+## L-047 A second web server starts without an error on Windows
+
+Date: 2026-11-30
+Stage: build
+Type: PROPOSAL
+What: Propose that starting the web UI on a port already in use ends with an error naming the address.
+Why: A second server binds the same port without complaint, so it is unclear which one answers.
+Basis: SPECULATIVE
+Evidence: Two create_server calls on one port both succeeded on this Windows workstation on 2026-11-30.
+Traces: S-008, D-009
+Status: open
+
+## L-048 S-008 serves the tool as a local web UI
+
+Date: 2026-11-30
+Stage: build
+Type: SLICE
+What: A web page at 127.0.0.1:8765 takes a description, schema text, and row count, shows input errors or the run report, and serves the last run's CSV as a download.
+Why: A developer on this machine can run the tool from a browser under the same input checks as the command line.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest` ran 32 tests, OK with 3 live tests skipped, and the 3 live tests passed on 2026-11-30. The user reported the manual browser check as "pass" on 2026-11-30, and connections to this machine's network addresses were refused the same day.
+Traces: S-008, R-019, R-020, R-021, R-022, D-009
+Status: active
