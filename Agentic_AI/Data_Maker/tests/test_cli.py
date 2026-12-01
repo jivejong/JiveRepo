@@ -91,13 +91,13 @@ class CliTest(unittest.TestCase):
             with self.subTest(description=description):
                 self.assert_rejected("description", description=description)
 
-    def test_r002_schema_file_sets_the_header_in_schema_order(self):
+    def test_r002_file_and_inline_schemas_set_the_header_in_schema_order(self):
         schema_file = self.folder / "schema.txt"
         schema_file.write_text(SCHEMA.replace(", ", "\n"), encoding="utf-8-sig")
         lines = self.run_cli(schema=None, schema_file=schema_file)
         self.assertEqual(lines, [HEADER])
-
-    def test_r002_inline_schema_gives_the_same_header(self):
+        # Removed so the inline run cannot pass on the file the first run left.
+        self.out.unlink()
         self.assertEqual(self.run_cli(), [HEADER])
 
     def test_r002_bad_schema_is_rejected_naming_the_problem(self):
