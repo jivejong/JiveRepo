@@ -1,4 +1,4 @@
-# DESIGN: synthetic-data-generator (SPEC version: 0.6)
+# DESIGN: synthetic-data-generator (SPEC version: 0.7)
 
 ## Shape
 
@@ -33,7 +33,7 @@ Status: active
 
 ### D-003 JSON mode, all values as strings
 
-Decision: Each request uses JSON output with a response schema: an array of objects keyed by field name, every value a string. All type parsing is local.
+Decision: Each request uses JSON output with a response schema: an array of objects keyed by field name, every value a string. All type parsing is local. A reply that cannot be read in the shape its request asked for raises `ModelFailure`.
 Options: CSV text from the model (quoting and escaping failures) | function calling (more ceremony, same result)
 Why: Local parsing makes R-005 uniform; "12.5" as integer and "2026-02-30" as date are rejected by the same code.
 Basis: ACTUAL
@@ -113,11 +113,11 @@ Status: active
 
 ### D-011 Web page streamed as the run progresses
 
-Decision: `POST /run` writes the page in parts: the form, then a panel the first time the run reaches generating, judging, and repairing, each below the one before. When the run ends, CSS hides those panels and the reports, each with its character and remark, are written in their place. A `ModelService` wrapper in `comic` sees each step as its request is made and notes the rejected rows and their repairs. The rules for rejecting a row and keeping a repair are `core` functions that the pipeline and the retcon report share. A one-line script scrolls to the panels as the run starts, and the form posts to `/run#report`, so the finished page and input errors are scrolled to as well. Styles live in `data_maker/theme.css`, inlined into the page; fonts are Bangers and Comic Neue from Google Fonts with installed fallbacks; the two character images are served from `images/`.
+Decision: `POST /run` writes the page in parts: the form, then a panel the first time the run reaches generating, judging, and repairing, each below the one before. When the run ends, CSS hides those panels and the reports, each with its character and remark, are written in their place. A `ModelService` wrapper in `comic` sees each step as its request is made and notes the rejected rows and their repairs. The rules for rejecting a row and keeping a repair are `core` functions that the pipeline and the retcon report share. The wrapper also knows whose request was made last, so a stopped run's error is given to that character. A one-line script scrolls to the panels as the run starts, and the form posts to `/run#report`, so the finished page and input errors are scrolled to as well. Styles live in `data_maker/theme.css`, inlined into the page; fonts are Bangers and Comic Neue from Google Fonts with installed fallbacks; the two character images are served from `images/`.
 Options: a background thread with the page polling a status route (shared state and JavaScript) | one loading screen for the whole run (does not follow the steps) | progress callbacks in `core` (changes the pipeline both front ends share) | one panel over the whole window, replaced at each step (built in S-013; passes too quickly to read)
 Why: R-028 needs each step shown as it happens, and this keeps the synchronous run of D-009 with no new dependency or thread.
 Basis: ACTUAL
-Traces: R-027, R-028, R-029, R-030, R-031
+Traces: R-027, R-028, R-029, R-030, R-031, R-032
 Revisit when: a step must be shown that makes no model request.
 Status: active
 

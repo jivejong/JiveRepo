@@ -1,4 +1,4 @@
-# PLAN: synthetic-data-generator (SPEC version: 0.6)
+# PLAN: synthetic-data-generator (SPEC version: 0.7)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
@@ -17,11 +17,13 @@
 | S-012 | Comic book theme | R-027, R-028 | Titled, themed page at 127.0.0.1:8765 | Unit tests pass; manual browser check passes | S | S-008 |
 | S-013 | Characters during a run | R-028 | Stan Lee and Comic Book Guy appear as the run moves | Unit tests pass; manual live run in the browser passes | S | S-012 |
 | S-014 | Characters and reports on the page | R-028, R-029, R-030, R-031 | Each character stays on the page with a remark and report | Unit tests pass; manual live run in the browser passes | M | S-013 |
+| S-015 | Unreadable responses and errors in character | R-023, R-032 | A stopped run shows its reports and a character's error message | Unit tests pass; manual browser check passes | S | S-014 |
 
 Sizes: 7 S + 2 M = 5.5 sessions = 11 hours at about 2 hours per session; appetite is 11 hours max (SPEC 0.3), so no margin.
 Must slices (SP-001 to S-004) come before should slices (S-005 to S-008).
 Deviation (2026-11-30): S-009 to S-011, added for SPEC 0.4, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
 Deviation (2026-11-30): S-012 to S-014, added for SPEC 0.5, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
+Deviation (2026-11-30): S-015, added for SPEC 0.7, is not in the sizes above and falls outside the 11-hour appetite, which is unchanged.
 
 Notes:
 - Every done check also requires the full suite to pass: `uv run python -m unittest` exits 0.
@@ -220,6 +222,18 @@ Done check:
 - Unit (FakeModel): one test per criterion of R-029, R-030, and R-031, and of the amended R-028 that a test can observe.
 - Manual: a live run in the browser shows the panels staying on the page, then the three reports.
 Not in this slice: showing rows in the command-line report (DC-03 is unchanged).
+
+## S-015 Unreadable responses and errors in character
+
+Builds:
+- R-023: a reply that is not JSON, not an array of objects, or lacks what its request asked for (a verdict's row number and known checks, a suggested field's name and type) raises `ModelFailure`, so R-024 and R-017 apply to it as to any other failure.
+- R-032: a stopped web run opens its results with a panel in which Stan Lee (generation) or Comic Book Guy (judging or repair) delivers a line written in the code, with the existing plain cause beneath.
+Touches: `model`, `comic`, `web`, `tests/`.
+Interfaces: `GeminiService.request_text(prompt, item_schema) -> str`, the one method that calls the model, so tests can script its reply (D-003, D-004).
+Done check:
+- Unit: each kind of unreadable reply raises `ModelFailure` from `generate`, `judge`, `repair`, or `suggest_schema`, and a readable one is returned as before; one test per R-032 criterion.
+- Manual: a stopped run in the browser shows the character's message, the cause, and the reports.
+Not in this slice: character voices on the command line (R-032 is the web UI); retries beyond R-024.
 
 ## Gate report (2026-11-29)
 

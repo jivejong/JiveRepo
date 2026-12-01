@@ -699,7 +699,7 @@ Why: It would end the run in a Python traceback, with no further attempt for a j
 Basis: SPECULATIVE
 Evidence: request_json_array in data_maker/model.py calls json.loads outside its try block, and judge reads verdict["row"] unguarded; no such response has been observed.
 Traces: S-009, R-023, R-024
-Status: open
+Status: accepted
 
 ## L-059 S-010 allows one web server at a time
 
@@ -987,4 +987,16 @@ Why: The user asked for the characters on the main page as part of the report, w
 Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 55 tests, OK with 3 live tests skipped, on 2026-11-30. The same day, 5,000 random model scripts gave the same CSV and result from the old and new data_maker/core.py, and headless Edge showed the panels during a run and the three reports after it. The user answered "pass" to the manual browser check on 2026-11-30.
 Traces: S-014, R-028, R-029, R-030, R-031, D-011, L-080, L-081
+Status: active
+
+## L-083 Unreadable responses become failures, and errors get a voice
+
+Date: 2026-11-30
+Stage: design
+Type: PLAN_CHANGE
+What: L-058 is accepted: SPEC 0.7 makes an unreadable model response a model-service failure under R-023 and adds R-032, a character's error message for any stopped web run. D-003 and D-011 are amended, and slice S-015 is added outside the unchanged 11-hour appetite. The command line keeps its plain one-line error.
+Why: Such a response ends the run in a traceback, and on the web it leaves the progress panels with no report.
+Basis: ACTUAL
+Evidence: User instruction "L58 - write an error message in the character's voice" and answer "Any error (Recommended)", 2026-11-30.
+Traces: L-058, R-023, R-024, R-032, D-003, D-011, S-015
 Status: active

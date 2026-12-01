@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.6" project="synthetic-data-generator">
+<requirements_spec source="user_chat" version="0.7" project="synthetic-data-generator">
 
 <goal>
 <idea>LLM-backed generator that produces synthetic single-table datasets for development use.</idea>
@@ -235,6 +235,7 @@
 <verification>
 <criterion>Given such a failure in a command-line generation run, when the tool stops, then rows already written stay in the CSV, rows awaiting a verdict are not written, the run report and closing line are printed, and the tool exits non-zero.</criterion>
 <criterion>Given such a failure in a web run, when the run stops, then the page shows the cause, the run report, and a download of the rows already written.</criterion>
+<criterion>Given a model response that cannot be read in the form the tool asked for, then it is such a failure.</criterion>
 </verification>
 </requirement>
 
@@ -323,6 +324,18 @@
 </verification>
 </requirement>
 
+<requirement id="R-032" priority="should" source="user: L-058, 2026-11-30" status="active">
+<title>Errors in character</title>
+<statement>When a model-service failure or a quota refusal stops a web run, the web UI SHOULD show the error as a message from the character whose step failed.</statement>
+<verification>
+<criterion>Given a web run stopped by a failed or refused generation request, then Stan Lee delivers the error.</criterion>
+<criterion>Given a web run stopped by a failed or refused judging or repair request, then Comic Book Guy delivers the error.</criterion>
+<criterion>Given such a message, then the page also names the cause in plain words, and no model-service request is made for the message.</criterion>
+<criterion>Given a web run that completes, including one that recovered under R-024, then no error message is shown.</criterion>
+<criterion>Given an error in the form input, then it is shown without a character.</criterion>
+</verification>
+</requirement>
+
 </requirements>
 
 <data_contracts>
@@ -401,6 +414,7 @@
 <entry version="0.4" date="2026-11-30" r_ids="R-001, R-002, R-006, R-007, R-010, R-011, R-013 to R-017, R-019 to R-021, R-023 to R-026">After the trim review: stated behavior already built (R-023, R-026, and amended requirements); added regeneration after a failed judging request (R-024, with a tier deviation) and a single web server (R-025); recorded the age limitation and the unchecked web request origin.</entry>
 <entry version="0.5" date="2026-11-30" r_ids="R-027 to R-030">Added the web UI comic book theme, the characters shown during a run, the data quality report, and the retcon report.</entry>
 <entry version="0.6" date="2026-11-30" r_ids="R-028 to R-031">After a live run: the characters stay on the page instead of passing one over another; the reports show Comic Book Guy; added Stan Lee's generation report (R-031).</entry>
+<entry version="0.7" date="2026-11-30" r_ids="R-023, R-032">L-058: an unreadable model response is a model-service failure (R-023); a stopped web run reports its error in a character's voice (R-032).</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-11-29">
