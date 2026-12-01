@@ -1,17 +1,23 @@
-"""Insert-only loader for validated songs.json produced by batch_parse.py.
+"""Loader for validated songs.json produced by batch_parse.py.
 
-Matching is deliberately exact and case-insensitive for title and artist name,
-with source_document compared exactly including NULL. One existing match is a
-skip. Ambiguous or cross-source matches stop the whole batch for review.
+New songs are inserted. A song already in the library (same title and artist,
+ignoring case, quote style, dash style and spacing, from the same document) is
+updated only where the document itself changed since its last import: the
+document, the baseline stored at that import and the library are compared
+three ways (FR-116, FR-117). Ambiguous or cross-source matches stop the whole
+batch for review. Songs are never deleted.
 """
 
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import os
 import re
 import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import psycopg
@@ -24,16 +30,44 @@ import enrich_songs
 DIAGNOSTICS_VERSION = 1
 # The app locks Genre then Vibe names, matching definition rows, then writes
 # artists, songs, or assignment rows. The loader follows that same order.
-LOCK_TABLES = ("artists", "songs", "song_genres", "song_vibes")
+LOCK_TABLES = ("artists", "songs", "song_genres", "song_vibes", "song_import_baselines")
 SONG_COLUMNS = (
     "title", "artist_id", "original_key", "performance_key", "preferred_key",
     "alt_key", "capo_fret", "bpm", "release_year", "bb_structure",
     "chart_content", "chart_source", "source_document",
 )
+# The fields a document may update (FR-116). Artist is identity, so it is not
+# one of them; preferred key and release year are not read from documents.
+MANAGED_FIELDS = (
+    "title", "performance_key", "original_key", "alt_key", "capo_fret",
+    "bpm", "bb_structure", "chart_source",
+)
+REPORT_KEYS = (
+    ("proposed_inserts", "proposed inserts"),
+    ("updates", "updates to existing songs"),
+    ("exact_skips", "unchanged existing songs"),
+    ("conflicts", "conflicts kept as the library has them"),
+    ("held", "held back as possible renames"),
+    ("missing_from_document", "library songs missing from the document"),
+    ("baseline_records", "baselines to record"),
+    ("blocking_collisions", "blocking identity collisions"),
+    ("unresolved_categories", "unresolved categories"),
+    ("parser_validation_failures", "parser/validation failures"),
+)
+
+# Text that differs only in these ways is the same title or artist (FR-118).
+# Built with chr() so no tool can rewrite an escape inside this source file.
+_FOLD = {ord(ch): "'" for ch in map(chr, (0x2018, 0x2019, 0x201A, 0x201B, 0x02BC, 0x2032))}
+_FOLD.update({ord(ch): '"' for ch in map(chr, (0x201C, 0x201D, 0x201E, 0x2033))})
+_FOLD.update({ord(ch): "-" for ch in map(chr, (0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212))})
 
 
 class LoadPreflightError(ValueError):
     """The batch has identity or chart-data blockers and was not written."""
+
+
+class MigrationMissingError(RuntimeError):
+    """The baseline table (migration 0005) has not been applied."""
 
 
 class ParserValidationError(ValueError):
@@ -43,6 +77,18 @@ class ParserValidationError(ValueError):
             "Input batch rejected before database access. Parser diagnostics or chart validation failed:\n  "
             + "\n  ".join(problems)
         )
+
+
+@dataclass(frozen=True)
+class LoadOptions:
+    take_document: frozenset = frozenset()
+    add_held: bool = False
+    record_baseline: bool = False
+
+
+def match_key(text: str) -> str:
+    """Case, quote, dash and spacing insensitive form used to match songs."""
+    return re.sub(r"\s+", " ", text.translate(_FOLD)).strip().lower()
 
 
 def _strict_json_equal(left, right) -> bool:
@@ -127,9 +173,23 @@ def _normalized_identity(song: dict) -> tuple[str, str, str | None]:
         raise ValueError("artist must be nonempty text")
     if source is not None and not isinstance(source, str):
         raise ValueError("source_document must be text or null")
-    # Match current semantics: title/artist use lower(), source_document is
-    # exact and NULL-safe. The incoming artist name is trimmed as app writes do.
-    return title.lower(), artist.strip().lower(), source
+    # FR-118: title and artist match ignoring case, quote and dash style and
+    # spacing; source_document is exact and NULL-safe.
+    return match_key(title), match_key(artist), source
+
+
+def _document_fields(song: dict) -> dict:
+    """The document-managed values of a song, in the shape the baseline stores."""
+    return {
+        "title": song["title"],
+        "performance_key": song.get("performance_key"),
+        "original_key": song.get("original_key"),
+        "alt_key": song.get("alt_key"),
+        "capo_fret": song.get("capo_fret") or 0,
+        "bpm": song.get("bpm"),
+        "bb_structure": song.get("bb_structure"),
+        "chart_source": song["chart_source"],
+    }
 
 
 def _explicit_categories(song: dict) -> tuple[list[str], list[str], str | None]:
@@ -189,7 +249,7 @@ def _validate_batch(songs: list[dict]) -> tuple[list[dict], list[dict]]:
                         raise ValueError(f"{kind} labels must be nonempty strings")
             prepared.append({"index": index, "song": song, "title": title, "artist": artist,
                              "source": source, "genres": genres, "vibes": vibes,
-                             "primary_genre": primary_genre})
+                             "primary_genre": primary_genre, "fields": _document_fields(song)})
         except Exception as exc:
             failures.append({"index": index, "title": song.get("title", "(untitled)"),
                              "reason": str(exc)})
@@ -251,30 +311,199 @@ def _lock_matching_definitions(cur, prepared: list[dict]) -> None:
                 raise RuntimeError(f"{category} definitions changed while acquiring catalog locks")
 
 
-def _database_song_matches(cur, title: str, artist: str, source: str | None):
-    cur.execute(
-        """SELECT s.id, s.title, a.id, a.name, s.source_document
-           FROM public.songs s JOIN public.artists a ON a.id=s.artist_id
-           WHERE lower(s.title)=lower(%s) AND lower(a.name)=lower(%s)
-           ORDER BY s.id""",
-        (title, artist),
-    )
-    rows = cur.fetchall()
-    exact = [row for row in rows if row[4] == source]
-    other = [row for row in rows if row[4] != source]
-    return rows, exact, other
+def _require_baseline_table(cur) -> None:
+    cur.execute("SELECT to_regclass('public.song_import_baselines')")
+    if cur.fetchone()[0] is None:
+        raise MigrationMissingError(
+            "Migration 0005 (song_import_baselines) is not applied. Restart the app so it "
+            "applies pending migrations, then run the import again."
+        )
 
 
-def _describe_match(row):
-    return {"id": row[0], "title": row[1], "artist_id": row[2],
-            "artist": row[3], "source_document": row[4]}
+LIBRARY_QUERY = """
+    SELECT s.id, s.title, a.id, a.name, s.source_document,
+           s.performance_key, s.original_key, s.alt_key, s.capo_fret, s.bpm,
+           s.bb_structure, s.chart_source, b.fields,
+           EXISTS (SELECT 1 FROM public.song_genres g WHERE g.song_id = s.id AND g.is_primary)
+    FROM public.songs s
+    JOIN public.artists a ON a.id = s.artist_id
+    LEFT JOIN public.song_import_baselines b ON b.song_id = s.id
+    ORDER BY s.id"""
 
 
-def _plan(cur, prepared: list[dict], failures: list[dict], *, lock_definitions=False) -> dict:
-    plan = {"proposed_inserts": [], "exact_skips": [], "blocking_collisions": [],
-            "unresolved_categories": [], "parser_validation_failures": list(failures)}
+def _library_rows(cur) -> list[dict]:
+    cur.execute(LIBRARY_QUERY)
+    rows = []
+    for r in cur.fetchall():
+        rows.append({
+            "id": r[0], "title": r[1], "artist_id": r[2], "artist": r[3], "source": r[4],
+            "fields": {"title": r[1], "performance_key": r[5], "original_key": r[6],
+                       "alt_key": r[7], "capo_fret": r[8] or 0, "bpm": r[9],
+                       "bb_structure": r[10], "chart_source": r[11]},
+            "baseline": r[12], "has_primary": r[13],
+        })
+    return rows
+
+
+def _describe_match(row: dict) -> dict:
+    return {"id": row["id"], "title": row["title"], "artist_id": row["artist_id"],
+            "artist": row["artist"], "source_document": row["source"]}
+
+
+def _blank(field: str, value) -> bool:
+    return value is None or value == "" or (field == "capo_fret" and value == 0)
+
+
+_MISSING = object()
+
+
+def merge_fields(document: dict, baseline: dict | None, library: dict, *, take: bool = False):
+    """Three-way comparison of one song (FR-116, FR-117).
+
+    Returns (changes, conflicts, taken, new_baseline): the values to write, the
+    fields where the document and the library both moved apart from the
+    baseline, the conflicting fields settled for the document, and the baseline
+    to store afterwards. A conflict keeps its old baseline, so it is reported
+    again until resolved.
+    """
+    stored = dict(baseline or {})
+    new_baseline = dict(stored)
+    changes, conflicts, taken = {}, [], []
+    for field in MANAGED_FIELDS:
+        wanted, current = document[field], library[field]
+        if wanted == current:
+            new_baseline[field] = wanted
+            continue
+        if field in stored:
+            base = stored[field]
+        elif _blank(field, wanted):
+            # No baseline and the document says nothing: keep the library value.
+            base = wanted
+            new_baseline[field] = wanted
+        else:
+            base = _MISSING
+        if base is not _MISSING and wanted == base:
+            continue                                   # the document did not change it
+        if base is not _MISSING and current == base:
+            changes[field] = wanted                    # only the document changed it
+            new_baseline[field] = wanted
+        elif take:
+            changes[field] = wanted
+            new_baseline[field] = wanted
+            taken.append(field)
+        else:
+            conflicts.append(field)
+    return changes, conflicts, taken, new_baseline
+
+
+def _rename_candidates(entry: dict, missing: list[dict]) -> list[dict]:
+    """Songs of the same document that the document no longer has and that share
+    a title, an artist or the chart with a new song (FR-118)."""
+    chart = entry["fields"]["chart_source"]
+    found = []
+    for row in missing:
+        if row["source"] != entry["source"]:
+            continue
+        old_chart = (row["baseline"] or {}).get("chart_source")
+        if (match_key(row["title"]) == entry["title"] or match_key(row["artist"]) == entry["artist"]
+                or chart == old_chart or chart == row["fields"]["chart_source"]):
+            found.append(row)
+    return found
+
+
+def _plan_existing(cur, plan: dict, entry: dict, row: dict, identity: dict,
+                   options: LoadOptions, lock_definitions: bool) -> None:
+    fields = entry["fields"]
+    stored = row["baseline"] or {}
+    if options.record_baseline:
+        merged = {f: stored[f] if f in stored else fields[f] for f in MANAGED_FIELDS}
+        if merged != stored:
+            plan["baseline_records"].append({
+                "report": {**identity, "song_id": row["id"]}, "song_id": row["id"], "fields": merged})
+        return
+    changes, conflicts, taken, new_baseline = merge_fields(
+        fields, row["baseline"], row["fields"], take=row["id"] in options.take_document)
+    if taken:
+        plan["take_seen"].add(row["id"])
+    if conflicts:
+        plan["conflicts"].append({**identity, "song_id": row["id"], "fields": conflicts})
+    if "chart_source" in changes or "chart_source" in conflicts:
+        plan["chart_diffs"].append({
+            "kind": "update" if "chart_source" in changes else "conflict",
+            "song_id": row["id"], "title": identity["title"], "artist": identity["artist"],
+            "source_document": identity["source_document"],
+            "old": row["fields"]["chart_source"] or "", "new": fields["chart_source"]})
+    primary = None
+    label = entry["primary_genre"]
+    if label and not row["has_primary"]:
+        # FR-120: a song with no primary Genre gets the document's, if it is managed.
+        match = _resolve_category(cur, "Genre", label, lock=lock_definitions)
+        if match["status"] == "resolved":
+            primary = match
+        else:
+            plan["unresolved_categories"].append({**identity, "category": "Genre",
+                                                  "label": label, "reason": match["status"]})
+    if changes or primary:
+        shown = {f: ({"changed": True} if f == "chart_source" else {"old": row["fields"][f], "new": v})
+                 for f, v in changes.items()}
+        if primary:
+            shown["primary_genre"] = {"new": primary["name"]}
+        plan["updates"].append({
+            "report": {**identity, "song_id": row["id"], "fields": shown},
+            "song_id": row["id"], "set": changes,
+            "chart_content": entry["song"]["chart_content"],
+            "primary_genre_id": primary["id"] if primary else None})
+    elif not conflicts:
+        plan["exact_skips"].append({**identity, "song_id": row["id"]})
+    if new_baseline != stored:
+        plan["baseline_records"].append({
+            "report": {**identity, "song_id": row["id"]}, "song_id": row["id"], "fields": new_baseline})
+
+
+def _plan_insert(cur, plan: dict, entry: dict, identity: dict, lock_definitions: bool) -> None:
+    artist_resolution = _resolve_artist(cur, entry["artist_name"])
+    if artist_resolution["status"] == "ambiguous":
+        plan["blocking_collisions"].append({**identity, "reason": "ambiguous_artist", "matches": artist_resolution["matches"]})
+        return
+    cats = []
+    primary_genre_id = None
+    for kind, labels in (("Genre", entry["genres"]), ("Vibe", entry["vibes"])):
+        resolved = []
+        for label in labels:
+            match = _resolve_category(cur, kind, label, lock=lock_definitions)
+            if match["status"] == "resolved":
+                if kind == "Genre" and label == entry["primary_genre"] and primary_genre_id is None:
+                    primary_genre_id = match["id"]
+                if all(row["id"] != match["id"] for row in resolved):
+                    resolved.append(match)
+            else:
+                plan["unresolved_categories"].append({**identity, "category": kind,
+                                                      "label": label, "reason": match["status"]})
+        cats.append(resolved)
+    plan["proposed_inserts"].append({**identity, "entry": entry,
+                                    "artist_resolution": artist_resolution,
+                                    "genres": cats[0], "vibes": cats[1],
+                                    "primary_genre_id": primary_genre_id})
+
+
+def _plan(cur, prepared: list[dict], failures: list[dict], *, lock_definitions=False,
+          options: LoadOptions | None = None) -> dict:
+    options = options or LoadOptions()
+    plan = {"proposed_inserts": [], "updates": [], "exact_skips": [], "conflicts": [], "held": [],
+            "missing_from_document": [], "baseline_records": [], "blocking_collisions": [],
+            "unresolved_categories": [], "parser_validation_failures": list(failures),
+            "chart_diffs": [], "take_seen": set(), "take_unused": []}
+    library = _library_rows(cur)
+    by_key: dict[tuple[str, str], list[dict]] = {}
+    for row in library:
+        by_key.setdefault((match_key(row["title"]), match_key(row["artist"])), []).append(row)
+    matched_ids: set[int] = set()
+    new_entries = []
     for entry in prepared:
-        rows, exact, other = _database_song_matches(cur, entry["title"], entry["artist"].strip(), entry["source"])
+        entry["artist_name"] = entry["song"]["artist"].strip()
+        rows = by_key.get((entry["title"], entry["artist"]), [])
+        exact = [row for row in rows if row["source"] == entry["source"]]
+        other = [row for row in rows if row["source"] != entry["source"]]
         identity = {"index": entry["index"], "title": entry["song"].get("title"),
                     "artist": entry["song"].get("artist"), "source_document": entry["source"]}
         if len(exact) > 1:
@@ -290,31 +519,26 @@ def _plan(cur, prepared: list[dict], failures: list[dict], *, lock_definitions=F
                                                  "matches": [_describe_match(row) for row in rows]})
             continue
         if exact:
-            plan["exact_skips"].append({**identity, "song_id": exact[0][0]})
+            matched_ids.add(exact[0]["id"])
+            _plan_existing(cur, plan, entry, exact[0], identity, options, lock_definitions)
             continue
-        artist_resolution = _resolve_artist(cur, entry["artist"])
-        if artist_resolution["status"] == "ambiguous":
-            plan["blocking_collisions"].append({**identity, "reason": "ambiguous_artist", "matches": artist_resolution["matches"]})
+        new_entries.append((entry, identity))
+    plan["take_unused"] = sorted(options.take_document - plan["take_seen"])
+    if options.record_baseline:
+        return plan                      # baselines only: no inserts, updates or reports of gaps
+    documents = {entry["source"] for entry in prepared if entry["source"] is not None}
+    missing = [row for row in library if row["source"] in documents and row["id"] not in matched_ids]
+    plan["missing_from_document"] = [
+        {"song_id": row["id"], "title": row["title"], "artist": row["artist"],
+         "source_document": row["source"]} for row in missing]
+    for entry, identity in new_entries:
+        candidates = [] if options.add_held else _rename_candidates(entry, missing)
+        if candidates:
+            plan["held"].append({**identity, "reason": "possible_rename", "possible_matches": [
+                {"song_id": row["id"], "title": row["title"], "artist": row["artist"]}
+                for row in candidates]})
             continue
-        cats = []
-        primary_genre_id = None
-        for kind, labels in (("Genre", entry["genres"]), ("Vibe", entry["vibes"])):
-            resolved = []
-            for label in labels:
-                match = _resolve_category(cur, kind, label, lock=lock_definitions)
-                if match["status"] == "resolved":
-                    if kind == "Genre" and label == entry["primary_genre"] and primary_genre_id is None:
-                        primary_genre_id = match["id"]
-                    if all(row["id"] != match["id"] for row in resolved):
-                        resolved.append(match)
-                else:
-                    plan["unresolved_categories"].append({**identity, "category": kind,
-                                                          "label": label, "reason": match["status"]})
-            cats.append(resolved)
-        plan["proposed_inserts"].append({**identity, "entry": entry,
-                                        "artist_resolution": artist_resolution,
-                                        "genres": cats[0], "vibes": cats[1],
-                                        "primary_genre_id": primary_genre_id})
+        _plan_insert(cur, plan, entry, identity, lock_definitions)
     return plan
 
 
@@ -322,12 +546,13 @@ def _blocked(plan):
     return bool(plan["blocking_collisions"] or plan["parser_validation_failures"])
 
 
-def _locked_apply_plan(cur, prepared: list[dict], failures: list[dict]) -> dict:
+def _locked_apply_plan(cur, prepared: list[dict], failures: list[dict], options: LoadOptions) -> dict:
     """Acquire app-compatible locks, then resolve identities/catalog labels."""
+    _require_baseline_table(cur)
     _lock_matching_definitions(cur, prepared)
     cur.execute("LOCK TABLE " + ", ".join(f"public.{table}" for table in LOCK_TABLES)
                 + " IN SHARE ROW EXCLUSIVE MODE")
-    return _plan(cur, prepared, failures, lock_definitions=True)
+    return _plan(cur, prepared, failures, lock_definitions=True, options=options)
 
 
 def _report(plan, *, state: str) -> dict:
@@ -338,17 +563,22 @@ def _report(plan, *, state: str) -> dict:
          "vibes": [row["name"] for row in item["vibes"]]}
         for item in plan["proposed_inserts"]
     ]
-    return {
+    report = {
         "state": state,
-        "counts": {key: len(plan[key]) for key in (
-            "proposed_inserts", "exact_skips", "blocking_collisions",
-            "unresolved_categories", "parser_validation_failures")},
         "proposed_inserts": proposed,
+        "updates": [item["report"] for item in plan["updates"]],
         "exact_skips": plan["exact_skips"],
+        "conflicts": plan["conflicts"],
+        "held": plan["held"],
+        "missing_from_document": plan["missing_from_document"],
+        "baseline_records": [item["report"] for item in plan["baseline_records"]],
         "blocking_collisions": plan["blocking_collisions"],
         "unresolved_categories": plan["unresolved_categories"],
         "parser_validation_failures": plan["parser_validation_failures"],
+        "take_document_unused": plan["take_unused"],
     }
+    report["counts"] = {key: len(report[key]) for key, _ in REPORT_KEYS}
+    return report
 
 
 def _insert_song(cur, item: dict) -> int:
@@ -392,38 +622,83 @@ def _insert_song(cur, item: dict) -> int:
     for vibe in item["vibes"]:
         cur.execute("INSERT INTO public.song_vibes(song_id,vibe_id) VALUES (%s,%s)",
                     (song_id, vibe["id"]))
+    _write_baseline(cur, song_id, item["entry"]["fields"])
     return song_id
 
 
-def preview(conn, songs: list[dict]) -> dict:
+def _write_baseline(cur, song_id: int, fields: dict) -> None:
+    cur.execute(
+        """INSERT INTO public.song_import_baselines(song_id, fields) VALUES (%s, %s)
+           ON CONFLICT (song_id) DO UPDATE
+           SET fields = EXCLUDED.fields, recorded_at = clock_timestamp()""",
+        (song_id, Jsonb(fields)))
+
+
+def _apply_update(cur, item: dict) -> None:
+    assignments, values = [], []
+    for field, value in item["set"].items():
+        if field not in MANAGED_FIELDS:
+            raise ValueError("unexpected update field")
+        assignments.append(f"{field} = %s")
+        values.append(value)
+    if "chart_source" in item["set"]:
+        assignments.append("chart_content = %s")
+        values.append(Jsonb(item["chart_content"]))
+    if assignments:
+        cur.execute(f"UPDATE public.songs SET {', '.join(assignments)} WHERE id = %s",
+                    (*values, item["song_id"]))
+    if item["primary_genre_id"]:
+        cur.execute("SELECT 1 FROM public.song_genres WHERE song_id=%s AND genre_id=%s",
+                    (item["song_id"], item["primary_genre_id"]))
+        if cur.fetchone():
+            cur.execute("UPDATE public.song_genres SET is_primary=true WHERE song_id=%s AND genre_id=%s",
+                        (item["song_id"], item["primary_genre_id"]))
+        else:
+            cur.execute("INSERT INTO public.song_genres(song_id,genre_id,is_primary) VALUES (%s,%s,true)",
+                        (item["song_id"], item["primary_genre_id"]))
+        if not assignments:
+            # A Genre change is a change to the song: advance its version so devices resync.
+            cur.execute("UPDATE public.songs SET updated_at = updated_at WHERE id = %s", (item["song_id"],))
+
+
+def preview(conn, songs: list[dict], options: LoadOptions | None = None, diffs: list | None = None) -> dict:
     prepared, failures = _validate_batch(songs)
     if conn.info.transaction_status != TransactionStatus.IDLE:
         raise RuntimeError("preview requires an idle connection")
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            plan = _plan(cur, prepared, failures)
+            _require_baseline_table(cur)
+            plan = _plan(cur, prepared, failures, options=options)
     report = _report(plan, state="blocked" if _blocked(plan) else "preview")
     if _blocked(plan):
         raise LoadPreflightError(json.dumps(report, ensure_ascii=False))
+    if diffs is not None:
+        diffs.extend(plan["chart_diffs"])
     return report
 
 
-def load(conn, songs: list[dict], *, dry_run=False) -> dict:
+def load(conn, songs: list[dict], *, dry_run=False, take_document=(), add_held=False,
+         record_baseline=False, diffs: list | None = None) -> dict:
+    options = LoadOptions(frozenset(take_document), bool(add_held), bool(record_baseline))
     prepared, failures = _validate_batch(songs)
     if conn.info.transaction_status != TransactionStatus.IDLE:
         raise RuntimeError("load requires an idle connection")
     if dry_run:
-        return preview(conn, songs)
+        return preview(conn, songs, options, diffs)
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
             # Match app order: Genre name keys, Vibe name keys, matching
             # definition rows, then artists/songs/assignments. READ COMMITTED
             # makes the planner's next statement see commits made while waiting.
-            plan = _locked_apply_plan(cur, prepared, failures)
+            plan = _locked_apply_plan(cur, prepared, failures, options)
             if _blocked(plan):
                 raise LoadPreflightError(json.dumps(_report(plan, state="blocked"), ensure_ascii=False))
+            for item in plan["updates"]:
+                _apply_update(cur, item)
+            for item in plan["baseline_records"]:
+                _write_baseline(cur, item["song_id"], item["fields"])
             inserted = []
             for item in plan["proposed_inserts"]:
                 inserted.append({"song_id": _insert_song(cur, item),
@@ -431,22 +706,44 @@ def load(conn, songs: list[dict], *, dry_run=False) -> dict:
                                  "source_document": item["source_document"]})
     report = _report(plan, state="committed")
     report["inserted"] = inserted
+    if diffs is not None:
+        diffs.extend(plan["chart_diffs"])
     return report
+
+
+def render_chart_diffs(diffs: list[dict]) -> str:
+    lines = ["Chart differences between the library and the document.",
+             "This file contains chart text; keep it private.", ""]
+    for item in diffs:
+        lines.append(f"== {item['kind']}: song {item['song_id']} - {item['title']} / "
+                     f"{item['artist']} [{item['source_document']}]")
+        lines.extend(difflib.unified_diff(item["old"].splitlines(), item["new"].splitlines(),
+                                          "library", "document", lineterm=""))
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def write_chart_diffs(diffs: list[dict], directory: Path, now: datetime | None = None) -> Path | None:
+    if not diffs:
+        return None
+    stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%d-%H%M%S")
+    path = Path(directory) / f"update-diff-{stamp}.txt"
+    path.write_text(render_chart_diffs(diffs), encoding="utf-8")
+    return path
 
 
 def _print_report(report: dict, *, dry_run=False):
     counts = report["counts"]
     label = "DRY RUN" if dry_run else "LOAD"
     print(f"{label} {report['state']}")
-    for key, title in (("proposed_inserts", "proposed inserts"), ("exact_skips", "exact existing-song skips"),
-                       ("blocking_collisions", "blocking identity collisions"),
-                       ("unresolved_categories", "unresolved categories"),
-                       ("parser_validation_failures", "parser/validation failures")):
-        print(f"  {title}: {counts[key]}")
-    for key in ("proposed_inserts", "exact_skips", "blocking_collisions", "unresolved_categories",
-                "parser_validation_failures"):
-        for row in report[key]:
+    for key, title in REPORT_KEYS:
+        print(f"  {title}: {counts.get(key, 0)}")
+    for key, _ in REPORT_KEYS:
+        for row in report.get(key, []):
             print("  " + json.dumps(row, ensure_ascii=False, separators=(",", ":")))
+    if report.get("take_document_unused"):
+        print("  --take-document IDs that matched no conflicting song: "
+              + ", ".join(str(i) for i in report["take_document_unused"]))
 
 
 def _enrich(conn, songs: list[dict], report_dir: Path) -> int:
@@ -464,8 +761,15 @@ def _enrich(conn, songs: list[dict], report_dir: Path) -> int:
         return 1
 
 
+def _song_ids(text: str) -> list[int]:
+    ids = [part.strip() for part in text.split(",") if part.strip()]
+    if not all(re.fullmatch(r"[0-9]{1,9}", part) for part in ids):
+        raise ValueError("--take-document takes comma-separated song IDs")
+    return [int(part) for part in ids]
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Preview or insert new songs from validated songs.json.")
+    parser = argparse.ArgumentParser(description="Preview or load new and changed songs from validated songs.json.")
     parser.add_argument("songs_json", help="Path to songs.json from batch_parse")
     parser.add_argument("--dry-run", action="store_true", help="Read-only plan; no rows or sequences are changed")
     parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"),
@@ -473,9 +777,25 @@ def main() -> int:
     parser.add_argument("--enrich", action="store_true",
                         help="After a committed load, enrich every song from these documents "
                              "(run only after a backup; scripts/import-documents does both)")
+    parser.add_argument("--take-document", default="",
+                        help="Comma-separated song IDs whose conflicting fields take the document's values")
+    parser.add_argument("--add-held", action="store_true",
+                        help="Insert songs held back as possible renames instead of holding them")
+    parser.add_argument("--record-baseline", action="store_true",
+                        help="Record what these documents say as the baseline of songs already in the "
+                             "library, without changing any song (one time, from the originally loaded documents)")
     args = parser.parse_args()
     if args.enrich and args.dry_run:
         print("--enrich cannot be combined with --dry-run", file=sys.stderr)
+        return 2
+    if args.record_baseline and (args.enrich or args.take_document or args.add_held):
+        print("--record-baseline cannot be combined with --enrich, --take-document or --add-held",
+              file=sys.stderr)
+        return 2
+    try:
+        take_document = _song_ids(args.take_document)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
         return 2
     try:
         with open(args.songs_json, encoding="utf-8") as handle:
@@ -494,9 +814,14 @@ def main() -> int:
         print("Set DATABASE_URL or pass --database-url", file=sys.stderr)
         return 2
     conn = psycopg.connect(args.database_url, autocommit=False)
+    diffs: list[dict] = []
     try:
-        report = load(conn, songs, dry_run=args.dry_run)
+        report = load(conn, songs, dry_run=args.dry_run, take_document=take_document,
+                      add_held=args.add_held, record_baseline=args.record_baseline, diffs=diffs)
         _print_report(report, dry_run=args.dry_run)
+        diff_path = write_chart_diffs(diffs, Path(args.songs_json).parent)
+        if diff_path:
+            print(f"Chart differences (private, contains chart text): {diff_path}")
         if args.enrich and report.get("state") == "committed":
             return _enrich(conn, songs, Path(args.songs_json).parent)
         return 0
@@ -506,6 +831,10 @@ def main() -> int:
             _print_report(report, dry_run=args.dry_run)
         except json.JSONDecodeError:
             print(str(exc), file=sys.stderr)
+        return 1
+    except MigrationMissingError as exc:
+        conn.rollback()
+        print(str(exc), file=sys.stderr)
         return 1
     except Exception as exc:
         conn.rollback()

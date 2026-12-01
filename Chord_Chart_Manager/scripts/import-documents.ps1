@@ -1,8 +1,17 @@
 param(
-    [switch]$Apply
+    [switch]$Apply,
+    [switch]$AddHeld,
+    [switch]$RecordBaseline,
+    [int[]]$TakeDocument = @()
 )
 # Import every .docx in pipeline/docs: parse, preview, and (with -Apply) back up,
-# load and enrich in one run. Without -Apply nothing in the database changes.
+# load and enrich in one run. New songs are added; songs already in the library are
+# updated where the document changed (see docs/UPDATE_PLAN.md). Without -Apply
+# nothing in the database changes.
+#   -TakeDocument 12,45  settle conflicts for those song IDs in the document's favor
+#   -AddHeld             add songs held back as possible renames instead of holding them
+#   -RecordBaseline      one time: record what the originally loaded documents say for
+#                        songs already in the library; changes no song, runs no enrichment
 $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $scriptDir
@@ -16,10 +25,15 @@ function Invoke-Pipeline([string[]]$PipelineArgs) {
     Invoke-Docker (@('compose') + $compose + @('--profile', 'pipeline', 'run', '--rm', 'pipeline') + $PipelineArgs)
 }
 
+$loadOptions = @()
+if ($AddHeld) { $loadOptions += '--add-held' }
+if ($RecordBaseline) { $loadOptions += '--record-baseline' }
+if ($TakeDocument.Count -gt 0) { $loadOptions += @('--take-document', ($TakeDocument -join ',')) }
+
 Invoke-Docker (@('compose') + $compose + @('--profile', 'pipeline', 'build', 'pipeline'))
 Invoke-Pipeline @('python', 'batch_parse.py', 'docs', '-o', 'parsed_out', '--per-doc')
 Write-Output 'Review pipeline/parsed_out/report.json against the source documents.'
-Invoke-Pipeline @('python', 'load_songs.py', 'parsed_out/songs.json', '--dry-run')
+Invoke-Pipeline (@('python', 'load_songs.py', 'parsed_out/songs.json', '--dry-run') + $loadOptions)
 
 if (-not $Apply) {
     Write-Output ''
@@ -28,6 +42,10 @@ if (-not $Apply) {
 }
 
 Write-Output ''
-Write-Output 'Sync every device first (Settings shows 0 pending): enrichment changes songs, and a queued tablet edit to the same song is replaced by the server copy.'
+Write-Output 'Sync every device first (Settings shows 0 pending): an import and enrichment change songs, and a queued tablet edit to the same song is replaced by the server copy.'
 & (Join-Path $scriptDir 'backup.ps1')  # throws on failure, so nothing is loaded without a backup
-Invoke-Pipeline @('python', 'load_songs.py', 'parsed_out/songs.json', '--enrich')
+if ($RecordBaseline) {
+    Invoke-Pipeline (@('python', 'load_songs.py', 'parsed_out/songs.json') + $loadOptions)
+} else {
+    Invoke-Pipeline (@('python', 'load_songs.py', 'parsed_out/songs.json', '--enrich') + $loadOptions)
+}

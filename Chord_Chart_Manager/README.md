@@ -332,10 +332,12 @@ tablet setup: service workers require a trusted HTTPS origin away from
 ## Import a `.docx` library
 
 The Python 3.10 pipeline converts Word chord charts to JSON, and its loader
-inserts them into the database. The loader is insert-only: an exact existing
-title/artist/source match is reported and skipped, while duplicate identities
-and same-title/artist entries from another source stop the batch for review. A
-rerun does not refresh charts or metadata.
+adds them to the database. New songs are inserted. A song already in the library
+(same title, artist and source document) is updated in place, but only where the
+document changed since its last import, so app edits and enrichment survive;
+songs are never deleted. Duplicate identities and same-title/artist entries from
+another source stop the batch for review. See
+[Re-importing an edited document](#re-importing-an-edited-document).
 
 Enrichment is optional and runs only when `load_songs.py` is given `--enrich`
 (see [Enrichment](#enrichment)). Without that flag the loader never calls an
@@ -471,18 +473,55 @@ one-document C1 boundary are recorded in
 
 ### How the loader works
 
-**Preview** is read-only. It reports proposed inserts, exact skips, blocking
-identity collisions, unresolved categories, and parser/validation failures. It
-prints identities and category labels only, never chart bodies. Planning runs in
+**Preview** is read-only. It reports proposed inserts, updates, unchanged songs,
+conflicts, songs held back as possible renames, songs missing from the document,
+blocking identity collisions, unresolved categories, and parser/validation
+failures. It prints identities, field names and category labels only, never chart
+bodies; chart differences go to `parsed_out/update-diff-<stamp>.txt`. Planning runs in
 a repeatable-read, read-only transaction and does not advance sequences.
 
-**Identity.** Title and artist comparisons are case-insensitive (using the
-existing `lower()` semantics); `source_document` must match exactly, with NULL
-matching NULL. An exact title/artist/source match is reported as a skip before
-artist or Genre/Vibe resolution. A same-title/artist record from another source
+**Identity.** Title and artist comparisons ignore case, curly versus straight
+quotes, dash style and repeated spaces; `source_document` must match exactly, with
+NULL matching NULL. A match is compared field by field (below) before artist or
+Genre/Vibe resolution. A same-title/artist record from another source
 or multiple matches blocks the whole batch for a decision, and so do repeated
 normalized title/artist inputs with different source documents, even when no
 matching database song exists. There is no fuzzy matching or aliasing.
+
+### Re-importing an edited document
+
+Edit the Word document, keep its filename, and run the import again. For each
+song already in the library, the loader compares three things per field: what the
+document says now, what it said at the song's last import (the *baseline*, stored
+in `song_import_baselines`), and what the library holds.
+
+| Document now vs baseline | Library vs baseline | Result |
+| --- | --- | --- |
+| Same | Anything | Library left alone (app edits and enrichment stay) |
+| Changed | Same | Updated to the document |
+| Changed | Changed to the same value | Nothing to do |
+| Changed | Changed to a different value | **Conflict**: library kept, reported every run |
+
+- **Fields the document manages:** title spelling, written key, alternate key,
+  capo, original key, BPM, BeatBuddy structure, and the chart text. Preferred
+  key, release year, secondary Genres, Vibes and setlists are never changed. A
+  song with no primary Genre gets the document's Genre when it matches a managed
+  one.
+- **Conflicts:** `-TakeDocument 12,45` (`--take-document` in the shell script)
+  takes the document's values for those song IDs only. Or edit either side until
+  they agree.
+- **Renames:** a new song that shares a title, an artist or the chart with a song
+  the document no longer has is held back and reported. Rename the song in the
+  app and import again, or pass `-AddHeld` to add it as a new song.
+- **Removed songs** are listed and never deleted. Delete them in the app.
+- **Existing songs** (loaded before baselines existed) need a one-time
+  `-RecordBaseline` run while the originally loaded document is still in
+  `pipeline/docs`. It changes no song. Without it, a differing non-blank
+  document value is reported as a conflict instead of being applied.
+- Migration 0005 creates the baseline table; restart the app so it is applied
+  before the first import.
+- Sync every device first: an update changes the song's version, so a queued
+  tablet edit to the same song is replaced by the server copy.
 
 **Genres and Vibes.** The loader never creates or renames definitions.
 Explicit categories resolve by the app's category-specific normalization (trim
@@ -789,7 +828,7 @@ app/
 pipeline/
 ├── batch_parse.py                 parse a folder of .docx files
 ├── chart_parser.py                the .docx parser
-├── load_songs.py                  insert-only database loader (--enrich)
+├── load_songs.py                  database loader: insert, update, baselines (--enrich)
 ├── enrich_songs.py                per-document metadata enrichment
 └── tests/                         pytest suites (pipeline, enrichment)
 ```
@@ -1048,8 +1087,9 @@ Verified on 2026-10-29 after the bug fixes and the enrichment rewrite:
   integration tests, and 52 serial Playwright E2E tests against a scratch
   `ccm_test` database, which was dropped afterwards. The main app stayed
   healthy and its `/api/stats` counts were unchanged.
-- The pipeline image passed 151 pytest tests (39 of them for enrichment, using
-  stubbed providers) against a scratch `ccm_loader_c1_*` database.
+- The pipeline image passed 177 pytest tests (39 for enrichment with stubbed
+  providers, 26 for re-importing edited documents) against a scratch
+  `ccm_loader_c1_*` database (2026-12-01).
 
 Not yet verified: a full real-corpus import (FR-099), the physical-tablet
 checklist (FR-100), and enrichment on the main library. The rewritten step

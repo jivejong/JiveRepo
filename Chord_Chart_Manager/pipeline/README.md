@@ -1,9 +1,11 @@
 # Chord Chart Manager data pipeline
 
-The pipeline converts Word chord-chart documents into JSON. The loader is
-insert-only and enrichment stays a separate, later operation. The pipeline has
-no enrichment tool at present; a rewrite is planned. The recommended
-workflow uses the Python 3.10 Compose service.
+The pipeline converts Word chord-chart documents into JSON. The loader inserts
+new songs and updates existing ones where their document changed (three-way
+comparison against a stored baseline; see the root README, "Re-importing an
+edited document"). `scripts/import-documents` runs parse, preview, backup, load
+and enrichment in one command. The recommended workflow uses the Python 3.10
+Compose service.
 
 ## Requirements
 
@@ -243,9 +245,12 @@ docker compose run --rm pipeline \
   python load_songs.py parsed_out/songs.json --dry-run
 ```
 
-The preview reports proposed inserts, exact skips, blocking identity
-collisions, unresolved categories, and parser/validation failures. It prints
-identities and category labels only, never chart bodies. Planning runs in a
+The preview reports proposed inserts, updates, unchanged songs, conflicts, songs
+held back as possible renames, songs missing from the document, blocking
+identity collisions, unresolved categories, and parser/validation failures. It
+prints identities, field names and category labels only, never chart bodies;
+chart differences are written to `update-diff-<stamp>.txt` beside songs.json.
+Options: `--take-document IDS`, `--add-held`, `--record-baseline`. Planning runs in a
 repeatable-read, read-only transaction and does not advance sequences.
 The locked planner reports an exact title/artist/source match as a skip before
 artist resolution or Genre/Vibe assignment resolution. Apply may take
@@ -254,10 +259,11 @@ planner check to preserve the app's lock order; these locks do not change
 catalog definitions or song rows. Repeated normalized title/artist inputs
 with different source documents block the entire batch before SQL writes,
 even when no matching database song exists.
-Title and artist comparisons are case-insensitive using the existing lower()
-semantics; `source_document` must match exactly, with NULL matching NULL. A
-same-title/artist record from another source or multiple matches blocks the
-whole batch for a bounded decision. There is no fuzzy matching or aliasing.
+Title and artist comparisons ignore case, curly versus straight quotes, dash
+style and repeated spaces; `source_document` must match exactly, with NULL
+matching NULL. A same-title/artist record from another source or multiple
+matches blocks the whole batch for a bounded decision. There is no other fuzzy
+matching or aliasing.
 
 Only after the exact document and target scope have a fresh backup/actual
 restore proof and explicit load authorization, run apply:
@@ -325,7 +331,9 @@ absence afterward, and never point the test at `chords`.
 
 ## Current validation status
 
-On 2026-10-29 the pipeline image passed 112 pytest tests against a scratch
+On 2026-12-01 the pipeline image passed 177 pytest tests against a scratch
 `ccm_loader_c1_*` database; each test is tagged with its requirement IDs. A
-real-document corpus run (FR-099) remains pending, and the pipeline has no
-enrichment step until the rewrite.
+real-document corpus run (FR-099) remains pending. Re-importing an edited
+document was rehearsed on a scratch copy of `Lite.docx` (baseline recording,
+then chart, key and title edits, a held rename, a removed song and a new song);
+the main library has not had migration 0005 applied yet.

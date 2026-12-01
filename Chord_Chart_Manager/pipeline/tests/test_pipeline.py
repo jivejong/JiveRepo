@@ -1505,6 +1505,7 @@ APP_TABLES = (
     "setlist_songs",
     "mutation_receipts",
     "song_enrichment_runs",
+    "song_import_baselines",
     "schema_migrations",
 )
 
@@ -1675,6 +1676,13 @@ def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() 
             bpm=120, release_year=2020, bb_structure="replace", primary_genre="Missing Genre",
             primary_genre_source="cover_page", vibes=["Missing Vibe"],
         )
+        # The document equals what it said at the last import (the baseline), so the
+        # manual and enriched library values differ from it without being a conflict (FR-116).
+        with conn.cursor() as cur:
+            cur.execute("""INSERT INTO song_import_baselines(song_id,fields) VALUES (%s,%s)
+                           ON CONFLICT (song_id) DO UPDATE SET fields=EXCLUDED.fields""",
+                        (existing_id, Jsonb(loader._document_fields(skip_input))))
+        conn.commit()
         # The committed exact-skip path must preserve every protected app row,
         # exact song version, assignment/reference and sequence value.
         exact_skip_before = _table_contents(conn)

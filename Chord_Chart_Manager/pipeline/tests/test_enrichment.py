@@ -449,7 +449,7 @@ def test_loader_enriches_only_when_asked_and_only_after_a_committed_load(tmp_pat
         "proposed_inserts", "exact_skips", "blocking_collisions", "unresolved_categories",
         "parser_validation_failures")}, "proposed_inserts": [], "exact_skips": [], "blocking_collisions": [],
         "unresolved_categories": [], "parser_validation_failures": []}
-    monkeypatch.setattr(loader, "load", lambda conn, data, dry_run=False: committed)
+    monkeypatch.setattr(loader, "load", lambda conn, data, dry_run=False, **options: committed)
     seen = []
     monkeypatch.setattr(enrich_songs, "enrich_and_report",
                         lambda conn, documents, report_dir: seen.append((documents, report_dir)) or 0)
