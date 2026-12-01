@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.8" project="synthetic-data-generator">
+<requirements_spec source="user_chat" version="0.9" project="synthetic-data-generator">
 
 <goal>
 <idea>LLM-backed generator that produces synthetic single-table datasets for development use.</idea>
@@ -285,6 +285,8 @@
 <criterion>Given a character already shown, when the run moves to another step, then that character stays on the page, uncovered, until the run ends.</criterion>
 <criterion>Given a web run with no repair request, then no repair step is shown.</criterion>
 <criterion>Given a browser that closes during a web run, when the run ends, then it has run to completion and its CSV can be downloaded.</criterion>
+<criterion>Given a web run, when it starts, then the page scrolls to where the characters appear, without waiting for the run to end.</criterion>
+<criterion>Given a submitted form, when its page has finished loading, then the results or input errors are in view.</criterion>
 </verification>
 </requirement>
 
@@ -429,6 +431,7 @@
 <entry version="0.6" date="2026-11-30" r_ids="R-028 to R-031">After a live run: the characters stay on the page instead of passing one over another; the reports show Comic Book Guy; added Stan Lee's generation report (R-031).</entry>
 <entry version="0.7" date="2026-11-30" r_ids="R-023, R-032">L-058: an unreadable model response is a model-service failure (R-023); a stopped web run reports its error in a character's voice (R-032).</entry>
 <entry version="0.8" date="2026-11-30" r_ids="R-033">Added the web token usage report delivered by Mr. Burns (R-033).</entry>
+<entry version="0.9" date="2026-12-01" r_ids="R-028">Stated the web page scrolling already built.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-11-29">

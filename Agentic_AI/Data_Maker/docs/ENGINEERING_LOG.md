@@ -1048,3 +1048,39 @@ Basis: ACTUAL
 Evidence: `uv run python -m unittest` ran 74 tests, OK with 4 live tests skipped, on 2026-12-01, and a headless Edge screenshot with a stand-in model showed the report on 2026-11-30. The user answered "Pass" on 2026-12-01 to a request to reply once the live tests and the manual browser check looked right.
 Traces: S-016, R-033, D-012, L-085, L-086
 Status: active
+
+## L-088 SPEC 0.9 states the page scrolling
+
+Date: 2026-12-01
+Stage: close
+Type: PLAN_CHANGE
+What: SPEC 0.9 adds two R-028 criteria for scrolling built in S-014: to the characters as a run starts, and to the results or input errors once the page has loaded. D-011 now speaks of the character images rather than two of them (DD-004). No code changed.
+Why: The close-out draft found the scrolling built but not stated (P-013), and D-011 out of date.
+Basis: ACTUAL
+Evidence: User instructions of 2026-12-01 to add the page scrolling to the SPEC and to fix the doc drift. Headless Edge showed the scroll to the panels on 2026-11-30 (L-081), and an input error in view after submitting on 2026-12-01.
+Traces: P-013, DD-004, R-028, D-011, S-014, L-081
+Status: active
+
+## L-089 Record the character image changes of cd98524
+
+Date: 2026-12-01
+Stage: close
+Type: DECISION
+What: Commit cd98524 added images/Mr_Burns.png, replaced stanLee.png and comicBookGuy.png with versions facing the other way, and removed lionel.png, which 7e312b6 had added and nothing used. This entry records the change after the fact.
+Why: No entry covered it (DD-005), and no reason was recorded at the time.
+Basis: ACTUAL
+Evidence: `git log --name-status` on images/ shows the changes in 7e312b6 and cd98524; the images were viewed on 2026-11-30; user instruction to fix DD-005, 2026-12-01.
+Traces: DD-005, L-077, R-028, R-033, S-015, S-016
+Status: active
+
+## L-090 Close-out of SPEC 0.9
+
+Date: 2026-12-01
+Stage: close
+Type: CLOSE
+What: SPEC 0.9 is closed out with slices S-012 to S-016 built, every gate check passed or not applicable, and no trim review of the new code.
+Why: The user asked for an updated close-out and approved the draft.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; on 2026-12-01, with code and tests matching ac0a113, `uv run python -m unittest` ran 74 tests, OK with 4 skipped, and `uv run --env-file .env python -m unittest tests.test_live -v` ran those 4, OK. The user answered "approve", 2026-12-01.
+Traces: S-012, S-013, S-014, S-015, S-016, L-057, L-072, L-073, L-088, L-089
+Status: active

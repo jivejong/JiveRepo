@@ -1,4 +1,4 @@
-# PLAN: synthetic-data-generator (SPEC version: 0.8)
+# PLAN: synthetic-data-generator (SPEC version: 0.9)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
