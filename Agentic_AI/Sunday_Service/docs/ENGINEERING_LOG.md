@@ -382,3 +382,16 @@ Basis: ACTUAL
 Evidence: User bug report (2026-12-01); `pytest` 45 passed, 0 failed, 0 skipped.
 Traces: R-009, L-029
 Status: active
+
+
+## L-031 Fail fast on daily TTS quota and remove blocking 6.2s per-call pacer
+
+Date: 2026-12-01
+Stage: build
+Type: CHANGE
+What: Removed the 6.2s per-call TTS pacer and long 53.5s backoff in `app/gemini_agents.py`, keeping up to 2 short retries (`<= 10s`) only for transient per-minute `429` errors while failing immediately on daily quota (`PerDay`) and non-429 errors.
+Why: Prevents startup/turn stalls when `GenerateRequestsPerDayPerProjectPerModel` (100 RPD on `gemini-3.8-flash-lite-tts` Tier 1) is exhausted so text fallback renders immediately.
+Basis: ACTUAL
+Evidence: User bug report showing `GenerateRequestsPerDayPerProjectPerModel` limit 100 (`retryDelay: 13107s`); `pytest` 45 passed, 0 failed, 0 skipped.
+Traces: R-009, L-030
+Status: active

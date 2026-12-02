@@ -52,7 +52,6 @@ def test_r010_r011_mock_tts_keeps_zero_audio_tokens_and_renders_telemetry_panel(
 
 
 def test_r009_stage_notes_and_vocal_direction_excluded_from_tts(monkeypatch: pytest.MonkeyPatch) -> None:
-    gemini_agents._next_tts_slot_at = 0.0
     adapter = FakeGeminiAdapter(
         cues=["solemn_stab"],
         callouts=TTS_CALLOUTS,
@@ -78,10 +77,8 @@ def test_r009_stage_notes_and_vocal_direction_excluded_from_tts(monkeypatch: pyt
     assert captured == ["Church, walk by faith! Trust Him."]
 
 
-def test_r009_tts_retries_on_429_rate_limit_and_does_not_retry_other_errors(monkeypatch: pytest.MonkeyPatch) -> None:
-    gemini_agents._next_tts_slot_at = 0.0
+def test_r009_tts_retries_only_transient_429_and_fails_fast_on_daily_or_other_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     sleeps: list[float] = []
-    monkeypatch.setattr(gemini_agents.time, "monotonic", lambda: 100.0)
     monkeypatch.setattr(gemini_agents.time, "sleep", sleeps.append)
 
     calls = 0
@@ -89,7 +86,7 @@ def test_r009_tts_retries_on_429_rate_limit_and_does_not_retry_other_errors(monk
     def flaky_generate_content(*, model, contents, config):
         nonlocal calls
         calls += 1
-        if calls <= 2:
+        if calls == 1:
             raise RuntimeError("429 RESOURCE_EXHAUSTED. Please retry in 243.96236ms.")
         part = SimpleNamespace(inline_data=SimpleNamespace(data=FAKE_WAV))
         usage = SimpleNamespace(candidates_tokens_details=[], candidates_token_count=40)
@@ -98,21 +95,19 @@ def test_r009_tts_retries_on_429_rate_limit_and_does_not_retry_other_errors(monk
     gemini = GeminiAgentAdapter()
     monkeypatch.setattr(gemini, "_get_client", lambda: SimpleNamespace(models=SimpleNamespace(generate_content=flaky_generate_content)))
     wav, tokens = gemini.synthesize_speech("Amen!", "female")
-    assert wav == FAKE_WAV and tokens == 40 and calls == 3
-    assert sleeps == [2.0, 6.5]
+    assert wav == FAKE_WAV and tokens == 40 and calls == 2
+    assert len(sleeps) == 1 and 0.7 <= sleeps[0] <= 0.8
 
-    sleeps.clear()
-    wav2, _ = gemini.synthesize_speech("Preach!", "male")
-    assert wav2 == FAKE_WAV
-    assert sleeps == [pytest.approx(gemini_agents.TTS_MIN_INTERVAL_SECONDS)]
-
-    sleeps.clear()
-    gemini_agents._next_tts_slot_at = 0.0
-    monkeypatch.setattr(
-        gemini,
-        "_get_client",
-        lambda: SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: (_ for _ in ()).throw(RuntimeError("Blocked by safety filter")))),
-    )
-    with pytest.raises(RuntimeError, match="Blocked by safety filter"):
-        gemini.synthesize_speech("Amen!", "female")
-    assert sleeps == []
+    for err_msg in (
+        "429 RESOURCE_EXHAUSTED GenerateRequestsPerDayPerProjectPerModel Please retry in 3h38m27.68s.",
+        "Blocked by safety filter",
+    ):
+        sleeps.clear()
+        monkeypatch.setattr(
+            gemini,
+            "_get_client",
+            lambda msg=err_msg: SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: (_ for _ in ()).throw(RuntimeError(msg)))),
+        )
+        with pytest.raises(RuntimeError):
+            gemini.synthesize_speech("Amen!", "female")
+        assert sleeps == []

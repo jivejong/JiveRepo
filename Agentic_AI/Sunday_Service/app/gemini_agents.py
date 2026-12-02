@@ -2,7 +2,6 @@ import json
 import os
 from pathlib import Path
 import re
-import threading
 import time
 
 from google import genai
@@ -26,10 +25,8 @@ TTS_VOICES = {
     "male": "Charon",
     "female": "Vindemiatrix",
 }
-TTS_MIN_INTERVAL_SECONDS = 6.2
-TTS_RETRY_FLOORS = (2.0, 6.5, 15.0, 30.0)
-_TTS_LOCK = threading.Lock()
-_next_tts_slot_at = 0.0
+TTS_MAX_RETRIES = 2
+TTS_MAX_RETRY_DELAY_SECONDS = 10.0
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 IMPLICIT_CUE_CATALOG = [
     "EYES_ROLLING",
@@ -205,39 +202,21 @@ def _build_congregation_tools() -> list[types.Tool]:
     return [types.Tool(function_declarations=[submit_feedback, emit_callout])]
 
 
-def _wait_for_tts_slot() -> None:
-    global _next_tts_slot_at
-    with _TTS_LOCK:
-        now = time.monotonic()
-        scheduled = max(now, _next_tts_slot_at)
-        _next_tts_slot_at = scheduled + TTS_MIN_INTERVAL_SECONDS
-    wait_for = scheduled - now
-    if wait_for > 0:
-        time.sleep(wait_for)
-
-
-def _push_next_tts_slot() -> None:
-    global _next_tts_slot_at
-    with _TTS_LOCK:
-        _next_tts_slot_at = max(_next_tts_slot_at, time.monotonic() + TTS_MIN_INTERVAL_SECONDS)
-
-
-def _is_rate_limit_error(exc: Exception) -> bool:
-    if getattr(exc, "code", None) == 429:
-        return True
+def _parse_transient_retry_delay(exc: Exception, attempt: int) -> float | None:
     msg = str(exc)
-    return "429" in msg or "RESOURCE_EXHAUSTED" in msg
-
-
-def _retry_delay_seconds(exc: Exception, attempt: int) -> float:
-    floor = TTS_RETRY_FLOORS[min(attempt, len(TTS_RETRY_FLOORS) - 1)]
-    match = re.search(r"retry in (\d+(?:\.\d+)?)(ms|s)", str(exc), re.IGNORECASE)
+    is_429 = getattr(exc, "code", None) == 429 or "429" in msg or "RESOURCE_EXHAUSTED" in msg
+    if not is_429 or "per_day" in msg.lower() or "perday" in msg.lower():
+        return None
+    if re.search(r"retry in \d+[hm]", msg, re.IGNORECASE):
+        return None
+    match = re.search(r"retry in (\d+(?:\.\d+)?)(ms|s)", msg, re.IGNORECASE)
     if match:
         value = float(match.group(1))
         delay = value / 1000.0 if match.group(2).lower() == "ms" else value
-        if delay > 0:
-            return min(max(delay + 0.5, floor), 61.0)
-    return floor
+        if delay > TTS_MAX_RETRY_DELAY_SECONDS:
+            return None
+        return max(delay + 0.5, 0.5)
+    return min(2.0 * (attempt + 1), TTS_MAX_RETRY_DELAY_SECONDS)
 
 
 class GeminiAgentAdapter:
@@ -399,16 +378,15 @@ class GeminiAgentAdapter:
                 )
             ),
         )
-        _wait_for_tts_slot()
-        for attempt in range(len(TTS_RETRY_FLOORS) + 1):
+        for attempt in range(TTS_MAX_RETRIES + 1):
             try:
                 response = self._get_client().models.generate_content(
                     model=TTS_MODEL, contents=clean_text, config=config
                 )
                 return _extract_audio_part(response), _extract_audio_tokens(response)
             except Exception as exc:
-                if not _is_rate_limit_error(exc) or attempt >= len(TTS_RETRY_FLOORS):
+                delay = _parse_transient_retry_delay(exc, attempt)
+                if delay is None or attempt >= TTS_MAX_RETRIES:
                     raise
-                time.sleep(_retry_delay_seconds(exc, attempt))
-                _push_next_tts_slot()
+                time.sleep(delay)
         raise RuntimeError("TTS synthesis failed after retries.")
