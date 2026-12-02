@@ -80,12 +80,10 @@ function applySanctuaryBand(band) {
   if (!band) {
     delete document.body.dataset.band;
     delete stage.dataset.band;
-    stage.classList.remove("eruption");
     return;
   }
   document.body.dataset.band = band;
   stage.dataset.band = band;
-  stage.classList.toggle("eruption", band === "shout");
 }
 
 function initAudio() {
@@ -247,14 +245,6 @@ function formatPreacherTitle(data) {
 }
 
 function renderReveal(data) {
-  const validOutcome = ["completed", "quenched", "shout"].includes(data?.outcome);
-  const validText = ["mood", "secret_reason", "summary"].every(
-    (key) => typeof data?.[key] === "string" && data[key].trim().length > 0
-  );
-  if (!validOutcome || !validText || !Array.isArray(data.turn_scores)) {
-    showError("Invalid closing reveal payload.");
-    return;
-  }
   revealOutcome.textContent = data.outcome;
   revealOutcome.className = `outcome-badge ${data.outcome}`;
   revealMood.textContent = data.mood;
@@ -337,16 +327,13 @@ const EVENT_HANDLERS = {
   },
 };
 
-async function handleQueuedEvent({ type, data }) {
-  const handler = EVENT_HANDLERS[type];
-  if (handler) await handler(data);
-}
-
 async function drainQueue() {
   if (draining) return;
   draining = true;
   while (eventQueue.length > 0) {
-    await handleQueuedEvent(eventQueue.shift());
+    const { type, data } = eventQueue.shift();
+    const handler = EVENT_HANDLERS[type];
+    if (handler) await handler(data);
   }
   draining = false;
 }
@@ -375,14 +362,7 @@ function resetStage(trimmedSubject) {
   setControlsLocked(true);
 }
 
-function startStream(trimmedSubject, mockTts) {
-  if (activeSource) activeSource.close();
-  resetStage(trimmedSubject);
-
-  const params = new URLSearchParams({ subject: trimmedSubject, mock_tts: String(mockTts) });
-  const source = new EventSource(`/api/service/stream?${params.toString()}`);
-  activeSource = source;
-
+function bindStreamListeners(source) {
   const eventNames = [
     "service_started",
     "organ_cue",
@@ -415,6 +395,16 @@ function startStream(trimmedSubject, mockTts) {
     showError("Service stream failed before completion.");
     setControlsLocked(false);
   };
+}
+
+function startStream(trimmedSubject, mockTts) {
+  if (activeSource) activeSource.close();
+  resetStage(trimmedSubject);
+
+  const params = new URLSearchParams({ subject: trimmedSubject, mock_tts: String(mockTts) });
+  const source = new EventSource(`/api/service/stream?${params.toString()}`);
+  activeSource = source;
+  bindStreamListeners(source);
 }
 
 form.addEventListener("submit", (event) => {

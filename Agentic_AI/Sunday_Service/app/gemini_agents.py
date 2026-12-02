@@ -58,12 +58,12 @@ class _ClosingSummaryOutput(BaseModel):
     summary: str
 
 
-def load_api_key(env_path: Path = ENV_PATH) -> str:
+def load_api_key() -> str:
     if value := os.environ.get("GEMINI_API_KEY", "").strip():
         return value
-    if not env_path.is_file():
+    if not ENV_PATH.is_file():
         raise RuntimeError("GEMINI_API_KEY missing from environment and .env")
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+    for raw_line in ENV_PATH.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -99,12 +99,6 @@ def _extract_audio_tokens(response: types.GenerateContentResponse) -> int:
     return usage.candidates_token_count or 0
 
 
-def _normalize_int(value: object) -> object:
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    return value
-
-
 def _parse_congregation_calls(calls: list) -> dict:
     feedback: dict = {}
     for call in calls:
@@ -114,9 +108,6 @@ def _parse_congregation_calls(calls: list) -> dict:
         elif call.name == "emit_callout":
             feedback["explicit_call"] = args.get("explicit_call")
             feedback["callout_voice"] = args.get("callout_voice")
-    for key in ("substance_score", "resonance_score"):
-        if key in feedback:
-            feedback[key] = _normalize_int(feedback[key])
     return feedback
 
 
@@ -125,6 +116,37 @@ def _active_organ_bed(prior_movements: list[PreacherMovementRecord]) -> str:
         if ORGAN_CATALOG.get(move.organ_cue) == "bed":
             return move.organ_cue
     return "none"
+
+
+def _build_preacher_prompt(
+    subject: str,
+    movement: int,
+    prior_movements: list[PreacherMovementRecord],
+    last_feedback: dict | None,
+    closing_mode: ClosingMode,
+) -> str:
+    history = "\n".join(f"M{m.movement}: {m.spoken_text}" for m in prior_movements[-2:]) or "None yet."
+    cues = ", ".join(last_feedback["implicit_cues"]) if last_feedback else "None yet"
+    callout = last_feedback["explicit_call"] if last_feedback and last_feedback["explicit_call"] else "Silence"
+    closing_note = _CLOSING_NOTES.get(closing_mode, f"Movement {movement} of 7.")
+    organ_hint = (
+        "Shout music is already playing; do not call select_organ_cue."
+        if closing_mode == "shout_climax"
+        else (
+            f"Active organ bed: {_active_organ_bed(prior_movements)}. You may call select_organ_cue "
+            "with a looping bed (solemn_bed, reflective_bed, urgent_bed, joyful_bed) or an "
+            "end-of-phrase stab (solemn_stab, reflective_stab, urgent_stab, joyful_stab, building). "
+            "Set a bed on movement 1 or shift cues as the moment changes."
+        )
+    )
+    return (
+        f"You are a Pentecostal preacher delivering a sermon on {subject!r}.\n"
+        f"{closing_note}\nRecent movements:\n{history}\n"
+        f"Visible congregation response from prior turn: cues=[{cues}], spoken_callout={callout!r}.\n"
+        f"{organ_hint}\nWrite spoken_text as pure spoken words only (3 to 5 sentences, no stage "
+        "directions, parenthetical notes, brackets, or asterisks), and keep vocal_direction to a "
+        "short 2 to 5 word delivery cue adapting to the room's visible cues and callout (or silence)."
+    )
 
 
 def _build_preacher_tools() -> list[types.Tool]:
@@ -185,8 +207,8 @@ def _build_congregation_tools() -> list[types.Tool]:
 
 
 class GeminiAgentAdapter:
-    def __init__(self, client: genai.Client | None = None) -> None:
-        self._client = client
+    def __init__(self) -> None:
+        self._client: genai.Client | None = None
 
     def _get_client(self) -> genai.Client:
         if self._client is None:
@@ -249,28 +271,7 @@ class GeminiAgentAdapter:
         last_feedback: dict | None,
         closing_mode: ClosingMode,
     ) -> tuple[dict, int, int]:
-        history = "\n".join(f"M{m.movement}: {m.spoken_text}" for m in prior_movements[-2:]) or "None yet."
-        cues = ", ".join(last_feedback["implicit_cues"]) if last_feedback else "None yet"
-        callout = last_feedback["explicit_call"] if last_feedback and last_feedback["explicit_call"] else "Silence"
-        closing_note = _CLOSING_NOTES.get(closing_mode, f"Movement {movement} of 7.")
-        organ_hint = (
-            "Shout music is already playing; do not call select_organ_cue."
-            if closing_mode == "shout_climax"
-            else (
-                f"Active organ bed: {_active_organ_bed(prior_movements)}. You may call select_organ_cue "
-                "with a looping bed (solemn_bed, reflective_bed, urgent_bed, joyful_bed) or an "
-                "end-of-phrase stab (solemn_stab, reflective_stab, urgent_stab, joyful_stab, building). "
-                "Set a bed on movement 1 or shift cues as the moment changes."
-            )
-        )
-        prompt = (
-            f"You are a Pentecostal preacher delivering a sermon on {subject!r}.\n"
-            f"{closing_note}\nRecent movements:\n{history}\n"
-            f"Visible congregation response from prior turn: cues=[{cues}], spoken_callout={callout!r}.\n"
-            f"{organ_hint}\nWrite spoken_text as pure spoken words only (3 to 5 sentences, no stage "
-            "directions, parenthetical notes, brackets, or asterisks), and keep vocal_direction to a "
-            "short 2 to 5 word delivery cue adapting to the room's visible cues and callout (or silence)."
-        )
+        prompt = _build_preacher_prompt(subject, movement, prior_movements, last_feedback, closing_mode)
         config_kwargs: dict = {"response_mime_type": "application/json", "response_schema": _PreacherOutput}
         if closing_mode != "shout_climax":
             config_kwargs["tools"] = _build_preacher_tools()
