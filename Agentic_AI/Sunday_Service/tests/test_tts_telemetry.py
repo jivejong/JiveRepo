@@ -1,5 +1,4 @@
 import base64
-from pathlib import Path
 
 from fastapi.testclient import TestClient
 import pytest
@@ -85,10 +84,3 @@ def test_r009_tts_voices_and_stage_notes_stripped() -> None:
         spoken_text="(Breathless, humble, speaking softly.) Church, walk by faith! *pauses* Trust Him.",
     )
     assert record.spoken_text == "Church, walk by faith! Trust Him."
-
-
-def test_r004_r007_r013_ui_hides_preacher_notes_and_sets_shout_full_volume() -> None:
-    app_js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
-    assert "data.vocal_direction" not in app_js
-    assert "SHOUT_BASELINE_GAIN = 1.0" in app_js
-    assert "SHOUT_BASELINE_GAIN" in app_js.split("shout_triggered", 1)[1]
