@@ -149,3 +149,184 @@ Basis: ACTUAL
 Evidence: Commit `5e8d4b3`; 180 lines removed; `pytest` 43 passed, 0 failed, 0 skipped.
 Traces: T-001, SP-001, L-004, R-008, R-009, R-011
 Status: active
+
+
+## L-013 Trim T-002: remove redundant client-side reveal validation
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Removed duplicate `ServiceReveal` payload validation in `static/app.js` `renderReveal`.
+Why: Removed redundant internal validation violating `B4` and `T1`; the backend already validates `ServiceReveal` via Pydantic before streaming `service_reveal`.
+Basis: ACTUAL
+Evidence: Commit `5b4fc18`; 8 lines removed; `pytest` 43 passed, 0 failed, 0 skipped.
+Traces: T-002, L-007, R-012
+Status: active
+
+
+## L-014 Trim T-003: remove redundant _normalize_int helper
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Deleted the single-call-site `_normalize_int` helper and score normalization loop in `app/gemini_agents.py`.
+Why: Removed redundant coercion violating `B4` and `B2`; Pydantic v2 `CongregationToolFeedback` already coerces whole floats to `int` and rejects fractional floats.
+Basis: ACTUAL
+Evidence: Commit `a631815`; 9 lines removed; `pytest` 43 passed, 0 failed, 0 skipped.
+Traces: T-003, L-006, R-005
+Status: active
+
+
+## L-015 Trim T-005: remove redundant .stage.eruption class and selector
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Removed the redundant `.eruption` class toggle in `static/app.js` and duplicate `.stage.eruption` CSS selector in `static/styles.css`.
+Why: Removed dead code violating `B7` and `B1`; `stage.dataset.band = "shout"` and `.stage[data-band="shout"]` already apply the identical styling.
+Basis: ACTUAL
+Evidence: Commit `2efbaa5`; 3 lines removed; `pytest` 43 passed, 0 failed, 0 skipped.
+Traces: T-005, L-007, L-008, R-007, R-014
+Status: active
+
+
+## L-016 Trim T-004: inline pass-through handleQueuedEvent wrapper
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Inlined single-call-site `handleQueuedEvent` directly into `drainQueue` in `static/app.js`.
+Why: Removed pass-through wrapper violating `B3` and `B2` with no other callers.
+Basis: ACTUAL
+Evidence: Commit `7df440f`; 3 lines removed net; `pytest` 43 passed, 0 failed, 0 skipped.
+Traces: T-004, L-005, R-009, R-010
+Status: active
+
+
+## L-017 Trim T-006: remove unused client parameter from GeminiAgentAdapter
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Removed the unused `client` constructor parameter from `GeminiAgentAdapter.__init__` in `app/gemini_agents.py`.
+Why: Removed a parameter violating `B5` whose value never varied across production or test callers.
+Basis: ACTUAL
+Evidence: Commit `6d739ba`; 1 parameter simplified; `pytest` 43 passed, 0 failed, 0 skipped.
+Traces: T-006, L-006
+Status: active
+
+
+## L-018 Trim T-007: remove unused env_path parameter from load_api_key
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Removed the unused `env_path` parameter from `load_api_key` in `app/gemini_agents.py` and referenced `ENV_PATH` directly.
+Why: Removed a parameter violating `B5` whose value never varied across callers.
+Basis: ACTUAL
+Evidence: Commit `ddd4ca0`; 1 parameter simplified; `pytest` 43 passed, 0 failed, 0 skipped.
+Traces: T-007, L-006
+Status: active
+
+
+## L-019 Trim TT-001: drop source-grepping JS test covering Should item R-013
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Dropped `test_r004_r007_r013_ui_hides_preacher_notes_and_sets_shout_full_volume` and unused `Path` import from `tests/test_tts_telemetry.py`.
+Why: Removed a coupled source-grepping test violating `B10` and `T1` test scope (`R-013` is a `Should` item).
+Basis: ACTUAL
+Evidence: Commit `054d519`; 8 lines removed; `pytest` 42 passed, 0 failed, 0 skipped.
+Traces: TT-001, L-010, R-004, R-007, R-013
+Status: active
+
+
+## L-020 Trim TT-002: rewrite coupled constant and model test for observable behavior
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Replaced internal `TTS_VOICES` dict and direct `PreacherMovementRecord` validator checks in `tests/test_tts_telemetry.py` with `test_r009_stage_notes_stripped_from_spoken_output_and_tts` exercising `run_service`.
+Why: Fixed `B10` and `B11` coupling by asserting stage-note stripping through observable service events and TTS input instead of internal constants and direct validator calls.
+Basis: ACTUAL
+Evidence: Commit `12f9390`; 1 net test line removed; `pytest` 42 passed, 0 failed, 0 skipped.
+Traces: TT-002, L-010, R-009
+Status: active
+
+
+## L-021 Trim TC-001: split _run_regular_turns in orchestrator
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Extracted `_emit_congregation_feedback` from `_run_regular_turns` in `app/orchestrator.py` so each function stays under 40 lines with a single responsibility.
+Why: Resolved `CL3` and `CL2` readability issues without altering external behavior or SSE event ordering.
+Basis: ACTUAL
+Evidence: Commit `63c8b91`; `_run_regular_turns` reduced from 47 to 30 lines; `pytest` 42 passed, 0 failed, 0 skipped.
+Traces: TC-001, R-003, R-004, R-005, R-006, R-007, R-009, R-011
+Status: active
+
+
+## L-022 Trim TC-002: split generate_preacher_movement in gemini_agents
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Extracted `_build_preacher_prompt` from `generate_preacher_movement` in `app/gemini_agents.py` so prompt assembly and Gemini tool dispatch are separate functions under 40 lines.
+Why: Resolved `CL3` and `CL2` readability issues without changing prompt wording or API behavior.
+Basis: ACTUAL
+Evidence: Commit `46374e1`; `generate_preacher_movement` reduced from 45 to 24 lines; `pytest` 42 passed, 0 failed, 0 skipped.
+Traces: TC-002, R-003, R-004, R-008
+Status: active
+
+
+## L-023 Trim TC-003: simplify run_service and _finish_service state threading
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Grouped per-session mutable state in `app/orchestrator.py` into a private `_ServiceState` dataclass, reducing `run_service` from 44 to 26 lines and `_finish_service` from 13 to 5 parameters.
+Why: Resolved `CL3` length and parameter-threading complexity while keeping the public `run_service` contract and SSE events identical.
+Basis: ACTUAL
+Evidence: Commit `60ef6fc`; 75 lines removed net from `app/orchestrator.py`; `pytest` 42 passed, 0 failed, 0 skipped.
+Traces: TC-003, R-002, R-003, R-006, R-007, R-012
+Status: active
+
+
+## L-024 Trim TC-004: split startStream in static/app.js
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Extracted `bindStreamListeners` from `startStream` in `static/app.js` so stream creation and `EventSource` listener wiring sit in separate functions under 40 lines.
+Why: Resolved `CL3` and `CL2` readability issues without changing SSE event handling.
+Basis: ACTUAL
+Evidence: Commit `4aee15f`; `startStream` reduced from 41 to 10 lines; `pytest` 42 passed, 0 failed, 0 skipped.
+Traces: TC-004, R-001, R-009, R-010
+Status: active
+
+
+## L-025 Trim TC-005: deduplicate repeated fake Gemini adapters in tests
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Consolidated five duplicated fake Gemini adapter classes across `tests/test_*.py` into one configurable `FakeGeminiAdapter` in `tests/conftest.py`.
+Why: Resolved `CL5` duplication across the test suite while preserving every test assertion unchanged.
+Basis: ACTUAL
+Evidence: Commit `e8d790e`; 49 net test lines removed across `tests/`; `pytest` 42 passed, 0 failed, 0 skipped.
+Traces: TC-005, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-011, R-012
+Status: active
+
+## L-026 Proposal: stop active Web Audio on EventSource network error
+
+Date: 2026-12-01
+Stage: trim
+Type: PROPOSAL
+What: Call `stopAllAudio()` inside `source.onerror` in `static/app.js` so an unexpected SSE disconnect stops looping organ or Shout audio just as `EVENT_HANDLERS.service_error` does.
+Why: Noticed while applying `TC-004`; not modified because fixing behavior outside an approved finding is forbidden (`TE6`).
+Basis: SPECULATIVE
+Evidence: `static/app.js:389-396` (`source.onerror`) omits `stopAllAudio()`, whereas `static/app.js:319-324` (`service_error`) calls `stopAllAudio()`.
+Traces: TC-004, R-008, R-009
+Status: open
