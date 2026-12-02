@@ -3,7 +3,7 @@
 This document is an architectural map of the portfolio, written for engineers evaluating design judgment rather than users evaluating features.
 Every section names a material trade-off and what was rejected, because those choices are the signal.
 
-The repository is a monorepo of independently deployable systems, small utilities, notebooks, and prompt artifacts. One system, `Force_Balance_Pipeline`, is halfway built, and this document says so wherever it appears: a design that is specified but not yet built is labelled as a design, not described as a result. Its recurring design principle is narrower and more accurate than a universal ban on model decisions:
+The repository is a monorepo of independently deployable systems, small utilities, notebooks, and prompt artifacts. Where an optional deployment layer is specified without being implemented (such as `Batcave_IDS/k8s-data-platform/`, Track C), this document labels it as planned rather than describing it as a result. Its recurring design principle is narrower and more accurate than a universal ban on model decisions:
 
 > **When a decision changes durable state, money, access, safety, or a measured security outcome,
 > the rule that authorizes it is owned by deterministic code.** Models may interpret ambiguity,
@@ -36,9 +36,9 @@ their experience while retaining explicit limits, session controls, or a human d
 | `SuperHeroOps`                           | Intervention effect percentage (a pure function of powerstats, normalized against the seeded roster)                                                                            | The prose report interprets that number, never the number itself                                                                                                                                               |
 | `Batcave_IDS`                            | Threat score, stage-gating, session correlation, technique catalog                                                                                                              | Attacker attribution and technique reconstruction, but only as a _scored hypothesis_, graded against a rule-based baseline that the model has to beat                                                          |
 | Databricks notebook suite                | Routing (`Issue → House` lookup table), composite scoring, dimensional pivoting                                                                                                 | Sentiment, summarization, persona-driven writing, qualitative synthesis                                                                                                                                        |
-| `Force_Balance_Pipeline` _(in progress)_ | Baselines, composite scoring, and disturbance-signature classification (all SQL, planned); the deployment constraint layer shared by the agent and by human operators (planned) | Build-time reference enrichment, frozen and reviewed before use (built); free-text report inference and a tool-calling agent that proposes deployments (planned, each behind clamping or the constraint layer) |
+| `Force_Balance_Pipeline`                   | Rolling 90-day baselines, composite scoring, and disturbance-signature classification (all dbt SQL); the code-enforced deployment constraint layer (`agent/constraints.py`) shared by the agent and human operators | Build-time reference enrichment, frozen and human-reviewed before use; clamped, baseline-excluded web report inference and a tool-calling Yoda agent that proposes deployments only through the shared constraint layer |
 | `Chord_Chart_Manager`                    | Sync ordering and same-song conflict resolution (server wins)                                                                                                                   | None in the running application; the primary trade-off is offline availability versus concurrent-edit consistency                                                                                              |
-| `Agentic_AI`                             | Access-code quota checks, call budgets, and the Approval app's escalation state                                                                                                 | Deliberately interactive classification, debate, retrieval-grounded negotiation, and multimodal generation                                                                                                     |
+| `Agentic_AI`                             | Access-code quota checks, call budgets, Approval's escalation state, Data Maker's local schema check and adaptive sampling, Rap Battle's `asyncio` state machine and Heat Index mic-cut breaker, and Sunday Service's closed-catalog tool validation, substance-gated Heat math, and `quenched`/`shout` breakers | Deliberately interactive classification, debate, retrieval-grounded negotiation, synthetic row generation/judging/single repair, live Gemini TTS (`gemini-3.8-flash-lite-tts`), and multimodal generation |
 | `BBS_Website`                            | Client-side interaction state, keyboard/mouse mode, and local navigation                                                                                                        | No model calls; the deliberately dependency-free implementation is itself the architectural choice                                                                                                             |
 
 The pattern generalizes: **wherever a value authorizes a consequential action or is presented as a
@@ -116,9 +116,9 @@ The same governance instinct recurs, differently shaped, across the portfolio:
   attributes are LLM-generated once, human-reviewed against a written gate, committed as seed CSVs with a
   provenance file, and never regenerated at runtime, because the 90-day backfill derives from them and
   every rolling baseline derives from the backfill: regenerating would silently invalidate all
-  historical statistics. The reviewed CSV is the source of truth; the model is a build-time tool. The
-  second half of the design, that model-inferred report values may trigger an incident but never enter a
-  baseline, is specified with a dbt test to enforce it and is not built yet (Phase 5).
+  historical statistics. The reviewed CSV is the source of truth; the model is a build-time tool. Likewise,
+  model-inferred web report values may trigger an incident, but never enter a rolling baseline—enforced
+  by the daily probe-only baseline rebuild and dbt tests.
 
 ### Interactive telemetry: consent, minimization, and a separate decision seam
 
@@ -243,9 +243,7 @@ for whenever a machine needs to consume it:
   built to measure both instead of assuming schema conformance implies correctness.
 - The Databricks suite locks every enrichment call to `responseMimeType: application/json` so
   downstream parsing is a contract the pipeline can rely on, not a best-effort string match.
-- `Agentic_AI/No_Cap` uses a constrained verdict vocabulary for a small classifier, while the other
-  interactive apps intentionally retain prose, audio, or debate output. The contract follows the
-  consumer, not a blanket preference for JSON.
+- `Agentic_AI/No_Cap` uses a constrained verdict vocabulary for a small classifier; `Data_Maker` runs deterministic local schema validation on every generated batch before sampled judging and a single repair attempt; and `Rap_Battle` and `Sunday_Service` enforce strict server-side tool-call and structured-turn validation (closed organ/body-language catalogs, clamped Heat scores, bounded sentence/word rules) alongside free-form spoken verses, sermons, and debates. The contract follows the consumer, not a blanket preference for JSON.
 
 ---
 
@@ -277,17 +275,21 @@ converting a bare accuracy number into an honest detection-coverage gap analysis
 team would actually produce, including an explicit accounting of what the corpus structurally cannot
 measure.
 
-### `Force_Balance_Pipeline` _(in progress)_: Late-arriving edge data, governed enrichment, and a guarded agent
+### `Force_Balance_Pipeline`: Late-arriving edge data, governed enrichment, and a guarded agent
 
-**Trade-off: Decision automation vs. auditable control.** The final design lets a Yoda agent deploy Jedi
-in response to a detected disturbance, but the agent receives an already-classified signature from
-deterministic SQL, and every deployment, whether proposed by the agent or entered by a human, passes the
-same code-enforced constraint layer (specialty matching, rank floor for severe incidents, capacity
-limits); `decided_by` is the only difference between the two paths, and overrides and the context
-snapshot are recorded for audit. The layers built so far (platform de-risking, frozen enrichment, the
-ingestion path and 90-day backfill, and the Raspberry Pi probe with its store-and-forward buffer) are
-verified against real infrastructure with results recorded from command output only. The detection
-layers, the agent, and the dashboard are specified in the project docs and are not yet implemented.
+**Trade-off: Decision automation vs. auditable control.** A Yoda agent deploys Jedi in response to a
+detected disturbance, but the agent receives an already-classified signature from deterministic SQL, and
+every deployment—whether proposed by the agent or entered by a human—passes through the same code-enforced
+constraint layer (`agent/constraints.py`: specialty matching, rank floor for severe incidents, capacity
+limits); `decided_by` is the only difference between the two paths, and overrides and the context snapshot
+are recorded for audit. All layers are implemented and verified end to end: the Raspberry Pi probe with
+its SQLite store-and-forward buffer, the desktop bridge to Unity Catalog via the Files API, Auto Loader and
+dbt bronze/silver/gold transforms (121 dbt tests plus 81 unit tests), the hourly Yoda agent, the local
+Postgres serving copy and React dashboard with manual deploy through the same constraints, five external
+dead-man's-switch checks, CI with no secrets, GitHub Pages dbt docs, and `make demo`. Verified against
+real Databricks infrastructure—surviving a 13-day Free Edition stop with 96 scans and 5,760 events per
+day, 0 duplicates, and live manual deploy tests rejecting an invalid party with two reasons before accepting
+a valid `decided_by = 'user'` row.
 
 ### `SpringfieldTalentPipeline`: State-machine-governed pipeline with advisory AI
 
@@ -305,14 +307,20 @@ where real Chicago crime data ends and a fictional scoring model begins with a v
 a code comment, because the boundary between real data and synthetic modeling is a claim the user
 needs to see, not an implementation detail.
 
-### `Agentic_AI` suite: Independent interactive agents with cost-aware controls
+### `Agentic_AI` suite: Eight independent agents with cost-aware controls
 
-**Trade-off: Expressiveness vs. operational control.** The five Streamlit apps deliberately keep their
-orchestration patterns independent rather than hiding them behind a shared framework: adversarial RAG,
+**Trade-off: Expressiveness vs. operational control.** Eight independent applications—all defaulting to
+`gemini-3.1-flash-lite`—isolate distinct orchestration patterns rather than hiding them behind a shared
+framework. Five Streamlit apps share local Streamlit Secrets, user-triggered inference, per-session quotas,
+access gates, saved results, and (where relevant) OpenTelemetry tracing and call budgets: adversarial RAG,
 an explicit Approval escalation state machine, a multimodal collaborative pipeline, structured slang
-classification, and a debate with independent judges. Shared controls, including user-triggered inference,
-per-session quotas, access gates, saved results, and (where relevant) tracing and call budgets, limit
-demo cost without presenting those controls as production authentication.
+classification, and a debate with independent judges. Three `.env`-configured apps extend beyond Streamlit:
+`Data_Maker` runs a generate, schema-check, adaptively sampled judge, and single-repair pipeline via CLI or
+localhost web page with token accounting; `Rap_Battle` pairs a FastAPI/SSE `asyncio` state machine and Web
+Audio API beats/lighting tools with live Gemini TTS (plus Mock TTS) and a parallel Heat Index mic-cut
+breaker; and `Sunday_Service` drives a closed-loop affective sermon with vanilla Web Audio
+organ stabs and auto-ducking, dual-voice Congregation TTS, closed-catalog body-language/callout tools,
+substance-gated `quenched`/`shout` Heat thresholds, and a post-service backstory reveal.
 
 ### `Chord_Chart_Manager`: Offline-first sync with a stated conflict policy
 
@@ -358,9 +366,9 @@ a person's own judgment rather than a state machine's transition table.
 
 ### The failure mode this repository is built to resist
 
-Every prompt across `healthy-ai/`, `thinking/`, `code-dojo/`, `dev-workflow/`, `training/`,
-`writing/`, `geeky/`, and `health/`, eight independently designed families and roughly 110 prompts,
-fights one named failure mode: **the AI
+Every prompt across `healthy-ai/`, `thinking/`, `code-dojo/`, `dev-workflow/`, `clean-code/`, `training/`,
+`writing/`, `job-search/`, `geeky/`, and `health/`—ten independently designed families, 130 prompts, and
+23 fidelity checklists—fights one named failure mode: **the AI
 quietly doing the cognitive work the human was supposed to do.** The instruction-tuned gravity of a
 modern LLM pulls toward resolving, converging, and answering. Left unconstrained, that gravity is not
 neutral: it erodes exactly the skill the interaction was supposed to build. The organizing test stated
@@ -393,8 +401,17 @@ be maximally helpful:
   enforces between the rule-based baseline and the LLM triage result: a claim that hasn't been checked
   against something that cannot be talked out of its answer is provisional, not proven.
 
-Two further families extend the same idea in different directions:
+Four further families extend the same idea in different directions:
 
+- **Stage-gated files and anti-bloat contracts.** `clean-code/` sequences a full build into five
+  file-backed stages assembled from a single `kernel.md` (Kickoff, Requirements interview/reconciliation,
+  deletion-test Design & Plan, slice-by-slice Build with `[BLOAT CHECK]`/`[DRIFT CHECK]` self-reports,
+  and read-only Trim). Rigor tiers (`T0`–`T2`), anti-bloat rules (`B1`–`B13`), and explicit human
+  approval before any trim prevent an agent from guessing requirements or quietly adding scope.
+- **Evidence-anchored career artifacts.** `job-search/` turns existing codebases, diffs, commits, and
+  recorded interviews into portfolio READMEs, architecture docs, engineering logs (`OBSERVED` vs.
+  `INFERRED`), sourcing simulations, post-mortems, and mental maps under a single rule: the model cannot
+  invent incidents, benchmarks, dates, or experience that the source material does not record.
 - **State held outside the model.** `health/` splits every tradition into an Assessor, run once, that
   emits a structured XML "passport," and an Advisor that reads today's symptom against it. The passport is
   the persistent memory a stateless model cannot hold, and a hard rule of _constitutional primacy_ says
@@ -451,7 +468,7 @@ what it excludes.
   boundary.
 - No AI-generated reference data enters a statistical baseline without being frozen, reviewed, and
   version-controlled first. `Force_Balance_Pipeline`'s enrichment layer is the implemented case.
-- No design that has not been built is described as if it had been. In-progress work is labelled in the
+- No design that has not been built is described as if it had been. Planned or in-progress work is labelled in the
   README, in this document, and in the project's own results files, which stay empty until command
   output supports a cell.
 - No generative detection or classification result is presented as a measured capability claim without
