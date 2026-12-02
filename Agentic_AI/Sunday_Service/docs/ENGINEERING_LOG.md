@@ -330,3 +330,16 @@ Basis: SPECULATIVE
 Evidence: `static/app.js:389-396` (`source.onerror`) omits `stopAllAudio()`, whereas `static/app.js:319-324` (`service_error`) calls `stopAllAudio()`.
 Traces: TC-004, R-008, R-009
 Status: open
+
+
+## L-027 Close out Sunday_Service trim stage (SPEC v0.1)
+
+Date: 2026-12-01
+Stage: close
+Type: CLOSE
+What: Closed out `Sunday_Service` `SPEC.md` v0.1 after applying 14 of 14 trim findings (`T-001`–`T-007`, `TT-001`–`TT-002`, `TC-001`–`TC-005`) and recording final metrics in `docs/CLOSE-OUT.md`.
+Why: Confirms all 12 Must requirements pass at `T1` depth with zero regressions and documents remaining open items (`L-026`, promotion candidates, doc drift).
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; `pytest` 42 passed, 0 failed, 0 skipped in 1.92s at `06fde2f`; source 1714 lines (-242), tests 347 lines (-58, 20.2% ratio).
+Traces: L-026
+Status: active
