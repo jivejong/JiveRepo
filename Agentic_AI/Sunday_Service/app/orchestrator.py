@@ -1,9 +1,11 @@
 from collections.abc import Iterator
 
 from app.models import (
+    ORGAN_CATALOG,
     ClosingMode,
     CongregationToolFeedback,
     HiddenCongregationSeed,
+    OrganCue,
     PreacherMovementRecord,
     ServiceInput,
     ServiceOutcome,
@@ -34,26 +36,50 @@ def compute_heat_index(current_heat: int, substance_score: int, resonance_score:
     return max(1, min(10, current_heat + delta))
 
 
+def resolve_organ_cue(requested_cue: str | None, active_bed: str) -> tuple[OrganCue, str, dict | None]:
+    cleaned = (requested_cue or "").strip()
+    if not cleaned or cleaned == "none":
+        return "none", active_bed, None
+    if cleaned in ORGAN_CATALOG:
+        mode = ORGAN_CATALOG[cleaned]
+        next_bed = cleaned if mode == "bed" else active_bed
+        return cleaned, next_bed, {
+            "cue": cleaned,
+            "mode": mode,
+            "src": f"/static/audio/{cleaned}.mp3",
+            "active_bed": next_bed,
+        }
+    return "none", active_bed, {
+        "cue": active_bed,
+        "active_bed": active_bed,
+        "error": f"Unknown organ cue {cleaned!r}; preserved current organ state ({active_bed}).",
+    }
+
+
 def _generate_preacher_step(
     subject: str,
     movement_num: int,
     prior_movements: list[PreacherMovementRecord],
     last_feedback: dict | None,
     closing_mode: ClosingMode,
+    active_bed: str,
     telemetry: SessionTelemetry,
     agent,
-) -> PreacherMovementRecord:
-    raw_move, move_tokens = agent.generate_preacher_movement(
+) -> tuple[PreacherMovementRecord, str, dict | None]:
+    raw_move, move_tokens, move_tool_calls = agent.generate_preacher_movement(
         subject, movement_num, prior_movements, last_feedback, closing_mode
     )
     telemetry.llm_tokens += move_tokens
-    return PreacherMovementRecord(
+    telemetry.tool_calls += move_tool_calls
+    record_cue, next_bed, organ_event = resolve_organ_cue(raw_move.get("organ_cue"), active_bed)
+    record = PreacherMovementRecord(
         movement=movement_num,
         vocal_direction=raw_move.get("vocal_direction", ""),
         spoken_text=raw_move.get("spoken_text", ""),
-        organ_cue="none",
+        organ_cue=record_cue,
         closing_mode=closing_mode,
     )
+    return record, next_bed, organ_event
 
 
 def _evaluate_congregation_step(
@@ -116,16 +142,19 @@ def _run_regular_turns(
     agent,
 ):
     last_feedback: dict | None = None
+    active_bed = "none"
     for movement_num in range(1, MAX_MOVEMENTS + 1):
         turn_closing: ClosingMode = "final_movement" if movement_num == MAX_MOVEMENTS else "none"
         try:
-            record = _generate_preacher_step(
-                subject, movement_num, prior_movements, last_feedback, turn_closing, telemetry, agent
+            record, active_bed, organ_event = _generate_preacher_step(
+                subject, movement_num, prior_movements, last_feedback, turn_closing, active_bed, telemetry, agent
             )
         except Exception as exc:
             yield ("error", {"message": f"Preacher movement {movement_num} failed: {exc}"})
             return None
         prior_movements.append(record)
+        if organ_event is not None:
+            yield ("organ_cue", {"movement": movement_num, **organ_event})
         yield ("preacher_movement", record.model_dump())
 
         try:
@@ -150,8 +179,8 @@ def _run_regular_turns(
         )
         yield ("telemetry_update", telemetry.model_dump())
         if breaker := _check_breaker(heat_index):
-            return breaker[0], breaker[1], movement_num, heat_index, last_feedback
-    return "completed", None, MAX_MOVEMENTS, heat_index, last_feedback
+            return breaker[0], breaker[1], movement_num, heat_index, last_feedback, active_bed
+    return "completed", None, MAX_MOVEMENTS, heat_index, last_feedback, active_bed
 
 
 def _finish_service(
@@ -163,21 +192,27 @@ def _finish_service(
     heat_index: int,
     prior_movements: list[PreacherMovementRecord],
     last_feedback: dict | None,
+    active_bed: str,
     turn_scores: list[TurnScore],
     telemetry: SessionTelemetry,
     agent,
 ) -> Iterator[tuple[str, dict]]:
     if closing_mode is not None:
         if outcome == "shout":
-            yield ("shout_triggered", {"movement": last_movement, "heat_index": heat_index})
+            yield (
+                "shout_triggered",
+                {"movement": last_movement, "heat_index": heat_index, "cue": "shout", "src": "/static/audio/shout.mp3"},
+            )
         closing_num = min(last_movement + 1, MAX_MOVEMENTS)
         try:
-            closing_record = _generate_preacher_step(
-                subject, closing_num, prior_movements, last_feedback, closing_mode, telemetry, agent
+            closing_record, active_bed, organ_event = _generate_preacher_step(
+                subject, closing_num, prior_movements, last_feedback, closing_mode, active_bed, telemetry, agent
             )
         except Exception as exc:
             yield ("error", {"message": f"Closing movement failed: {exc}"})
             return
+        if organ_event is not None:
+            yield ("organ_cue", {"movement": closing_num, **organ_event})
         yield ("preacher_movement", closing_record.model_dump())
         yield ("telemetry_update", telemetry.model_dump())
 
@@ -212,7 +247,7 @@ def run_service(service_input: ServiceInput, agent) -> Iterator[tuple[str, dict]
     )
     if turn_result is None:
         return
-    outcome, closing_mode, last_movement, heat_index, last_feedback = turn_result
+    outcome, closing_mode, last_movement, heat_index, last_feedback, active_bed = turn_result
     yield from _finish_service(
         service_input.subject,
         seed,
@@ -222,6 +257,7 @@ def run_service(service_input: ServiceInput, agent) -> Iterator[tuple[str, dict]
         heat_index,
         prior_movements,
         last_feedback,
+        active_bed,
         turn_scores,
         telemetry,
         agent,

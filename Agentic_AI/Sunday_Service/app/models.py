@@ -14,6 +14,18 @@ OrganCue = Literal[
     "joyful_stab",
     "building",
 ]
+OrganPlaybackMode = Literal["bed", "stab"]
+ORGAN_CATALOG: dict[str, OrganPlaybackMode] = {
+    "solemn_bed": "bed",
+    "reflective_bed": "bed",
+    "urgent_bed": "bed",
+    "joyful_bed": "bed",
+    "solemn_stab": "stab",
+    "reflective_stab": "stab",
+    "urgent_stab": "stab",
+    "joyful_stab": "stab",
+    "building": "stab",
+}
 ClosingMode = Literal["none", "final_movement", "benediction", "shout_climax"]
 ImplicitCue = Literal[
     "EYES_ROLLING",

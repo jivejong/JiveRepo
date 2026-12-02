@@ -11,7 +11,7 @@ class _StubGeminiAdapter:
         return {"mood": "expectant", "secret_reason": "Quiet week.", "starting_heat": 5}, 10
 
     def generate_preacher_movement(self, subject, movement, prior_movements, last_feedback, closing_mode):
-        return {"vocal_direction": "Warm", "spoken_text": f"Movement {movement} on {subject}."}, 20
+        return {"vocal_direction": "Warm", "spoken_text": f"Movement {movement} on {subject}."}, 20, 0
 
     def evaluate_movement(self, subject, seed, movement, preacher_movement, current_heat):
         return {

@@ -1,4 +1,5 @@
 const MOCK_PACE_MS = 1000;
+const MUSIC_BASELINE_GAIN = 0.55;
 const CLOSING_LABELS = {
   final_movement: " · Final Movement",
   benediction: " · Closing Benediction",
@@ -15,6 +16,7 @@ const eruptionBanner = document.getElementById("eruption-banner");
 const activeSubject = document.getElementById("active-subject");
 const serviceStatus = document.getElementById("service-status");
 const heatValue = document.getElementById("heat-value");
+const organCueValue = document.getElementById("organ-cue-value");
 const ttsTokensValue = document.getElementById("tts-tokens-value");
 const transcript = document.getElementById("transcript");
 const revealPanel = document.getElementById("reveal-panel");
@@ -27,6 +29,11 @@ const revealScoresBody = document.getElementById("reveal-scores-body");
 let activeSource = null;
 let eventQueue = [];
 let draining = false;
+let audioCtx = null;
+let musicGain = null;
+let activeBedSource = null;
+let pendingStab = null;
+const audioBuffers = new Map();
 
 function showError(message) {
   errorBanner.textContent = message;
@@ -54,6 +61,92 @@ function validateSubject(raw) {
 
 function waitMs(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function heatToBand(heat) {
+  if (heat <= 2) return "cold";
+  if (heat <= 5) return "warming";
+  if (heat <= 8) return "heightened";
+  return "shout";
+}
+
+function applySanctuaryBand(band) {
+  if (!band) {
+    delete document.body.dataset.band;
+    delete stage.dataset.band;
+    stage.classList.remove("eruption");
+    return;
+  }
+  document.body.dataset.band = band;
+  stage.dataset.band = band;
+  stage.classList.toggle("eruption", band === "shout");
+}
+
+function initAudio() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  if (!audioCtx) {
+    audioCtx = new AudioCtx();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = MUSIC_BASELINE_GAIN;
+    musicGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+async function loadAudioBuffer(src) {
+  if (audioBuffers.has(src)) return audioBuffers.get(src);
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Failed to load audio (${response.status}): ${src}`);
+  const decoded = await audioCtx.decodeAudioData(await response.arrayBuffer());
+  audioBuffers.set(src, decoded);
+  return decoded;
+}
+
+function stopLoopingBed() {
+  if (!activeBedSource) return;
+  try {
+    activeBedSource.stop();
+  } catch {}
+  activeBedSource.disconnect();
+  activeBedSource = null;
+}
+
+function stopOrganAudio() {
+  stopLoopingBed();
+  pendingStab = null;
+}
+
+async function playLoopingTrack(src, cueName) {
+  organCueValue.textContent = cueName;
+  if (!audioCtx || !musicGain) return;
+  try {
+    const buffer = await loadAudioBuffer(src);
+    stopLoopingBed();
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(musicGain);
+    source.start();
+    activeBedSource = source;
+  } catch (err) {
+    showError(err.message);
+  }
+}
+
+async function playOneShotStab(src, cueName) {
+  organCueValue.textContent = cueName;
+  if (!audioCtx || !musicGain) return;
+  try {
+    const buffer = await loadAudioBuffer(src);
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = false;
+    source.connect(musicGain);
+    source.start();
+  } catch (err) {
+    showError(err.message);
+  }
 }
 
 function appendCard(roleClass, title, body) {
@@ -107,21 +200,43 @@ const EVENT_HANDLERS = {
     activeSubject.textContent = data.subject;
     heatValue.textContent = String(data.heat_index);
     serviceStatus.textContent = data.mock_tts ? "Active (Mock TTS)" : "Active";
+    applySanctuaryBand(heatToBand(data.heat_index));
+  },
+  async organ_cue(data) {
+    if (data.error) {
+      showError(data.error);
+      return;
+    }
+    if (data.mode === "bed") {
+      await playLoopingTrack(data.src, data.cue);
+      return;
+    }
+    if (data.mode === "stab") {
+      pendingStab = data;
+      organCueValue.textContent = data.cue;
+    }
   },
   async preacher_movement(data) {
     appendCard("preacher", formatPreacherTitle(data), data.spoken_text);
     await waitMs(MOCK_PACE_MS);
+    if (pendingStab) {
+      const stab = pendingStab;
+      pendingStab = null;
+      await playOneShotStab(stab.src, stab.cue);
+    }
   },
   async congregation_feedback(data) {
     heatValue.textContent = String(data.heat_index);
+    applySanctuaryBand(heatToBand(data.heat_index));
     const call = data.explicit_call ? `"${data.explicit_call}" (${data.callout_voice})` : "Silence";
     appendCard("congregation", `Congregation · Movement ${data.movement}`, `${call} — Cues: ${data.implicit_cues.join(", ")}`);
     await waitMs(MOCK_PACE_MS);
   },
-  shout_triggered() {
-    stage.classList.add("eruption");
+  async shout_triggered(data) {
+    applySanctuaryBand("shout");
     eruptionBanner.hidden = false;
     serviceStatus.textContent = "Shout Eruption!";
+    await playLoopingTrack(data.src || "/static/audio/shout.mp3", "shout");
   },
   telemetry_update(data) {
     ttsTokensValue.textContent = String(data.tts_audio_tokens);
@@ -130,11 +245,13 @@ const EVENT_HANDLERS = {
     renderReveal(data);
   },
   service_error(data) {
+    stopOrganAudio();
     serviceStatus.textContent = "Error";
     showError(data.message);
     setControlsLocked(false);
   },
   service_ended(data) {
+    stopOrganAudio();
     serviceStatus.textContent = `Ended (${data.outcome})`;
     setControlsLocked(false);
   },
@@ -160,15 +277,17 @@ function enqueueEvent(type, rawData) {
 }
 
 function resetStage(trimmedSubject) {
+  stopOrganAudio();
   eventQueue = [];
   transcript.innerHTML = "";
-  stage.classList.remove("eruption");
+  applySanctuaryBand(null);
   eruptionBanner.hidden = true;
   revealPanel.hidden = true;
   revealScoresBody.innerHTML = "";
   activeSubject.textContent = trimmedSubject;
   serviceStatus.textContent = "Connecting...";
   heatValue.textContent = "—";
+  organCueValue.textContent = "None";
   ttsTokensValue.textContent = "0";
   setControlsLocked(true);
 }
@@ -183,6 +302,7 @@ function startStream(trimmedSubject, mockTts) {
 
   const eventNames = [
     "service_started",
+    "organ_cue",
     "preacher_movement",
     "congregation_feedback",
     "shout_triggered",
@@ -222,5 +342,6 @@ form.addEventListener("submit", (event) => {
     return;
   }
   clearError();
+  initAudio();
   startStream(check.trimmed, mockTtsToggle.checked);
 });

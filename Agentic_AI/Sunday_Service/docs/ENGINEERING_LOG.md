@@ -88,3 +88,15 @@ Basis: ACTUAL
 Evidence: `pytest tests/test_breakers_reveal.py -v` (9 passed), `pytest -v` (29 passed), and Chrome verification on `http://127.0.0.1:8000` (Mock TTS live service completed with `Ended (quenched)` on movement 6, unlocking controls and rendering reveal outcome, mood, secret reason, 6-turn scores, and closing summary with 0 JS errors).
 Traces: S-003, R-006, R-007, R-012, D-001, D-002, D-003
 Status: active
+
+## L-008 Agentic organ catalog playback and dynamic sanctuary visuals
+
+Date: 2026-12-01
+Stage: build
+Type: SLICE
+What: Added the `DC-05` `ORGAN_CATALOG` (`app/models.py`), Preacher `select_organ_cue` tool (`app/gemini_agents.py`), orchestrator `resolve_organ_cue` boundary validation + `shout.mp3` trigger payload (`app/orchestrator.py`), Web Audio bed/stab/Shout controller, and 4-band sanctuary CSS themes (`static/`).
+Why: Satisfies `R-008` and `R-014` (plus `R-007` Shout music) by playing Preacher-selected looping organ beds and phrase-end stabs, rejecting unknown cues while preserving active organ state, and shifting sanctuary ambience across Heat bands.
+Basis: ACTUAL
+Evidence: `pytest tests/test_organ_catalog.py -v` (8 passed), `pytest -v` (37 passed), and Chrome verification on `http://127.0.0.1:8000` (Mock TTS live service shifted `#organ-cue-value` across `reflective_bed`, `urgent_bed`, `building`, and `solemn_bed` with HTTP 200 MP3 loads, shifted `#stage` from `warming` to `cold`, and all 4 CSS bands confirmed distinct with 0 JS errors).
+Traces: S-004, R-008, R-014, R-007, D-001, D-003
+Status: active

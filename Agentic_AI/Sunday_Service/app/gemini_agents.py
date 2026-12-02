@@ -7,6 +7,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from app.models import (
+    ORGAN_CATALOG,
     ClosingMode,
     HiddenCongregationSeed,
     PreacherMovementRecord,
@@ -93,6 +94,29 @@ def _parse_congregation_calls(calls: list) -> dict:
     return feedback
 
 
+def _active_organ_bed(prior_movements: list[PreacherMovementRecord]) -> str:
+    for move in reversed(prior_movements):
+        if ORGAN_CATALOG.get(move.organ_cue) == "bed":
+            return move.organ_cue
+    return "none"
+
+
+def _build_preacher_tools() -> list[types.Tool]:
+    select_organ_cue = types.FunctionDeclaration(
+        name="select_organ_cue",
+        description=(
+            "Select an organ accompaniment cue: looping beds ('*_bed') play under speech "
+            "until switched; one-shot stabs ('*_stab', 'building') punctuate the end of the movement."
+        ),
+        parameters_json_schema={
+            "type": "object",
+            "properties": {"cue": {"type": "string", "enum": list(ORGAN_CATALOG)}},
+            "required": ["cue"],
+        },
+    )
+    return [types.Tool(function_declarations=[select_organ_cue])]
+
+
 def _build_congregation_tools() -> list[types.Tool]:
     submit_feedback = types.FunctionDeclaration(
         name="submit_feedback",
@@ -160,6 +184,37 @@ class GeminiAgentAdapter:
         )
         return json.loads(response.text), _extract_total_tokens(response)
 
+    def _complete_preacher_tool_call(
+        self,
+        prompt: str,
+        response: types.GenerateContentResponse,
+        call: types.FunctionCall,
+    ) -> tuple[dict, int]:
+        requested_cue = str((call.args or {}).get("cue", "")).strip()
+        tool_response = (
+            {"status": "accepted", "cue": requested_cue}
+            if requested_cue in ORGAN_CATALOG
+            else {"status": "rejected", "error": f"Unknown organ cue: {requested_cue}"}
+        )
+        followup = self._get_client().models.generate_content(
+            model=LLM_MODEL,
+            contents=[
+                types.Content(role="user", parts=[types.Part.from_text(text=prompt)]),
+                response.candidates[0].content,
+                types.Content(
+                    role="user",
+                    parts=[types.Part.from_function_response(name=call.name, response=tool_response)],
+                ),
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=_PreacherOutput,
+            ),
+        )
+        payload = json.loads(followup.text)
+        payload["organ_cue"] = requested_cue
+        return payload, _extract_total_tokens(followup)
+
     def generate_preacher_movement(
         self,
         subject: str,
@@ -167,28 +222,43 @@ class GeminiAgentAdapter:
         prior_movements: list[PreacherMovementRecord],
         last_feedback: dict | None,
         closing_mode: ClosingMode,
-    ) -> tuple[dict, int]:
+    ) -> tuple[dict, int, int]:
         history = "\n".join(f"M{m.movement}: {m.spoken_text}" for m in prior_movements[-2:]) or "None yet."
         cues = ", ".join(last_feedback["implicit_cues"]) if last_feedback else "None yet"
         callout = last_feedback["explicit_call"] if last_feedback and last_feedback["explicit_call"] else "Silence"
         closing_note = _CLOSING_NOTES.get(closing_mode, f"Movement {movement} of 7.")
+        organ_hint = (
+            "Shout music is already playing; do not call select_organ_cue."
+            if closing_mode == "shout_climax"
+            else (
+                f"Active organ bed: {_active_organ_bed(prior_movements)}. You may call select_organ_cue "
+                "with a looping bed (solemn_bed, reflective_bed, urgent_bed, joyful_bed) or an "
+                "end-of-phrase stab (solemn_stab, reflective_stab, urgent_stab, joyful_stab, building). "
+                "Set a bed on movement 1 or shift cues as the moment changes."
+            )
+        )
         prompt = (
             f"You are a Pentecostal preacher delivering a sermon on {subject!r}.\n"
-            f"{closing_note}\n"
-            f"Recent movements:\n{history}\n"
+            f"{closing_note}\nRecent movements:\n{history}\n"
             f"Visible congregation response from prior turn: cues=[{cues}], spoken_callout={callout!r}.\n"
-            "Write spoken_text with 3 to 5 sentences faithful to the subject, adapting your "
-            "vocal_direction and rhetoric to the room's visible cues and callout (or silence)."
+            f"{organ_hint}\nWrite spoken_text with 3 to 5 sentences faithful to the subject, adapting "
+            "your vocal_direction and rhetoric to the room's visible cues and callout (or silence)."
         )
+        config_kwargs: dict = {"response_mime_type": "application/json", "response_schema": _PreacherOutput}
+        if closing_mode != "shout_climax":
+            config_kwargs["tools"] = _build_preacher_tools()
+            config_kwargs["automatic_function_calling"] = types.AutomaticFunctionCallingConfig(disable=True)
         response = self._get_client().models.generate_content(
-            model=LLM_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=_PreacherOutput,
-            ),
+            model=LLM_MODEL, contents=prompt, config=types.GenerateContentConfig(**config_kwargs)
         )
-        return json.loads(response.text), _extract_total_tokens(response)
+        total_tokens = _extract_total_tokens(response)
+        calls = response.function_calls or []
+        if calls and closing_mode != "shout_climax":
+            payload, followup_tokens = self._complete_preacher_tool_call(prompt, response, calls[0])
+            return payload, total_tokens + followup_tokens, len(calls)
+        payload = json.loads(response.text)
+        payload["organ_cue"] = "none"
+        return payload, total_tokens, 0
 
     def evaluate_movement(
         self,

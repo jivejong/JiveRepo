@@ -15,7 +15,7 @@ class _RecordingGeminiAdapter:
 
     def generate_preacher_movement(self, subject, movement, prior_movements, last_feedback, closing_mode):
         self.preacher_calls.append({"movement": movement, "last_feedback": last_feedback, "closing_mode": closing_mode})
-        return {"vocal_direction": "Steady", "spoken_text": f"Sermon movement {movement} on {subject}."}, 20
+        return {"vocal_direction": "Steady", "spoken_text": f"Sermon movement {movement} on {subject}."}, 20, 0
 
     def evaluate_movement(self, subject, seed, movement, preacher_movement, current_heat):
         fb = self.feedbacks[movement - 1] if movement - 1 < len(self.feedbacks) else {

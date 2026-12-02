@@ -14,7 +14,7 @@ class _BreakerAdapter:
         return {"mood": "weary", "secret_reason": "Long season of loss.", "starting_heat": self.starting_heat}, 10
 
     def generate_preacher_movement(self, subject, movement, prior_movements, last_feedback, closing_mode):
-        return {"vocal_direction": "Earnest", "spoken_text": f"Movement {movement} ({closing_mode}) on {subject}."}, 20
+        return {"vocal_direction": "Earnest", "spoken_text": f"Movement {movement} ({closing_mode}) on {subject}."}, 20, 0
 
     def evaluate_movement(self, subject, seed, movement, preacher_movement, current_heat):
         substance, resonance = self.scores[movement - 1] if movement - 1 < len(self.scores) else (3, 3)
@@ -67,7 +67,8 @@ def test_r007_r012_high_heat_triggers_shout_climax_and_reveal(
     events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), _BreakerAdapter(starting_heat, scores)))
     preacher = [p for name, p in events if name == "preacher_movement"]
     reveal = dict(events)["service_reveal"]
-    assert ("shout_triggered", {"movement": expected_turns, "heat_index": expected_heat}) in events
+    shout = dict(events)["shout_triggered"]
+    assert shout["movement"] == expected_turns and shout["heat_index"] == expected_heat
     assert [p["closing_mode"] for p in preacher] == ["none"] * expected_turns + ["shout_climax"]
     assert sum(1 for name, _ in events if name == "congregation_feedback") == expected_turns
     assert reveal["outcome"] == "shout" and reveal["turn_scores"][-1]["heat_index"] == expected_heat
