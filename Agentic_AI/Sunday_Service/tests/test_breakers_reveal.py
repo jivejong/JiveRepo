@@ -2,40 +2,17 @@ import pytest
 
 from app.models import ServiceInput
 from app.orchestrator import run_service
+from tests.conftest import FakeGeminiAdapter
 
-
-class _BreakerAdapter:
-    def __init__(self, starting_heat: int, scores: list[tuple[int, int]], summary_override: dict | None = None) -> None:
-        self.starting_heat = starting_heat
-        self.scores = scores
-        self.summary_override = summary_override
-
-    def generate_seed(self, subject: str) -> tuple[dict, int]:
-        return {"mood": "weary", "secret_reason": "Long season of loss.", "starting_heat": self.starting_heat}, 10
-
-    def generate_preacher_movement(self, subject, movement, prior_movements, last_feedback, closing_mode):
-        return {"vocal_direction": "Earnest", "spoken_text": f"Movement {movement} ({closing_mode}) on {subject}."}, 20, 0
-
-    def evaluate_movement(self, subject, seed, movement, preacher_movement, current_heat):
-        substance, resonance = self.scores[movement - 1] if movement - 1 < len(self.scores) else (3, 3)
-        return {
-            "implicit_cues": ["NODDING_SLOWLY"],
-            "substance_score": substance,
-            "resonance_score": resonance,
-            "internal_thought": "Noted.",
-        }, 15, 1
-
-    def generate_closing_summary(self, subject, seed, outcome, turn_scores):
-        if self.summary_override is not None:
-            return self.summary_override, 10
-        return {"summary": f"Concluded with {outcome}."}, 10
+WEARY_SEED = {"mood": "weary", "secret_reason": "Long season of loss."}
 
 
 @pytest.mark.parametrize("starting_heat,scores,expected_heat", [(3, [(1, 2)], 2), (3, [(1, 1)], 1)])
 def test_r006_low_heat_triggers_quenched_benediction_and_halts_turns(
     starting_heat: int, scores: list[tuple[int, int]], expected_heat: int
 ) -> None:
-    events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), _BreakerAdapter(starting_heat, scores)))
+    adapter = FakeGeminiAdapter(seed={**WEARY_SEED, "starting_heat": starting_heat}, scores=scores)
+    events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), adapter))
     preacher = [p for name, p in events if name == "preacher_movement"]
     reveal = dict(events)["service_reveal"]
     assert [p["closing_mode"] for p in preacher] == ["none", "benediction"]
@@ -47,7 +24,8 @@ def test_r006_low_heat_triggers_quenched_benediction_and_halts_turns(
 
 
 def test_r006_r007_r012_mid_heat_completes_normally_with_reveal() -> None:
-    events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), _BreakerAdapter(5, [])))
+    adapter = FakeGeminiAdapter(seed={**WEARY_SEED, "starting_heat": 5})
+    events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), adapter))
     preacher = [p for name, p in events if name == "preacher_movement"]
     reveal = dict(events)["service_reveal"]
     assert [p["closing_mode"] for p in preacher] == ["none"] * 6 + ["final_movement"]
@@ -64,7 +42,8 @@ def test_r006_r007_r012_mid_heat_completes_normally_with_reveal() -> None:
 def test_r007_r012_high_heat_triggers_shout_climax_and_reveal(
     starting_heat: int, scores: list[tuple[int, int]], expected_turns: int, expected_heat: int
 ) -> None:
-    events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), _BreakerAdapter(starting_heat, scores)))
+    adapter = FakeGeminiAdapter(seed={**WEARY_SEED, "starting_heat": starting_heat}, scores=scores)
+    events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), adapter))
     preacher = [p for name, p in events if name == "preacher_movement"]
     reveal = dict(events)["service_reveal"]
     shout = dict(events)["shout_triggered"]
@@ -77,7 +56,7 @@ def test_r007_r012_high_heat_triggers_shout_climax_and_reveal(
 
 @pytest.mark.parametrize("bad_summary", [{}, {"summary": "   "}, {"summary": "ok", "secret_reason": ""}, {"summary": "ok", "outcome": "unknown"}])
 def test_r012_incomplete_reveal_payload_emits_error(bad_summary: dict) -> None:
-    adapter = _BreakerAdapter(5, [], summary_override=bad_summary)
+    adapter = FakeGeminiAdapter(seed={**WEARY_SEED, "starting_heat": 5}, summary_override=bad_summary)
     events = list(run_service(ServiceInput(subject="Grace", mock_tts=True), adapter))
     names = [name for name, _ in events]
     assert "error" in names
