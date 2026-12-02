@@ -124,3 +124,15 @@ Basis: ACTUAL
 Evidence: User instruction (2026-12-01); `pytest -v` (43 passed, including `test_r009_tts_voices_and_stage_notes_stripped` and `test_r004_r007_r013_ui_hides_preacher_notes_and_sets_shout_full_volume`); pre-quota Gemini TTS probe confirmed `Sadachbia`/`Charon`/`Vindemiatrix` WAV generation and verbatim transcription of `Speak in a ... tone:\n...` without reading the cue.
 Traces: R-004, R-007, R-009, R-013, L-009
 Status: active
+
+## L-011 Containerize for Google Cloud Run Free Tier and local smoke test
+
+Date: 2026-12-01
+Stage: build
+Type: SLICE
+What: Added `requirements.txt`, `Dockerfile` (`python:3.11-slim` binding `uvicorn` to `0.0.0.0:${PORT:-8080}`), and `.dockerignore` excluding `.env`, tests, scripts, and docs.
+Why: Satisfies the Cloud Run Free Tier containerization constraint while keeping runtime secrets out of the image and packaging `app/` plus `static/audio/`.
+Basis: ACTUAL
+Evidence: `docker build -t sunday-service .` exited 0; container smoke test on `http://localhost:8080` verified `GET /` (200), `GET /static/audio/shout.mp3` (200), `/app/.env` absent, and a 7-turn Mock TTS SSE service (`outcome=completed`, `llm_tokens=12750`, `tool_calls=21`, `tts_audio_tokens=0`); `pytest -v` (43 passed).
+Traces: S-006, R-001, R-003, R-009, R-010, R-011, R-012
+Status: active
