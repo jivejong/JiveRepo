@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sunday Service</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">AI Sanctuary Stage</p>
+        <h1>Sunday Service</h1>
+      </header>
+
+      <section class="panel" aria-label="Service Controls">
+        <form id="service-form" novalidate>
+          <label class="field-label" for="subject-input">Sermon Subject (1–100 chars)</label>
+          <div class="input-row">
+            <input
+              id="subject-input"
+              name="subject"
+              type="text"
+              placeholder="Walking by faith in hard seasons"
+              autocomplete="off"
+            />
+            <button id="start-button" type="submit">Begin Service</button>
+          </div>
+          <label class="toggle-row" for="mock-tts-toggle">
+            <input id="mock-tts-toggle" name="mock_tts" type="checkbox" />
+            <span>Mock TTS (timed text playback, zero voice calls)</span>
+          </label>
+        </form>
+        <p id="error-banner" class="error-banner" role="alert" hidden></p>
+      </section>
+
+      <section id="stage" class="panel stage" aria-label="Sanctuary Stage">
+        <div class="status-grid">
+          <div>
+            <span class="meta-label">Subject</span>
+            <p id="active-subject" class="meta-value">—</p>
+          </div>
+          <div>
+            <span class="meta-label">Status</span>
+            <p id="service-status" class="meta-value">Idle</p>
+          </div>
+          <div>
+            <span class="meta-label">Heat Index</span>
+            <p id="heat-value" class="meta-value">—</p>
+          </div>
+          <div>
+            <span class="meta-label">TTS Audio Tokens</span>
+            <p id="tts-tokens-value" class="meta-value">0</p>
+          </div>
+        </div>
+        <div id="transcript" class="transcript" aria-live="polite"></div>
+      </section>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

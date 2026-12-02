@@ -52,3 +52,15 @@ Basis: ACTUAL
 Evidence: `python scripts/spike_gemini.py` exited 0 (`STRUCTURED_OK total_tokens=35`, `TOOL_OK`, `COMBINED_OK`, `TTS_OK` `is_wav=True` `audio_tokens` 73/50/53); `docs/KICKOFF/DESIGN.md` `SP-001` Result line.
 Traces: SP-001, D-003, R-008, R-009, R-011
 Status: active
+
+## L-005 Walking skeleton: FastAPI + SSE + subject validation + locked Mock TTS toggle
+
+Date: 2026-12-01
+Stage: build
+Type: SLICE
+What: Built the `S-001` FastAPI walking skeleton (`app/models.py`, `app/main.py`), Vanilla HTML/CSS/JS stage UI (`static/index.html`, `static/styles.css`, `static/app.js`), and `tests/test_validation.py` with 1-turn stub SSE streaming, 1–100 char subject validation, and pre-service Mock TTS toggle locking.
+Why: Establishes `DC-01`–`DC-07` boundary contracts, `R-001` input validation, and `R-010` Mock TTS locking and timed pacing before integrating Gemini agents in `S-002`.
+Basis: ACTUAL
+Evidence: `pytest tests/test_validation.py -v` (5 passed), local `uvicorn` HTTP/SSE smoke test (200/`422`/SSE), and Chrome verification on `http://127.0.0.1:8000` (empty/101-char error, locked toggle while active, 0 `tts_audio_tokens`, 0 console errors).
+Traces: S-001, R-001, R-010, D-001, D-003
+Status: active
