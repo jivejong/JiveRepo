@@ -58,12 +58,12 @@ class _ClosingSummaryOutput(BaseModel):
     summary: str
 
 
-def load_api_key(env_path: Path = ENV_PATH) -> str:
+def load_api_key() -> str:
     if value := os.environ.get("GEMINI_API_KEY", "").strip():
         return value
-    if not env_path.is_file():
+    if not ENV_PATH.is_file():
         raise RuntimeError("GEMINI_API_KEY missing from environment and .env")
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+    for raw_line in ENV_PATH.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
