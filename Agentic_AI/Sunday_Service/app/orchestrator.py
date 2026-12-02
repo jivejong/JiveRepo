@@ -182,6 +182,43 @@ def _emit_preacher_movement(
     return record, next_bed
 
 
+def _emit_congregation_feedback(
+    subject: str,
+    seed: HiddenCongregationSeed,
+    movement_num: int,
+    record: PreacherMovementRecord,
+    heat_index: int,
+    mock_tts: bool,
+    turn_scores: list[TurnScore],
+    telemetry: SessionTelemetry,
+    agent,
+):
+    try:
+        feedback, next_heat = _evaluate_congregation_step(
+            subject, seed, movement_num, record, heat_index, telemetry, agent
+        )
+    except Exception as exc:
+        yield ("error", {"message": f"Invalid Congregation feedback on movement {movement_num}: {exc}"})
+        return None
+    observable = {"implicit_cues": list(feedback.implicit_cues), "explicit_call": feedback.explicit_call}
+    turn_scores.append(
+        TurnScore(
+            movement=movement_num,
+            substance=feedback.substance_score,
+            resonance=feedback.resonance_score,
+            heat_index=next_heat,
+        )
+    )
+    fb_payload = {"movement": movement_num, **observable, "callout_voice": feedback.callout_voice, "heat_index": next_heat}
+    if feedback.explicit_call and feedback.callout_voice:
+        fb_payload = _attach_speech_audio(
+            fb_payload, feedback.explicit_call, feedback.callout_voice, "", mock_tts, telemetry, agent
+        )
+    yield ("congregation_feedback", fb_payload)
+    yield ("telemetry_update", telemetry.model_dump())
+    return observable, next_heat
+
+
 def _run_regular_turns(
     subject: str,
     seed: HiddenCongregationSeed,
@@ -203,29 +240,12 @@ def _run_regular_turns(
             return None
         record, active_bed = emitted
         prior_movements.append(record)
-        try:
-            feedback, heat_index = _evaluate_congregation_step(
-                subject, seed, movement_num, record, heat_index, telemetry, agent
-            )
-        except Exception as exc:
-            yield ("error", {"message": f"Invalid Congregation feedback on movement {movement_num}: {exc}"})
-            return None
-        last_feedback = {"implicit_cues": list(feedback.implicit_cues), "explicit_call": feedback.explicit_call}
-        turn_scores.append(
-            TurnScore(
-                movement=movement_num,
-                substance=feedback.substance_score,
-                resonance=feedback.resonance_score,
-                heat_index=heat_index,
-            )
+        evaluated = yield from _emit_congregation_feedback(
+            subject, seed, movement_num, record, heat_index, mock_tts, turn_scores, telemetry, agent
         )
-        fb_payload = {"movement": movement_num, **last_feedback, "callout_voice": feedback.callout_voice, "heat_index": heat_index}
-        if feedback.explicit_call and feedback.callout_voice:
-            fb_payload = _attach_speech_audio(
-                fb_payload, feedback.explicit_call, feedback.callout_voice, "", mock_tts, telemetry, agent
-            )
-        yield ("congregation_feedback", fb_payload)
-        yield ("telemetry_update", telemetry.model_dump())
+        if evaluated is None:
+            return None
+        last_feedback, heat_index = evaluated
         if breaker := _check_breaker(heat_index):
             return breaker[0], breaker[1], movement_num, heat_index, last_feedback, active_bed
     return "completed", None, MAX_MOVEMENTS, heat_index, last_feedback, active_bed
