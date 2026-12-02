@@ -1,0 +1,208 @@
+import json
+import os
+from pathlib import Path
+
+from google import genai
+from google.genai import types
+from pydantic import BaseModel
+
+from app.models import ClosingMode, HiddenCongregationSeed, PreacherMovementRecord
+
+LLM_MODEL = "gemini-3.1-flash-lite"
+ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+IMPLICIT_CUE_CATALOG = [
+    "EYES_ROLLING",
+    "CHECKING_WATCH",
+    "ARMS_CROSSED",
+    "FANNING_VIGOROUSLY",
+    "NODDING_SLOWLY",
+    "LEANING_FORWARD",
+    "HANDS_RAISED",
+    "ON_THEIR_FEET",
+]
+
+
+class _PreacherOutput(BaseModel):
+    vocal_direction: str
+    spoken_text: str
+
+
+def load_api_key(env_path: Path = ENV_PATH) -> str:
+    if value := os.environ.get("GEMINI_API_KEY", "").strip():
+        return value
+    if not env_path.is_file():
+        raise RuntimeError("GEMINI_API_KEY missing from environment and .env")
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        cleaned = val.strip().strip('"').strip("'")
+        if key.strip() == "GEMINI_API_KEY" and cleaned:
+            return cleaned
+    raise RuntimeError("GEMINI_API_KEY missing from environment and .env")
+
+
+def _extract_total_tokens(response: types.GenerateContentResponse) -> int:
+    if not response.usage_metadata:
+        return 0
+    return response.usage_metadata.total_token_count or 0
+
+
+def _normalize_int(value: object) -> object:
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
+
+
+def _parse_congregation_calls(calls: list) -> dict:
+    feedback: dict = {}
+    for call in calls:
+        args = dict(call.args or {})
+        if call.name == "submit_feedback":
+            feedback.update(args)
+        elif call.name == "emit_callout":
+            feedback["explicit_call"] = args.get("explicit_call")
+            feedback["callout_voice"] = args.get("callout_voice")
+    for key in ("substance_score", "resonance_score"):
+        if key in feedback:
+            feedback[key] = _normalize_int(feedback[key])
+    return feedback
+
+
+def _build_congregation_tools() -> list[types.Tool]:
+    submit_feedback = types.FunctionDeclaration(
+        name="submit_feedback",
+        description="Submit required body-language cues and independent substance/resonance scores.",
+        parameters_json_schema={
+            "type": "object",
+            "properties": {
+                "implicit_cues": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": IMPLICIT_CUE_CATALOG},
+                    "minItems": 1,
+                    "maxItems": 3,
+                },
+                "substance_score": {"type": "integer", "minimum": 1, "maximum": 5},
+                "resonance_score": {"type": "integer", "minimum": 1, "maximum": 5},
+                "internal_thought": {"type": "string"},
+            },
+            "required": ["implicit_cues", "substance_score", "resonance_score", "internal_thought"],
+        },
+    )
+    emit_callout = types.FunctionDeclaration(
+        name="emit_callout",
+        description=(
+            "Optional short church callout when moved to speak aloud. "
+            "MUST be 1 to 5 words total (count words strictly, e.g. 'Amen!', 'Preach!', 'Help us, Lord!')."
+        ),
+        parameters_json_schema={
+            "type": "object",
+            "properties": {
+                "explicit_call": {
+                    "type": "string",
+                    "description": "1 to 5 words maximum, e.g. 'Preach!' or 'Lord, help us!'. Never 6+ words.",
+                },
+                "callout_voice": {"type": "string", "enum": ["male", "female"]},
+            },
+            "required": ["explicit_call", "callout_voice"],
+        },
+    )
+    return [types.Tool(function_declarations=[submit_feedback, emit_callout])]
+
+
+class GeminiAgentAdapter:
+    def __init__(self, client: genai.Client | None = None) -> None:
+        self._client = client
+
+    def _get_client(self) -> genai.Client:
+        if self._client is None:
+            self._client = genai.Client(api_key=load_api_key())
+        return self._client
+
+    def generate_seed(self, subject: str) -> tuple[dict, int]:
+        prompt = (
+            f"You are seeding a Pentecostal church congregation before a sermon on: {subject!r}.\n"
+            "Generate a realistic pre-service mood (1-3 words), a concrete hidden secret_reason "
+            "explaining why the congregation feels that way (unknown to the preacher), and an "
+            "integer starting_heat between 3 and 7."
+        )
+        response = self._get_client().models.generate_content(
+            model=LLM_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=HiddenCongregationSeed,
+            ),
+        )
+        return json.loads(response.text), _extract_total_tokens(response)
+
+    def generate_preacher_movement(
+        self,
+        subject: str,
+        movement: int,
+        prior_movements: list[PreacherMovementRecord],
+        last_feedback: dict | None,
+        closing_mode: ClosingMode,
+    ) -> tuple[dict, int]:
+        history = "\n".join(f"M{m.movement}: {m.spoken_text}" for m in prior_movements[-2:]) or "None yet."
+        cues = ", ".join(last_feedback["implicit_cues"]) if last_feedback else "None yet"
+        callout = last_feedback["explicit_call"] if last_feedback and last_feedback["explicit_call"] else "Silence"
+        closing_note = (
+            "FINAL MOVEMENT (7 of 7): bring the sermon to a natural, faithful close."
+            if closing_mode == "final_movement"
+            else f"Movement {movement} of 7."
+        )
+        prompt = (
+            f"You are a Pentecostal preacher delivering a sermon on {subject!r}.\n"
+            f"{closing_note}\n"
+            f"Recent movements:\n{history}\n"
+            f"Visible congregation response from prior turn: cues=[{cues}], spoken_callout={callout!r}.\n"
+            "Write spoken_text with 3 to 5 sentences faithful to the subject, adapting your "
+            "vocal_direction and rhetoric to the room's visible cues and callout (or silence)."
+        )
+        response = self._get_client().models.generate_content(
+            model=LLM_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=_PreacherOutput,
+            ),
+        )
+        return json.loads(response.text), _extract_total_tokens(response)
+
+    def evaluate_movement(
+        self,
+        subject: str,
+        seed: HiddenCongregationSeed,
+        movement: int,
+        preacher_movement: PreacherMovementRecord,
+        current_heat: int,
+    ) -> tuple[dict, int, int]:
+        prompt = (
+            f"You are the congregation during movement {movement} on {subject!r}.\n"
+            f"Your hidden mood is {seed.mood!r} because: {seed.secret_reason!r}.\n"
+            f"Current Heat Index: {current_heat}/10.\n"
+            f"Preacher ({preacher_movement.vocal_direction}): {preacher_movement.spoken_text}\n"
+            "Always call submit_feedback with 1-3 implicit_cues from the catalog, "
+            "substance_score (1-5: theological/subject depth independent of hype), "
+            "resonance_score (1-5: tonal fit to your mood/room), and internal_thought. "
+            "Optionally also call emit_callout (STRICTLY 1 to 5 words max, e.g. 'Amen!', 'Preach!', "
+            "'Yes, Lord!'; never 6 or more words; male or female voice) only if moved to speak aloud."
+        )
+        response = self._get_client().models.generate_content(
+            model=LLM_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                tools=_build_congregation_tools(),
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+                tool_config=types.ToolConfig(
+                    function_calling_config=types.FunctionCallingConfig(
+                        mode=types.FunctionCallingConfigMode.ANY,
+                        allowed_function_names=["submit_feedback", "emit_callout"],
+                    )
+                ),
+            ),
+        )
+        calls = response.function_calls or []
+        return _parse_congregation_calls(calls), _extract_total_tokens(response), len(calls)

@@ -1,4 +1,4 @@
-const MOCK_PACE_MS = 1200;
+const MOCK_PACE_MS = 1000;
 
 const form = document.getElementById("service-form");
 const subjectInput = document.getElementById("subject-input");
@@ -54,6 +54,7 @@ function appendCard(roleClass, title, body) {
   text.textContent = body;
   card.append(heading, text);
   transcript.appendChild(card);
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 async function handleQueuedEvent({ type, data }) {
@@ -64,7 +65,8 @@ async function handleQueuedEvent({ type, data }) {
     return;
   }
   if (type === "preacher_movement") {
-    appendCard("preacher", `Preacher · Movement ${data.movement} (${data.vocal_direction})`, data.spoken_text);
+    const closingTag = data.closing_mode === "final_movement" ? " · Final Movement" : "";
+    appendCard("preacher", `Preacher · Movement ${data.movement} (${data.vocal_direction})${closingTag}`, data.spoken_text);
     await waitMs(MOCK_PACE_MS);
     return;
   }
@@ -78,6 +80,12 @@ async function handleQueuedEvent({ type, data }) {
   }
   if (type === "telemetry_update") {
     ttsTokensValue.textContent = String(data.tts_audio_tokens);
+    return;
+  }
+  if (type === "service_error") {
+    serviceStatus.textContent = "Error";
+    showError(data.message);
+    setControlsLocked(false);
     return;
   }
   if (type === "service_ended") {
@@ -117,6 +125,13 @@ function startStream(trimmedSubject, mockTts) {
   for (const name of ["service_started", "preacher_movement", "congregation_feedback", "telemetry_update"]) {
     source.addEventListener(name, (event) => enqueueEvent(name, event.data));
   }
+  source.addEventListener("error", (event) => {
+    if (event.data) {
+      enqueueEvent("service_error", event.data);
+      source.close();
+      activeSource = null;
+    }
+  });
   source.addEventListener("service_ended", (event) => {
     enqueueEvent("service_ended", event.data);
     source.close();

@@ -64,3 +64,15 @@ Basis: ACTUAL
 Evidence: `pytest tests/test_validation.py -v` (5 passed), local `uvicorn` HTTP/SSE smoke test (200/`422`/SSE), and Chrome verification on `http://127.0.0.1:8000` (empty/101-char error, locked toggle while active, 0 `tts_audio_tokens`, 0 console errors).
 Traces: S-001, R-001, R-010, D-001, D-003
 Status: active
+
+## L-006 Hidden Seeder, 7-turn Preacher/Congregation loop, and deterministic Heat/substance gating
+
+Date: 2026-12-01
+Stage: build
+Type: SLICE
+What: Implemented `S-002` hidden Congregation Seeder, 7-turn Preacher/Congregation orchestrator (`app/orchestrator.py`), `gemini-3.1-flash-lite` adapter with `submit_feedback` and `emit_callout` tools (`app/gemini_agents.py`), deterministic Heat Index gating, and SSE/UI wiring.
+Why: Enables closed-loop affective sermon adaptation while withholding hidden mood/secret reason from Preacher and UI and enforcing `substance_score <= 2` Heat gating deterministically.
+Basis: ACTUAL
+Evidence: `pytest tests/test_orchestrator.py -v` (15 passed), `pytest -v` (20 passed), and live 7-turn Mock TTS Gemini service in Chrome at `http://127.0.0.1:8000` (7 Preacher + 7 Congregation cards, `Final Movement`, 0 console errors).
+Traces: S-002, R-002, R-003, R-004, R-005, D-001, D-002, D-003
+Status: active
