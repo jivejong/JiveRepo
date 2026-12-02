@@ -362,14 +362,7 @@ function resetStage(trimmedSubject) {
   setControlsLocked(true);
 }
 
-function startStream(trimmedSubject, mockTts) {
-  if (activeSource) activeSource.close();
-  resetStage(trimmedSubject);
-
-  const params = new URLSearchParams({ subject: trimmedSubject, mock_tts: String(mockTts) });
-  const source = new EventSource(`/api/service/stream?${params.toString()}`);
-  activeSource = source;
-
+function bindStreamListeners(source) {
   const eventNames = [
     "service_started",
     "organ_cue",
@@ -402,6 +395,16 @@ function startStream(trimmedSubject, mockTts) {
     showError("Service stream failed before completion.");
     setControlsLocked(false);
   };
+}
+
+function startStream(trimmedSubject, mockTts) {
+  if (activeSource) activeSource.close();
+  resetStage(trimmedSubject);
+
+  const params = new URLSearchParams({ subject: trimmedSubject, mock_tts: String(mockTts) });
+  const source = new EventSource(`/api/service/stream?${params.toString()}`);
+  activeSource = source;
+  bindStreamListeners(source);
 }
 
 form.addEventListener("submit", (event) => {
