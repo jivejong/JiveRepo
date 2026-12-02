@@ -3,17 +3,17 @@ import base64
 from fastapi.testclient import TestClient
 import pytest
 
-from app.gemini_agents import TTS_VOICES
 from app.main import app
-from app.models import PreacherMovementRecord, ServiceInput
+from app.models import ServiceInput
 from app.orchestrator import run_service
 
 FAKE_WAV = b"RIFFtestWAVE"
 
 
 class _TtsAdapter:
-    def __init__(self, fail_voice: str | None = None) -> None:
+    def __init__(self, fail_voice: str | None = None, spoken_text: str | None = None) -> None:
         self.fail_voice = fail_voice
+        self.spoken_text = spoken_text
         self.tts_calls: list[tuple[str, str, str]] = []
 
     def generate_seed(self, subject: str) -> tuple[dict, int]:
@@ -21,7 +21,8 @@ class _TtsAdapter:
 
     def generate_preacher_movement(self, subject, movement, prior_movements, last_feedback, closing_mode):
         cue = "solemn_bed" if movement == 1 else "none"
-        return {"vocal_direction": "Warm", "spoken_text": f"Movement {movement} on {subject}.", "organ_cue": cue}, 20, int(cue != "none")
+        text = self.spoken_text or f"Movement {movement} on {subject}."
+        return {"vocal_direction": "Warm", "spoken_text": text, "organ_cue": cue}, 20, int(cue != "none")
 
     def evaluate_movement(self, subject, seed, movement, preacher_movement, current_heat):
         callouts = {1: ("Amen!", "female"), 2: ("Preach!", "male")}
@@ -76,11 +77,9 @@ def test_r010_r011_mock_tts_keeps_zero_audio_tokens_and_renders_telemetry_panel(
     assert events[-3][1] == {"llm_tokens": 265, "tool_calls": 10, "tts_audio_tokens": 0}
 
 
-def test_r009_tts_voices_and_stage_notes_stripped() -> None:
-    assert TTS_VOICES == {"preacher": "Sadachbia", "male": "Charon", "female": "Vindemiatrix"}
-    record = PreacherMovementRecord(
-        movement=1,
-        vocal_direction="Breathless, humble",
-        spoken_text="(Breathless, humble, speaking softly.) Church, walk by faith! *pauses* Trust Him.",
-    )
-    assert record.spoken_text == "Church, walk by faith! Trust Him."
+def test_r009_stage_notes_stripped_from_spoken_output_and_tts() -> None:
+    adapter = _TtsAdapter(spoken_text="(Breathless, speaking softly.) Church, walk by faith! *pauses* [organ] Trust Him.")
+    events = list(run_service(ServiceInput(subject="Grace", mock_tts=False), adapter))
+    preacher = [p for name, p in events if name == "preacher_movement"]
+    assert preacher[0]["spoken_text"] == "Church, walk by faith! Trust Him."
+    assert adapter.tts_calls[0][0] == "Church, walk by faith! Trust Him."
