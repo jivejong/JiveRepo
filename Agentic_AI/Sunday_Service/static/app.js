@@ -275,10 +275,6 @@ const EVENT_HANDLERS = {
       showError(data.error);
       return;
     }
-    if (data.mode === "bed") {
-      await playLoopingTrack(data.src, data.cue);
-      return;
-    }
     if (data.mode === "stab") {
       pendingStab = data;
       organCueValue.textContent = data.cue;

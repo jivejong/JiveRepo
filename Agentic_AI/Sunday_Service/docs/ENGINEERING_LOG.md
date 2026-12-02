@@ -343,3 +343,16 @@ Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`; `pytest` 42 passed, 0 failed, 0 skipped in 1.92s at `06fde2f`; source 1714 lines (-242), tests 347 lines (-58, 20.2% ratio).
 Traces: L-026
 Status: active
+
+
+## L-028 Post-trim fixes: mute TTS speaker notes, stabs-only organ catalog, and banner UI theme
+
+Date: 2026-12-01
+Stage: build
+Type: CHANGE
+What: Removed `vocal_direction` text from Gemini TTS input (plus `<...>` tag stripping) while keeping it in Congregation LLM evaluation, narrowed `ORGAN_CATALOG` to stabs and `building` (removing `*_bed`), and placed `static/images/sunday_service.jpg` centered at the top with a matching navy-and-gold palette.
+Why: Prevents Gemini TTS from speaking delivery notes aloud, removes distracting background organ loops, and aligns the UI with the sanctuary title banner per user request.
+Basis: ACTUAL
+Evidence: User instruction (2026-12-01); `pytest` 44 passed, 0 failed, 0 skipped.
+Traces: R-004, R-008, R-009, L-010
+Status: active

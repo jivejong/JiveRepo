@@ -36,7 +36,9 @@ def test_r010_mock_tts_reports_zero_audio_tokens_and_serves_toggle() -> None:
     page = client.get("/")
     assert page.status_code == 200
     assert 'id="mock-tts-toggle"' in page.text
-    assert client.get("/static/audio/solemn_bed.mp3").status_code == 200
+    assert "/static/images/sunday_service.jpg" in page.text
+    assert client.get("/static/images/sunday_service.jpg").status_code == 200
+    assert client.get("/static/audio/solemn_stab.mp3").status_code == 200
     app.dependency_overrides[get_agent_adapter] = FakeGeminiAdapter
     try:
         stream = client.get("/api/service/stream", params={"subject": "Faith", "mock_tts": "true"})

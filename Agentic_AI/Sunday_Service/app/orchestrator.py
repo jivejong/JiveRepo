@@ -28,7 +28,7 @@ class _ServiceState:
     seed: HiddenCongregationSeed
     heat_index: int
     telemetry: SessionTelemetry
-    active_bed: str = "none"
+    active_cue: str = "none"
     last_feedback: dict | None = None
     prior_movements: list[PreacherMovementRecord] = field(default_factory=list)
     turn_scores: list[TurnScore] = field(default_factory=list)
@@ -51,23 +51,21 @@ def compute_heat_index(current_heat: int, substance_score: int, resonance_score:
     return max(1, min(10, current_heat + delta))
 
 
-def resolve_organ_cue(requested_cue: str | None, active_bed: str) -> tuple[OrganCue, str, dict | None]:
+def resolve_organ_cue(requested_cue: str | None, active_cue: str) -> tuple[OrganCue, str, dict | None]:
     cleaned = (requested_cue or "").strip()
     if not cleaned or cleaned == "none":
-        return "none", active_bed, None
+        return "none", active_cue, None
     if cleaned in ORGAN_CATALOG:
-        mode = ORGAN_CATALOG[cleaned]
-        next_bed = cleaned if mode == "bed" else active_bed
-        return cleaned, next_bed, {
+        return cleaned, cleaned, {
             "cue": cleaned,
-            "mode": mode,
+            "mode": ORGAN_CATALOG[cleaned],
             "src": f"/static/audio/{cleaned}.mp3",
-            "active_bed": next_bed,
+            "active_cue": cleaned,
         }
-    return "none", active_bed, {
-        "cue": active_bed,
-        "active_bed": active_bed,
-        "error": f"Unknown organ cue {cleaned!r}; preserved current organ state ({active_bed}).",
+    return "none", active_cue, {
+        "cue": active_cue,
+        "active_cue": active_cue,
+        "error": f"Unknown organ cue {cleaned!r}; preserved current organ state ({active_cue}).",
     }
 
 
@@ -79,7 +77,7 @@ def _generate_preacher_step(
     )
     state.telemetry.llm_tokens += move_tokens
     state.telemetry.tool_calls += move_tool_calls
-    record_cue, next_bed, organ_event = resolve_organ_cue(raw_move.get("organ_cue"), state.active_bed)
+    record_cue, next_cue, organ_event = resolve_organ_cue(raw_move.get("organ_cue"), state.active_cue)
     record = PreacherMovementRecord(
         movement=movement_num,
         vocal_direction=raw_move.get("vocal_direction", ""),
@@ -87,7 +85,7 @@ def _generate_preacher_step(
         organ_cue=record_cue,
         closing_mode=closing_mode,
     )
-    return record, next_bed, organ_event
+    return record, next_cue, organ_event
 
 
 def _evaluate_congregation_step(
@@ -148,11 +146,11 @@ def _emit_preacher_movement(
     state: _ServiceState, movement_num: int, closing_mode: ClosingMode, agent
 ):
     try:
-        record, next_bed, organ_event = _generate_preacher_step(state, movement_num, closing_mode, agent)
+        record, next_cue, organ_event = _generate_preacher_step(state, movement_num, closing_mode, agent)
     except Exception as exc:
         yield ("error", {"message": f"Preacher movement {movement_num} failed: {exc}"})
         return None
-    state.active_bed = next_bed
+    state.active_cue = next_cue
     if organ_event is not None:
         yield ("organ_cue", {"movement": movement_num, **organ_event})
     move_payload = _attach_speech_audio(

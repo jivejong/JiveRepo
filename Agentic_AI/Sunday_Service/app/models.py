@@ -5,22 +5,14 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 OrganCue = Literal[
     "none",
-    "solemn_bed",
-    "reflective_bed",
-    "urgent_bed",
-    "joyful_bed",
     "solemn_stab",
     "reflective_stab",
     "urgent_stab",
     "joyful_stab",
     "building",
 ]
-OrganPlaybackMode = Literal["bed", "stab"]
+OrganPlaybackMode = Literal["stab"]
 ORGAN_CATALOG: dict[str, OrganPlaybackMode] = {
-    "solemn_bed": "bed",
-    "reflective_bed": "bed",
-    "urgent_bed": "bed",
-    "joyful_bed": "bed",
     "solemn_stab": "stab",
     "reflective_stab": "stab",
     "urgent_stab": "stab",
@@ -43,7 +35,7 @@ ServiceOutcome = Literal["completed", "quenched", "shout"]
 
 
 def strip_stage_notes(value: str) -> str:
-    cleaned = re.sub(r"\([^)]*\)|\[[^\]]*\]|\*[^*]*\*", "", value)
+    cleaned = re.sub(r"\([^)]*\)|\[[^\]]*\]|\*[^*]*\*|<[^>]*>", "", value)
     return " ".join(cleaned.split())
 
 

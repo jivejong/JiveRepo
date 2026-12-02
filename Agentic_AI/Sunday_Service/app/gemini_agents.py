@@ -111,13 +111,6 @@ def _parse_congregation_calls(calls: list) -> dict:
     return feedback
 
 
-def _active_organ_bed(prior_movements: list[PreacherMovementRecord]) -> str:
-    for move in reversed(prior_movements):
-        if ORGAN_CATALOG.get(move.organ_cue) == "bed":
-            return move.organ_cue
-    return "none"
-
-
 def _build_preacher_prompt(
     subject: str,
     movement: int,
@@ -133,10 +126,9 @@ def _build_preacher_prompt(
         "Shout music is already playing; do not call select_organ_cue."
         if closing_mode == "shout_climax"
         else (
-            f"Active organ bed: {_active_organ_bed(prior_movements)}. You may call select_organ_cue "
-            "with a looping bed (solemn_bed, reflective_bed, urgent_bed, joyful_bed) or an "
-            "end-of-phrase stab (solemn_stab, reflective_stab, urgent_stab, joyful_stab, building). "
-            "Set a bed on movement 1 or shift cues as the moment changes."
+            "You may call select_organ_cue with a one-shot end-of-phrase clip "
+            "(solemn_stab, reflective_stab, urgent_stab, joyful_stab, or building) "
+            "to punctuate the end of the movement."
         )
     )
     return (
@@ -144,8 +136,8 @@ def _build_preacher_prompt(
         f"{closing_note}\nRecent movements:\n{history}\n"
         f"Visible congregation response from prior turn: cues=[{cues}], spoken_callout={callout!r}.\n"
         f"{organ_hint}\nWrite spoken_text as pure spoken words only (3 to 5 sentences, no stage "
-        "directions, parenthetical notes, brackets, or asterisks), and keep vocal_direction to a "
-        "short 2 to 5 word delivery cue adapting to the room's visible cues and callout (or silence)."
+        "directions, parenthetical notes, brackets, angle brackets, or asterisks), and keep vocal_direction "
+        "to a short 2 to 5 word delivery cue adapting to the room's visible cues and callout (or silence)."
     )
 
 
@@ -153,8 +145,8 @@ def _build_preacher_tools() -> list[types.Tool]:
     select_organ_cue = types.FunctionDeclaration(
         name="select_organ_cue",
         description=(
-            "Select an organ accompaniment cue: looping beds ('*_bed') play under speech "
-            "until switched; one-shot stabs ('*_stab', 'building') punctuate the end of the movement."
+            "Select a one-shot organ accompaniment clip ('*_stab' or 'building') "
+            "to punctuate the end of the movement."
         ),
         parameters_json_schema={
             "type": "object",
@@ -357,11 +349,9 @@ class GeminiAgentAdapter:
     ) -> tuple[bytes, int]:
         voice_name = TTS_VOICES.get(voice, voice)
         clean_text = strip_stage_notes(text) or text.strip()
-        direction = vocal_direction.strip().strip("()[] ").rstrip(".")
-        contents = f"Speak in a {direction} tone:\n{clean_text}" if direction else clean_text
         response = self._get_client().models.generate_content(
             model=TTS_MODEL,
-            contents=contents,
+            contents=clean_text,
             config=types.GenerateContentConfig(
                 response_modalities=["AUDIO"],
                 speech_config=types.SpeechConfig(
