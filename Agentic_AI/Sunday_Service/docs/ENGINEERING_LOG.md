@@ -395,3 +395,16 @@ Basis: ACTUAL
 Evidence: User bug report showing `GenerateRequestsPerDayPerProjectPerModel` limit 100 (`retryDelay: 13107s`); `pytest` 45 passed, 0 failed, 0 skipped.
 Traces: R-009, L-030
 Status: active
+
+
+## L-032 Update SPEC.md to v0.2 and remove unused sound bed MP3s
+
+Date: 2026-12-01
+Stage: build
+Type: PLAN_CHANGE
+What: Bumped `SPEC.md` to `version="0.2"` (aligning `R-008`, `R-009`, `R-013`, `DC-03`, `DC-05`, TTS voice constraint, and `<change_log>` with stabs-only Preacher-turn organ playback, silent TTS speaker notes, Shout baseline gain 1.0, and fail-fast daily TTS quota handling) and deleted the 4 unused sound bed files (`solemn_bed.mp3`, `reflective_bed.mp3`, `urgent_bed.mp3`, `joyful_bed.mp3`) from `static/audio/`.
+Why: Keeps `SPEC.md` and `static/audio/` synchronized with the implemented behavior after dropping organ beds.
+Basis: ACTUAL
+Evidence: User instruction (2026-12-01); `git grep "_bed"` shows only the negative test in `tests/test_organ_catalog.py`; `pytest` 45 passed, 0 failed, 0 skipped.
+Traces: R-008, R-009, R-013, L-028, L-029, L-031
+Status: active

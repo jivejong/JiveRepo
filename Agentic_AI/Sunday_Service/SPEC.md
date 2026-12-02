@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.1" project="Sunday_Service">
+<requirements_spec source="user_chat" version="0.2" project="Sunday_Service">
 <goal>
 <idea>A turn-based AI Pentecostal sermon web app where a Preacher agent delivers a live voice-synthesized sermon with agent-called organ sounds while adapting in real time to tool-based explicit and implicit feedback from an evaluative Congregation agent.</idea>
 <problem>The author's portfolio lacks a demonstrable project combining closed-loop affective multi-agent orchestration, LLM-as-a-judge content-and-tone gating, multimodal voice streaming, and observability.</problem>
@@ -74,18 +74,18 @@
 </requirement>
 <requirement id="R-008" priority="must" source="user" status="active">
 <title>Agentic Organ Sound Selection</title>
-<statement>The system MUST play or switch organ accompaniment sounds (looping beds under speech or one-shot stabs punctuating the end of a phrase) from the predefined catalog under static/audio when requested via tool call by the Preacher.</statement>
+<statement>The system MUST play one-shot organ accompaniment clips (*_stab and building) from the predefined catalog under static/audio during the Preacher's movement, completing organ playback before the Congregation response begins, when requested via tool call by the Preacher.</statement>
 <verification>
-<criterion>Given a service is active, when the Preacher requests a valid organ cue from the catalog, then the system plays that organ cue according to its catalog playback mode and displays the active organ sound name in the UI.</criterion>
+<criterion>Given a service is active, when the Preacher requests a valid organ cue from the catalog, then the system plays that one-shot organ clip concurrently with the Preacher's movement (completing before the Congregation response starts) and displays the active organ sound name in the UI.</criterion>
 <criterion>Given a service is active, when the Preacher requests an unknown organ cue identifier, then the system rejects the request with an error message and preserves the current organ audio state.</criterion>
 </verification>
 </requirement>
 <requirement id="R-009" priority="must" source="user" status="active">
 <title>Live Voice Synthesis</title>
-<statement>When Mock TTS is disabled, the system MUST play live synthesized voice audio sequentially without overlapping voices for every Preacher movement (incorporating its vocal tone direction) and every non-silent Congregation explicit callout (using distinct male and female congregation voices).</statement>
+<statement>When Mock TTS is disabled, the system MUST play live synthesized voice audio sequentially without overlapping voices for every Preacher movement (stripping inline stage notes and omitting vocal_direction from spoken TTS audio while still passing vocal_direction to the Congregation agent) and every non-silent Congregation explicit callout (using distinct male and female congregation voices).</statement>
 <verification>
-<criterion>Given Mock TTS is disabled, when the Preacher delivers a movement or the Congregation emits a male or female explicit callout, then synthesized voice audio plays to completion with the corresponding role voice before the next turn advances.</criterion>
-<criterion>Given Mock TTS is disabled and voice synthesis fails or is rejected by upstream safety filters, when the utterance is processed, then the UI displays a visible error message and renders the utterance text without audio.</criterion>
+<criterion>Given Mock TTS is disabled, when the Preacher delivers a movement or the Congregation emits a male or female explicit callout, then synthesized voice audio plays to completion with the corresponding role voice without speaking inline stage notes or vocal_direction aloud before the next turn advances.</criterion>
+<criterion>Given Mock TTS is disabled and voice synthesis fails due to daily quota exhaustion or non-429 upstream errors (retrying only transient per-minute 429s), when the utterance is processed, then the system fails fast, displays a visible error message, and renders the utterance text without audio.</criterion>
 </verification>
 </requirement>
 <requirement id="R-010" priority="must" source="derived: carry-over from Rap_Battle" status="active">
@@ -114,9 +114,9 @@
 </requirement>
 <requirement id="R-013" priority="should" source="derived: carry-over from Rap_Battle" status="active">
 <title>Organ-to-Vocal Auto-Ducking</title>
-<statement>While synthesized vocal audio is playing over a sustained organ bed or the Shout track, the system SHOULD reduce background music volume to 40% of its baseline level, restoring baseline volume once vocal playback finishes.</statement>
+<statement>While synthesized vocal audio is playing over an organ accompaniment clip or the Shout track (baseline gain 1.0 for Shout, 0.55 for organ cues), the system SHOULD reduce background music volume to 40% of its baseline level, restoring baseline volume once vocal playback finishes.</statement>
 <verification>
-<criterion>Given a sustained organ bed or the Shout track is playing at baseline volume with Mock TTS disabled, when a vocal audio clip plays, then background music volume drops to 40% of baseline for the duration of the clip and returns to baseline afterward.</criterion>
+<criterion>Given an organ accompaniment clip or the Shout track is playing at baseline volume (0.55 for organ cues, 1.0 for Shout) with Mock TTS disabled, when a vocal audio clip plays, then background music volume drops to 40% of baseline for the duration of the clip and returns to baseline afterward.</criterion>
 </verification>
 </requirement>
 <requirement id="R-014" priority="should" source="user" status="active">
@@ -130,9 +130,9 @@
 <data_contracts>
 <contract id="DC-01">Service Input: {subject: string (trimmed length 1..100), mock_tts: boolean}; ephemeral per session with no persistence across sessions.</contract>
 <contract id="DC-02">Hidden Congregation Seed: {mood: string, secret_reason: string, starting_heat: integer (3..7)}; held in server session memory and withheld from Preacher and UI until service completion.</contract>
-<contract id="DC-03">Preacher Movement Record: {movement: integer (1..7), vocal_direction: string, spoken_text: string (3..5 sentences), organ_cue: "none" | "solemn_bed" | "reflective_bed" | "urgent_bed" | "joyful_bed" | "solemn_stab" | "reflective_stab" | "urgent_stab" | "joyful_stab" | "building", closing_mode: "none" | "final_movement" | "benediction" | "shout_climax"}; in-session transcript only.</contract>
+<contract id="DC-03">Preacher Movement Record: {movement: integer (1..7), vocal_direction: string (passed to Congregation evaluation; withheld from TTS audio and UI transcript display), spoken_text: string (3..5 sentences; inline stage notes stripped before TTS), organ_cue: "none" | "solemn_stab" | "reflective_stab" | "urgent_stab" | "joyful_stab" | "building", closing_mode: "none" | "final_movement" | "benediction" | "shout_climax"}; in-session transcript only.</contract>
 <contract id="DC-04">Congregation Tool Feedback: {movement: integer (1..7), implicit_cues: ("EYES_ROLLING" | "CHECKING_WATCH" | "ARMS_CROSSED" | "FANNING_VIGOROUSLY" | "NODDING_SLOWLY" | "LEANING_FORWARD" | "HANDS_RAISED" | "ON_THEIR_FEET")[1..3], explicit_call: string | null (max 5 words), callout_voice: "male" | "female" | null, substance_score: integer (1..5), resonance_score: integer (1..5), heat_index: integer (1..10), internal_thought: string}; only implicit_cues and explicit_call are pushed to the Preacher; scores and internal_thought are withheld until reveal.</contract>
-<contract id="DC-05">Organ Audio Catalog (under static/audio/): sustained looping beds (solemn_bed.mp3, reflective_bed.mp3, urgent_bed.mp3, joyful_bed.mp3), end-of-phrase one-shot stabs (solemn_stab.mp3, reflective_stab.mp3, urgent_stab.mp3, joyful_stab.mp3, building.mp3), and system-triggered Shout loop (shout.mp3); unknown identifiers are rejected at the boundary.</contract>
+<contract id="DC-05">Organ Audio Catalog (under static/audio/): one-shot organ accompaniment clips played during the Preacher's movement (solemn_stab.mp3, reflective_stab.mp3, urgent_stab.mp3, joyful_stab.mp3, building.mp3) and system-triggered Shout loop (shout.mp3); unknown identifiers are rejected at the boundary.</contract>
 <contract id="DC-06">Service Reveal: {outcome: "completed" | "quenched" | "shout", mood: string, secret_reason: string, turn_scores: {movement: integer, substance: integer, resonance: integer, heat_index: integer}[], summary: string}; in-session display only.</contract>
 <contract id="DC-07">Session Telemetry: {llm_tokens: integer >= 0, tool_calls: integer >= 0, tts_audio_tokens: integer >= 0}; accumulated in memory for the current session only.</contract>
 </data_contracts>
@@ -147,7 +147,7 @@
 </later>
 <constraints>
 <constraint basis="chosen" area="technical">Exclusively use gemini-3.1-flash-lite via the google-genai SDK for agent LLM calls.</constraint>
-<constraint basis="chosen" area="technical">Use Google Gemini TTS (gemini-3.8-flash-lite-tts, native WAV output) with distinct prebuilt voices for Preacher, Male Congregation, and Female Congregation.</constraint>
+<constraint basis="chosen" area="technical">Use Google Gemini TTS (gemini-3.8-flash-lite-tts, native WAV output) with distinct prebuilt voices: Preacher (Sadachbia), Male Congregation (Charon), and Female Congregation (Vindemiatrix).</constraint>
 <constraint basis="chosen" area="technical">No database setup and no authentication.</constraint>
 <constraint basis="chosen" area="technical">Do not use Streamlit.</constraint>
 <constraint basis="chosen" area="technical">Use FastAPI + Server-Sent Events (SSE) + Vanilla HTML/CSS/JS (Web Audio API) as the web stack.</constraint>
@@ -166,6 +166,7 @@
 <open_questions/>
 <change_log>
 <entry version="0.1" date="2026-12-01" r_ids="R-001,R-002,R-003,R-004,R-005,R-006,R-007,R-008,R-009,R-010,R-011,R-012,R-013,R-014">Locked initial requirements spec for Sunday_Service with 7-turn sermon cap, orchestrator-pushed Congregation feedback tools, substance-and-tone Heat gating, dual-voice Congregation TTS, closed body-language cues, and 10-track organ catalog under static/audio/.</entry>
+<entry version="0.2" date="2026-12-01" r_ids="R-008,R-009,R-013">Removed looping organ bed files and cues in favor of one-shot stabs and building clips played during the Preacher's movement; excluded speaker notes and vocal_direction from TTS audio and UI transcript while passing vocal_direction to Congregation evaluation; set Shout baseline gain to 1.0 (0.55 for organ cues); documented prebuilt voices (Sadachbia, Charon, Vindemiatrix); and added fail-fast daily TTS quota handling.</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-12-01">
 <check n="1" result="pass">All user requirements (Pentecostal Preacher TTS, organ tool calls, tool-based explicit/implicit Congregation evaluation, orchestrator push, 3-5 sentence pacing, 7-turn limit, substance-plus-tone Heat gating, male/female Congregation TTS, dual-bound Heat Index breakers with Preacher climax over Shout) map to R-001 through R-014.</check>
