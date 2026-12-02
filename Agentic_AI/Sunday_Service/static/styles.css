@@ -214,7 +214,6 @@ body[data-band="shout"] {
   background: radial-gradient(circle at top, #4d3211 0%, #16100b 68%);
 }
 
-.stage.eruption,
 .stage[data-band="shout"] {
   border-color: var(--gold);
   background: radial-gradient(circle at top, #3b2a14 0%, var(--panel) 72%);

@@ -80,12 +80,10 @@ function applySanctuaryBand(band) {
   if (!band) {
     delete document.body.dataset.band;
     delete stage.dataset.band;
-    stage.classList.remove("eruption");
     return;
   }
   document.body.dataset.band = band;
   stage.dataset.band = band;
-  stage.classList.toggle("eruption", band === "shout");
 }
 
 function initAudio() {
