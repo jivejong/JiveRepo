@@ -13,9 +13,16 @@ from app.models import (
     PreacherMovementRecord,
     ServiceOutcome,
     TurnScore,
+    strip_stage_notes,
 )
 
 LLM_MODEL = "gemini-3.1-flash-lite"
+TTS_MODEL = "gemini-3.8-flash-lite-tts"
+TTS_VOICES = {
+    "preacher": "Sadachbia",
+    "male": "Charon",
+    "female": "Vindemiatrix",
+}
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 IMPLICIT_CUE_CATALOG = [
     "EYES_ROLLING",
@@ -71,6 +78,25 @@ def _extract_total_tokens(response: types.GenerateContentResponse) -> int:
     if not response.usage_metadata:
         return 0
     return response.usage_metadata.total_token_count or 0
+
+
+def _extract_audio_part(response: types.GenerateContentResponse) -> bytes:
+    for candidate in response.candidates or []:
+        parts = candidate.content.parts if candidate.content else []
+        for part in parts or []:
+            if part.inline_data and part.inline_data.data:
+                return part.inline_data.data
+    raise RuntimeError("TTS response returned no audio bytes.")
+
+
+def _extract_audio_tokens(response: types.GenerateContentResponse) -> int:
+    usage = response.usage_metadata
+    if not usage:
+        return 0
+    for detail in usage.candidates_tokens_details or []:
+        if str(detail.modality).endswith("AUDIO"):
+            return detail.token_count or 0
+    return usage.candidates_token_count or 0
 
 
 def _normalize_int(value: object) -> object:
@@ -241,8 +267,9 @@ class GeminiAgentAdapter:
             f"You are a Pentecostal preacher delivering a sermon on {subject!r}.\n"
             f"{closing_note}\nRecent movements:\n{history}\n"
             f"Visible congregation response from prior turn: cues=[{cues}], spoken_callout={callout!r}.\n"
-            f"{organ_hint}\nWrite spoken_text with 3 to 5 sentences faithful to the subject, adapting "
-            "your vocal_direction and rhetoric to the room's visible cues and callout (or silence)."
+            f"{organ_hint}\nWrite spoken_text as pure spoken words only (3 to 5 sentences, no stage "
+            "directions, parenthetical notes, brackets, or asterisks), and keep vocal_direction to a "
+            "short 2 to 5 word delivery cue adapting to the room's visible cues and callout (or silence)."
         )
         config_kwargs: dict = {"response_mime_type": "application/json", "response_schema": _PreacherOutput}
         if closing_mode != "shout_climax":
@@ -323,3 +350,24 @@ class GeminiAgentAdapter:
             ),
         )
         return json.loads(response.text), _extract_total_tokens(response)
+
+    def synthesize_speech(
+        self, text: str, voice: str, vocal_direction: str = ""
+    ) -> tuple[bytes, int]:
+        voice_name = TTS_VOICES.get(voice, voice)
+        clean_text = strip_stage_notes(text) or text.strip()
+        direction = vocal_direction.strip().strip("()[] ").rstrip(".")
+        contents = f"Speak in a {direction} tone:\n{clean_text}" if direction else clean_text
+        response = self._get_client().models.generate_content(
+            model=TTS_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                response_modalities=["AUDIO"],
+                speech_config=types.SpeechConfig(
+                    voice_config=types.VoiceConfig(
+                        prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
+                    )
+                ),
+            ),
+        )
+        return _extract_audio_part(response), _extract_audio_tokens(response)

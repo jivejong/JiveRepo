@@ -1,3 +1,4 @@
+import base64
 from collections.abc import Iterator
 
 from app.models import (
@@ -132,10 +133,60 @@ def _build_reveal_step(
     )
 
 
+def _attach_speech_audio(
+    payload: dict,
+    text: str,
+    voice: str,
+    vocal_direction: str,
+    mock_tts: bool,
+    telemetry: SessionTelemetry,
+    agent,
+) -> dict:
+    if mock_tts:
+        return payload
+    try:
+        wav_bytes, audio_tokens = agent.synthesize_speech(text, voice, vocal_direction)
+        if not wav_bytes:
+            raise RuntimeError("Empty WAV audio returned.")
+    except Exception as exc:
+        return {**payload, "audio_error": f"Voice synthesis failed ({voice}): {exc}"}
+    telemetry.tts_audio_tokens += audio_tokens
+    return {**payload, "audio_wav_b64": base64.b64encode(wav_bytes).decode("ascii")}
+
+
+def _emit_preacher_movement(
+    subject: str,
+    movement_num: int,
+    prior_movements: list[PreacherMovementRecord],
+    last_feedback: dict | None,
+    closing_mode: ClosingMode,
+    active_bed: str,
+    mock_tts: bool,
+    telemetry: SessionTelemetry,
+    agent,
+):
+    try:
+        record, next_bed, organ_event = _generate_preacher_step(
+            subject, movement_num, prior_movements, last_feedback, closing_mode, active_bed, telemetry, agent
+        )
+    except Exception as exc:
+        yield ("error", {"message": f"Preacher movement {movement_num} failed: {exc}"})
+        return None
+    if organ_event is not None:
+        yield ("organ_cue", {"movement": movement_num, **organ_event})
+    move_payload = _attach_speech_audio(
+        record.model_dump(), record.spoken_text, "preacher", record.vocal_direction, mock_tts, telemetry, agent
+    )
+    yield ("preacher_movement", move_payload)
+    yield ("telemetry_update", telemetry.model_dump())
+    return record, next_bed
+
+
 def _run_regular_turns(
     subject: str,
     seed: HiddenCongregationSeed,
     heat_index: int,
+    mock_tts: bool,
     prior_movements: list[PreacherMovementRecord],
     turn_scores: list[TurnScore],
     telemetry: SessionTelemetry,
@@ -145,18 +196,13 @@ def _run_regular_turns(
     active_bed = "none"
     for movement_num in range(1, MAX_MOVEMENTS + 1):
         turn_closing: ClosingMode = "final_movement" if movement_num == MAX_MOVEMENTS else "none"
-        try:
-            record, active_bed, organ_event = _generate_preacher_step(
-                subject, movement_num, prior_movements, last_feedback, turn_closing, active_bed, telemetry, agent
-            )
-        except Exception as exc:
-            yield ("error", {"message": f"Preacher movement {movement_num} failed: {exc}"})
+        emitted = yield from _emit_preacher_movement(
+            subject, movement_num, prior_movements, last_feedback, turn_closing, active_bed, mock_tts, telemetry, agent
+        )
+        if emitted is None:
             return None
+        record, active_bed = emitted
         prior_movements.append(record)
-        if organ_event is not None:
-            yield ("organ_cue", {"movement": movement_num, **organ_event})
-        yield ("preacher_movement", record.model_dump())
-
         try:
             feedback, heat_index = _evaluate_congregation_step(
                 subject, seed, movement_num, record, heat_index, telemetry, agent
@@ -173,10 +219,12 @@ def _run_regular_turns(
                 heat_index=heat_index,
             )
         )
-        yield (
-            "congregation_feedback",
-            {"movement": movement_num, **last_feedback, "callout_voice": feedback.callout_voice, "heat_index": heat_index},
-        )
+        fb_payload = {"movement": movement_num, **last_feedback, "callout_voice": feedback.callout_voice, "heat_index": heat_index}
+        if feedback.explicit_call and feedback.callout_voice:
+            fb_payload = _attach_speech_audio(
+                fb_payload, feedback.explicit_call, feedback.callout_voice, "", mock_tts, telemetry, agent
+            )
+        yield ("congregation_feedback", fb_payload)
         yield ("telemetry_update", telemetry.model_dump())
         if breaker := _check_breaker(heat_index):
             return breaker[0], breaker[1], movement_num, heat_index, last_feedback, active_bed
@@ -190,6 +238,7 @@ def _finish_service(
     closing_mode: ClosingMode | None,
     last_movement: int,
     heat_index: int,
+    mock_tts: bool,
     prior_movements: list[PreacherMovementRecord],
     last_feedback: dict | None,
     active_bed: str,
@@ -204,17 +253,11 @@ def _finish_service(
                 {"movement": last_movement, "heat_index": heat_index, "cue": "shout", "src": "/static/audio/shout.mp3"},
             )
         closing_num = min(last_movement + 1, MAX_MOVEMENTS)
-        try:
-            closing_record, active_bed, organ_event = _generate_preacher_step(
-                subject, closing_num, prior_movements, last_feedback, closing_mode, active_bed, telemetry, agent
-            )
-        except Exception as exc:
-            yield ("error", {"message": f"Closing movement failed: {exc}"})
+        emitted = yield from _emit_preacher_movement(
+            subject, closing_num, prior_movements, last_feedback, closing_mode, active_bed, mock_tts, telemetry, agent
+        )
+        if emitted is None:
             return
-        if organ_event is not None:
-            yield ("organ_cue", {"movement": closing_num, **organ_event})
-        yield ("preacher_movement", closing_record.model_dump())
-        yield ("telemetry_update", telemetry.model_dump())
 
     try:
         reveal = _build_reveal_step(subject, seed, outcome, turn_scores, telemetry, agent)
@@ -243,7 +286,14 @@ def run_service(service_input: ServiceInput, agent) -> Iterator[tuple[str, dict]
     prior_movements: list[PreacherMovementRecord] = []
     turn_scores: list[TurnScore] = []
     turn_result = yield from _run_regular_turns(
-        service_input.subject, seed, seed.starting_heat, prior_movements, turn_scores, telemetry, agent
+        service_input.subject,
+        seed,
+        seed.starting_heat,
+        service_input.mock_tts,
+        prior_movements,
+        turn_scores,
+        telemetry,
+        agent,
     )
     if turn_result is None:
         return
@@ -255,6 +305,7 @@ def run_service(service_input: ServiceInput, agent) -> Iterator[tuple[str, dict]
         closing_mode,
         last_movement,
         heat_index,
+        service_input.mock_tts,
         prior_movements,
         last_feedback,
         active_bed,

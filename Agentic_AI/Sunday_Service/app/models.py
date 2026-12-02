@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -41,6 +42,11 @@ CalloutVoice = Literal["male", "female"]
 ServiceOutcome = Literal["completed", "quenched", "shout"]
 
 
+def strip_stage_notes(value: str) -> str:
+    cleaned = re.sub(r"\([^)]*\)|\[[^\]]*\]|\*[^*]*\*", "", value)
+    return " ".join(cleaned.split())
+
+
 def _require_non_empty(value: str, field_name: str) -> str:
     cleaned = value.strip()
     if not cleaned:
@@ -82,7 +88,8 @@ class PreacherMovementRecord(BaseModel):
     @field_validator("vocal_direction", "spoken_text")
     @classmethod
     def validate_non_empty(cls, value: str, info) -> str:
-        return _require_non_empty(value, info.field_name)
+        text = strip_stage_notes(value) if info.field_name == "spoken_text" else value
+        return _require_non_empty(text, info.field_name)
 
 
 class CongregationToolFeedback(BaseModel):

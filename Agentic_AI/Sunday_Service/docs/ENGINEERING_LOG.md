@@ -100,3 +100,27 @@ Basis: ACTUAL
 Evidence: `pytest tests/test_organ_catalog.py -v` (8 passed), `pytest -v` (37 passed), and Chrome verification on `http://127.0.0.1:8000` (Mock TTS live service shifted `#organ-cue-value` across `reflective_bed`, `urgent_bed`, `building`, and `solemn_bed` with HTTP 200 MP3 loads, shifted `#stage` from `warming` to `cold`, and all 4 CSS bands confirmed distinct with 0 JS errors).
 Traces: S-004, R-008, R-014, R-007, D-001, D-003
 Status: active
+
+## L-009 Live Gemini TTS sequential playback, 40% auto-ducking, and session telemetry panel
+
+Date: 2026-12-01
+Stage: build
+Type: SLICE
+What: Added `gemini-3.8-flash-lite-tts` synthesis (`app/gemini_agents.py`), inline base64 WAV + `audio_error` fallback in `app/orchestrator.py`, sequential Web Audio voice playback with `0.4` organ/Shout auto-ducking, and the `#telemetry-panel` (`llm_tokens`, `tool_calls`, `tts_audio_tokens`) in `static/`.
+Why: Satisfies `R-009`, `R-010`, `R-011`, and `R-013` by playing distinct Preacher/Male/Female voices sequentially without overlap, ducking background music to 40%, preserving text on TTS failure, and tracking cumulative session telemetry.
+Basis: ACTUAL
+Evidence: `pytest tests/test_tts_telemetry.py -v` (4 passed), `pytest -v` (41 passed), and live Chrome TTS run on `http://127.0.0.1:8000` (Mock TTS unchecked, `"Walking by faith in hard seasons"` -> `Ended (shout)`, `llm_tokens=7997`, `tool_calls=12`, `tts_audio_tokens=5134`, 0 JS errors).
+Traces: S-005, R-009, R-010, R-011, R-013, D-001, D-003
+Status: active
+
+## L-010 Strip preacher stage notes, raise Shout to full volume, and update TTS voices
+
+Date: 2026-12-01
+Stage: build
+Type: CHANGE
+What: Stripped parenthetical/bracketed/asterisked stage notes from `PreacherMovementRecord.spoken_text` (`app/models.py`) and hid `vocal_direction` from UI cards (`static/app.js`), raised `shout.mp3` baseline gain to `1.0` (`SHOUT_BASELINE_GAIN`), and updated `TTS_VOICES` to `Sadachbia`, `Charon`, and `Vindemiatrix` (`app/gemini_agents.py`).
+Why: Prevents TTS from reading inline stage directions aloud or exposing delivery notes in the UI, plays the Shout eruption track at full volume, and applies the user-requested voice assignments.
+Basis: ACTUAL
+Evidence: User instruction (2026-12-01); `pytest -v` (43 passed, including `test_r009_tts_voices_and_stage_notes_stripped` and `test_r004_r007_r013_ui_hides_preacher_notes_and_sets_shout_full_volume`); pre-quota Gemini TTS probe confirmed `Sadachbia`/`Charon`/`Vindemiatrix` WAV generation and verbatim transcription of `Speak in a ... tone:\n...` without reading the cue.
+Traces: R-004, R-007, R-009, R-013, L-009
+Status: active

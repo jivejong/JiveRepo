@@ -1,5 +1,7 @@
 const MOCK_PACE_MS = 1000;
 const MUSIC_BASELINE_GAIN = 0.55;
+const SHOUT_BASELINE_GAIN = 1.0;
+const MUSIC_DUCK_RATIO = 0.4;
 const CLOSING_LABELS = {
   final_movement: " · Final Movement",
   benediction: " · Closing Benediction",
@@ -17,6 +19,8 @@ const activeSubject = document.getElementById("active-subject");
 const serviceStatus = document.getElementById("service-status");
 const heatValue = document.getElementById("heat-value");
 const organCueValue = document.getElementById("organ-cue-value");
+const llmTokensValue = document.getElementById("llm-tokens-value");
+const toolCallsValue = document.getElementById("tool-calls-value");
 const ttsTokensValue = document.getElementById("tts-tokens-value");
 const transcript = document.getElementById("transcript");
 const revealPanel = document.getElementById("reveal-panel");
@@ -32,6 +36,8 @@ let draining = false;
 let audioCtx = null;
 let musicGain = null;
 let activeBedSource = null;
+let activeVoiceSource = null;
+let activeMusicBaseline = MUSIC_BASELINE_GAIN;
 let pendingStab = null;
 const audioBuffers = new Map();
 
@@ -112,13 +118,85 @@ function stopLoopingBed() {
   activeBedSource = null;
 }
 
-function stopOrganAudio() {
-  stopLoopingBed();
-  pendingStab = null;
+function setMusicDucking(ducked) {
+  if (!audioCtx || !musicGain) return;
+  const target = ducked ? activeMusicBaseline * MUSIC_DUCK_RATIO : activeMusicBaseline;
+  const now = audioCtx.currentTime;
+  musicGain.gain.cancelScheduledValues(now);
+  musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+  musicGain.gain.linearRampToValueAtTime(target, now + 0.05);
 }
 
-async function playLoopingTrack(src, cueName) {
+function stopVoiceAudio() {
+  if (activeVoiceSource) {
+    try {
+      activeVoiceSource.stop();
+    } catch {}
+    activeVoiceSource.disconnect();
+    activeVoiceSource = null;
+  }
+  setMusicDucking(false);
+}
+
+function stopAllAudio() {
+  stopLoopingBed();
+  pendingStab = null;
+  stopVoiceAudio();
+}
+
+function decodeBase64ToArrayBuffer(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
+}
+
+async function playVoiceBase64Wav(wavB64) {
+  if (!audioCtx) {
+    await waitMs(MOCK_PACE_MS);
+    return;
+  }
+  let source = null;
+  try {
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+    const buffer = await audioCtx.decodeAudioData(decodeBase64ToArrayBuffer(wavB64));
+    source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioCtx.destination);
+    activeVoiceSource = source;
+    setMusicDucking(true);
+    await new Promise((resolve) => {
+      source.onended = resolve;
+      source.start();
+    });
+  } catch {
+    showError("Failed to play synthesized voice audio.");
+  } finally {
+    if (activeVoiceSource === source) activeVoiceSource = null;
+    if (source) source.disconnect();
+    setMusicDucking(false);
+  }
+}
+
+async function playUtteranceAudio(data) {
+  if (data.audio_error) {
+    showError(data.audio_error);
+    await waitMs(MOCK_PACE_MS);
+    return;
+  }
+  if (data.audio_wav_b64) {
+    await playVoiceBase64Wav(data.audio_wav_b64);
+    return;
+  }
+  await waitMs(MOCK_PACE_MS);
+}
+
+async function playLoopingTrack(src, cueName, baselineGain = MUSIC_BASELINE_GAIN) {
   organCueValue.textContent = cueName;
+  activeMusicBaseline = baselineGain;
+  if (!activeVoiceSource) setMusicDucking(false);
   if (!audioCtx || !musicGain) return;
   try {
     const buffer = await loadAudioBuffer(src);
@@ -165,7 +243,7 @@ function appendCard(roleClass, title, body) {
 
 function formatPreacherTitle(data) {
   const closingTag = CLOSING_LABELS[data.closing_mode] || "";
-  return `Preacher · Movement ${data.movement} (${data.vocal_direction})${closingTag}`;
+  return `Preacher · Movement ${data.movement}${closingTag}`;
 }
 
 function renderReveal(data) {
@@ -218,7 +296,7 @@ const EVENT_HANDLERS = {
   },
   async preacher_movement(data) {
     appendCard("preacher", formatPreacherTitle(data), data.spoken_text);
-    await waitMs(MOCK_PACE_MS);
+    await playUtteranceAudio(data);
     if (pendingStab) {
       const stab = pendingStab;
       pendingStab = null;
@@ -230,28 +308,30 @@ const EVENT_HANDLERS = {
     applySanctuaryBand(heatToBand(data.heat_index));
     const call = data.explicit_call ? `"${data.explicit_call}" (${data.callout_voice})` : "Silence";
     appendCard("congregation", `Congregation · Movement ${data.movement}`, `${call} — Cues: ${data.implicit_cues.join(", ")}`);
-    await waitMs(MOCK_PACE_MS);
+    await playUtteranceAudio(data);
   },
   async shout_triggered(data) {
     applySanctuaryBand("shout");
     eruptionBanner.hidden = false;
     serviceStatus.textContent = "Shout Eruption!";
-    await playLoopingTrack(data.src || "/static/audio/shout.mp3", "shout");
+    await playLoopingTrack(data.src || "/static/audio/shout.mp3", "shout", SHOUT_BASELINE_GAIN);
   },
   telemetry_update(data) {
+    llmTokensValue.textContent = String(data.llm_tokens);
+    toolCallsValue.textContent = String(data.tool_calls);
     ttsTokensValue.textContent = String(data.tts_audio_tokens);
   },
   service_reveal(data) {
     renderReveal(data);
   },
   service_error(data) {
-    stopOrganAudio();
+    stopAllAudio();
     serviceStatus.textContent = "Error";
     showError(data.message);
     setControlsLocked(false);
   },
   service_ended(data) {
-    stopOrganAudio();
+    stopAllAudio();
     serviceStatus.textContent = `Ended (${data.outcome})`;
     setControlsLocked(false);
   },
@@ -277,7 +357,8 @@ function enqueueEvent(type, rawData) {
 }
 
 function resetStage(trimmedSubject) {
-  stopOrganAudio();
+  activeMusicBaseline = MUSIC_BASELINE_GAIN;
+  stopAllAudio();
   eventQueue = [];
   transcript.innerHTML = "";
   applySanctuaryBand(null);
@@ -288,6 +369,8 @@ function resetStage(trimmedSubject) {
   serviceStatus.textContent = "Connecting...";
   heatValue.textContent = "—";
   organCueValue.textContent = "None";
+  llmTokensValue.textContent = "0";
+  toolCallsValue.textContent = "0";
   ttsTokensValue.textContent = "0";
   setControlsLocked(true);
 }
