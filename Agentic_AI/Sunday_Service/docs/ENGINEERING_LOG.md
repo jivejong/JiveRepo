@@ -356,3 +356,16 @@ Basis: ACTUAL
 Evidence: User instruction (2026-12-01); `pytest` 44 passed, 0 failed, 0 skipped.
 Traces: R-004, R-008, R-009, L-010
 Status: active
+
+
+## L-029 Fix organ stab turn timing and add Gemini TTS 10-RPM pacing/retry
+
+Date: 2026-12-01
+Stage: build
+Type: CHANGE
+What: Played queued organ stabs concurrently with Preacher voice playback and awaited completion before advancing to Congregation feedback (`static/app.js`), and added a 10-RPM sliding-window pacer plus bounded `429 RESOURCE_EXHAUSTED` retry in `synthesize_speech` (`app/gemini_agents.py`).
+Why: Prevents organ cues from playing during Congregation responses and prevents `gemini-3.8-flash-lite-tts` Tier 1 10-RPM quota failures while leaving non-429 errors unretried.
+Basis: ACTUAL
+Evidence: User bug report (2026-12-01); `pytest` 45 passed, 0 failed, 0 skipped.
+Traces: R-008, R-009
+Status: active

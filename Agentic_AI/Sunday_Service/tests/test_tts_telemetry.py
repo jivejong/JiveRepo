@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 import pytest
 
+from app import gemini_agents
 from app.gemini_agents import GeminiAgentAdapter
 from app.main import app
 from app.models import ServiceInput
@@ -51,6 +52,7 @@ def test_r010_r011_mock_tts_keeps_zero_audio_tokens_and_renders_telemetry_panel(
 
 
 def test_r009_stage_notes_and_vocal_direction_excluded_from_tts(monkeypatch: pytest.MonkeyPatch) -> None:
+    gemini_agents._TTS_CALL_TIMESTAMPS.clear()
     adapter = FakeGeminiAdapter(
         cues=["solemn_stab"],
         callouts=TTS_CALLOUTS,
@@ -74,3 +76,37 @@ def test_r009_stage_notes_and_vocal_direction_excluded_from_tts(monkeypatch: pyt
     wav, tokens = gemini.synthesize_speech("(Softly) Church, walk by faith! <pause> Trust Him.", "preacher", "Breathless, urgent")
     assert wav == FAKE_WAV and tokens == 40
     assert captured == ["Church, walk by faith! Trust Him."]
+
+
+def test_r009_tts_retries_on_429_rate_limit_and_does_not_retry_other_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    gemini_agents._TTS_CALL_TIMESTAMPS.clear()
+    sleeps: list[float] = []
+    monkeypatch.setattr(gemini_agents.time, "sleep", sleeps.append)
+
+    calls = 0
+
+    def flaky_generate_content(*, model, contents, config):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED. Please retry in 243.96236ms.")
+        part = SimpleNamespace(inline_data=SimpleNamespace(data=FAKE_WAV))
+        usage = SimpleNamespace(candidates_tokens_details=[], candidates_token_count=40)
+        return SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[part]))], usage_metadata=usage)
+
+    gemini = GeminiAgentAdapter()
+    monkeypatch.setattr(gemini, "_get_client", lambda: SimpleNamespace(models=SimpleNamespace(generate_content=flaky_generate_content)))
+    wav, tokens = gemini.synthesize_speech("Amen!", "female")
+    assert wav == FAKE_WAV and tokens == 40 and calls == 2
+    assert len(sleeps) == 1 and 0.7 <= sleeps[0] <= 0.8
+
+    sleeps.clear()
+    gemini_agents._TTS_CALL_TIMESTAMPS.clear()
+    monkeypatch.setattr(
+        gemini,
+        "_get_client",
+        lambda: SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: (_ for _ in ()).throw(RuntimeError("Blocked by safety filter")))),
+    )
+    with pytest.raises(RuntimeError, match="Blocked by safety filter"):
+        gemini.synthesize_speech("Amen!", "female")
+    assert sleeps == []

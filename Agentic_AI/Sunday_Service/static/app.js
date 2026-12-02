@@ -36,6 +36,7 @@ let draining = false;
 let audioCtx = null;
 let musicGain = null;
 let activeBedSource = null;
+let activeStabSource = null;
 let activeVoiceSource = null;
 let activeMusicBaseline = MUSIC_BASELINE_GAIN;
 let pendingStab = null;
@@ -116,6 +117,15 @@ function stopLoopingBed() {
   activeBedSource = null;
 }
 
+function stopActiveStab() {
+  if (!activeStabSource) return;
+  try {
+    activeStabSource.stop();
+  } catch {}
+  activeStabSource.disconnect();
+  activeStabSource = null;
+}
+
 function setMusicDucking(ducked) {
   if (!audioCtx || !musicGain) return;
   const target = ducked ? activeMusicBaseline * MUSIC_DUCK_RATIO : activeMusicBaseline;
@@ -138,6 +148,7 @@ function stopVoiceAudio() {
 
 function stopAllAudio() {
   stopLoopingBed();
+  stopActiveStab();
   pendingStab = null;
   stopVoiceAudio();
 }
@@ -213,15 +224,25 @@ async function playLoopingTrack(src, cueName, baselineGain = MUSIC_BASELINE_GAIN
 async function playOneShotStab(src, cueName) {
   organCueValue.textContent = cueName;
   if (!audioCtx || !musicGain) return;
+  let source = null;
   try {
+    if (audioCtx.state === "suspended") await audioCtx.resume();
     const buffer = await loadAudioBuffer(src);
-    const source = audioCtx.createBufferSource();
+    stopActiveStab();
+    source = audioCtx.createBufferSource();
     source.buffer = buffer;
     source.loop = false;
     source.connect(musicGain);
-    source.start();
+    activeStabSource = source;
+    await new Promise((resolve) => {
+      source.onended = resolve;
+      source.start();
+    });
   } catch (err) {
     showError(err.message);
+  } finally {
+    if (activeStabSource === source) activeStabSource = null;
+    if (source) source.disconnect();
   }
 }
 
@@ -282,12 +303,13 @@ const EVENT_HANDLERS = {
   },
   async preacher_movement(data) {
     appendCard("preacher", formatPreacherTitle(data), data.spoken_text);
-    await playUtteranceAudio(data);
+    const tasks = [playUtteranceAudio(data)];
     if (pendingStab) {
       const stab = pendingStab;
       pendingStab = null;
-      await playOneShotStab(stab.src, stab.cue);
+      tasks.push(playOneShotStab(stab.src, stab.cue));
     }
+    await Promise.all(tasks);
   },
   async congregation_feedback(data) {
     heatValue.textContent = String(data.heat_index);

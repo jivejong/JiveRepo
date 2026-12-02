@@ -1,6 +1,9 @@
+from collections import deque
 import json
 import os
 from pathlib import Path
+import re
+import time
 
 from google import genai
 from google.genai import types
@@ -23,6 +26,10 @@ TTS_VOICES = {
     "male": "Charon",
     "female": "Vindemiatrix",
 }
+TTS_MAX_RPM = 10
+TTS_WINDOW_SECONDS = 61.0
+TTS_MAX_RETRIES = 3
+_TTS_CALL_TIMESTAMPS: deque[float] = deque()
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 IMPLICIT_CUE_CATALOG = [
     "EYES_ROLLING",
@@ -126,9 +133,9 @@ def _build_preacher_prompt(
         "Shout music is already playing; do not call select_organ_cue."
         if closing_mode == "shout_climax"
         else (
-            "You may call select_organ_cue with a one-shot end-of-phrase clip "
+            "You may call select_organ_cue with a one-shot organ clip "
             "(solemn_stab, reflective_stab, urgent_stab, joyful_stab, or building) "
-            "to punctuate the end of the movement."
+            "to accompany the movement."
         )
     )
     return (
@@ -146,7 +153,7 @@ def _build_preacher_tools() -> list[types.Tool]:
         name="select_organ_cue",
         description=(
             "Select a one-shot organ accompaniment clip ('*_stab' or 'building') "
-            "to punctuate the end of the movement."
+            "to accompany the movement."
         ),
         parameters_json_schema={
             "type": "object",
@@ -196,6 +203,37 @@ def _build_congregation_tools() -> list[types.Tool]:
         },
     )
     return [types.Tool(function_declarations=[submit_feedback, emit_callout])]
+
+
+def _wait_for_tts_slot() -> None:
+    now = time.monotonic()
+    while _TTS_CALL_TIMESTAMPS and now - _TTS_CALL_TIMESTAMPS[0] >= TTS_WINDOW_SECONDS:
+        _TTS_CALL_TIMESTAMPS.popleft()
+    if len(_TTS_CALL_TIMESTAMPS) >= TTS_MAX_RPM:
+        wait_for = TTS_WINDOW_SECONDS - (now - _TTS_CALL_TIMESTAMPS[0])
+        if wait_for > 0:
+            time.sleep(wait_for)
+        now = time.monotonic()
+        while _TTS_CALL_TIMESTAMPS and now - _TTS_CALL_TIMESTAMPS[0] >= TTS_WINDOW_SECONDS:
+            _TTS_CALL_TIMESTAMPS.popleft()
+    _TTS_CALL_TIMESTAMPS.append(now)
+
+
+def _is_rate_limit_error(exc: Exception) -> bool:
+    if getattr(exc, "code", None) == 429:
+        return True
+    msg = str(exc)
+    return "429" in msg or "RESOURCE_EXHAUSTED" in msg
+
+
+def _retry_delay_seconds(exc: Exception, attempt: int) -> float:
+    match = re.search(r"retry in (\d+(?:\.\d+)?)(ms|s)", str(exc), re.IGNORECASE)
+    if match:
+        value = float(match.group(1))
+        delay = value / 1000.0 if match.group(2).lower() == "ms" else value
+        if delay > 0:
+            return min(delay + 0.5, TTS_WINDOW_SECONDS)
+    return min(2.0 * (attempt + 1), TTS_WINDOW_SECONDS)
 
 
 class GeminiAgentAdapter:
@@ -349,16 +387,23 @@ class GeminiAgentAdapter:
     ) -> tuple[bytes, int]:
         voice_name = TTS_VOICES.get(voice, voice)
         clean_text = strip_stage_notes(text) or text.strip()
-        response = self._get_client().models.generate_content(
-            model=TTS_MODEL,
-            contents=clean_text,
-            config=types.GenerateContentConfig(
-                response_modalities=["AUDIO"],
-                speech_config=types.SpeechConfig(
-                    voice_config=types.VoiceConfig(
-                        prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
-                    )
-                ),
+        config = types.GenerateContentConfig(
+            response_modalities=["AUDIO"],
+            speech_config=types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
+                )
             ),
         )
-        return _extract_audio_part(response), _extract_audio_tokens(response)
+        for attempt in range(TTS_MAX_RETRIES + 1):
+            _wait_for_tts_slot()
+            try:
+                response = self._get_client().models.generate_content(
+                    model=TTS_MODEL, contents=clean_text, config=config
+                )
+                return _extract_audio_part(response), _extract_audio_tokens(response)
+            except Exception as exc:
+                if not _is_rate_limit_error(exc) or attempt >= TTS_MAX_RETRIES:
+                    raise
+                time.sleep(_retry_delay_seconds(exc, attempt))
+        raise RuntimeError("TTS synthesis failed after retries.")
