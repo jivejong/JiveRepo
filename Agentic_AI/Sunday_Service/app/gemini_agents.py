@@ -99,12 +99,6 @@ def _extract_audio_tokens(response: types.GenerateContentResponse) -> int:
     return usage.candidates_token_count or 0
 
 
-def _normalize_int(value: object) -> object:
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    return value
-
-
 def _parse_congregation_calls(calls: list) -> dict:
     feedback: dict = {}
     for call in calls:
@@ -114,9 +108,6 @@ def _parse_congregation_calls(calls: list) -> dict:
         elif call.name == "emit_callout":
             feedback["explicit_call"] = args.get("explicit_call")
             feedback["callout_voice"] = args.get("callout_voice")
-    for key in ("substance_score", "resonance_score"):
-        if key in feedback:
-            feedback[key] = _normalize_int(feedback[key])
     return feedback
 
 
