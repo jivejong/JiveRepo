@@ -176,8 +176,8 @@ def _build_congregation_tools() -> list[types.Tool]:
 
 
 class GeminiAgentAdapter:
-    def __init__(self, client: genai.Client | None = None) -> None:
-        self._client = client
+    def __init__(self) -> None:
+        self._client: genai.Client | None = None
 
     def _get_client(self) -> genai.Client:
         if self._client is None:
