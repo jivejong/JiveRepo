@@ -369,3 +369,16 @@ Basis: ACTUAL
 Evidence: User bug report (2026-12-01); `pytest` 45 passed, 0 failed, 0 skipped.
 Traces: R-008, R-009
 Status: active
+
+
+## L-030 Smooth TTS pacing (6.2s interval) and escalating 429 backoff
+
+Date: 2026-12-01
+Stage: build
+Type: CHANGE
+What: Replaced the bursty 10-call/61s TTS window with a smooth 6.2s minimum-interval slot reservation and escalating 429 backoff (`2.0s`, `6.5s`, `15.0s`, `30.0s`) without double-counting retries in `app/gemini_agents.py`.
+Why: Eliminates both multi-second burst stalls and token-bucket `429 RESOURCE_EXHAUSTED` bursts on `gemini-3.8-flash-lite-tts`.
+Basis: ACTUAL
+Evidence: User bug report (2026-12-01); `pytest` 45 passed, 0 failed, 0 skipped.
+Traces: R-009, L-029
+Status: active
