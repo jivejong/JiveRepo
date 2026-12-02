@@ -40,3 +40,15 @@ Basis: ACTUAL
 Evidence: R-001, R-002, R-004, R-005, R-008, R-011, R-012; DC-01..DC-07; constraint gemini-3.1-flash-lite via google-genai SDK; user choice 3A (2026-12-01).
 Traces: R-001, R-002, R-004, R-005, R-008, R-011, R-012, D-003
 Status: active
+
+## L-004 Verify Gemini LLM tools, structured output, TTS WAV, voices, and token metadata
+
+Date: 2026-12-01
+Stage: build
+Type: SPIKE
+What: Verified `gemini-3.1-flash-lite` structured JSON, tool calling, and combined `tools` + `response_schema` config, plus `gemini-3.8-flash-lite-tts` native `audio/wav` output across Charon, Puck, and Kore voices with non-zero audio token counts.
+Why: Resolved the sole design blocker (`SP-001`) confirming `D-003` compatibility and exact `usage_metadata` audio token reporting before starting `S-001`.
+Basis: ACTUAL
+Evidence: `python scripts/spike_gemini.py` exited 0 (`STRUCTURED_OK total_tokens=35`, `TOOL_OK`, `COMBINED_OK`, `TTS_OK` `is_wav=True` `audio_tokens` 73/50/53); `docs/KICKOFF/DESIGN.md` `SP-001` Result line.
+Traces: SP-001, D-003, R-008, R-009, R-011
+Status: active

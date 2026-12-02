@@ -47,7 +47,7 @@ Status: active
 Blocks: D-003 / R-008, R-009, R-011
 Timebox: one session (target <= 30 min)
 Exit: A throwaway script run against `.env` confirms (1) `gemini-3.1-flash-lite` executes tool calls and `response_schema` returning `usage_metadata` token counts, and (2) `gemini-3.8-flash-lite-tts` returns playable WAV bytes for 3 distinct prebuilt voices (Preacher, Male Congregation, Female Congregation) with non-zero audio token counts in `usage_metadata`.
-Result: (filled when done)
+Result: Verified 2026-12-01 via `python scripts/spike_gemini.py` (exit 0). `gemini-3.1-flash-lite` supports `response_schema` JSON (`total_token_count=35`), native `function_calls` (`select_organ_cue`, `total_token_count=84`), and accepts `tools` + `response_schema` in one config (returning `function_calls` with `text=None` before tool response). `gemini-3.8-flash-lite-tts` returns `audio/wav` (`RIFF`/`WAVE` bytes: Charon 146428, Puck 102748, Kore 108988) with non-zero `MediaModality.AUDIO` `candidates_tokens_details` token counts (73, 50, 53).
 
 ## Assumptions
 
