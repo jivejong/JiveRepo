@@ -136,3 +136,16 @@ Basis: ACTUAL
 Evidence: `docker build -t sunday-service .` exited 0; container smoke test on `http://localhost:8080` verified `GET /` (200), `GET /static/audio/shout.mp3` (200), `/app/.env` absent, and a 7-turn Mock TTS SSE service (`outcome=completed`, `llm_tokens=12750`, `tool_calls=21`, `tts_audio_tokens=0`); `pytest -v` (43 passed).
 Traces: S-006, R-001, R-003, R-009, R-010, R-011, R-012
 Status: active
+
+
+## L-012 Trim T-001: delete throwaway SP-001 spike script
+
+Date: 2026-12-01
+Stage: trim
+Type: CHANGE
+What: Deleted the unreferenced 180-line throwaway script `scripts/spike_gemini.py` left over from `SP-001`.
+Why: Removed dead code violating `B1` and `B7`; spike verification results remain recorded in `DESIGN.md` and `L-004`.
+Basis: ACTUAL
+Evidence: Commit `5e8d4b3`; 180 lines removed; `pytest` 43 passed, 0 failed, 0 skipped.
+Traces: T-001, SP-001, L-004, R-008, R-009, R-011
+Status: active

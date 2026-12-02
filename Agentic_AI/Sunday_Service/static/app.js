@@ -247,14 +247,6 @@ function formatPreacherTitle(data) {
 }
 
 function renderReveal(data) {
-  const validOutcome = ["completed", "quenched", "shout"].includes(data?.outcome);
-  const validText = ["mood", "secret_reason", "summary"].every(
-    (key) => typeof data?.[key] === "string" && data[key].trim().length > 0
-  );
-  if (!validOutcome || !validText || !Array.isArray(data.turn_scores)) {
-    showError("Invalid closing reveal payload.");
-    return;
-  }
   revealOutcome.textContent = data.outcome;
   revealOutcome.className = `outcome-badge ${data.outcome}`;
   revealMood.textContent = data.mood;
