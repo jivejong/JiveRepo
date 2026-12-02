@@ -53,7 +53,45 @@
             <p id="tts-tokens-value" class="meta-value">0</p>
           </div>
         </div>
+        <p id="eruption-banner" class="eruption-banner" hidden>
+          SHOUT ERUPTION — The Sanctuary Is On Its Feet!
+        </p>
         <div id="transcript" class="transcript" aria-live="polite"></div>
+      </section>
+
+      <section id="reveal-panel" class="panel reveal" aria-label="Post-Service Reveal" hidden>
+        <div class="reveal-header">
+          <div>
+            <p class="eyebrow">Post-Service Backstory Reveal</p>
+            <h2>Congregation Reveal</h2>
+          </div>
+          <span id="reveal-outcome" class="outcome-badge">—</span>
+        </div>
+        <div class="reveal-grid">
+          <div>
+            <span class="meta-label">Hidden Mood</span>
+            <p id="reveal-mood" class="meta-value">—</p>
+          </div>
+          <div>
+            <span class="meta-label">Secret Reason</span>
+            <p id="reveal-secret-reason" class="meta-value">—</p>
+          </div>
+        </div>
+        <div class="reveal-summary-block">
+          <span class="meta-label">Closing Summary</span>
+          <p id="reveal-summary" class="reveal-summary">—</p>
+        </div>
+        <table class="scores-table">
+          <thead>
+            <tr>
+              <th>Movement</th>
+              <th>Substance</th>
+              <th>Resonance</th>
+              <th>Heat Index</th>
+            </tr>
+          </thead>
+          <tbody id="reveal-scores-body"></tbody>
+        </table>
       </section>
     </main>
     <script src="/static/app.js"></script>

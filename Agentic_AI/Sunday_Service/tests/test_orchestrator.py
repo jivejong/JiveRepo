@@ -26,6 +26,9 @@ class _RecordingGeminiAdapter:
         }
         return fb, 15, 1
 
+    def generate_closing_summary(self, subject, seed, outcome, turn_scores):
+        return {"summary": "The room responded."}, 10
+
 
 @pytest.mark.parametrize("bad_seed", [
     {"mood": "tired", "secret_reason": "x", "starting_heat": 2},
@@ -54,7 +57,8 @@ def test_r002_r003_r004_seven_turn_service_withholds_secret_and_pushes_observabl
     assert [c["closing_mode"] for c in adapter.preacher_calls] == ["none"] * 6 + ["final_movement"]
     assert adapter.preacher_calls[1]["last_feedback"] == {"implicit_cues": ["EYES_ROLLING"], "explicit_call": None}
     assert adapter.preacher_calls[2]["last_feedback"] == {"implicit_cues": ["HANDS_RAISED"], "explicit_call": "Preach!"}
-    serialized = repr(events) + repr(adapter.preacher_calls)
+    pre_reveal = [e for e in events if e[0] != "service_reveal"]
+    serialized = repr(pre_reveal) + repr(adapter.preacher_calls)
     assert "SECRET_BACKSTORY_XYZ" not in serialized and "grieving" not in serialized
 
 

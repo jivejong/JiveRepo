@@ -76,3 +76,15 @@ Basis: ACTUAL
 Evidence: `pytest tests/test_orchestrator.py -v` (15 passed), `pytest -v` (20 passed), and live 7-turn Mock TTS Gemini service in Chrome at `http://127.0.0.1:8000` (7 Preacher + 7 Congregation cards, `Final Movement`, 0 console errors).
 Traces: S-002, R-002, R-003, R-004, R-005, D-001, D-002, D-003
 Status: active
+
+## L-007 Dual-bound circuit breakers (quenched & Shout climax) and post-service reveal
+
+Date: 2026-12-01
+Stage: build
+Type: SLICE
+What: Implemented `S-003` low-spirit (`<= 2` -> `"quenched"` + `"benediction"`) and high-spirit (`>= 9` -> `"shout"` + `shout_triggered` + `"shout_climax"`) circuit breakers in `app/orchestrator.py` and `app/gemini_agents.py`, validated `ServiceReveal` (`DC-06`), and added eruption state plus the post-service reveal panel in `static/`.
+Why: Satisfies `R-006`, `R-007`, and `R-012` by enforcing early closing thresholds deterministically and revealing the hidden mood, secret reason, turn scores, and closing summary only at service completion.
+Basis: ACTUAL
+Evidence: `pytest tests/test_breakers_reveal.py -v` (9 passed), `pytest -v` (29 passed), and Chrome verification on `http://127.0.0.1:8000` (Mock TTS live service completed with `Ended (quenched)` on movement 6, unlocking controls and rendering reveal outcome, mood, secret reason, 6-turn scores, and closing summary with 0 JS errors).
+Traces: S-003, R-006, R-007, R-012, D-001, D-002, D-003
+Status: active

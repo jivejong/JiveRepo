@@ -6,7 +6,13 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
-from app.models import ClosingMode, HiddenCongregationSeed, PreacherMovementRecord
+from app.models import (
+    ClosingMode,
+    HiddenCongregationSeed,
+    PreacherMovementRecord,
+    ServiceOutcome,
+    TurnScore,
+)
 
 LLM_MODEL = "gemini-3.1-flash-lite"
 ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
@@ -22,9 +28,26 @@ IMPLICIT_CUE_CATALOG = [
 ]
 
 
+_CLOSING_NOTES: dict[ClosingMode, str] = {
+    "final_movement": "FINAL MOVEMENT (7 of 7): bring the sermon to a natural, faithful close.",
+    "benediction": (
+        "CLOSING BENEDICTION (the sanctuary spirit has cooled): halt remaining movements "
+        "and deliver one gracious 3 to 5 sentence closing benediction to conclude the service."
+    ),
+    "shout_climax": (
+        "SHOUT CLIMAX (the sanctuary has erupted in praise): deliver one triumphant, "
+        "celebratory 3 to 5 sentence climax movement over the Shout music to conclude the service."
+    ),
+}
+
+
 class _PreacherOutput(BaseModel):
     vocal_direction: str
     spoken_text: str
+
+
+class _ClosingSummaryOutput(BaseModel):
+    summary: str
 
 
 def load_api_key(env_path: Path = ENV_PATH) -> str:
@@ -148,11 +171,7 @@ class GeminiAgentAdapter:
         history = "\n".join(f"M{m.movement}: {m.spoken_text}" for m in prior_movements[-2:]) or "None yet."
         cues = ", ".join(last_feedback["implicit_cues"]) if last_feedback else "None yet"
         callout = last_feedback["explicit_call"] if last_feedback and last_feedback["explicit_call"] else "Silence"
-        closing_note = (
-            "FINAL MOVEMENT (7 of 7): bring the sermon to a natural, faithful close."
-            if closing_mode == "final_movement"
-            else f"Movement {movement} of 7."
-        )
+        closing_note = _CLOSING_NOTES.get(closing_mode, f"Movement {movement} of 7.")
         prompt = (
             f"You are a Pentecostal preacher delivering a sermon on {subject!r}.\n"
             f"{closing_note}\n"
@@ -206,3 +225,31 @@ class GeminiAgentAdapter:
         )
         calls = response.function_calls or []
         return _parse_congregation_calls(calls), _extract_total_tokens(response), len(calls)
+
+    def generate_closing_summary(
+        self,
+        subject: str,
+        seed: HiddenCongregationSeed,
+        outcome: ServiceOutcome,
+        turn_scores: list[TurnScore],
+    ) -> tuple[dict, int]:
+        scores_text = "\n".join(
+            f"M{s.movement}: substance={s.substance}, resonance={s.resonance}, heat={s.heat_index}"
+            for s in turn_scores
+        )
+        prompt = (
+            f"The Pentecostal service on {subject!r} has concluded with outcome {outcome!r}.\n"
+            f"Your hidden pre-service mood was {seed.mood!r} because: {seed.secret_reason!r}.\n"
+            f"Turn progression:\n{scores_text}\n"
+            "Write a brief 2 to 3 sentence closing summary from the congregation's perspective "
+            "explaining how the sermon met or missed the room and why the service ended this way."
+        )
+        response = self._get_client().models.generate_content(
+            model=LLM_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=_ClosingSummaryOutput,
+            ),
+        )
+        return json.loads(response.text), _extract_total_tokens(response)

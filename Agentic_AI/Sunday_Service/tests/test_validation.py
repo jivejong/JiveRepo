@@ -23,6 +23,9 @@ class _StubGeminiAdapter:
             "internal_thought": "Steady.",
         }, 15, 2
 
+    def generate_closing_summary(self, subject, seed, outcome, turn_scores):
+        return {"summary": "The room responded."}, 10
+
 
 def test_r001_valid_subject_starts_service_stream() -> None:
     app.dependency_overrides[get_agent_adapter] = _StubGeminiAdapter
