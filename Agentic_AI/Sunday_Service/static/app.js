@@ -327,16 +327,13 @@ const EVENT_HANDLERS = {
   },
 };
 
-async function handleQueuedEvent({ type, data }) {
-  const handler = EVENT_HANDLERS[type];
-  if (handler) await handler(data);
-}
-
 async function drainQueue() {
   if (draining) return;
   draining = true;
   while (eventQueue.length > 0) {
-    await handleQueuedEvent(eventQueue.shift());
+    const { type, data } = eventQueue.shift();
+    const handler = EVENT_HANDLERS[type];
+    if (handler) await handler(data);
   }
   draining = false;
 }
