@@ -1,4 +1,4 @@
-# DESIGN: WorstPlanEver (SPEC version: 0.1)
+# DESIGN: WorstPlanEver (SPEC version: 0.2)
 
 ## Shape
 
@@ -79,7 +79,7 @@ None.
 
 ## Assumptions
 
-- Default AI model is `gemini-2.5-flash`, subprocess timeout is `60s`, source snippet window is `+/-3` lines capped at `25`, AI payload cap is top `25` findings by descending severity, and CLI defaults are `--mode dev`, `--format console`, `--fail-on high`: carried from open assumptions in `SPEC.md` v0.1.
+- Default AI model is `gemini-3.1-flash-lite` (updated in `SPEC.md` v0.2), subprocess timeout is `60s`, source snippet window is `+/-3` lines capped at `25`, AI payload cap is top `25` findings by descending severity, and CLI defaults are `--mode dev`, `--format console`, `--fail-on high`.
 - Scanner PATH availability (`R-003`) is checked before short-circuiting on zero `.tf` files (`R-002`): enforces `R-003` exit code `2` unconditionally when zero scanners are installed.
 
 ## Open questions

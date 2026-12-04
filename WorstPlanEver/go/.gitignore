@@ -1,0 +1,14 @@
+# Compiled Go binaries and test/coverage outputs
+/WorstPlanEver
+/WorstPlanEver.exe
+*.exe
+*.test
+*.out
+
+# Local Go workspace overrides
+go.work
+go.work.sum
+
+# Local secrets (e.g. GEMINI_API_KEY)
+.env
+.env.*

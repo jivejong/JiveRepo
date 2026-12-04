@@ -1,4 +1,4 @@
-# PLAN: WorstPlanEver (SPEC version: 0.1)
+# PLAN: WorstPlanEver (SPEC version: 0.2)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
@@ -15,7 +15,7 @@ Notes: Total estimated size is 4.5 sessions (3 S × 0.5 + 3 M × 1.0); no appeti
 
 Builds: Initializes the Go module in `WorstPlanEver/Go/` (`go.mod` with `spf13/cobra`), builds `cmd/worstplanever` and `internal/cli` implementing `WorstPlanEver analyze [path]` (default `.`) and all `DC-03` flags (`--mode`, `--format`, `--fail-on`, `--dry-run`, `--model`). Rejects nonexistent target paths with an error naming the invalid path on stderr and exit code `2` (`R-001`), rejects non-directory paths with exit `2`, and rejects unrecognized `--fail-on`, `--mode`, or `--format` values with a validation error on stderr and exit code `2` (`R-011`, `R-012`, `R-013` validation criteria). Wires a stub `internal/app.Run` returning exit `0` for valid invocations.
 Touches: `cmd/worstplanever`, `internal/cli`, `internal/app`.
-Interfaces: CLI command `WorstPlanEver analyze [path]` with `--mode` (`dev`|`ci`, default `dev`), `--format` (`console`|`markdown`|`xml`, default `console`), `--fail-on` (`critical`|`high`|`medium`|`low`|`none`, default `high`), `--dry-run` (default `false`), `--model` (default `gemini-2.5-flash`) and exit codes `0`/`1`/`2` (`DC-03`, `R-001`, `R-011`, `R-012`, `R-013`); `cli.Config` struct and `cli.Execute(args []string, stdout, stderr io.Writer, getenv func(string) string, runner scanner.Runner, auditor ai.Auditor) int` (`D-006`, `DC-03`); `app.Run(ctx context.Context, cfg cli.Config, stdout, stderr io.Writer, runner scanner.Runner, auditor ai.Auditor) int` (`D-006`).
+Interfaces: CLI command `WorstPlanEver analyze [path]` with `--mode` (`dev`|`ci`, default `dev`), `--format` (`console`|`markdown`|`xml`, default `console`), `--fail-on` (`critical`|`high`|`medium`|`low`|`none`, default `high`), `--dry-run` (default `false`), `--model` (default `gemini-3.1-flash-lite`) and exit codes `0`/`1`/`2` (`DC-03`, `R-001`, `R-011`, `R-012`, `R-013`); `cli.Config` struct and `cli.Execute(args []string, stdout, stderr io.Writer, getenv func(string) string, runner scanner.Runner, auditor ai.Auditor) int` (`D-006`, `DC-03`); `app.Run(ctx context.Context, cfg cli.Config, stdout, stderr io.Writer, runner scanner.Runner, auditor ai.Auditor) int` (`D-006`).
 Not in this slice: Subprocess scanner execution (`S-002`), SARIF parsing/gating (`S-003`), dry-run/report rendering (`S-004`, `S-006`), prompt embedding (`S-005`), config file loading (`T1` assumption / `non_goals`).
 
 ## S-002 Parallel scanner orchestration & degradation
