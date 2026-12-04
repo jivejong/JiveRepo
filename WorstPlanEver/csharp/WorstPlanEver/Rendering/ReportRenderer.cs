@@ -4,15 +4,9 @@ using WorstPlanEver.Auditor;
 
 namespace WorstPlanEver.Rendering;
 
-public interface IReportRenderer
+public static class ReportRenderer
 {
-    void RenderAudit(AuditReport report, OutputFormat format, TextWriter output);
-    void RenderZeroFindings(OutputFormat format, TextWriter output);
-}
-
-public sealed class ReportRenderer : IReportRenderer
-{
-    public void RenderAudit(AuditReport report, OutputFormat format, TextWriter output)
+    public static void RenderAudit(AuditReport report, OutputFormat format, TextWriter output)
     {
         switch (format)
         {
@@ -28,7 +22,7 @@ public sealed class ReportRenderer : IReportRenderer
         }
     }
 
-    public void RenderZeroFindings(OutputFormat format, TextWriter output)
+    public static void RenderZeroFindings(OutputFormat format, TextWriter output)
     {
         string text = format switch
         {

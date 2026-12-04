@@ -17,17 +17,15 @@ public static class CliApp
         IDryRunRenderer? dryRunRenderer = null,
         IChatClient? chatClient = null,
         Func<string, string?>? getEnvironmentVariable = null,
-        IReportRenderer? reportRenderer = null,
         CancellationToken cancellationToken = default)
     {
         ScannerOrchestrator orchestrator = scannerOrchestrator
             ?? new ScannerOrchestrator(new PathScannerLocator(), new ProcessRunner());
         IDryRunRenderer dryRun = dryRunRenderer ?? new DryRunRenderer();
-        IReportRenderer reports = reportRenderer ?? new ReportRenderer();
 
         var rootCommand = new RootCommand("Terraform static analysis and Jeff Albertson audit CLI")
         {
-            CreateAnalyzeCommand(stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable, reports)
+            CreateAnalyzeCommand(stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable)
         };
 
         ParseResult parsed = rootCommand.Parse(args);
@@ -51,8 +49,7 @@ public static class CliApp
         ScannerOrchestrator orchestrator,
         IDryRunRenderer dryRun,
         IChatClient? chatClient,
-        Func<string, string?>? getEnvironmentVariable,
-        IReportRenderer reports)
+        Func<string, string?>? getEnvironmentVariable)
     {
         var pathArg = new Argument<string>("path") { Description = "Target directory containing Terraform files", DefaultValueFactory = _ => "." };
         var modeOpt = new Option<string>("--mode") { Description = "Commentary mode: dev or ci", DefaultValueFactory = _ => "dev" };
@@ -82,7 +79,7 @@ public static class CliApp
             }
 
             return await ExecuteAnalyzeAsync(
-                options!, stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable, reports, ct);
+                options!, stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable, ct);
         });
 
         return command;
@@ -96,7 +93,6 @@ public static class CliApp
         IDryRunRenderer dryRun,
         IChatClient? chatClient,
         Func<string, string?>? getEnvironmentVariable,
-        IReportRenderer reports,
         CancellationToken ct)
     {
         IReadOnlyList<RawScannerOutput> rawOutputs;
@@ -122,7 +118,7 @@ public static class CliApp
 
         if (findings.Count == 0)
         {
-            reports.RenderZeroFindings(options.Format, stdout);
+            ReportRenderer.RenderZeroFindings(options.Format, stdout);
             return 0;
         }
 
@@ -132,7 +128,7 @@ public static class CliApp
             return ExitGate.Evaluate(findings, options.FailOn);
         }
 
-        return await RunAuditAsync(options, findings, stdout, stderr, chatClient, getEnvironmentVariable, reports, ct);
+        return await RunAuditAsync(options, findings, stdout, stderr, chatClient, getEnvironmentVariable, ct);
     }
 
     private static async Task<int> RunAuditAsync(
@@ -142,7 +138,6 @@ public static class CliApp
         TextWriter stderr,
         IChatClient? chatClient,
         Func<string, string?>? getEnvironmentVariable,
-        IReportRenderer reports,
         CancellationToken ct)
     {
         try
@@ -154,7 +149,7 @@ public static class CliApp
             CappedFindings capped = FindingCapper.Cap(findings);
             AuditReport report = await new TerraformAuditor(activeClient).AuditAsync(capped, options.Mode, ct);
 
-            reports.RenderAudit(report, options.Format, stdout);
+            ReportRenderer.RenderAudit(report, options.Format, stdout);
             return ExitGate.Evaluate(findings, options.FailOn);
         }
         catch (AuditFatalException ex)
