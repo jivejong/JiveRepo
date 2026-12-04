@@ -153,3 +153,16 @@ Basis: ACTUAL
 Evidence: `dotnet test WorstPlanEver.slnx -m:1 --no-restore --filter Category=S003` -> 8 passed, 0 failed; `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 24 passed, 0 failed.
 Traces: R-002, R-005, R-006, R-007, R-011, R-013, R-014, DC-01, DC-03, D-001, D-003, D-004, S-003
 Status: active
+
+
+## L-013 S-004 adds embedded prompt assembly, Gemini IChatClient auditor, and DC-02 XML parsing
+
+Date: 2026-12-03
+Stage: build
+Type: SLICE
+What: Implemented `PromptLoader`, `AuditRequestBuilder`, `AuditXmlParser`, `GeminiClientFactory`, and `TerraformAuditor` wired into `CliApp` with `Google.GenAI` and `Microsoft.Extensions.AI`.
+Why: Satisfies `R-008`, `R-009`, `R-010`, `R-012`, and `R-014` under `D-003`, `D-005`, and `D-006` while keeping `IChatClient` tests offline.
+Basis: ACTUAL
+Evidence: `dotnet test WorstPlanEver.slnx -m:1 --no-restore --filter Category=S004` -> 7 passed, 0 failed; `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 31 passed, 0 failed.
+Traces: R-008, R-009, R-010, R-012, R-014, DC-02, DC-03, D-001, D-003, D-005, D-006, S-004
+Status: active
