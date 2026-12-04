@@ -17,15 +17,17 @@ public static class CliApp
         IDryRunRenderer? dryRunRenderer = null,
         IChatClient? chatClient = null,
         Func<string, string?>? getEnvironmentVariable = null,
+        IReportRenderer? reportRenderer = null,
         CancellationToken cancellationToken = default)
     {
         ScannerOrchestrator orchestrator = scannerOrchestrator
             ?? new ScannerOrchestrator(new PathScannerLocator(), new ProcessRunner());
-        IDryRunRenderer renderer = dryRunRenderer ?? new DryRunRenderer();
+        IDryRunRenderer dryRun = dryRunRenderer ?? new DryRunRenderer();
+        IReportRenderer reports = reportRenderer ?? new ReportRenderer();
 
         var rootCommand = new RootCommand("Terraform static analysis and Jeff Albertson audit CLI")
         {
-            CreateAnalyzeCommand(stdout, stderr, orchestrator, renderer, chatClient, getEnvironmentVariable)
+            CreateAnalyzeCommand(stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable, reports)
         };
 
         ParseResult parsed = rootCommand.Parse(args);
@@ -47,9 +49,10 @@ public static class CliApp
         TextWriter stdout,
         TextWriter stderr,
         ScannerOrchestrator orchestrator,
-        IDryRunRenderer renderer,
+        IDryRunRenderer dryRun,
         IChatClient? chatClient,
-        Func<string, string?>? getEnvironmentVariable)
+        Func<string, string?>? getEnvironmentVariable,
+        IReportRenderer reports)
     {
         var pathArg = new Argument<string>("path") { Description = "Target directory containing Terraform files", DefaultValueFactory = _ => "." };
         var modeOpt = new Option<string>("--mode") { Description = "Commentary mode: dev or ci", DefaultValueFactory = _ => "dev" };
@@ -79,7 +82,7 @@ public static class CliApp
             }
 
             return await ExecuteAnalyzeAsync(
-                options!, stdout, stderr, orchestrator, renderer, chatClient, getEnvironmentVariable, ct);
+                options!, stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable, reports, ct);
         });
 
         return command;
@@ -90,9 +93,10 @@ public static class CliApp
         TextWriter stdout,
         TextWriter stderr,
         ScannerOrchestrator orchestrator,
-        IDryRunRenderer renderer,
+        IDryRunRenderer dryRun,
         IChatClient? chatClient,
         Func<string, string?>? getEnvironmentVariable,
+        IReportRenderer reports,
         CancellationToken ct)
     {
         IReadOnlyList<RawScannerOutput> rawOutputs;
@@ -118,17 +122,17 @@ public static class CliApp
 
         if (findings.Count == 0)
         {
-            ZeroFindingsRenderer.Render(options.Format, stdout);
+            reports.RenderZeroFindings(options.Format, stdout);
             return 0;
         }
 
         if (options.DryRun)
         {
-            renderer.Render(findings, options.Format, stdout);
+            dryRun.Render(findings, options.Format, stdout);
             return ExitGate.Evaluate(findings, options.FailOn);
         }
 
-        return await RunAuditAsync(options, findings, stdout, stderr, chatClient, getEnvironmentVariable, ct);
+        return await RunAuditAsync(options, findings, stdout, stderr, chatClient, getEnvironmentVariable, reports, ct);
     }
 
     private static async Task<int> RunAuditAsync(
@@ -138,6 +142,7 @@ public static class CliApp
         TextWriter stderr,
         IChatClient? chatClient,
         Func<string, string?>? getEnvironmentVariable,
+        IReportRenderer reports,
         CancellationToken ct)
     {
         try
@@ -149,8 +154,7 @@ public static class CliApp
             CappedFindings capped = FindingCapper.Cap(findings);
             AuditReport report = await new TerraformAuditor(activeClient).AuditAsync(capped, options.Mode, ct);
 
-            stdout.WriteLine(report.OpeningRoast);
-            stdout.WriteLine(report.Verdict);
+            reports.RenderAudit(report, options.Format, stdout);
             return ExitGate.Evaluate(findings, options.FailOn);
         }
         catch (AuditFatalException ex)
