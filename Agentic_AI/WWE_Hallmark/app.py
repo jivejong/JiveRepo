@@ -14,14 +14,14 @@ from PIL import Image
 
 BASE_URL = "https://www.wwe.com"
 TALENT_API_URL = f"{BASE_URL}/superstar/talent"
-MODEL_NAME = "gemini-3.5-flash-lite"
+MODEL_NAME = "gemini-3.1-flash-lite"
 IMAGE_MODEL_NAME = "gemini-nano-banana-2.1"  # or "gemini-3.1-flash-lite-image"
 MAX_TOOL_HOPS = 6
 
 # List pricing (USD per 1M tokens / per 1K generated image)
-PRICE_INPUT_PER_1M = 0.30
-PRICE_CACHED_INPUT_PER_1M = 0.03
-PRICE_OUTPUT_PER_1M = 2.50  # Output + thinking tokens
+PRICE_INPUT_PER_1M = 0.25
+PRICE_CACHED_INPUT_PER_1M = 0.025
+PRICE_OUTPUT_PER_1M = 1.50  # Output + thinking tokens
 PRICE_IMAGE_PER_GEN = 0.067  # ~$0.067 for 1K Nano Banana 2.1 (~$0.034 for 3.1-flash-lite-image)
 
 HEADERS = {
