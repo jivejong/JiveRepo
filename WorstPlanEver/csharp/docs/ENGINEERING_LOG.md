@@ -399,4 +399,17 @@ Why: Running `dotnet test` modifies 31 tracked binary/cache files in `git status
 Basis: ACTUAL
 Evidence: `git status --short` after `dotnet test` shows 31 modified files under `WorstPlanEver/bin/`, `WorstPlanEver/obj/`, `WorstPlanEver.Tests/bin/`, and `WorstPlanEver.Tests/obj/`.
 Traces: L-009
-Status: open
+Status: accepted
+
+
+## L-032 Add C# .gitignore for bin and obj build outputs
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Added `WorstPlanEver/csharp/.gitignore` ignoring `bin/`, `obj/`, `TestResults/`, `.vs/`, and `*.user` to stop build-output churn in git.
+Why: Implements accepted proposal `L-031` per user instruction on 2026-12-03.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-03 ("We should do a gitignore file"); `WorstPlanEver/csharp/.gitignore`.
+Traces: L-031
+Status: active
