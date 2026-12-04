@@ -1,5 +1,6 @@
 using System.CommandLine;
 using WorstPlanEver.Rendering;
+using WorstPlanEver.Scanners;
 
 namespace WorstPlanEver.Cli;
 
@@ -9,11 +10,15 @@ public static class CliApp
         string[] args,
         TextWriter stdout,
         TextWriter stderr,
+        ScannerOrchestrator? scannerOrchestrator = null,
         CancellationToken cancellationToken = default)
     {
+        ScannerOrchestrator orchestrator = scannerOrchestrator
+            ?? new ScannerOrchestrator(new PathScannerLocator(), new ProcessRunner());
+
         var rootCommand = new RootCommand("Terraform static analysis and Jeff Albertson audit CLI")
         {
-            CreateAnalyzeCommand(stdout, stderr)
+            CreateAnalyzeCommand(stdout, stderr, orchestrator)
         };
 
         ParseResult parsed = rootCommand.Parse(args);
@@ -31,7 +36,7 @@ public static class CliApp
         return await parsed.InvokeAsync(new InvocationConfiguration { Output = stdout, Error = stderr }, cancellationToken);
     }
 
-    private static Command CreateAnalyzeCommand(TextWriter stdout, TextWriter stderr)
+    private static Command CreateAnalyzeCommand(TextWriter stdout, TextWriter stderr, ScannerOrchestrator orchestrator)
     {
         var pathArg = new Argument<string>("path") { Description = "Target directory containing Terraform files", DefaultValueFactory = _ => "." };
         var modeOpt = new Option<string>("--mode") { Description = "Commentary mode: dev or ci", DefaultValueFactory = _ => "dev" };
@@ -45,7 +50,7 @@ public static class CliApp
             pathArg, modeOpt, formatOpt, failOnOpt, dryRunOpt, modelOpt
         };
 
-        command.SetAction((parseResult, _) =>
+        command.SetAction(async (parseResult, ct) =>
         {
             if (!TryParseAnalyzeOptions(
                     parseResult.GetValue(pathArg) ?? ".",
@@ -57,11 +62,20 @@ public static class CliApp
                     stderr,
                     out var options))
             {
-                return Task.FromResult(2);
+                return 2;
             }
 
-            ZeroFindingsRenderer.Render(options!.Format, stdout);
-            return Task.FromResult(ExitGate.Evaluate([], options.FailOn));
+            try
+            {
+                await orchestrator.RunAsync(options!.TargetPath, stderr, ct);
+            }
+            catch (ScannerFatalException)
+            {
+                return 2;
+            }
+
+            ZeroFindingsRenderer.Render(options.Format, stdout);
+            return ExitGate.Evaluate([], options.FailOn);
         });
 
         return command;

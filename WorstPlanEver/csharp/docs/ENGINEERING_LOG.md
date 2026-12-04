@@ -127,3 +127,16 @@ Basis: ACTUAL
 Evidence: User request on 2026-12-03; clean rebuild `dotnet test -m:1 --no-restore` -> 8 passed, 0 failed, with zero localized subfolders in `bin/Debug/net11.0/`.
 Traces: S-001
 Status: active
+
+
+## L-011 S-002 adds parallel scanner orchestration, PATH degradation, and fatal handling
+
+Date: 2026-12-03
+Stage: build
+Type: SLICE
+What: Implemented `PathScannerLocator`, `ProcessRunner` (via `Process.RunAndCaptureTextAsync`), and `ScannerOrchestrator` with `PATH` degradation, zero-`.tf` fast-path, 60s timeout, and `CliApp` wiring.
+Why: Satisfies `R-002`, `R-003`, and `R-004` under `D-002`, `D-004`, and `D-006` while keeping offline `xUnit` verification deterministic.
+Basis: ACTUAL
+Evidence: `dotnet test -m:1 --no-restore --filter Category=S002` -> 8 passed, 0 failed; `dotnet test -m:1 --no-restore` -> 16 passed, 0 failed.
+Traces: R-002, R-003, R-004, D-001, D-002, D-004, D-006, S-002
+Status: active

@@ -1,4 +1,5 @@
 using WorstPlanEver.Cli;
+using WorstPlanEver.Scanners;
 using Xunit;
 
 namespace WorstPlanEver.Tests;
@@ -22,14 +23,23 @@ public sealed class S001CliAndExitGateTests
     [Fact]
     public async Task R009_ZeroFindings_WritesPassMessageAndExits0()
     {
-        using var stdout = new StringWriter();
-        using var stderr = new StringWriter();
+        DirectoryInfo tempDir = Directory.CreateTempSubdirectory("wpe-s001-");
+        try
+        {
+            using var stdout = new StringWriter();
+            using var stderr = new StringWriter();
+            var orchestrator = new ScannerOrchestrator(new StubLocator(), new NoOpRunner());
 
-        int exitCode = await CliApp.RunAsync(["analyze", Path.GetTempPath()], stdout, stderr);
+            int exitCode = await CliApp.RunAsync(["analyze", tempDir.FullName], stdout, stderr, orchestrator);
 
-        Assert.Equal(0, exitCode);
-        Assert.Equal(string.Empty, stderr.ToString());
-        Assert.Contains("0 findings", stdout.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(0, exitCode);
+            Assert.Equal(string.Empty, stderr.ToString());
+            Assert.Contains("0 findings", stdout.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            tempDir.Delete(recursive: true);
+        }
     }
 
     [Theory]
@@ -59,5 +69,16 @@ public sealed class S001CliAndExitGateTests
 
         Assert.Equal(2, exitCode);
         Assert.Contains(value, stderr.ToString());
+    }
+
+    private sealed class StubLocator : IScannerLocator
+    {
+        public string? FindExecutable(string name) => $"/mock/{name}";
+    }
+
+    private sealed class NoOpRunner : IProcessRunner
+    {
+        public Task<ProcessOutput> RunAsync(ProcessCommand command, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ProcessOutput(0, string.Empty, string.Empty));
     }
 }
