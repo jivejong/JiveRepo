@@ -11,7 +11,7 @@ public sealed class S002ScannerOrchestratorTests
     [Fact]
     public async Task R002_BothScannersInstalled_RunsConcurrentlyAndCapturesOutputs()
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(withTfFile: true);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s002-", withTfFile: true);
         try
         {
             var bothStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -51,7 +51,7 @@ public sealed class S002ScannerOrchestratorTests
     [Fact]
     public async Task R002_DirectoryWithZeroTfFiles_SkipsScannersAndExits0()
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(withTfFile: false);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s002-", withTfFile: false);
         try
         {
             int calls = 0;
@@ -82,7 +82,7 @@ public sealed class S002ScannerOrchestratorTests
     [InlineData("trivy", "tflint")]
     public async Task R003_OneScannerMissing_WarnsToStderrAndRunsAvailableScanner(string present, string missing)
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(withTfFile: true);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s002-", withTfFile: true);
         try
         {
             var locator = new MapScannerLocator(
@@ -107,7 +107,7 @@ public sealed class S002ScannerOrchestratorTests
     [Fact]
     public async Task R003_ZeroScannersInstalled_WritesErrorToStderrAndExits2()
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(withTfFile: true);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s002-", withTfFile: true);
         try
         {
             var orchestrator = new ScannerOrchestrator(
@@ -135,7 +135,7 @@ public sealed class S002ScannerOrchestratorTests
     public async Task R004_FatalExitCodeOrTimeout_WritesErrorToStderrAndExits2(
         string tool, int exitCode, bool canceled, string expectedStderr)
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(withTfFile: true);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s002-", withTfFile: true);
         try
         {
             var locator = new MapScannerLocator(
@@ -158,30 +158,4 @@ public sealed class S002ScannerOrchestratorTests
         }
     }
 
-    private static DirectoryInfo CreateTempTerraformDir(bool withTfFile)
-    {
-        DirectoryInfo dir = Directory.CreateTempSubdirectory("wpe-s002-");
-        if (withTfFile)
-        {
-            File.WriteAllText(Path.Combine(dir.FullName, "main.tf"), "terraform {}\n");
-        }
-
-        return dir;
-    }
-
-    private sealed class MapScannerLocator(string? tflint, string? trivy) : IScannerLocator
-    {
-        public string? FindExecutable(string name) => name switch
-        {
-            "tflint" => tflint,
-            "trivy" => trivy,
-            _ => null
-        };
-    }
-
-    private sealed class DelegateProcessRunner(Func<ProcessCommand, CancellationToken, Task<ProcessOutput>> handler) : IProcessRunner
-    {
-        public Task<ProcessOutput> RunAsync(ProcessCommand command, CancellationToken cancellationToken = default) =>
-            handler(command, cancellationToken);
-    }
 }

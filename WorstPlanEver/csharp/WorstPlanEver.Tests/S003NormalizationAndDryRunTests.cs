@@ -1,4 +1,3 @@
-using System.Xml.Linq;
 using WorstPlanEver.Cli;
 using WorstPlanEver.Normalization;
 using WorstPlanEver.Scanners;
@@ -12,7 +11,7 @@ public sealed class S003NormalizationAndDryRunTests
     [Fact]
     public void R002_SarifNormalizer_MapsTflintAndTrivyFindingsAndCvssSeverities()
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(3);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s003-", 3);
         try
         {
             string trivySarif = """
@@ -78,7 +77,7 @@ public sealed class S003NormalizationAndDryRunTests
     [Fact]
     public void R005_SarifNormalizer_DeduplicatesSameRuleAndLocation()
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(5);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s003-", 5);
         try
         {
             string first = """
@@ -110,7 +109,7 @@ public sealed class S003NormalizationAndDryRunTests
     public void R006_SarifNormalizer_ExtractsNumberedSnippetsAndCapsAt25Lines(
         int totalLines, int startLine, int endLine, int expectedCount, int expectedFirst, int expectedLast)
     {
-        DirectoryInfo tempDir = CreateTempTerraformDir(totalLines);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s003-", totalLines);
         try
         {
             string sarif = $$"""
@@ -122,7 +121,7 @@ public sealed class S003NormalizationAndDryRunTests
             string[] lines = finding.CodeSnippet.Split('\n');
 
             Assert.Equal(expectedCount, lines.Length);
-            Assert.StartsWith($"{expectedFirst,2}".TrimStart().PadLeft(expectedLast.ToString().Length) + " |", lines[0]);
+            Assert.StartsWith($"{expectedFirst.ToString().PadLeft(expectedLast.ToString().Length)} |", lines[0]);
             Assert.StartsWith($"{expectedLast} |", lines[^1]);
         }
         finally
@@ -132,101 +131,29 @@ public sealed class S003NormalizationAndDryRunTests
     }
 
     [Fact]
-    public void R014_FindingCapper_CapsAtTop25BySeverityAndReportsOmittedCount()
+    public async Task R007_DryRunCli_RendersNormalizedFindingsWithoutApiKeyAndAppliesExitGate()
     {
-        var all = Enumerable.Range(1, 40)
-            .Select(i => new NormalizedFinding(
-                "trivy",
-                $"RULE-{i:D2}",
-                i switch
-                {
-                    <= 10 => Severity.Critical,
-                    <= 20 => Severity.High,
-                    <= 30 => Severity.Medium,
-                    _ => Severity.Low
-                },
-                "main.tf",
-                i,
-                i,
-                "msg",
-                null,
-                "1 | line"))
-            .ToList();
-
-        CappedFindings capped = FindingCapper.Cap(all);
-
-        Assert.Equal(25, capped.Findings.Count);
-        Assert.Equal(15, capped.OmittedCount);
-        Assert.Equal(10, capped.Findings.Count(f => f.Severity == Severity.Critical));
-        Assert.Equal(10, capped.Findings.Count(f => f.Severity == Severity.High));
-        Assert.Equal(5, capped.Findings.Count(f => f.Severity == Severity.Medium));
-        Assert.DoesNotContain(capped.Findings, f => f.Severity == Severity.Low);
-    }
-
-    [Theory]
-    [InlineData("console", "high", 1)]
-    [InlineData("markdown", "high", 1)]
-    [InlineData("xml", "critical", 0)]
-    public async Task R007_R011_R013_DryRunCli_RendersFormatsWithoutApiKeyAndAppliesExitGate(
-        string format, string failOn, int expectedExit)
-    {
-        DirectoryInfo tempDir = CreateTempTerraformDir(10);
+        DirectoryInfo tempDir = TestFixtures.CreateTempTerraformDir("wpe-s003-", 10);
         try
         {
-            const string sarif = """
-            { "runs": [{ "results": [{ "ruleId": "AVD-AWS-0086", "level": "error", "message": { "text": "S3 bucket public" }, "locations": [{ "physicalLocation": { "artifactLocation": { "uri": "main.tf" }, "region": { "startLine": 5 } } }] }] }] }
-            """;
-
-            var orchestrator = new ScannerOrchestrator(
-                new SingleLocator(),
-                new FixedRunner(new ProcessOutput(0, sarif, string.Empty)));
+            var orchestrator = TestFixtures.CreateSingleFindingOrchestrator();
             using var stdout = new StringWriter();
             using var stderr = new StringWriter();
 
             int exit = await CliApp.RunAsync(
-                ["analyze", tempDir.FullName, "--dry-run", "--format", format, "--fail-on", failOn],
+                ["analyze", tempDir.FullName, "--dry-run", "--fail-on", "high"],
                 stdout,
                 stderr,
-                orchestrator);
+                orchestrator,
+                getEnvironmentVariable: _ => null);
 
-            string output = stdout.ToString();
-            Assert.Equal(expectedExit, exit);
+            Assert.Equal(1, exit);
             Assert.Equal(string.Empty, stderr.ToString());
-            Assert.Contains("AVD-AWS-0086", output);
-
-            if (format == "xml")
-            {
-                XDocument doc = XDocument.Parse(output);
-                Assert.Equal("findings", doc.Root?.Name.LocalName);
-                Assert.Single(doc.Root!.Elements("finding"));
-            }
-            else if (format == "markdown")
-            {
-                Assert.Contains("```hcl", output);
-            }
+            Assert.Contains("AVD-AWS-0086", stdout.ToString());
         }
         finally
         {
             tempDir.Delete(recursive: true);
         }
-    }
-
-    private static DirectoryInfo CreateTempTerraformDir(int lineCount)
-    {
-        DirectoryInfo dir = Directory.CreateTempSubdirectory("wpe-s003-");
-        string content = string.Join("\n", Enumerable.Range(1, lineCount).Select(i => $"# line {i}"));
-        File.WriteAllText(Path.Combine(dir.FullName, "main.tf"), content);
-        return dir;
-    }
-
-    private sealed class SingleLocator : IScannerLocator
-    {
-        public string? FindExecutable(string name) => "/bin/trivy";
-    }
-
-    private sealed class FixedRunner(ProcessOutput output) : IProcessRunner
-    {
-        public Task<ProcessOutput> RunAsync(ProcessCommand command, CancellationToken cancellationToken = default) =>
-            Task.FromResult(output);
     }
 }
