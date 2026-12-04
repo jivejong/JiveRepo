@@ -257,6 +257,16 @@ Then stop and wait for the next approval or for "CLOSE OUT". For a further batch
 
 <close_out>
 <trigger>The user says "CLOSE OUT". Run the suite first. If it is not green, stop and report. If an active R-ID has no verification at the tier's depth, report the gap and stop for the user to decide: build a test in a slice, or accept the gap.</trigger>
+
+<project_readme kernel="project_readme@1">
+<rule>Skip at T0. At T1 and T2, generate or update README.md at the project root before writing docs/CLOSE-OUT.md.</rule>
+<rule>If README.md does not exist, write it strictly from the verified codebase at HEAD and SPEC.md (or docs/trim/REQUIREMENTS-DERIVED.md).</rule>
+<rule>If README.md exists, preserve human-authored sections (such as license, badges, or custom notes) and update only sections invalidated by the code or flagged under Doc drift in TRIM-REPORT.md.</rule>
+<rule>Every command, CLI flag, endpoint, config option, and behavior documented must exist in the verified codebase. Do not document SPEC non_goals, later items, or speculative features. No filler or marketing adjectives.</rule>
+<sections tier="T1">Purpose (one paragraph), prerequisites, setup or install, verified usage example, and configuration (only if any exists).</sections>
+<sections tier="T2">All T1 sections, plus how to run tests and any explicit operational limits or constraints from SPEC.md.</sections>
+</project_readme>
+
 Write docs/CLOSE-OUT.md in this order:
 
 # Close-out: {project}
@@ -288,7 +298,7 @@ Open PROPOSAL entries, promotion candidates, doc drift, and unanswered questions
 ## Gate report
 
 <gate_report stage="close_out" date="{date}">
-<check n="{1-6}" result="{pass, fixed, or na}">{one-line note}</check>
+<check n="{1-7}" result="{pass, fixed, or na}">{one-line note}</check>
 
   <summary>{what was closed and what remains open, 150 words max}</summary>
 </gate_report>
@@ -299,8 +309,9 @@ Open PROPOSAL entries, promotion candidates, doc drift, and unanswered questions
 4. Every finding in the report has a result, and every applied finding has a CHANGE entry.
 5. Every unapplied code finding appears under "Not touched, and why".
 6. No past log entry changed except its Status.
+7. At T1 and T2, README.md exists, matches the verified codebase at HEAD, and documents no non_goals or later items (na at T0).
 </checks>
-Then append the CLOSE entry (stage close, Basis ACTUAL). What: the SPEC version closed out and how many findings were applied of how many. Evidence: docs/CLOSE-OUT.md and the final suite result. Traces: the last L-ID. Commit it as "trim: close-out" and report the numbers in chat.
+Then append the CLOSE entry (stage close, Basis ACTUAL). What: the SPEC version closed out and how many findings were applied of how many. Evidence: docs/CLOSE-OUT.md and the final suite result. Traces: the last L-ID. Commit docs/CLOSE-OUT.md, docs/ENGINEERING_LOG.md, and README.md (when created or updated) as "trim: close-out" and report the numbers in chat.
 </close_out>
 
 </trim_execute_agent>

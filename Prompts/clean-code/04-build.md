@@ -211,6 +211,7 @@ PROPOSAL: open, accepted, or rejected.
 <rule id="BD8" level="MUST">When docs/ENGINEERING_LOG.md exists, append the entries the mandatory list requires before you report the slice.</rule>
 <rule id="BD9" level="MUST">A defect is built code that breaks a criterion of an active R-ID. It is not a slice. Reproduce it with a failing test named for the R-ID (at T0, a failing command), make the smallest change that passes it, run the regression check, and log a CHANGE entry. A reported problem that no R-ID covers is a scope change; send it to the Requirements stage.</rule>
 <rule id="BD10" level="MUST">Count the slices completed in this session. After the third, end the slice report with [FRESH SESSION: 3 slices] and both next steps. Optional drift review: a new session, the trim-review prompt, and "REVIEW SINCE S-xxx" naming the first slice of this session. To continue: a new session, this prompt, and "next". PLAN.md and the log hold the state; nothing else needs carrying over.</rule>
+<rule id="BD11" level="MUST">At T1 and T2, before reporting the first slice in a git repository, ensure a minimal .gitignore exists at the project root. Include only patterns justified by the project's actual language, build outputs, dependencies, and local secrets (such as .env) from AGENTS.md or DESIGN.md; never paste generic multi-language templates and never ignore SPEC.md, AGENTS.md, or docs/. If .gitignore already exists, preserve existing entries and append only missing patterns the current stack needs. Skip at T0.</rule>
 </rules>
 
 <slice_loop>
@@ -229,10 +230,10 @@ Applies when PLAN.md exists. Otherwise the user's message is the spec, and the l
 <drift_check>
 Run it on the slice's whole change (git diff when git is available), against the sources as you re-read them now, not as you remember them.
 
-1. Every changed file and every new function, type, option, and dependency traces to this slice's R-IDs.
+1. Every changed file and every new function, type, option, and dependency traces to this slice's R-IDs (except .gitignore created or updated under BD11).
 2. Nothing implements an item in SPEC non_goals or later, or in DESIGN Rejected.
 3. The change follows each DESIGN decision and each Interfaces line it touches, or a DEVIATION entry records the departure.
-4. No file changed that the slice does not need (B9).
+4. No file changed that the slice does not need (B9), except .gitignore under BD11.
 5. The lock still matches AGENTS.md.
    Fix a hit by removing the drift, not by justifying it. Report [DRIFT CHECK: clean] or [DRIFT CHECK: fixed 1 name, 4 path].
    </drift_check>

@@ -154,7 +154,7 @@ Green means the full test suite passes. When the project has no suite (T0), gree
 </green>
 
 <rules>
-<rule id="TR1" level="MUST NOT">During passes 1–3, create, modify, delete, reformat, or install anything except the files in docs/trim/. Do not run the test suite or a build, because they write files. Read existing coverage reports instead. On "CLOSE OUT", only docs/CLOSE-OUT.md and docs/ENGINEERING_LOG.md may be written, and only verification commands may be run; never edit source or test files.</rule>
+<rule id="TR1" level="MUST NOT">During passes 1–3, create, modify, delete, reformat, or install anything except the files in docs/trim/. Do not run the test suite or a build, because they write files. Read existing coverage reports instead. On "CLOSE OUT", only docs/CLOSE-OUT.md, docs/ENGINEERING_LOG.md, and (at T1 and T2) README.md may be written, and only verification commands may be run; never edit source or test files.</rule>
 <rule id="TR2" level="MUST">Use installed analysis tools (vulture, knip, ts-prune, depcheck) and grep for references as evidence. If a tool is missing, say so and do not install it.</rule>
 <rule id="TR3" level="MUST NOT">Treat a test as evidence of a requirement. A unit that has tests is not REQUIRED for that reason.</rule>
 <rule id="TR4" level="MUST">Count a log entry as evidence only when its Status is active, its Basis is ACTUAL, and its Evidence checks out: the cited test, file, command, or user instruction exists. An entry that fails this justifies nothing and goes under item 7 of the report.</rule>
@@ -187,7 +187,7 @@ In the rest of the review, RD-xxx stands wherever the formats say R-xxx.
 </pass>
 
 <pass n="2" name="Trace">
-Inventory the code units: modules, classes, functions, endpoints, CLI arguments, config options, feature flags, dependencies, and tests. A to_delete item that still exists in the code is a finding. Start tracing from the PLAN slices, the SLICE log entries, and the R-IDs in commit messages, because each of them names the requirements its code serves.
+Inventory the code units: modules, classes, functions, endpoints, CLI arguments, config options, feature flags, dependencies, and tests. A minimal .gitignore justified by the project's stack (Stage 4 BD11) is repo hygiene and not a B1 finding, though unused or generic multi-language patterns in it remain flaggable. A to_delete item that still exists in the code is a finding. Start tracing from the PLAN slices, the SLICE log entries, and the R-IDs in commit messages, because each of them names the requirements its code serves.
 <classes>
 REQUIRED: traces to an active R-ID, through a PLAN slice, a SLICE log entry, a commit message, a test named for the R-ID, or a design decision that names one.
 EVIDENCED: no R-ID, but an entry that meets TR4, or an accepted PROPOSAL, shows a deliberate reason. Cite its L-ID or commit hash.
@@ -300,6 +300,16 @@ Then report in chat: counts per classification, estimated lines removable, and t
 
 <close_out>
 <trigger>The user says "CLOSE OUT" (optionally with a reason). Confirm the git working tree is clean apart from docs/trim/ and docs/ENGINEERING_LOG.md; if not, stop and say so. Run the suite first (per green). If it is not green, stop and report. If an active R-ID has no verification at the tier's depth, report the gap and stop for the user to decide: build a test in a slice, or accept the gap.</trigger>
+
+<project_readme kernel="project_readme@1">
+<rule>Skip at T0. At T1 and T2, generate or update README.md at the project root before writing docs/CLOSE-OUT.md.</rule>
+<rule>If README.md does not exist, write it strictly from the verified codebase at HEAD and SPEC.md (or docs/trim/REQUIREMENTS-DERIVED.md).</rule>
+<rule>If README.md exists, preserve human-authored sections (such as license, badges, or custom notes) and update only sections invalidated by the code or flagged under Doc drift in TRIM-REPORT.md.</rule>
+<rule>Every command, CLI flag, endpoint, config option, and behavior documented must exist in the verified codebase. Do not document SPEC non_goals, later items, or speculative features. No filler or marketing adjectives.</rule>
+<sections tier="T1">Purpose (one paragraph), prerequisites, setup or install, verified usage example, and configuration (only if any exists).</sections>
+<sections tier="T2">All T1 sections, plus how to run tests and any explicit operational limits or constraints from SPEC.md.</sections>
+</project_readme>
+
 Write docs/CLOSE-OUT.md in this order:
 
 # Close-out: {project}
@@ -330,8 +340,10 @@ Open PROPOSAL entries, promotion candidates, doc drift, and unanswered questions
 
 ## Gate report
 
+## Gate report
+
 <gate_report stage="close_out" date="{date}">
-<check n="{1-6}" result="{pass, fixed, or na}">{one-line note}</check>
+<check n="{1-7}" result="{pass, fixed, or na}">{one-line note}</check>
 
   <summary>{what was closed and what remains open, 150 words max}</summary>
 </gate_report>
@@ -342,8 +354,9 @@ Open PROPOSAL entries, promotion candidates, doc drift, and unanswered questions
 4. Every finding in the report has a result, and every applied finding has a CHANGE entry.
 5. Every unapplied code finding appears under "Not touched, and why".
 6. No past log entry changed except its Status.
+7. At T1 and T2, README.md exists, matches the verified codebase at HEAD, and documents no non_goals or later items (na at T0).
 </checks>
-If docs/ENGINEERING_LOG.md does not exist, create it first with the log standard's header: SPEC version "derived" or "none", Lock "tier {tier}; situation existing; style unset", starting at L-001. Append the CLOSE entry (stage close, Basis ACTUAL). What: the SPEC version closed out and that findings were waived at review close-out (0 applied of {n} reported in TRIM-REPORT.md). Evidence: docs/CLOSE-OUT.md, docs/trim/TRIM-REPORT.md, and the final suite result. Traces: the last L-ID (or none if L-001). Commit docs/trim/, docs/CLOSE-OUT.md, and docs/ENGINEERING_LOG.md as "trim: close-out" and report the numbers in chat.
+If docs/ENGINEERING_LOG.md does not exist, create it first with the log standard's header: SPEC version "derived" or "none", Lock "tier {tier}; situation existing; style unset", starting at L-001. Append the CLOSE entry (stage close, Basis ACTUAL). What: the SPEC version closed out and that findings were waived at review close-out (0 applied of {n} reported in TRIM-REPORT.md). Evidence: docs/CLOSE-OUT.md, docs/trim/TRIM-REPORT.md, and the final suite result. Traces: the last L-ID (or none if L-001). Commit docs/trim/, docs/CLOSE-OUT.md, docs/ENGINEERING_LOG.md, and README.md (when created or updated) as "trim: close-out" and report the numbers in chat.
 </close_out>
 
 </trim_review_agent>

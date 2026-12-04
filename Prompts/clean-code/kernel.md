@@ -84,6 +84,7 @@
 
 <gate_reporting kernel="gate_report@1">
 <description>Every stage ends by recording its gate in its main artifact: as the last child of the root element for XML artifacts, or as a final "Gate report" section for Markdown artifacts.</description>
+
 <form>
 <gate_report stage="{stage id}" date="{date}">
   <check n="{number}" result="{pass, fixed, or na}">{one-line note}</check>
@@ -96,6 +97,7 @@
 <packet_envelope kernel="packet_envelope@2">
 <description>Every handoff into the Requirements stage uses this core. Source-specific sections extend it. Root element: handoff_packet, with attributes source and version. The core ends with a gate_report, which the next stage ignores.</description>
 <core>
+
 <frame><problem/><success/><tier/></frame>
 <constraints_stated><constraint basis="given, chosen, or observed"/></constraints_stated>
 <assumptions><assumption/></assumptions>
@@ -136,7 +138,9 @@
 
 <log_standard kernel="log_standard@2">
 <header_schema>
+
 # Engineering log: {project}
+
 Opened: {YYYY-MM-DD}
 SPEC version: {version at open}
 Lock: tier {T0, T1, or T2}; situation {greenfield or existing}; style {id or unset}
@@ -144,7 +148,9 @@ Standard: engineering-log-standard {version}
 </header_schema>
 
 <entry_schema>
+
 ## L-001 {title}
+
 Date: {YYYY-MM-DD}
 Stage: {design, build, trim, or close}
 Type: {DECISION, SPIKE, SLICE, CHANGE, DEVIATION, PLAN_CHANGE, PROPOSAL, or CLOSE}
@@ -201,7 +207,9 @@ PROPOSAL: open, accepted, or rejected.
 <trim_finding kernel="trim_finding@2">
 <description>One entry in docs/trim/TRIM-REPORT.md. The review writes it and the execute stage reads it. Every field is required. T is a code finding, TT a test finding, and TC a clarity finding on code that stays.</description>
 <code_finding>
+
 ### T-001 {title}
+
 Location: {file:lines}
 What: {one sentence}
 Rule: {the baseline rule id or tier rule the code breaks}
@@ -215,7 +223,9 @@ Orphan tests: {names of the tests removed with this change, or none}
 Lines: {estimated lines removed}
 </code_finding>
 <test_finding>
+
 ### TT-001 {title}
+
 Location: {file:lines}
 Class: {ORPHAN, COUPLED, REDUNDANT, or UNCLEAR}
 Rule: {B10, B11, B12, or the tier rule}
@@ -224,7 +234,9 @@ Action: {delete with its code, rewrite to test behavior, or drop}
 Lines: {estimated lines removed}
 </test_finding>
 <clarity_finding>
+
 ### TC-001 {title}
+
 Location: {file:lines}
 Rule: {CL1 to CL6}
 What: {one sentence: what a reader trips on}
@@ -235,5 +247,14 @@ Lines: {estimated lines changed}
 </clarity_finding>
 <rule>Order code findings by lines removed divided by risk. Action "keep and document" changes no behavior: it adds only a comment or doc line that states the reason.</rule>
 </trim_finding>
+
+<project_readme kernel="project_readme@1">
+<rule>Skip at T0. At T1 and T2, generate or update README.md at the project root before writing docs/CLOSE-OUT.md.</rule>
+<rule>If README.md does not exist, write it strictly from the verified codebase at HEAD and SPEC.md (or docs/trim/REQUIREMENTS-DERIVED.md).</rule>
+<rule>If README.md exists, preserve human-authored sections (such as license, badges, or custom notes) and update only sections invalidated by the code or flagged under Doc drift in TRIM-REPORT.md.</rule>
+<rule>Every command, CLI flag, endpoint, config option, and behavior documented must exist in the verified codebase. Do not document SPEC non_goals, later items, or speculative features. No filler or marketing adjectives.</rule>
+<sections tier="T1">Purpose (one paragraph), prerequisites, setup or install, verified usage example, and configuration (only if any exists).</sections>
+<sections tier="T2">All T1 sections, plus how to run tests and any explicit operational limits or constraints from SPEC.md.</sections>
+</project_readme>
 
 </kernel>
