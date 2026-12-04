@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WorstPlanEver/WorstPlanEver.csproj" />
+  <Project Path="WorstPlanEver.Tests/WorstPlanEver.Tests.csproj" />
+</Solution>

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "LClCDrjYa+k=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\jivejong\\Documents\\VSCode\\JiveRepo\\WorstPlanEver\\csharp\\WorstPlanEver\\WorstPlanEver.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\jivejong\\.nuget\\packages\\system.commandline\\2.0.15\\system.commandline.2.0.15.nupkg.sha512"
+  ],
+  "logs": []
+}

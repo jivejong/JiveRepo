@@ -101,3 +101,29 @@ Basis: ACTUAL
 Evidence: `dotnet --list-sdks` -> `11.0.100`; `net11.0` scratch `dotnet run --no-restore` -> `ExitCode: 0`, `Canceled: False`, `Stdout: 11.0.100`, `IChatClient: Microsoft.Extensions.AI.GoogleGenAIChatClient`.
 Traces: R-002, R-004, R-008, D-002, D-006, SP-001, L-007
 Status: active
+
+
+## L-009 S-001 completes walking skeleton, CLI validation, zero-findings pass, and exit gate
+
+Date: 2026-12-03
+Stage: build
+Type: SLICE
+What: Scaffolded `WorstPlanEver.slnx`, `WorstPlanEver`, and `WorstPlanEver.Tests` with embedded prompts, `System.CommandLine` `analyze` validation, `ZeroFindingsRenderer`, and `ExitGate.Evaluate`.
+Why: Establishes the runnable `S-001` CLI walking skeleton and verifies `R-001`, `R-009`, `R-011`, `R-012`, and `R-013` before adding scanner orchestration.
+Basis: ACTUAL
+Evidence: `dotnet test -m:1 --no-restore --filter Category=S001` -> 8 passed, 0 failed; `dotnet test -m:1 --no-restore` -> 8 passed, 0 failed; `dotnet run --no-restore --project WorstPlanEver -- analyze ./nonexistent` -> stderr error + exit code 2.
+Traces: R-001, R-009, R-011, R-012, R-013, DC-01, DC-03, D-001, S-001
+Status: active
+
+
+## L-010 Restrict satellite resource assemblies to English
+
+Date: 2026-12-03
+Stage: build
+Type: CHANGE
+What: Added `<SatelliteResourceLanguages>en</SatelliteResourceLanguages>` to `WorstPlanEver.csproj` and `WorstPlanEver.Tests.csproj` and cleaned stale localized output directories from `bin/`.
+Why: Eliminates unused non-English NuGet satellite resource folders from build outputs as requested by the user.
+Basis: ACTUAL
+Evidence: User request on 2026-12-03; clean rebuild `dotnet test -m:1 --no-restore` -> 8 passed, 0 failed, with zero localized subfolders in `bin/Debug/net11.0/`.
+Traces: S-001
+Status: active
