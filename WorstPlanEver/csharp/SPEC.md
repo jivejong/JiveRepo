@@ -13,6 +13,7 @@
 <tier visibility="public">T1; tier rules apply by reference. <deviation>none</deviation></tier>
 <requirements>
 <requirement id="R-001" priority="must" source="user" status="active">
+
 <title>Reject missing target path</title>
 <statement>The analyzer MUST reject an invocation when the target directory path does not exist on disk.</statement>
 <verification>
@@ -151,6 +152,7 @@
 <constraint basis="given" area="working">Primary build agent: Antigravity, following the clean-code prompt pipeline (Stage 3 Design/Plan -> Stage 4 Build -> Stage 5 Trim).</constraint>
 <constraint basis="given" area="working">Repository naming conventions: PascalCase for C# and Java projects, assemblies, folders, and files (`WorstPlanEver`, `WorstPlanEver.Tests`); snake_case for Python; kebab-case for Markdown files (excluding pipeline-mandated uppercase files such as SPEC.md, DESIGN.md, PLAN.md, AGENTS.md, and README.md).</constraint>
 <constraint basis="chosen" area="working">Unit tests use `xUnit` with mock SARIF JSON fixtures so the test suite runs offline without invoking live scanners or external LLM APIs.</constraint>
+<constraint basis="given" area="technical">Prompt assets (`../prompts/persona-core.md` and `../prompts/terraform-auditor.xml`) are compiled into the assembly as embedded resources so the binary runs standalone from any working directory.</constraint>
 </constraints>
 <assumptions_and_debt>
 <assumption status="open">Tier is set to T1 (personal/portfolio CLI tool with boundary validation, clear errors, and Must-requirement tests; no retries or config file system).</assumption>
