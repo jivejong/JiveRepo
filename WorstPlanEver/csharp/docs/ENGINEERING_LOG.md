@@ -413,3 +413,16 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-03 ("We should do a gitignore file"); `WorstPlanEver/csharp/.gitignore`.
 Traces: L-031
 Status: active
+
+
+## L-033 Close out WorstPlanEver v0.1 after trim
+
+Date: 2026-12-03
+Stage: close
+Type: CLOSE
+What: Closed out `SPEC.md` v0.1 at Tier T1 with 16 of 16 trim findings applied (`T-001`–`T-006`, `TT-001`–`TT-008`, `TC-001`–`TC-002`) plus accepted proposal `L-031`.
+Why: All approved trims and `.gitignore` hygiene changes are green and verified at Tier T1 depth.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`, `docs/trim/TRIM-REPORT.md`, `docs/trim/BASELINE.md`, and `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped (122 ms) at `84cab07`.
+Traces: L-032
+Status: active
