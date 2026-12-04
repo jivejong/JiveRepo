@@ -179,3 +179,224 @@ Basis: ACTUAL
 Evidence: `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 37 passed, 0 failed; `dotnet build WorstPlanEver.slnx -m:1 --no-restore` -> 0 errors, 0 warnings.
 Traces: R-008, R-009, R-011, R-012, R-013, DC-02, DC-03, D-001, D-003, S-005
 Status: active
+
+
+## L-015 Trim T-001 consolidates single-caller static renderers into ReportRenderer
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Inlined `ZeroFindingsRenderer`, `ConsoleReportRenderer`, `MarkdownReportRenderer`, and `XmlReportRenderer` into `ReportRenderer` and removed the `RenderZeroFindings` forwarding wrapper.
+Why: Resolved `T-001` (`B2`, `B3`) by eliminating four single-call-site static renderer classes and a one-line argument-forwarding method.
+Basis: ACTUAL
+Evidence: Commit `3c752e3` (-25 lines net, 4 files deleted); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 37 passed, 0 failed, 0 skipped.
+Traces: R-008, R-009, R-013, L-009, L-014
+Status: active
+
+
+## L-016 Trim T-002 removes unused IReportRenderer seam and parameter
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Removed `IReportRenderer`, made `ReportRenderer` static, and dropped the unused `reportRenderer` parameter from `CliApp.RunAsync` and `Program`.
+Why: Resolved `T-002` (`B2`, `B5`) because `TextWriter stdout` already provides the output test seam and zero callers varied `reportRenderer`.
+Basis: ACTUAL
+Evidence: Commit `814f8f1` (-12 lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 37 passed, 0 failed, 0 skipped.
+Traces: R-008, R-009, R-013, L-001, L-014
+Status: active
+
+
+## L-017 Trim T-003 removes unused IDryRunRenderer interface and parameter
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Removed `IDryRunRenderer`, made `DryRunRenderer` static, and dropped `dryRunRenderer` from `CliApp.RunAsync` and `Program`.
+Why: Resolved `T-003` (`B2`, `B5`) because `IDryRunRenderer` was unnamed in `DESIGN.md`, had one implementation, and was never varied.
+Basis: ACTUAL
+Evidence: Commit `a709c05` (part of -22 lines net across T-003..T-006); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 37 passed, 0 failed, 0 skipped.
+Traces: R-007, R-013, L-012
+Status: active
+
+
+## L-018 Trim T-004 inlines single-call-site GeminiClientFactory into CliApp
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Inlined `GeminiClientFactory.Create` as `CliApp.CreateGeminiClient` and deleted `GeminiClientFactory.cs`.
+Why: Resolved `T-004` (`B2`) because `GeminiClientFactory` had only one call site and was unnamed in `DESIGN.md`.
+Basis: ACTUAL
+Evidence: Commit `a709c05` (part of -22 lines net across T-003..T-006); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 37 passed, 0 failed, 0 skipped.
+Traces: R-008, L-013
+Status: active
+
+
+## L-019 Trim T-005 inlines single-call-site AuditRequestBuilder into TerraformAuditor
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Inlined `AuditRequestBuilder` into `TerraformAuditor` as private static methods and deleted `AuditRequestBuilder.cs`.
+Why: Resolved `T-005` (`B2`) because `AuditRequestBuilder` had only one call site and was unnamed in `DESIGN.md`.
+Basis: ACTUAL
+Evidence: Commit `a709c05` (part of -22 lines net across T-003..T-006); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 37 passed, 0 failed, 0 skipped.
+Traces: R-008, R-012, R-014, L-013
+Status: active
+
+
+## L-020 Trim T-006 replaces unused FindingCapper.Cap max parameter with constant
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Replaced the optional `int max = 25` parameter on `FindingCapper.Cap` with `private const int MaxFindings = 25`.
+Why: Resolved `T-006` (`B5`) because no caller or test varied the 25-finding cap specified by `R-014`.
+Basis: ACTUAL
+Evidence: Commit `a709c05` (part of -22 lines net across T-003..T-006); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 37 passed, 0 failed, 0 skipped.
+Traces: R-014, L-012
+Status: active
+
+
+## L-021 Trim TT-001 drops Should-item FindingCapper unit test
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Dropped `R014_FindingCapper_CapsAtTop25BySeverityAndReportsOmittedCount` from `S003NormalizationAndDryRunTests.cs`.
+Why: Resolved `TT-001` (`B10`, Tier T1) because `R-014` is a Should requirement beyond T1 Must-only test depth and coupled to internal `FindingCapper`.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-014, L-012
+Status: active
+
+
+## L-022 Trim TT-002 drops coupled TerraformAuditor unit test
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Dropped `R008_R012_R014_TerraformAuditor_SendsModeAndOmittedCountAndParsesFenceStrippedXml` from `S004AuditorTests.cs` while preserving fence-stripped `DC-02` verification in `S005EndToEndRenderingTests.cs`.
+Why: Resolved `TT-002` (`B10`, `B11`, Tier T1) because it duplicated end-to-end `R-008` coverage and tested Should items `R-012`/`R-014` beyond T1 depth.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-008, R-012, R-014, L-013
+Status: active
+
+
+## L-023 Trim TT-003 drops redundant S001 zero-findings test and stub doubles
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Dropped `R009_ZeroFindings_WritesPassMessageAndExits0` along with its sole-use `StubLocator` and `NoOpRunner` from `S001CliAndExitGateTests.cs`.
+Why: Resolved `TT-003` (`B11`, `B12`) because `S004AuditorTests.R009_CliApp_ZeroFindings_MakesZeroAiCallsAndExits0` already verifies `R-009` including zero AI calls.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-009, L-009
+Status: active
+
+
+## L-024 Trim TT-004 drops S005 multi-format zero-findings test
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Dropped `R009_R013_ZeroFindings_RendersValidOutputAcrossAllFormats` from `S005EndToEndRenderingTests.cs`.
+Why: Resolved `TT-004` (`B11`, Tier T1) because its console case duplicated `R-009` coverage in `S004` and its `markdown`/`xml` cases tested Should item `R-013` beyond T1 depth.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-009, R-013, L-014
+Status: active
+
+
+## L-025 Trim TT-005 trims Should R-012/R-013 cases from S005 end-to-end test
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Simplified `S005EndToEndRenderingTests.cs` to a single Must `R-008` `[Fact]` (`R008_EndToEndAnalyze_RendersFenceStrippedAuditReportAndAppliesExitGate`).
+Why: Resolved `TT-005` (Tier T1, `B12`) by dropping Should `R-012`/`R-013` format and mode branches while keeping Must `R-008` observable output and fence stripping verified.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-008, R-011, R-012, R-013, L-014
+Status: active
+
+
+## L-026 Trim TT-006 trims Should R-013 format cases from S003 dry-run test
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Simplified `S003NormalizationAndDryRunTests.cs` dry-run test to Must `R-007` (`R007_DryRunCli_RendersNormalizedFindingsWithoutApiKeyAndAppliesExitGate`).
+Why: Resolved `TT-006` (Tier T1, `B12`) by removing Should `R-013` `markdown`/`xml` branches while preserving Must `R-007` and `R-011` verification.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-007, R-011, R-013, L-012
+Status: active
+
+
+## L-027 Trim TT-007 trims Should R-012/R-013 rows from S001 unrecognized-option test
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Simplified `S001CliAndExitGateTests.cs` unrecognized-option test to Must `R-011` (`R011_UnrecognizedFailOnValue_WritesErrorToStderrAndExits2`).
+Why: Resolved `TT-007` (Tier T1) by removing Should `R-012` (`--mode`) and `R-013` (`--format`) test rows.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-011, R-012, R-013, L-009
+Status: active
+
+
+## L-028 Trim TT-008 drops malformed AI XML failure-mode test beyond Tier T1
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Dropped `R008_CliApp_MalformedAiXml_WritesErrorToStderrAndExits2` from `S004AuditorTests.cs`.
+Why: Resolved `TT-008` (Tier T1, `B12`) because malformed AI XML handling is a `D-003` failure mode outside `SPEC.md` `R-008` acceptance criteria and exceeds T1 test depth.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-008, D-003, L-013
+Status: active
+
+
+## L-029 Trim TC-001 deduplicates test fixtures and doubles across S002-S005
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Extracted shared `CreateTempTerraformDir`, `CreateSingleFindingOrchestrator`, `MapScannerLocator`, `DelegateProcessRunner`, `FixedProcessRunner`, and `FakeChatClient` into `WorstPlanEver.Tests/TestFixtures.cs`.
+Why: Resolved `TC-001` (`CL5`) by eliminating test-helper duplication repeated across four test files without changing test behavior.
+Basis: ACTUAL
+Evidence: Commit `b6eff73` (part of -324 test lines net); `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-011, L-011, L-012, L-013, L-014
+Status: active
+
+
+## L-030 Trim TC-002 rewrites snippet line-number padding assertion plainly
+
+Date: 2026-12-03
+Stage: trim
+Type: CHANGE
+What: Replaced `$"{expectedFirst,2}".TrimStart().PadLeft(expectedLast.ToString().Length) + " |"` with `$"{expectedFirst.ToString().PadLeft(expectedLast.ToString().Length)} |"` in `S003NormalizationAndDryRunTests.cs`.
+Why: Resolved `TC-002` (`CL6`) by replacing an obfuscated pad-trim-pad chain with a plain string expression.
+Basis: ACTUAL
+Evidence: Commit `b6eff73`; `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped.
+Traces: R-006, L-012
+Status: active
+
+
+## L-031 Untrack and gitignore bin/ and obj/ build outputs
+
+Date: 2026-12-03
+Stage: trim
+Type: PROPOSAL
+What: Add `.gitignore` rules for `bin/` and `obj/` and untrack compiled build outputs under `WorstPlanEver/` and `WorstPlanEver.Tests/`.
+Why: Running `dotnet test` modifies 31 tracked binary/cache files in `git status`, creating noise during commits.
+Basis: ACTUAL
+Evidence: `git status --short` after `dotnet test` shows 31 modified files under `WorstPlanEver/bin/`, `WorstPlanEver/obj/`, `WorstPlanEver.Tests/bin/`, and `WorstPlanEver.Tests/obj/`.
+Traces: L-009
+Status: open
