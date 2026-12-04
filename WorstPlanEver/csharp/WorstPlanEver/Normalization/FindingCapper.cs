@@ -4,7 +4,9 @@ public sealed record CappedFindings(IReadOnlyList<NormalizedFinding> Findings, i
 
 public static class FindingCapper
 {
-    public static CappedFindings Cap(IReadOnlyList<NormalizedFinding> findings, int max = 25)
+    private const int MaxFindings = 25;
+
+    public static CappedFindings Cap(IReadOnlyList<NormalizedFinding> findings)
     {
         List<NormalizedFinding> sorted = findings
             .OrderByDescending(f => f.Severity)
@@ -13,11 +15,11 @@ public static class FindingCapper
             .ThenBy(f => f.RuleId, StringComparer.Ordinal)
             .ToList();
 
-        if (sorted.Count <= max)
+        if (sorted.Count <= MaxFindings)
         {
             return new CappedFindings(sorted, 0);
         }
 
-        return new CappedFindings(sorted.Take(max).ToList(), sorted.Count - max);
+        return new CappedFindings(sorted.Take(MaxFindings).ToList(), sorted.Count - MaxFindings);
     }
 }

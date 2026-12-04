@@ -1,4 +1,5 @@
 using System.CommandLine;
+using Google.GenAI;
 using Microsoft.Extensions.AI;
 using WorstPlanEver.Auditor;
 using WorstPlanEver.Normalization;
@@ -14,18 +15,16 @@ public static class CliApp
         TextWriter stdout,
         TextWriter stderr,
         ScannerOrchestrator? scannerOrchestrator = null,
-        IDryRunRenderer? dryRunRenderer = null,
         IChatClient? chatClient = null,
         Func<string, string?>? getEnvironmentVariable = null,
         CancellationToken cancellationToken = default)
     {
         ScannerOrchestrator orchestrator = scannerOrchestrator
             ?? new ScannerOrchestrator(new PathScannerLocator(), new ProcessRunner());
-        IDryRunRenderer dryRun = dryRunRenderer ?? new DryRunRenderer();
 
         var rootCommand = new RootCommand("Terraform static analysis and Jeff Albertson audit CLI")
         {
-            CreateAnalyzeCommand(stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable)
+            CreateAnalyzeCommand(stdout, stderr, orchestrator, chatClient, getEnvironmentVariable)
         };
 
         ParseResult parsed = rootCommand.Parse(args);
@@ -47,7 +46,6 @@ public static class CliApp
         TextWriter stdout,
         TextWriter stderr,
         ScannerOrchestrator orchestrator,
-        IDryRunRenderer dryRun,
         IChatClient? chatClient,
         Func<string, string?>? getEnvironmentVariable)
     {
@@ -79,7 +77,7 @@ public static class CliApp
             }
 
             return await ExecuteAnalyzeAsync(
-                options!, stdout, stderr, orchestrator, dryRun, chatClient, getEnvironmentVariable, ct);
+                options!, stdout, stderr, orchestrator, chatClient, getEnvironmentVariable, ct);
         });
 
         return command;
@@ -90,7 +88,6 @@ public static class CliApp
         TextWriter stdout,
         TextWriter stderr,
         ScannerOrchestrator orchestrator,
-        IDryRunRenderer dryRun,
         IChatClient? chatClient,
         Func<string, string?>? getEnvironmentVariable,
         CancellationToken ct)
@@ -124,7 +121,7 @@ public static class CliApp
 
         if (options.DryRun)
         {
-            dryRun.Render(findings, options.Format, stdout);
+            DryRunRenderer.Render(findings, options.Format, stdout);
             return ExitGate.Evaluate(findings, options.FailOn);
         }
 
@@ -143,7 +140,7 @@ public static class CliApp
         try
         {
             using IChatClient? ownedClient = chatClient is null
-                ? GeminiClientFactory.Create(options.Model, getEnvironmentVariable)
+                ? CreateGeminiClient(options.Model, getEnvironmentVariable)
                 : null;
             IChatClient activeClient = chatClient ?? ownedClient!;
             CappedFindings capped = FindingCapper.Cap(findings);
@@ -157,6 +154,20 @@ public static class CliApp
             stderr.WriteLine(ex.Message);
             return 2;
         }
+    }
+
+    private static IChatClient CreateGeminiClient(string modelId, Func<string, string?>? getEnvironmentVariable)
+    {
+        const string apiKeyEnvVar = "GEMINI_API_KEY";
+        Func<string, string?> lookup = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
+        string? apiKey = lookup(apiKeyEnvVar);
+
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new AuditFatalException($"Error: {apiKeyEnvVar} environment variable is not set.");
+        }
+
+        return new Client(apiKey: apiKey).AsIChatClient(modelId);
     }
 
     private static bool TryParseAnalyzeOptions(

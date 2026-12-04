@@ -3,14 +3,9 @@ using Spectre.Console;
 
 namespace WorstPlanEver.Rendering;
 
-public interface IDryRunRenderer
+public static class DryRunRenderer
 {
-    void Render(IReadOnlyList<NormalizedFinding> findings, OutputFormat format, TextWriter output);
-}
-
-public sealed class DryRunRenderer : IDryRunRenderer
-{
-    public void Render(IReadOnlyList<NormalizedFinding> findings, OutputFormat format, TextWriter output)
+    public static void Render(IReadOnlyList<NormalizedFinding> findings, OutputFormat format, TextWriter output)
     {
         switch (format)
         {
