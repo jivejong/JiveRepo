@@ -140,3 +140,16 @@ Basis: ACTUAL
 Evidence: `dotnet test -m:1 --no-restore --filter Category=S002` -> 8 passed, 0 failed; `dotnet test -m:1 --no-restore` -> 16 passed, 0 failed.
 Traces: R-002, R-003, R-004, D-001, D-002, D-004, D-006, S-002
 Status: active
+
+
+## L-012 S-003 adds SARIF 2.1.0 normalization, snippets, capping, and dry-run rendering
+
+Date: 2026-12-03
+Stage: build
+Type: SLICE
+What: Implemented source-generated `SarifJsonContext`, `SarifNormalizer` (CVSS/tag/level severity mapping, POSIX paths, deduplication), `SnippetExtractor`, `FindingCapper`, and `DryRunRenderer` (`console`/`markdown`/`xml`) wired into `CliApp`.
+Why: Satisfies `R-002`, `R-005`, `R-006`, `R-007`, `R-011`, `R-013`, and `R-014` under `D-003` and `D-004` while keeping `WorstPlanEver.Tests` offline.
+Basis: ACTUAL
+Evidence: `dotnet test WorstPlanEver.slnx -m:1 --no-restore --filter Category=S003` -> 8 passed, 0 failed; `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 24 passed, 0 failed.
+Traces: R-002, R-005, R-006, R-007, R-011, R-013, R-014, DC-01, DC-03, D-001, D-003, D-004, S-003
+Status: active

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WorstPlanEver.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c4a4595d3df14f200e114e6a1bd2bdceaea6d54a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+15e042d7d330731aba127dc6132076a1bc08d5de")]
 [assembly: System.Reflection.AssemblyProductAttribute("WorstPlanEver.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WorstPlanEver.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

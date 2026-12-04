@@ -39,3 +39,5 @@ C:\Users\jivejong\Documents\VSCode\JiveRepo\WorstPlanEver\csharp\WorstPlanEver.T
 C:\Users\jivejong\Documents\VSCode\JiveRepo\WorstPlanEver\csharp\WorstPlanEver.Tests\obj\Debug\net11.0\WorstPlanEver.Tests.pdb
 C:\Users\jivejong\Documents\VSCode\JiveRepo\WorstPlanEver\csharp\WorstPlanEver.Tests\obj\Debug\net11.0\WorstPlanEver.Tests.genruntimeconfig.cache
 C:\Users\jivejong\Documents\VSCode\JiveRepo\WorstPlanEver\csharp\WorstPlanEver.Tests\obj\Debug\net11.0\ref\WorstPlanEver.Tests.dll
+C:\Users\jivejong\Documents\VSCode\JiveRepo\WorstPlanEver\csharp\WorstPlanEver.Tests\bin\Debug\net11.0\Spectre.Console.dll
+C:\Users\jivejong\Documents\VSCode\JiveRepo\WorstPlanEver\csharp\WorstPlanEver.Tests\bin\Debug\net11.0\Spectre.Console.Ansi.dll

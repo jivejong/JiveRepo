@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "nlxtJBy9yKk=",
+  "dgSpecHash": "WGMBQgxCkUo=",
   "success": true,
   "projectFilePath": "C:\\Users\\jivejong\\Documents\\VSCode\\JiveRepo\\WorstPlanEver\\csharp\\WorstPlanEver.Tests\\WorstPlanEver.Tests.csproj",
   "expectedPackageFiles": [
@@ -9,6 +9,8 @@
     "C:\\Users\\jivejong\\.nuget\\packages\\microsoft.testplatform.objectmodel\\17.14.1\\microsoft.testplatform.objectmodel.17.14.1.nupkg.sha512",
     "C:\\Users\\jivejong\\.nuget\\packages\\microsoft.testplatform.testhost\\17.14.1\\microsoft.testplatform.testhost.17.14.1.nupkg.sha512",
     "C:\\Users\\jivejong\\.nuget\\packages\\newtonsoft.json\\13.0.3\\newtonsoft.json.13.0.3.nupkg.sha512",
+    "C:\\Users\\jivejong\\.nuget\\packages\\spectre.console\\0.57.2\\spectre.console.0.57.2.nupkg.sha512",
+    "C:\\Users\\jivejong\\.nuget\\packages\\spectre.console.ansi\\0.57.2\\spectre.console.ansi.0.57.2.nupkg.sha512",
     "C:\\Users\\jivejong\\.nuget\\packages\\system.commandline\\2.0.15\\system.commandline.2.0.15.nupkg.sha512",
     "C:\\Users\\jivejong\\.nuget\\packages\\xunit\\2.9.3\\xunit.2.9.3.nupkg.sha512",
     "C:\\Users\\jivejong\\.nuget\\packages\\xunit.abstractions\\2.0.3\\xunit.abstractions.2.0.3.nupkg.sha512",

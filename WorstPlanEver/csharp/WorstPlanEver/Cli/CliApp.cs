@@ -1,4 +1,5 @@
 using System.CommandLine;
+using WorstPlanEver.Normalization;
 using WorstPlanEver.Rendering;
 using WorstPlanEver.Scanners;
 
@@ -11,14 +12,16 @@ public static class CliApp
         TextWriter stdout,
         TextWriter stderr,
         ScannerOrchestrator? scannerOrchestrator = null,
+        IDryRunRenderer? dryRunRenderer = null,
         CancellationToken cancellationToken = default)
     {
         ScannerOrchestrator orchestrator = scannerOrchestrator
             ?? new ScannerOrchestrator(new PathScannerLocator(), new ProcessRunner());
+        IDryRunRenderer renderer = dryRunRenderer ?? new DryRunRenderer();
 
         var rootCommand = new RootCommand("Terraform static analysis and Jeff Albertson audit CLI")
         {
-            CreateAnalyzeCommand(stdout, stderr, orchestrator)
+            CreateAnalyzeCommand(stdout, stderr, orchestrator, renderer)
         };
 
         ParseResult parsed = rootCommand.Parse(args);
@@ -36,7 +39,11 @@ public static class CliApp
         return await parsed.InvokeAsync(new InvocationConfiguration { Output = stdout, Error = stderr }, cancellationToken);
     }
 
-    private static Command CreateAnalyzeCommand(TextWriter stdout, TextWriter stderr, ScannerOrchestrator orchestrator)
+    private static Command CreateAnalyzeCommand(
+        TextWriter stdout,
+        TextWriter stderr,
+        ScannerOrchestrator orchestrator,
+        IDryRunRenderer renderer)
     {
         var pathArg = new Argument<string>("path") { Description = "Target directory containing Terraform files", DefaultValueFactory = _ => "." };
         var modeOpt = new Option<string>("--mode") { Description = "Commentary mode: dev or ci", DefaultValueFactory = _ => "dev" };
@@ -65,20 +72,55 @@ public static class CliApp
                 return 2;
             }
 
-            try
-            {
-                await orchestrator.RunAsync(options!.TargetPath, stderr, ct);
-            }
-            catch (ScannerFatalException)
-            {
-                return 2;
-            }
-
-            ZeroFindingsRenderer.Render(options.Format, stdout);
-            return ExitGate.Evaluate([], options.FailOn);
+            return await ExecuteAnalyzeAsync(options!, stdout, stderr, orchestrator, renderer, ct);
         });
 
         return command;
+    }
+
+    private static async Task<int> ExecuteAnalyzeAsync(
+        AnalyzeOptions options,
+        TextWriter stdout,
+        TextWriter stderr,
+        ScannerOrchestrator orchestrator,
+        IDryRunRenderer renderer,
+        CancellationToken ct)
+    {
+        IReadOnlyList<RawScannerOutput> rawOutputs;
+        try
+        {
+            rawOutputs = await orchestrator.RunAsync(options.TargetPath, stderr, ct);
+        }
+        catch (ScannerFatalException)
+        {
+            return 2;
+        }
+
+        IReadOnlyList<NormalizedFinding> findings;
+        try
+        {
+            findings = SarifNormalizer.Normalize(rawOutputs, options.TargetPath);
+        }
+        catch (InvalidDataException ex)
+        {
+            stderr.WriteLine($"Error: {ex.Message}");
+            return 2;
+        }
+
+        if (findings.Count == 0)
+        {
+            ZeroFindingsRenderer.Render(options.Format, stdout);
+            return 0;
+        }
+
+        if (options.DryRun)
+        {
+            renderer.Render(findings, options.Format, stdout);
+            return ExitGate.Evaluate(findings, options.FailOn);
+        }
+
+        stderr.WriteLine("Error: AI audit client is not configured. Use --dry-run to output normalized findings.");
+        return 2;
     }
 
     private static bool TryParseAnalyzeOptions(
