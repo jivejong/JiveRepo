@@ -34,3 +34,5 @@ public sealed record DefeatRecord(
 }
 
 public sealed record CategoryCount(string Category, int Count);
+public sealed record YearCount(int Year, int Count);
+public sealed record BucketCount(string Label, int Count);

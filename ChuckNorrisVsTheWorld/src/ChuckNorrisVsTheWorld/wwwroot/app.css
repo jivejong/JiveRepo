@@ -200,6 +200,20 @@ body {
     font-weight: 600;
 }
 
+.svg-axis {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.svg-tick {
+    fill: var(--muted);
+    font-size: 10px;
+}
+
+.svg-bar-negative {
+    fill: #2d5f7e;
+}
+
 .profile-description {
     margin: 0 0 0.9rem;
     line-height: 1.45;

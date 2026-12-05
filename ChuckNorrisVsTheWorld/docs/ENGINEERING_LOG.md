@@ -208,3 +208,15 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 50/50 (`JokeSourceTests` + full suite); live end-to-end probe for `"Karate"` resolved `ApiCanon` from `api.chucknorris.io` + Gemini enrichment in 1,690 ms (`Error=none`).
 Traces: S-010, R-022, R-023, R-024, R-025, R-028, R-032
 Status: active
+
+## L-018 Defeats-over-time and time-to-defeat histogram inline SVG charts
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Added `YearCount`/`BucketCount` records, `IDefeatStore.GetDefeatsByYearAsync` and `GetTimeToDefeatBucketsAsync` SQL aggregations, and `DefeatsOverTimeChart.razor` and `TimeToDefeatChart.razor` inline SVG charts subscribed to `DashboardState.Changed` on `Home.razor`.
+Why: Completes S-011 so the dashboard displays yearly defeat counts and all 7 half-open/upper-closed 500 ms latency buckets (`[-500, 0)` left of 0 through `[2500, 3000]`) with same-session refresh.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 52/52 (`AnalyticsChartTests` + full suite); live HTTP probe of `GET /` after seeding 6 fixture rows returned HTTP 200 with `Defeats by Category`, `Defeats Over Time`, `Time to Defeat (ms)`, and 3 `<svg` charts.
+Traces: S-011, R-026, R-027
+Status: active

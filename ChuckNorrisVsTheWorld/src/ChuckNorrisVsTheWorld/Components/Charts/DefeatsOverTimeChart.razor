@@ -1,0 +1,77 @@
+@inject IDefeatStore DefeatStore
+@inject DashboardState DashboardState
+@implements IDisposable
+
+<section class="card" aria-label="Defeats Over Time">
+    <div class="card-header">
+        <h2>Defeats Over Time</h2>
+        <span class="total-badge">Total: @TotalCount</span>
+    </div>
+
+    @if (Years.Count == 0)
+    {
+        <p class="feedback notice">No defeats recorded yet.</p>
+    }
+    else
+    {
+        const int svgWidth = 560;
+        const int chartTop = 20;
+        const int chartHeight = 130;
+        const int chartLeft = 16;
+        const int chartWidth = 528;
+        int maxCount = Math.Max(1, Years.Max(y => y.Count));
+        double slot = (double)chartWidth / Years.Count;
+        double barWidth = Math.Clamp(slot * 0.65, 4, 34);
+        int tickStep = Years.Count > 14 ? (int)Math.Ceiling(Years.Count / 12.0) : 1;
+
+        <svg viewBox="0 0 @svgWidth 185" class="category-svg" role="img" aria-label="Defeats over time chart">
+            <line x1="@chartLeft" y1="@(chartTop + chartHeight)" x2="@(chartLeft + chartWidth)" y2="@(chartTop + chartHeight)" class="svg-axis" />
+            @for (int i = 0; i < Years.Count; i++)
+            {
+                var item = Years[i];
+                double cx = chartLeft + slot * (i + 0.5);
+                double x = cx - barWidth / 2;
+                double h = item.Count == 0 ? 0 : Math.Max(3, (double)item.Count / maxCount * chartHeight);
+                double y = chartTop + chartHeight - h;
+                <g>
+                    <title>@item.Year: @item.Count</title>
+                    <rect x="@Fmt(x)" y="@Fmt(y)" width="@Fmt(barWidth)" height="@Fmt(h)" rx="2" class="svg-bar" />
+                    @if (tickStep == 1 || i % tickStep == 0 || i == Years.Count - 1)
+                    {
+                        @SvgText(cx, chartTop + chartHeight + 16, "svg-tick", item.Year)
+                    }
+                    @if (Years.Count <= 16)
+                    {
+                        @SvgText(cx, y - 5, "svg-tick", item.Count)
+                    }
+                </g>
+            }
+        </svg>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<YearCount> Years { get; set; } = [];
+    private int TotalCount => Years.Sum(y => y.Count);
+
+    protected override async Task OnInitializedAsync()
+    {
+        DashboardState.Changed += HandleDashboardChanged;
+        Years = await DefeatStore.GetDefeatsByYearAsync();
+    }
+
+    private void HandleDashboardChanged() => _ = InvokeAsync(RefreshAsync);
+
+    private async Task RefreshAsync()
+    {
+        Years = await DefeatStore.GetDefeatsByYearAsync();
+        StateHasChanged();
+    }
+
+    public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
+
+    private static string Fmt(double v) => v.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static MarkupString SvgText(double x, double y, string cssClass, object value) =>
+        new($"<text x=\"{Fmt(x)}\" y=\"{Fmt(y)}\" text-anchor=\"middle\" class=\"{cssClass}\">{System.Net.WebUtility.HtmlEncode(value.ToString())}</text>");
+}
