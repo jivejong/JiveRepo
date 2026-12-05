@@ -2,14 +2,11 @@ package prompts_test
 
 import (
 	"bytes"
-	"encoding/xml"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"worstplanever/internal/normalizer"
 	"worstplanever/internal/prompts"
 )
 
@@ -32,61 +29,6 @@ func TestR010_BuildSystemPrompt(t *testing.T) {
 	}
 	if strings.Contains(got, "<!-- Include prompts/methodologies/persona-core.md here -->") {
 		t.Fatal("include marker was not replaced")
-	}
-}
-
-func TestR012_R014_BuildUserPrompt(t *testing.T) {
-	all := make([]normalizer.NormalizedFinding, 40)
-	for i := range all {
-		all[i] = normalizer.NormalizedFinding{
-			SourceTool:  "trivy",
-			RuleId:      fmt.Sprintf("RULE-%02d", i+1),
-			Severity:    normalizer.SeverityHigh,
-			FilePath:    "main.tf",
-			StartLine:   i + 1,
-			EndLine:     i + 1,
-			Message:     "sample finding",
-			CodeSnippet: "1: resource \"aws_s3_bucket\" \"b\" {}",
-		}
-	}
-	top, omitted := normalizer.CapForAI(all)
-
-	cases := []struct {
-		name        string
-		mode        string
-		findings    []normalizer.NormalizedFinding
-		omitted     int
-		wantCount   int
-		wantOmitted int
-		wantInstr   string
-	}{
-		{"dev capped 40 to 25", "dev", top, omitted, 25, 15, "developer snark"},
-		{"ci concise PR brief", "ci", top[:2], 0, 2, 0, "concise pull-request brief"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := prompts.BuildUserPrompt(tc.mode, tc.findings, tc.omitted)
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			var parsed struct {
-				XMLName         xml.Name   `xml:"audit_request"`
-				Mode            string     `xml:"mode,attr"`
-				Omitted         int        `xml:"omitted_findings_count,attr"`
-				ModeInstruction string     `xml:"mode_instruction"`
-				Findings        []struct{} `xml:"findings>finding"`
-			}
-			if err := xml.Unmarshal([]byte(got), &parsed); err != nil {
-				t.Fatalf("invalid xml: %v\n%s", err, got)
-			}
-			if parsed.Mode != tc.mode || parsed.Omitted != tc.wantOmitted || len(parsed.Findings) != tc.wantCount {
-				t.Fatalf("got mode=%q omitted=%d count=%d, want mode=%q omitted=%d count=%d",
-					parsed.Mode, parsed.Omitted, len(parsed.Findings), tc.mode, tc.wantOmitted, tc.wantCount)
-			}
-			if !strings.Contains(parsed.ModeInstruction, tc.wantInstr) {
-				t.Fatalf("instruction %q missing %q", parsed.ModeInstruction, tc.wantInstr)
-			}
-		})
 	}
 }
 

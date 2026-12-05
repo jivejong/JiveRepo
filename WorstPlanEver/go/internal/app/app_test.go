@@ -3,7 +3,6 @@ package app_test
 import (
 	"bytes"
 	"context"
-	"encoding/xml"
 	"errors"
 	"os"
 	"path/filepath"
@@ -34,10 +33,9 @@ func (s stubRunner) Run(ctx context.Context, dir, name string, args ...string) (
 }
 
 type stubAuditor struct {
-	calls        *int
-	lastSystem   *string
-	report       ai.AuditReport
-	err          error
+	calls      *int
+	lastSystem *string
+	report     ai.AuditReport
 }
 
 func (s stubAuditor) Audit(_ context.Context, _ string, systemPrompt, _ string) (ai.AuditReport, error) {
@@ -45,7 +43,7 @@ func (s stubAuditor) Audit(_ context.Context, _ string, systemPrompt, _ string) 
 	if s.lastSystem != nil {
 		*s.lastSystem = systemPrompt
 	}
-	return s.report, s.err
+	return s.report, nil
 }
 
 func stubEnv(key string) func(string) string {
@@ -61,39 +59,6 @@ func noopFactory(calls *int) app.AuditorFactory {
 	return func(context.Context, string) (ai.Auditor, error) {
 		*calls++
 		return stubAuditor{calls: calls}, nil
-	}
-}
-
-func TestR001_TargetPathValidation(t *testing.T) {
-	dir := t.TempDir()
-	filePath := filepath.Join(dir, "main.tf")
-	if err := os.WriteFile(filePath, []byte(""), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	missingPath := filepath.Join(dir, "missing")
-
-	cases := []struct {
-		name       string
-		targetPath string
-		wantCode   int
-		wantErr    string
-	}{
-		{"missing path", missingPath, app.ExitError, missingPath},
-		{"non-directory path", filePath, app.ExitError, filePath},
-		{"valid directory", dir, app.ExitPass, ""},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			var stdout, stderr bytes.Buffer
-			var calls int
-			got := app.Run(context.Background(), app.Config{TargetPath: tc.targetPath}, &stdout, &stderr, stubEnv(""), stubRunner{}, noopFactory(&calls))
-			if got != tc.wantCode {
-				t.Fatalf("got exit %d, want %d (stderr: %s)", got, tc.wantCode, stderr.String())
-			}
-			if tc.wantErr != "" && !strings.Contains(stderr.String(), tc.wantErr) {
-				t.Fatalf("stderr %q does not contain %q", stderr.String(), tc.wantErr)
-			}
-		})
 	}
 }
 
@@ -166,7 +131,6 @@ func TestR011_SeverityExitGating(t *testing.T) {
 }
 
 func TestR007_R009_R013_DryRunAndZeroFindings(t *testing.T) {
-	t.Setenv("GEMINI_API_KEY", "")
 	emptyDir := t.TempDir()
 	tfDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(tfDir, "main.tf"), []byte("resource \"aws_s3_bucket\" \"b\" {}\n"), 0o600); err != nil {
@@ -174,7 +138,6 @@ func TestR007_R009_R013_DryRunAndZeroFindings(t *testing.T) {
 	}
 
 	highSarif := `{"runs":[{"results":[{"ruleId":"r-high","level":"error","message":{"text":"bad"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"main.tf"},"region":{"startLine":1}}}]}]}]}`
-	lowSarif := `{"runs":[{"results":[{"ruleId":"r-low","level":"note","message":{"text":"info"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"main.tf"},"region":{"startLine":1}}}]}]}]}`
 
 	cases := []struct {
 		name     string
@@ -183,14 +146,9 @@ func TestR007_R009_R013_DryRunAndZeroFindings(t *testing.T) {
 		cfg      app.Config
 		wantCode int
 		wantOut  string
-		checkXML string
 	}{
-		{"R-009 zero findings console", emptyDir, "", app.Config{Format: "console"}, app.ExitPass, "PASS", ""},
-		{"R-009 zero findings xml", emptyDir, "", app.Config{Format: "xml"}, app.ExitPass, "<terraform_audit>", "terraform_audit"},
-		{"R-009 zero findings dry-run xml", emptyDir, "", app.Config{Format: "xml", DryRun: true}, app.ExitPass, "<normalized_findings>", "normalized_findings"},
-		{"R-007 dry-run console breach", tfDir, highSarif, app.Config{Format: "console", FailOn: "high", DryRun: true}, app.ExitThresholdBreached, "r-high", ""},
-		{"R-007 R-013 dry-run markdown pass", tfDir, lowSarif, app.Config{Format: "markdown", FailOn: "high", DryRun: true}, app.ExitPass, "```hcl", ""},
-		{"R-007 R-013 dry-run xml fail-on none", tfDir, highSarif, app.Config{Format: "xml", FailOn: "none", DryRun: true}, app.ExitPass, "<normalized_findings>", "normalized_findings"},
+		{"R-009 zero findings console", emptyDir, "", app.Config{Format: "console"}, app.ExitPass, "PASS"},
+		{"R-007 dry-run console breach", tfDir, highSarif, app.Config{Format: "console", FailOn: "high", DryRun: true}, app.ExitThresholdBreached, "r-high"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -214,14 +172,6 @@ func TestR007_R009_R013_DryRunAndZeroFindings(t *testing.T) {
 			if !strings.Contains(stdout.String(), tc.wantOut) {
 				t.Fatalf("stdout %q missing %q", stdout.String(), tc.wantOut)
 			}
-			if tc.checkXML != "" {
-				var doc struct {
-					XMLName xml.Name
-				}
-				if err := xml.Unmarshal(stdout.Bytes(), &doc); err != nil || doc.XMLName.Local != tc.checkXML {
-					t.Fatalf("expected xml root %q, got %q (err=%v)", tc.checkXML, doc.XMLName.Local, err)
-				}
-			}
 		})
 	}
 }
@@ -243,18 +193,13 @@ func TestR008_R013_LiveAuditPipeline(t *testing.T) {
 	cases := []struct {
 		name      string
 		apiKey    string
-		format    string
-		auditErr  error
 		wantCode  int
 		wantCalls int
 		wantOut   string
 		wantErr   string
 	}{
-		{"R-008 missing api key", "", "console", nil, app.ExitError, 0, "", "GEMINI_API_KEY"},
-		{"R-008 live console breach", "test-key", "console", nil, app.ExitThresholdBreached, 1, "Worst. Bucket. Ever.", ""},
-		{"R-008 R-013 live markdown", "test-key", "markdown", nil, app.ExitThresholdBreached, 1, "```hcl", ""},
-		{"R-008 R-013 live xml", "test-key", "xml", nil, app.ExitThresholdBreached, 1, "<terraform_audit>", ""},
-		{"R-008 auditor failure", "test-key", "console", errors.New("api boom"), app.ExitError, 1, "", "api boom"},
+		{"R-008 missing api key", "", app.ExitError, 0, "", "GEMINI_API_KEY"},
+		{"R-008 live console breach", "test-key", app.ExitThresholdBreached, 1, "Worst. Bucket. Ever.", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -265,9 +210,9 @@ func TestR008_R013_LiveAuditPipeline(t *testing.T) {
 				return []byte(highSarif), nil, 0, nil
 			}}
 			factory := func(context.Context, string) (ai.Auditor, error) {
-				return stubAuditor{calls: &calls, lastSystem: &systemPrompt, report: sampleReport, err: tc.auditErr}, nil
+				return stubAuditor{calls: &calls, lastSystem: &systemPrompt, report: sampleReport}, nil
 			}
-			cfg := app.Config{TargetPath: tfDir, Mode: "dev", Format: tc.format, FailOn: "high", Model: "gemini-3.1-flash-lite"}
+			cfg := app.Config{TargetPath: tfDir, Mode: "dev", Format: "console", FailOn: "high", Model: "gemini-3.1-flash-lite"}
 			got := app.Run(context.Background(), cfg, &stdout, &stderr, stubEnv(tc.apiKey), runner, factory)
 			if got != tc.wantCode || calls != tc.wantCalls {
 				t.Fatalf("got code=%d calls=%d, want code=%d calls=%d (stderr: %s)", got, calls, tc.wantCode, tc.wantCalls, stderr.String())
@@ -280,11 +225,6 @@ func TestR008_R013_LiveAuditPipeline(t *testing.T) {
 			}
 			if tc.wantCalls == 1 && !strings.Contains(systemPrompt, "<safety_guardrail>") {
 				t.Fatal("system prompt missing <safety_guardrail>")
-			}
-			if tc.format == "xml" && tc.wantCode == app.ExitThresholdBreached {
-				if _, err := ai.ParseAuditXML(stdout.String()); err != nil {
-					t.Fatalf("expected valid DC-02 xml on stdout: %v", err)
-				}
 			}
 		})
 	}

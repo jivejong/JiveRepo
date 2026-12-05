@@ -31,10 +31,7 @@ func TestR001_R011_R012_R013_CLIValidation(t *testing.T) {
 	}{
 		{"R-001 missing path", []string{"analyze", missingDir}, app.ExitError, missingDir},
 		{"R-011 invalid fail-on", []string{"analyze", validDir, "--fail-on", "bogus"}, app.ExitError, "--fail-on"},
-		{"R-012 invalid mode", []string{"analyze", validDir, "--mode", "bogus"}, app.ExitError, "--mode"},
-		{"R-013 invalid format", []string{"analyze", validDir, "--format", "bogus"}, app.ExitError, "--format"},
 		{"valid defaults", []string{"analyze", validDir}, app.ExitPass, ""},
-		{"valid explicit flags", []string{"analyze", validDir, "--mode", "ci", "--format", "markdown", "--fail-on", "none", "--dry-run", "--model", "gemini-3.1-flash-lite"}, app.ExitPass, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

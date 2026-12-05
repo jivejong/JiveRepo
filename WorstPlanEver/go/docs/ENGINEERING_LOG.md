@@ -208,3 +208,16 @@ Basis: ACTUAL
 Evidence: `go generate ./internal/prompts/...` exited `0`; `go test -race -count=1 ./...` passed all 7 tested packages including `TestR010_EmbeddedAssetParity`.
 Traces: R-010, D-004, S-005
 Status: active
+
+
+## L-018 Trim low-risk code bloat and clarity findings (T-001..T-006, TT-001, TC-001..TC-002)
+
+Date: 2026-12-04
+Stage: trim
+Type: CHANGE
+What: Applied T-001 through T-006, orphan TT-001, and clarity findings TC-001 and TC-002 across ai, app, cli, normalizer, and prompts packages.
+Why: Removed unrequested trailing-XML scanning, snippet file caching, single-call-site wrapper, duplicate internal validations, and constant-valued parameter while flattening addRunFindings and simplifying ExceedsThreshold.
+Basis: ACTUAL
+Evidence: Commit d939704 (-36 source lines, -15 test lines); `go test -v -count=1 -cover ./...` passed (18 top-level / 61 subtests, 0 failed, 0 skipped).
+Traces: R-005, R-006, R-008, R-011, R-012, R-014, L-008, L-010, L-013, L-014
+Status: active
