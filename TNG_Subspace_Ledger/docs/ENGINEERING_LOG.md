@@ -87,7 +87,7 @@ Why: The installed Google client libraries warn that they will publish no furthe
 Basis: SPECULATIVE
 Evidence: `.venv\Scripts\python.exe spike\preflight.py` on 2026-12-05 printed `FutureWarning: You are using a non-supported Python version (3.10.6)` from `google.api_core`.
 Traces: SP-001, S-01
-Status: open
+Status: accepted
 
 ## L-008 SP-00 pre-flight verified toolchains, Gemini REST, and BigQuery load plus MERGE
 
@@ -100,3 +100,39 @@ Basis: ACTUAL
 Evidence: In `TNG_Subspace_Ledger/` with `.env` loaded, `.venv\Scripts\python.exe -W ignore::FutureWarning spike\preflight.py` exited 0 on 2026-12-05. A Service Usage `consumerQuotaMetrics` read the same day showed per-project `bigquery.googleapis.com/quota/query/usage` effective limit 10240 (MiB/day).
 Traces: SP-001, D-002, D-005, R-007, R-010, R-011
 Status: active
+
+## L-009 Accept certifi (MPL-2.0) as an exception to the permissive-license constraint
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Accepted `certifi` (MPL-2.0), a transitive dependency of `google-cloud-bigquery`, as an exception to the constraint "Use only dependencies distributed under permissive open-source licenses". `SPEC.md` v0.1 has not been edited to record the exception.
+Why: It is a root certificate bundle used unmodified, and it comes with the approved BigQuery client.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-05, "Accept as exception".
+Traces: L-006, SP-001, R-011
+Status: active
+
+## L-010 Upgrade the project interpreter to Python 3.14
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Installed Python 3.14.10 per user without changing `PATH` (accepting L-007) and rebuilt `TNG_Subspace_Ledger/.venv` on it from `spike/requirements.txt`.
+Why: The Google client libraries stop updating for Python 3.10, and the separate install leaves the machine's default `python` for other projects at 3.10.6.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-05, "accept python upgrade". With the venv activated and `.env` loaded, `python spike\preflight.py` printed `Python 3.14.10` and exited 0 the same day.
+Traces: L-007, SP-001, S-01
+Status: active
+
+## L-011 Define the per-faction canonical severity mapping
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Specify how each faction's fields map to `LOW`, `MEDIUM`, `HIGH` and `CRITICAL` before `S-07a` writes the `MERGE`.
+Why: `D-004` requires the mapping to be computed deterministically in BigQuery SQL, but none of the sources of truth gives the rules.
+Basis: SPECULATIVE
+Evidence: `docs/KICKOFF/DESIGN.md` D-004 and `docs/KICKOFF/PLAN.md` S-07a name `canonical_severity`, and neither they nor `SPEC.md` DC-04 maps any field value to a level.
+Traces: D-004, R-011, DC-04, S-07a
+Status: open
