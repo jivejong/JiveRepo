@@ -196,3 +196,15 @@ Basis: ACTUAL
 Evidence: `internal/cli/cli.go` line 70; `go test -race -count=1 ./...` passed all 7 tested packages and `go build -o WorstPlanEver.exe ./cmd/worstplanever` exited `0`.
 Traces: R-008, DC-03, L-015
 Status: active
+
+## L-017 Re-sync embedded prompt assets after terraform-auditor.xml update
+
+Date: 2026-12-04
+Stage: build
+Type: CHANGE
+What: Re-ran `go generate ./internal/prompts/...` to sync the updated `../prompts/terraform-auditor.xml` into `internal/prompts/assets/terraform-auditor.xml`.
+Why: Keeps embedded prompt assets byte-identical to `../prompts/` per `D-004` after the user added an explicit `<finding>` tag/attribute rule.
+Basis: ACTUAL
+Evidence: `go generate ./internal/prompts/...` exited `0`; `go test -race -count=1 ./...` passed all 7 tested packages including `TestR010_EmbeddedAssetParity`.
+Traces: R-010, D-004, S-005
+Status: active
