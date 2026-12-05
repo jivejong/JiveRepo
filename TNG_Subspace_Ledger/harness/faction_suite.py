@@ -1,5 +1,6 @@
 """The 12 black-box test groups every faction service must pass."""
 
+import hashlib
 import json
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -33,7 +34,55 @@ FEDERATION_ESCALATION = {
     "alert_condition": "RED",
     "hail_payload": {"vessel": "USS Defiant", "message": "Shields up, all hands to stations."},
 }
+CARDASSIAN_LOG = {
+    "sector": "Cardassia Prime",
+    "clearance_level": 7,
+    "operative_badge": "OB-4471",
+    "audit_hash": "9f" * 32,
+    "interrogation_notes": "The subject denies any contact with the Bajoran cell.",
+}
+CARDASSIAN_ESCALATION = {"clearance_level": 9, "interrogation_notes": "The subject names two accomplices."}
+# The service, not Gemini, computes the hash of synthesized notes.
+CARDASSIAN_ESCALATED = {
+    **CARDASSIAN_ESCALATION,
+    "audit_hash": hashlib.sha256(CARDASSIAN_ESCALATION["interrogation_notes"].encode()).hexdigest(),
+}
+CARDASSIAN_SYNTHESIZED = {"sector": "Gamma Quadrant", "operative_badge": "OB-0001"}
 PROFILES = {
+    "cardassian": {
+        "faction": "CARDASSIAN",
+        "runtime": "java/spring-boot",
+        "table": "bronze.cardassian_logs",
+        "valid_log": CARDASSIAN_LOG,
+        "invalid_logs": {
+            "missing sector": {key: value for key, value in CARDASSIAN_LOG.items() if key != "sector"},
+            "empty operative badge": {**CARDASSIAN_LOG, "operative_badge": ""},
+            "numeric notes": {**CARDASSIAN_LOG, "interrogation_notes": 5},
+            "clearance 0": {**CARDASSIAN_LOG, "clearance_level": 0},
+            "clearance 11": {**CARDASSIAN_LOG, "clearance_level": 11},
+            "fractional clearance": {**CARDASSIAN_LOG, "clearance_level": 7.5},
+            "missing audit_hash": {key: value for key, value in CARDASSIAN_LOG.items() if key != "audit_hash"},
+            "short audit_hash": {**CARDASSIAN_LOG, "audit_hash": "9f" * 31},
+            "uppercase audit_hash": {**CARDASSIAN_LOG, "audit_hash": "9F" * 32},
+            "unknown field": {**CARDASSIAN_LOG, "gul": "Dukat"},
+        },
+        "changes": {"clearance_level": 8, "interrogation_notes": "The subject recants."},
+        "invalid_changes": {
+            "no mutable field": {},
+            "null notes": {"interrogation_notes": None},
+            "empty notes": {"interrogation_notes": ""},
+            "blank clearance": {"clearance_level": "", "interrogation_notes": "The subject sleeps."},
+            "immutable sector": {"sector": "Bajor"},
+            "immutable operative badge": {"operative_badge": "OB-1"},
+            "clearance 11": {"clearance_level": 11},
+            "audit_hash that is not hex": {"audit_hash": "z" * 64},
+        },
+        "missing_ids": ["999999999", "not-a-number"],
+        "synthesized_log": {**CARDASSIAN_SYNTHESIZED, **CARDASSIAN_ESCALATION},
+        "synthesized_escalation": CARDASSIAN_ESCALATION,
+        "created_values": {**CARDASSIAN_SYNTHESIZED, **CARDASSIAN_ESCALATED},
+        "escalated_values": CARDASSIAN_ESCALATED,
+    },
     "federation": {
         "faction": "FEDERATION",
         "runtime": "csharp/aspnetcore",
@@ -60,6 +109,7 @@ PROFILES = {
         "missing_ids": ["00000000-0000-0000-0000-000000000000", "not-a-uuid"],
         "synthesized_log": {"sector": "Gamma Quadrant", "logged_at": "2371-02-03T04:05:06Z", **FEDERATION_ESCALATION},
         "synthesized_escalation": FEDERATION_ESCALATION,
+        "created_values": {"sector": "Gamma Quadrant", "logged_at": "2371-02-03T04:05:06Z", **FEDERATION_ESCALATION},
         "escalated_values": FEDERATION_ESCALATION,
     },
     "ferengi": {
@@ -86,6 +136,7 @@ PROFILES = {
         "missing_ids": ["999999999", "not-a-number"],
         "synthesized_log": {"sector": "Gamma Quadrant", **FERENGI_ESCALATION},
         "synthesized_escalation": FERENGI_ESCALATION,
+        "created_values": {"sector": "Gamma Quadrant", **FERENGI_ESCALATION, "latinum_net": "9800.25"},
         "escalated_values": {**FERENGI_ESCALATION, "latinum_net": "9800.25"},
     },
 }
@@ -262,6 +313,7 @@ def r007_simulated_create(target: Target) -> None:
     created = reply.status == 201 and outcome["status"] == "CREATED" and outcome["version"] == 1
     expect("R-007", created, "simulated create returns a version 1 record in a trace")
     expect("R-007", target.read(outcome["record"]).body == outcome["record"], "the synthesized record is persisted")
+    expect("R-007", includes(outcome["record"], target.profile["created_values"]), "synthesized values are applied")
     unusable = {key: value for key, value in target.profile["synthesized_log"].items() if key != "sector"}
     failures = (
         ("service unavailable", lambda: target.gemini.fail(503), 503),

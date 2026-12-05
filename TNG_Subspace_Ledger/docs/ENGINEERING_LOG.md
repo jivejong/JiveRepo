@@ -352,3 +352,75 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-05, "L-026. Add my answers to Design.md"; the same day all 298 `created_at` and `updated_at` values from Ferengi's `GET /logs` ended in `Z`.
 Traces: L-023, L-025, L-026, D-007, S-03
 Status: active
+
+## L-030 Cardassian rules for audit_hash and runtime
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Callers supply `audit_hash` as 64 lowercase hex characters, synthesis computes it as the SHA-256 of the new `interrogation_notes`, and the trace `runtime` is `java/spring-boot`. Recorded as `DESIGN.md` D-008.
+Why: `SPEC.md` and `DESIGN.md` did not say where the hash comes from, and a language model cannot compute one.
+Basis: ACTUAL
+Evidence: User chose the recommended option for all three questions on 2026-12-05, including recording the synthesis rule in `DESIGN.md`.
+Traces: D-004, D-006, D-008, S-03, R-001, R-007, R-008
+Status: active
+
+## L-031 Add the Cardassian build and dependencies
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added a Gradle 9.7.1 wrapper, the Spring Boot 4.2.0 plugin with its webmvc, jdbc, validation and log4j2 starters, and the PostgreSQL JDBC driver 42.7.15. Logback and `jakarta.annotation-api` are excluded for their licenses.
+Why: Neither Maven nor a standalone Gradle is installed, and `SPEC.md` allows only permissive licenses beyond its named exceptions.
+Basis: ACTUAL
+Evidence: User on 2026-12-05 approved the starters and driver, chose "Replace and exclude", and said Gradle should already be installed, which was the 9.7.1 distribution cached for another project; every POM in `cardassian/build.gradle`'s runtime classpath named Apache-2.0, MIT or BSD-2-Clause.
+Traces: S-03
+Status: active
+
+## L-032 Provide jakarta.annotation from Apache Tomcat
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Add `org.apache.tomcat:tomcat-annotations-api` 11.0.27 (Apache-2.0, no dependencies) to supply the `jakarta.annotation` classes that the excluded library provided. Not added or run.
+Why: With the exclusion the Cardassian service does not start, so `S-03` cannot pass its done check.
+Basis: SPECULATIVE
+Evidence: On 2026-12-05 `java -jar cardassian/build/libs/cardassian.jar` exited 1 with `NoClassDefFoundError: jakarta/annotation/PostConstruct`; the candidate jar from Maven Central matched its published SHA-1 and contains that class.
+Traces: S-03, L-031
+Status: accepted
+
+## L-033 Add tomcat-annotations-api to the Cardassian service
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Accepted `L-032` and added `org.apache.tomcat:tomcat-annotations-api` 11.0.27 (Apache-2.0) as a runtime dependency.
+Why: The embedded Tomcat needs the `jakarta.annotation` classes at startup.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-05, "A"; the rebuilt `cardassian.jar` started and `GET /health` on port 8083 returned 200.
+Traces: L-031, L-032, S-03
+Status: active
+
+## L-034 Check synthesized values on simulated create
+
+Date: 2026-12-05
+Stage: build
+Type: DEVIATION
+What: Besides adding the Cardassian profile, S-03 added one R-007 check to the shared suite that the created record holds the synthesized values, with expected values for all three factions.
+Why: The suite did not show that a synthesized create stores the service-computed `audit_hash` or any other generated value.
+Basis: ACTUAL
+Evidence: `harness/faction_suite.py` (`created_values`, `r007_simulated_create`); all three faction suites passed with it on 2026-12-05.
+Traces: S-03, R-007, D-008
+Status: active
+
+## L-035 S-03 Cardassian service
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: The Cardassian service on port 8083 implements the eight-route contract in Java 25 with Spring Boot, `JdbcClient` and Bean Validation, and passes all 12 black-box groups.
+Why: It is the third of the six faction services.
+Basis: ACTUAL
+Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction cardassian --port 8083` exited 0 with 95 `ok` lines; the Ferengi suite (88), the Federation suite (90) and `--check-infra` (11) also exited 0. A live Gemini create and escalation the same day moved record 29 to version 2, and its `audit_hash` matched the SHA-256 of its notes both times.
+Traces: S-03, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active

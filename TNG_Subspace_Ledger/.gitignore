@@ -3,3 +3,5 @@
 __pycache__/
 federation/bin/
 federation/obj/
+cardassian/.gradle/
+cardassian/build/

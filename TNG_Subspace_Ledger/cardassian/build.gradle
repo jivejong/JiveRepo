@@ -1,0 +1,42 @@
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+configurations.configureEach {
+    // Logback and jakarta.annotation-api are not permissively licensed; Log4j2 takes Logback's place.
+    exclude group: 'org.springframework.boot', module: 'spring-boot-starter-logging'
+    exclude group: 'jakarta.annotation', module: 'jakarta.annotation-api'
+}
+
+dependencies {
+    implementation platform(SpringBootPlugin.BOM_COORDINATES)
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-log4j2'
+    // Tomcat needs jakarta.annotation at startup, and this copy of it is Apache-2.0.
+    runtimeOnly 'org.apache.tomcat:tomcat-annotations-api:11.0.27'
+    runtimeOnly 'org.postgresql:postgresql:42.7.15'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // javac otherwise defaults to the platform encoding, which is not UTF-8 on Windows.
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'cardassian.jar'
+}

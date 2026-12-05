@@ -97,6 +97,21 @@ Traces: R-001, R-002, R-007, R-009, DC-05 | constraint: six independent faction 
 Revisit when: Another faction accepts a caller-supplied timestamp, or a faction field needs a rule that neither `D-006` nor this decision covers.
 Status: active
 
+### D-008 Cardassian Field Rules and Service-Computed Audit Hash
+
+Decision: The following extends `D-006`, and makes one exception to its rule that Gemini generates every field.
+
+- **Create and patch:** `sector`, `clearance_level`, `operative_badge`, `audit_hash` and `interrogation_notes` are required on create. The caller supplies `audit_hash` as exactly 64 lowercase hex characters, otherwise `422`; the service does not check what it is a hash of.
+- **Synthesis:** On `/simulate/create` and `/simulate/escalate/{id}`, Gemini is never asked for `audit_hash`. The service sets it to the lowercase hex SHA-256 of the new `interrogation_notes`.
+- **Runtime:** Cardassian's `runtime` is `java/spring-boot`.
+
+Options: Compute `audit_hash` for callers too and reject it on input (removes a field `D-004` lists as mutable); ask Gemini for `audit_hash` (costs more tokens, and a reply of the wrong length gives `502`).
+Why: `SPEC.md` and `DESIGN.md` leave the hash's origin open, and a language model cannot compute one.
+Basis: ACTUAL
+Traces: R-001, R-003, R-007, R-008, R-009, D-004, D-006 | constraint: Gemini 3.1 Flash-Lite direct HTTPS REST, 512 max output tokens
+Revisit when: `audit_hash` must prove the integrity of a specific document.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE
