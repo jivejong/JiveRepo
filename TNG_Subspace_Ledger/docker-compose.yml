@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      # Local development credentials only; the port is published on loopback.
+      POSTGRES_USER: subspace
+      POSTGRES_PASSWORD: subspace
+      POSTGRES_DB: subspace
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - bronze_data:/var/lib/postgresql/data
+      # Applied only when the volume is first created.
+      - ./assets/postgres_ddl.sql:/docker-entrypoint-initdb.d/postgres_ddl.sql:ro
+    healthcheck:
+      # TCP, because the temporary server that runs the init script listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "subspace", "-d", "subspace"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  bronze_data:

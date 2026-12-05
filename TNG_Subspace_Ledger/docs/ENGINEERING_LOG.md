@@ -136,3 +136,51 @@ Basis: SPECULATIVE
 Evidence: `docs/KICKOFF/DESIGN.md` D-004 and `docs/KICKOFF/PLAN.md` S-07a name `canonical_severity`, and neither they nor `SPEC.md` DC-04 maps any field value to a level.
 Traces: D-004, R-011, DC-04, S-07a
 Status: open
+
+## L-012 Accept the psycopg v3 packages (LGPL-3.0) as a license exception
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Accepted `psycopg`, `psycopg-binary` and `psycopg-pool` (LGPL-3.0-only), used unmodified, as an exception to the permissive-license constraint.
+Why: `SPEC.md` requires psycopg v3 async for the Ferengi service while allowing only permissive licenses.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-05, "Accept as exception, but record it in SPEC along with Certifi". PyPI metadata read the same day lists LGPL-3.0-only for psycopg 3.3.9, psycopg-binary 3.3.9 and psycopg-pool 3.3.3.
+Traces: S-01, L-009
+Status: active
+
+## L-013 SPEC 0.2 records the certifi and psycopg license exceptions
+
+Date: 2026-12-05
+Stage: build
+Type: PLAN_CHANGE
+What: Bumped `SPEC.md` to version 0.2, amending the permissive-license constraint and its verbatim copy in `AGENTS.md` to name the `certifi` and psycopg exceptions. The `DESIGN.md` and `PLAN.md` headers still cite SPEC 0.1; no requirement changed.
+Why: The accepted exceptions have to be visible in the highest source of truth.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-05, "record it in SPEC along with Certifi"; the 0.2 entry in the `SPEC.md` change_log.
+Traces: L-009, L-012
+Status: active
+
+## L-014 Define the assimilation_overview Gold view as one row per faction
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: `subspace_gold.assimilation_overview` returns `source_faction`, `record_count` and `latest_unified_timestamp` for each faction that has rows in `unified_logs`.
+Why: `DESIGN.md` and `PLAN.md` name the view without defining its contents.
+Basis: ACTUAL
+Evidence: User chose "Per faction (Recommended)" when asked on 2026-12-05; `warehouse/create_bigquery_objects.py` defines the view.
+Traces: D-002, R-012, DC-04, S-00
+Status: active
+
+## L-015 S-00 Bronze Postgres, BigQuery Silver and Gold objects, and harness scaffold
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Postgres 17 runs from `docker-compose.yml` with the patched Bronze DDL, `warehouse/create_bigquery_objects.py` creates the Silver tables and Gold views repeatably, and `harness/verify.py --check-infra` verifies both.
+Why: Every later slice builds on these stores and extends this harness.
+Basis: ACTUAL
+Evidence: In `TNG_Subspace_Ledger/` with the venv activated and environment variables loaded, `docker compose up -d postgres; python harness/verify.py --check-infra` exited 0 on 2026-12-05 with 11 `ok` lines on a newly created volume. `python warehouse\create_bigquery_objects.py` exited 0 twice in a row before it.
+Traces: S-00, R-001, R-005, R-006, R-011, R-012, R-014
+Status: active

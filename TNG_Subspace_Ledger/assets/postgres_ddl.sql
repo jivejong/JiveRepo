@@ -40,12 +40,15 @@ CREATE TABLE bronze.audit_events (
         faction IN ('FERENGI', 'FEDERATION', 'CARDASSIAN', 'KLINGON', 'ROMULAN', 'VULCAN')
     ),
     CONSTRAINT chk_audit_action CHECK (
-        action IN ('CREATE', 'ESCALATE', 'PATCH')
+        action IN ('CREATE', 'ESCALATE', 'PATCH', 'DELETE')
     )
 );
 
 CREATE INDEX idx_audit_events_faction_entity
     ON bronze.audit_events (faction, entity_id, record_version);
+
+CREATE INDEX idx_audit_events_occurred
+    ON bronze.audit_events (faction, occurred_at);
 
 CREATE TABLE bronze.borg_watermarks (
     faction            TEXT        PRIMARY KEY,
