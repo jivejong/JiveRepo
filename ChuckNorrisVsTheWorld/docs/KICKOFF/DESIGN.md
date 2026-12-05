@@ -89,7 +89,7 @@ Result: Confirmed generation model `gemini-3.1-flash-lite` and embedding model `
 Blocks: R-022, R-023, R-025 / D-004
 Timebox: one session
 Exit: Confirmed `/jokes/search?query=...` JSON response shape (`result[].value`, `result[].categories` containing `"explicit"`), observed response latency and any rate-limit headers across 10 sample queries, and checked terms of use for public portfolio/demo compatibility.
-Result: (filled when done)
+Result: Confirmed `/jokes/categories` (16 categories including `"explicit"`) and `/jokes/search?query=...` JSON shape (`total`, `result[].value`, `result[].categories`) across 10/10 HTTP 200 queries (`101–292 ms`, avg `131.2 ms`, well inside the 3s timeout), with `"explicit"` verified on real search results and no rate-limit headers returned. Public portfolio/demo HTTP client usage is compatible: `chucknorris.io` is a free, unauthenticated JSON API (no GPL server code bundled, and no commercial/demo restriction stated on `api.chucknorris.io`).
 
 ## Assumptions
 

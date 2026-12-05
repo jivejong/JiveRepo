@@ -88,3 +88,15 @@ Basis: ACTUAL
 Evidence: Live SP-001 spike harness run (`sp001.exe`) on 2026-12-05: 5/5 trials valid (`1633, 1549, 1913, 1513, 1790` ms); paraphrase cosine `0.7268..0.9220` vs. non-match `0.5035..0.6357` (see `docs/KICKOFF/DESIGN.md` SP-001 Result).
 Traces: SP-001, S-001, R-005, R-007, R-022, R-032
 Status: active
+
+## L-008 Verify api.chucknorris.io search contract, rate limits, and terms of use
+
+Date: 2026-12-05
+Stage: build
+Type: SPIKE
+What: Confirmed `/jokes/search?query=...` returns `{ total, result: [{ value, categories }] }` with `"explicit"` in `categories`, 101–292 ms latency, no rate-limit headers, and free unauthenticated REST access compatible with a public portfolio demo.
+Why: Resolves SP-002 blocking D-004, R-022, R-023, and R-025 before implementing `JokeSourceClient`.
+Basis: ACTUAL
+Evidence: Live `sp002.exe` run on 2026-12-05 (`10/10` HTTP 200, avg `131.2 ms`, `0` rate-limit headers, `"explicit"` present in `/jokes/categories` and 5 search queries) plus `api.chucknorris.io` homepage and web search check.
+Traces: SP-002, S-002, R-022, R-023, R-025
+Status: active
