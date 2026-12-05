@@ -25,10 +25,6 @@
     {
         <p class="feedback error" role="alert">@_result.ErrorMessage</p>
     }
-    @if (!string.IsNullOrEmpty(_result?.NoticeMessage))
-    {
-        <p class="feedback notice">@_result.NoticeMessage</p>
-    }
     @if (_result?.Outcome is { } outcome)
     {
         <article class="outcome-card" aria-label="Defeat Outcome">
@@ -57,6 +53,10 @@
         try
         {
             _result = await Pipeline.SubmitAsync(new SubmissionInput(_name, _description));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+        {
+            _result = new SubmissionResult(ErrorMessage: $"Submission failed for '{_name.Trim()}': {ex.Message}");
         }
         finally
         {

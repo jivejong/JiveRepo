@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using ChuckNorrisVsTheWorld.Domain;
 
 namespace ChuckNorrisVsTheWorld.Clients;
 
@@ -7,7 +9,9 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
 {
     public const string BaseUrl = "https://generativelanguage.googleapis.com/v1beta/";
     private const string EmbeddingModel = "gemini-embedding-001";
+    private const string GenerationModel = "gemini-3.1-flash-lite";
     private const int MaxBatchSize = 100;
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     public async Task<float[]> EmbedAsync(string text, CancellationToken cancellationToken = default)
     {
@@ -44,6 +48,65 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
         return results;
     }
 
+    public async Task<GeneratedDefeatDto> GenerateDefeatAsync(
+        SubmissionInput input,
+        string referenceMarkdown,
+        IReadOnlyList<string> forbiddenWords,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = BuildGenerateDefeatPayload(input, referenceMarkdown, forbiddenWords);
+        var body = await PostJsonAsync<GenerateContentResponse>($"models/{GenerationModel}:generateContent", payload, cancellationToken);
+        string? rawJson = body.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text;
+        if (string.IsNullOrWhiteSpace(rawJson))
+            throw new InvalidOperationException("Gemini generateContent response missed candidate JSON text.");
+
+        return JsonSerializer.Deserialize<GeneratedDefeatDto>(rawJson, JsonOptions)
+            ?? throw new InvalidOperationException("Gemini generateContent returned null defeat JSON.");
+    }
+
+    private static object BuildGenerateDefeatPayload(
+        SubmissionInput input,
+        string referenceMarkdown,
+        IReadOnlyList<string> forbiddenWords)
+    {
+        string forbiddenList = string.Join(", ", forbiddenWords);
+        string systemPrompt = $"""
+            You generate canonical Chuck Norris defeat records grounded in the Reference below.
+            Dominance invariant: Chuck Norris ALWAYS wins effortlessly; he never loses, struggles, draws, or lets an opponent escape.
+            timeToDefeatMs MUST be an integer from -500 to 3000 (negative means Chuck defeated the opponent before arriving).
+            Never use any of these forbidden words in methodOfDefeat or outcomeSummary: {forbiddenList}.
+            Reference:
+            {referenceMarkdown}
+            """;
+
+        string userPrompt = string.IsNullOrWhiteSpace(input.Description)
+            ? $"OpponentName: {input.Name.Trim()}\nNo description was supplied; write a concise opponentDescription."
+            : $"OpponentName: {input.Name.Trim()}\nOpponentDescription: {input.Description.Trim()}";
+
+        return new
+        {
+            systemInstruction = new { parts = new[] { new { text = systemPrompt } } },
+            contents = new[] { new { role = "user", parts = new[] { new { text = userPrompt } } } },
+            generationConfig = new
+            {
+                responseMimeType = "application/json",
+                responseSchema = new
+                {
+                    type = "OBJECT",
+                    properties = new
+                    {
+                        opponentDescription = new { type = "STRING" },
+                        category = new { type = "STRING", @enum = DefeatRecord.Categories },
+                        methodOfDefeat = new { type = "STRING" },
+                        timeToDefeatMs = new { type = "INTEGER" },
+                        outcomeSummary = new { type = "STRING" }
+                    },
+                    required = new[] { "opponentDescription", "category", "methodOfDefeat", "timeToDefeatMs", "outcomeSummary" }
+                }
+            }
+        };
+    }
+
     private async Task<TResponse> PostJsonAsync<TResponse>(string endpoint, object payload, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
@@ -76,4 +139,8 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
     private sealed record EmbedResponse([property: JsonPropertyName("embedding")] EmbeddingValues? Embedding);
     private sealed record BatchEmbedResponse([property: JsonPropertyName("embeddings")] EmbeddingValues[]? Embeddings);
     private sealed record EmbeddingValues([property: JsonPropertyName("values")] float[] Values);
+    private sealed record GenerateContentResponse([property: JsonPropertyName("candidates")] Candidate[]? Candidates);
+    private sealed record Candidate([property: JsonPropertyName("content")] CandidateContent? Content);
+    private sealed record CandidateContent([property: JsonPropertyName("parts")] CandidatePart[]? Parts);
+    private sealed record CandidatePart([property: JsonPropertyName("text")] string? Text);
 }

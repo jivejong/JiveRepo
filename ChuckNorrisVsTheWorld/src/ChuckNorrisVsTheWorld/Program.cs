@@ -26,6 +26,7 @@ builder.Services.AddHttpClient<IGeminiClient, GeminiClient>(client =>
     client.BaseAddress = new Uri(GeminiClient.BaseUrl);
     client.Timeout = TimeSpan.FromSeconds(15);
 });
+builder.Services.AddScoped<DashboardState>();
 builder.Services.AddScoped<Matcher>();
 builder.Services.AddScoped<SubmissionPipeline>();
 builder.Services.AddTransient<IngestRunner>();

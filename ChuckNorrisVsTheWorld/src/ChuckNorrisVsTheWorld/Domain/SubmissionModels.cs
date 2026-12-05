@@ -21,7 +21,13 @@ public sealed record OutcomeViewModel(
         challengeCount);
 }
 
+public sealed record GeneratedDefeatDto(
+    string OpponentDescription,
+    string Category,
+    string MethodOfDefeat,
+    int TimeToDefeatMs,
+    string OutcomeSummary);
+
 public sealed record SubmissionResult(
     OutcomeViewModel? Outcome = null,
-    string? ErrorMessage = null,
-    string? NoticeMessage = null);
+    string? ErrorMessage = null);

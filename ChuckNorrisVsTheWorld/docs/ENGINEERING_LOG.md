@@ -160,3 +160,15 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld/ChuckNorrisVsTheWorld.sln` passed 32/32 (`R008` schema rejections, `R009` forbidden words, `-500`/`3000` bounds, and benign substrings `"cities"`/`"withdraw"`).
 Traces: S-006, R-008, R-009
 Status: active
+
+## L-014 Miss generation via Gemini Flash Lite 3.1, validation gate, write-back, and same-session chart refresh
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Implemented `GeminiClient.GenerateDefeatAsync` (`gemini-3.1-flash-lite` structured JSON grounded in `Reference.md` and `forbidden-words.txt`), `DefeatStore.InsertAsync`, `DashboardState` UI refresh notifications, and the `SubmissionPipeline` miss-to-write-back flow wired to `CategoryChart.razor`.
+Why: Completes S-007 so unmatched opponents generate validated `LlmGenerated` records, persist with `ChallengeCount=1`, and refresh the Category chart in the same session under 30 seconds.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 36/36 (`MissGenerationTests` + full suite); live verification on `"A Haunted Spreadsheet"` completed in 1,495 ms, wrote `Source=LlmGenerated`/`ChallengeCount=1`, fired `DashboardState.Changed`, and updated category total 6 -> 7 across DB reopen.
+Traces: S-007, R-007, R-008, R-009, R-010, R-011, R-028, R-032
+Status: active

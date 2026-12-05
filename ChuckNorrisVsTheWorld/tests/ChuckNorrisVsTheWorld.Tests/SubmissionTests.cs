@@ -16,7 +16,14 @@ public sealed class SubmissionTests : IDisposable
     {
         _store = new DefeatStore($"Data Source={_dbPath}");
         var gemini = StubHttpHandler.CreateGeminiClient(_ => new { embedding = new { values = new[] { 0f, 1f } } }, out _);
-        _pipeline = new SubmissionPipeline(new Matcher(_store, gemini), _store);
+        var content = new ContentStore(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets")));
+        _pipeline = new SubmissionPipeline(
+            new Matcher(_store, gemini),
+            _store,
+            gemini,
+            new RecordValidator(content.LoadForbiddenWords()),
+            content,
+            new DashboardState());
     }
 
     public void Dispose()
