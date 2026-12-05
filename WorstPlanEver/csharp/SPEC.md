@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.1" project="WorstPlanEver">
+<requirements_spec source="user_chat" version="0.2" project="WorstPlanEver">
 <goal>
 <idea>A command-line Terraform analyzer that orchestrates local static analysis scanners, normalizes their findings with source context, and renders an infrastructure audit report in the Jeff Albertson (Comic Book Guy) persona.</idea>
 <problem>Engineers and platform teams ignore noisy Terraform linter output and security warnings, while ad-hoc shell scripts become brittle when merging multi-scanner outputs and generating actionable pull request feedback.</problem>
@@ -125,7 +125,7 @@
 <data_contracts>
 <contract id="DC-01">NormalizedFinding: SourceTool (tflint | trivy), RuleId (string), Severity (Critical | High | Medium | Low), FilePath (relative string), StartLine (int), EndLine (int), Message (string), HelpUri (optional string), CodeSnippet (string, max 25 lines with line numbers). Transient per run; no persistence.</contract>
 <contract id="DC-02">AuditReport XML (&lt;terraform_audit&gt;): root element containing &lt;opening_roast&gt; (string), &lt;findings&gt; with zero or more &lt;finding rule_id="..." file="..." line="..."&gt; elements (each containing &lt;cbg_roast&gt; and &lt;recommended_fix&gt;), and &lt;verdict pass="true|false"&gt; (string). Markdown fences wrapping XML from the AI response are stripped before parsing.</contract>
-<contract id="DC-03">CLI Interface: executable `WorstPlanEver` with command `WorstPlanEver analyze &lt;path&gt;` (default `.`) and options `--mode` (`dev` | `ci`, default `dev`), `--format` (`console` | `markdown` | `xml`, default `console`), `--fail-on` (`critical` | `high` | `medium` | `low` | `none`, default `high`), `--dry-run` (bool, default `false`), `--model` (string, default `gemini-2.5-flash`). Environment variable: `GEMINI_API_KEY`. Exit codes: `0` pass, `1` severity threshold breached, `2` missing scanners or fatal invocation error.</contract>
+<contract id="DC-03">CLI Interface: executable `WorstPlanEver` with command `WorstPlanEver analyze &lt;path&gt;` (default `.`) and options `--mode` (`dev` | `ci`, default `dev`), `--format` (`console` | `markdown` | `xml`, default `console`), `--fail-on` (`critical` | `high` | `medium` | `low` | `none`, default `high`), `--dry-run` (bool, default `false`), `--model` (string, default `gemini-3.1-flash-lite`). Environment variable: `GEMINI_API_KEY` (falls back to a local `.env` file in the working directory when unset). Exit codes: `0` pass, `1` severity threshold breached, `2` missing scanners or fatal invocation error.</contract>
 </data_contracts>
 <non_goals>
 <item>Automatic HCL file modification: the tool recommends fixes in output text and never edits user Terraform files.</item>
@@ -156,7 +156,7 @@
 </constraints>
 <assumptions_and_debt>
 <assumption status="open">Tier is set to T1 (personal/portfolio CLI tool with boundary validation, clear errors, and Must-requirement tests; no retries or config file system).</assumption>
-<assumption status="open">Default AI model ID is `gemini-2.5-flash`.</assumption>
+<assumption status="confirmed">Default AI model ID is `gemini-3.1-flash-lite`.</assumption>
 <assumption status="open">Subprocess execution timeout defaults to 60 seconds per run.</assumption>
 <assumption status="open">Terraform source context window is +/- 3 lines around the finding span, capped at 25 lines per snippet.</assumption>
 <assumption status="open">AI prompt payload is capped at the top 25 findings sorted by descending severity.</assumption>
@@ -169,6 +169,7 @@
 </open_questions>
 <change_log>
 <entry version="0.1" date="2026-12-02" r_ids="R-001,R-002,R-003,R-004,R-005,R-006,R-007,R-008,R-009,R-010,R-011,R-012,R-013,R-014">Initial specification for WorstPlanEver formatted to requirements_spec v2.1 schema.</entry>
+<entry version="0.2" date="2026-12-04" r_ids="R-008">Updated default AI model ID in DC-03 from gemini-2.5-flash to gemini-3.1-flash-lite and added local .env fallback for GEMINI_API_KEY.</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-12-02">
 <check n="1" result="na">No HANDOFF.md packet was provided; requirements were synthesized directly from user-confirmed discussion.</check>

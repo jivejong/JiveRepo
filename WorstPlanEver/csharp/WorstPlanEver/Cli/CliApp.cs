@@ -10,6 +10,8 @@ namespace WorstPlanEver.Cli;
 
 public static class CliApp
 {
+    private const string DefaultModel = "gemini-3.1-flash-lite";
+
     public static async Task<int> RunAsync(
         string[] args,
         TextWriter stdout,
@@ -54,7 +56,7 @@ public static class CliApp
         var formatOpt = new Option<string>("--format") { Description = "Output format: console, markdown, or xml", DefaultValueFactory = _ => "console" };
         var failOnOpt = new Option<string>("--fail-on") { Description = "Exit code 1 threshold: critical, high, medium, low, or none", DefaultValueFactory = _ => "high" };
         var dryRunOpt = new Option<bool>("--dry-run") { Description = "Output normalized findings without calling AI", DefaultValueFactory = _ => false };
-        var modelOpt = new Option<string>("--model") { Description = "Gemini model ID", DefaultValueFactory = _ => "gemini-2.5-flash" };
+        var modelOpt = new Option<string>("--model") { Description = "Gemini model ID", DefaultValueFactory = _ => DefaultModel };
 
         var command = new Command("analyze", "Analyze Terraform files in a directory")
         {
@@ -69,7 +71,7 @@ public static class CliApp
                     parseResult.GetValue(formatOpt) ?? "console",
                     parseResult.GetValue(failOnOpt) ?? "high",
                     parseResult.GetValue(dryRunOpt),
-                    parseResult.GetValue(modelOpt) ?? "gemini-2.5-flash",
+                    parseResult.GetValue(modelOpt) ?? DefaultModel,
                     stderr,
                     out var options))
             {
@@ -159,7 +161,7 @@ public static class CliApp
     private static IChatClient CreateGeminiClient(string modelId, Func<string, string?>? getEnvironmentVariable)
     {
         const string apiKeyEnvVar = "GEMINI_API_KEY";
-        Func<string, string?> lookup = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
+        Func<string, string?> lookup = getEnvironmentVariable ?? GetEnvironmentVariableOrDotEnv;
         string? apiKey = lookup(apiKeyEnvVar);
 
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -168,6 +170,51 @@ public static class CliApp
         }
 
         return new Client(apiKey: apiKey).AsIChatClient(modelId);
+    }
+
+    private static string? GetEnvironmentVariableOrDotEnv(string name)
+    {
+        string? fromEnv = Environment.GetEnvironmentVariable(name);
+        if (!string.IsNullOrWhiteSpace(fromEnv))
+        {
+            return fromEnv;
+        }
+
+        string dotEnvPath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
+        if (!File.Exists(dotEnvPath))
+        {
+            return null;
+        }
+
+        foreach (string rawLine in File.ReadLines(dotEnvPath))
+        {
+            string line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith('#'))
+            {
+                continue;
+            }
+
+            if (line.StartsWith("export ", StringComparison.Ordinal))
+            {
+                line = line[7..].TrimStart();
+            }
+
+            int eq = line.IndexOf('=');
+            if (eq <= 0 || !string.Equals(line[..eq].Trim(), name, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string value = line[(eq + 1)..].Trim();
+            if (value.Length >= 2 && ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
+            {
+                value = value[1..^1];
+            }
+
+            return value;
+        }
+
+        return null;
     }
 
     private static bool TryParseAnalyzeOptions(

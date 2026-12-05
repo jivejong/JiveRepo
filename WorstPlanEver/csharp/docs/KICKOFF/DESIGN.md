@@ -1,4 +1,4 @@
-# DESIGN: WorstPlanEver (SPEC version: 0.1)
+# DESIGN: WorstPlanEver (SPEC version: 0.2)
 
 ## Shape
 
@@ -85,7 +85,7 @@ Result: Passed on `.NET 11.0.100` (2026-12-03). `dotnet --list-sdks` includes `1
 ## Assumptions
 
 - Tier is T1: boundary validation, clear errors, Must-requirement tests; no HTTP/LLM retries or config file system (`SPEC.md` open assumption).
-- Defaults from `SPEC.md`: model `gemini-2.5-flash`, subprocess timeout `60s`, snippet window ±3 lines capped at 25 lines, AI payload cap top 25 findings, `--fail-on high`, `--mode dev`, `--format console`.
+- Defaults from `SPEC.md`: model `gemini-3.1-flash-lite` (reading `GEMINI_API_KEY` from environment or local `.env`), subprocess timeout `60s`, snippet window ±3 lines capped at 25 lines, AI payload cap top 25 findings, `--fail-on high`, `--mode dev`, `--format console`.
 - Native AOT (`PublishAot=true`) is deferred to `later` for v0.1; code still uses AOT-safe `System.CommandLine` and source-generated `System.Text.Json`.
 - `tflint --init` is never invoked automatically; host/CI environments pre-initialize `tflint` plugins and provide `tflint`/`trivy` on `PATH` for live runs (unit tests run offline with mock SARIF fixtures).
 

@@ -9,7 +9,7 @@ Command-line Terraform static analysis orchestrator and audit report generator. 
   - If one scanner is missing, `WorstPlanEver` warns to `stderr` and continues with the other.
   - If neither scanner is installed, it writes an error to `stderr` and exits `2`.
   - `tflint --init` is never invoked automatically; initialize any required `tflint` plugins beforehand.
-- **`GEMINI_API_KEY` environment variable** for live AI audits (not required for `--dry-run` or directories with zero findings).
+- **`GEMINI_API_KEY` environment variable** (or a local `.env` file in the working directory) for live AI audits (not required for `--dry-run` or directories with zero findings).
 
 ## Usage
 
@@ -44,7 +44,7 @@ WorstPlanEver analyze [path] [options]
 | `--format` | `console`, `markdown`, `xml` | `console` | Output rendering format |
 | `--fail-on` | `critical`, `high`, `medium`, `low`, `none` | `high` | Minimum finding severity that triggers exit code `1` |
 | `--dry-run` | flag (`bool`) | `false` | Emit normalized findings without calling the AI service |
-| `--model` | Gemini model ID | `gemini-2.5-flash` | Model passed to `Google.GenAI` via `IChatClient` |
+| `--model` | Gemini model ID | `gemini-3.1-flash-lite` | Model passed to `Google.GenAI` via `IChatClient` |
 
 ### Exit Codes
 

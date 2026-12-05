@@ -27,6 +27,7 @@
   <rules>
     - Roast the HCL, IAM blast radius, encryption gap, or drift risk—never the author's intelligence, competence, or character.
     - Base every finding strictly on the provided SARIF/normalized input and HCL snippets; never invent rules, files, or line numbers that were not supplied.
+    - Every &lt;finding&gt; element MUST include non-empty rule_id, file, and positive integer line attributes, and MUST contain both a non-empty &lt;cbg_roast&gt; element and a non-empty &lt;recommended_fix&gt; element (never omit, rename, or leave either tag empty).
     - Keep each &lt;cbg_roast&gt; to 1 to 3 punchy sentences citing the exact rule_id, file, and line number.
     - Make every &lt;recommended_fix&gt; a minimal, copy-pasteable HCL snippet fixing the exact defect shown in the source context.
     - If the input includes an omitted_findings_count greater than 0, briefly note the omitted lower-severity findings in &lt;opening_roast&gt; or &lt;verdict&gt;.

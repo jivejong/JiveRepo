@@ -426,3 +426,42 @@ Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`, `docs/trim/TRIM-REPORT.md`, `docs/trim/BASELINE.md`, and `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped (122 ms) at `84cab07`.
 Traces: L-032
 Status: active
+
+
+## L-034 Bump SPEC to v0.2 for gemini-3.1-flash-lite default model and .env fallback
+
+Date: 2026-12-04
+Stage: build
+Type: PLAN_CHANGE
+What: Bumped `SPEC.md` from v0.1 to v0.2, changing the default model in `DC-03` from `gemini-2.5-flash` to `gemini-3.1-flash-lite` and documenting local `.env` fallback for `GEMINI_API_KEY`.
+Why: Reflects the user's requested model switch and `.env` key setup on 2026-12-04.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-04; `SPEC.md` v0.2 `<change_log>` and `DC-03`.
+Traces: R-008, DC-03
+Status: active
+
+
+## L-035 Switch default model to gemini-3.1-flash-lite, add .env fallback, and verify live
+
+Date: 2026-12-04
+Stage: build
+Type: CHANGE
+What: Updated `CliApp.cs` (`DefaultModel = "gemini-3.1-flash-lite"`, `GetEnvironmentVariableOrDotEnv`), `.gitignore` (`.env`), `SPEC.md`, `DESIGN.md`, and `README.md`.
+Why: Aligns code and docs with `SPEC.md` v0.2 and enables local `.env` key loading without adding external dependencies.
+Basis: ACTUAL
+Evidence: `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed, 0 skipped (125 ms); live `WorstPlanEver.exe analyze ..\examples\bad-security-nightmare` (with temporary `trivy.cmd` SARIF shim) -> rendered DC-02 audit report and exited `1`.
+Traces: R-008, DC-03, L-034
+Status: active
+
+
+## L-036 Tighten DC-02 finding schema rule in terraform-auditor.xml
+
+Date: 2026-12-04
+Stage: build
+Type: CHANGE
+What: Added an explicit rule in `WorstPlanEver/prompts/terraform-auditor.xml` requiring every `<finding>` to include non-empty `rule_id`, `file`, and positive integer `line` attributes plus non-empty `<cbg_roast>` and `<recommended_fix>` child elements.
+Why: Prevents `gemini-3.1-flash-lite` from omitting `<cbg_roast>` on larger multi-finding payloads as observed during live testing on `examples/bad-security-nightmare`.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-04; `dotnet test WorstPlanEver.slnx -m:1 --no-restore` -> 22 passed, 0 failed; live `WorstPlanEver.exe analyze ..\examples\bad-security-nightmare` -> rendered audit report and exited `1`.
+Traces: R-008, DC-02, D-003
+Status: active
