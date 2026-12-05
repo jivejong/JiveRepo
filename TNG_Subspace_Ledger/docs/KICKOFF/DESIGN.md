@@ -69,7 +69,7 @@ Status: active
 Blocks: D-002 / D-005 / R-007 / R-010 / R-011
 Timebox: one session
 Exit: (1) Recorded versions of `python`, `dotnet`, `java`, `go`, `node`, `cargo`, and `docker` on Windows (surfacing any `.NET 11` or `Java 25` SDK gap before build); (2) one live no-SDK HTTPS `POST` to Gemini 3.1 Flash-Lite confirming exact model slug, `thinkingConfig` JSON key, `responseJsonSchema`, `maxOutputTokens: 512`, `finishReason`, and `usageMetadata` token paths; (3) one live free BigQuery NDJSON `WRITE_TRUNCATE` Batch Load + GoogleSQL `MERGE` (upsert + tombstone `DELETE`) + 24h cached Gold view query succeeding within the 10 GiB/day custom quota cap.
-Result: (filled when done)
+Result: Passed 2026-12-05. Toolchains: Python 3.10.6, .NET SDK 11.0.100, Java 25.0.5.1, Go 1.27.4, Node 24.19.0, Cargo/rustc 1.100.1, Docker 29.7.2. Gemini: model `gemini-3.1-flash-lite` on `v1beta` `generateContent` accepts `generationConfig.maxOutputTokens: 512`, `generationConfig.thinkingConfig.thinkingLevel: "minimal"`, `generationConfig.responseMimeType: "application/json"` and `generationConfig.responseJsonSchema`; replies carry `candidates[0].finishReason`, `candidates[0].content.parts[0].text`, and `usageMetadata.promptTokenCount` / `candidatesTokenCount` / `totalTokenCount` (no `thoughtsTokenCount` returned; `MAX_TOKENS` not triggered live). BigQuery (`US`): NDJSON `WRITE_TRUNCATE` load plus `MERGE` showed 1 row, then 0 after the tombstone; the repeated view query was a cache hit; project query quota is 10240 MiB/day. Credentials: `GOOGLE_APPLICATION_CREDENTIALS` pointing at the operator's `gcloud` application-default credentials file.
 
 ## Assumptions
 

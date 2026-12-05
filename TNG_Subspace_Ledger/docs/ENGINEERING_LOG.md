@@ -64,3 +64,39 @@ Basis: ACTUAL
 Evidence: User selected Option 5A on 2026-12-05; satisfies `R-007`–`R-010`, `R-015`, `DC-05`, `DC-06`, and Gemini REST/512-token constraints in `SPEC.md` v0.1.
 Traces: D-005, R-007, R-008, R-009, R-010, R-015, DC-05, DC-06
 Status: active
+
+## L-006 Add google-cloud-bigquery for BigQuery access from Python
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added `google-cloud-bigquery` 3.47.0 (Apache-2.0), installed in the git-ignored `TNG_Subspace_Ledger/.venv`. Its dependency tree includes `certifi` (MPL-2.0).
+Why: Service-account sign-in is not possible with the Python standard library alone, and the client covers batch load, job polling, and cache-hit reporting.
+Basis: ACTUAL
+Evidence: User chose "google-cloud-bigquery (Recommended)" when asked on 2026-12-05; pinned in `spike/requirements.txt`.
+Traces: SP-001, R-011, D-002
+Status: active
+
+## L-007 Move the local Python from 3.10 to a supported release
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Upgrade the local interpreter from Python 3.10.6 to 3.11 or later before `S-01` builds the Ferengi service.
+Why: The installed Google client libraries warn that they will publish no further updates for Python 3.10.
+Basis: SPECULATIVE
+Evidence: `.venv\Scripts\python.exe spike\preflight.py` on 2026-12-05 printed `FutureWarning: You are using a non-supported Python version (3.10.6)` from `google.api_core`.
+Traces: SP-001, S-01
+Status: open
+
+## L-008 SP-00 pre-flight verified toolchains, Gemini REST, and BigQuery load plus MERGE
+
+Date: 2026-12-05
+Stage: build
+Type: SPIKE
+What: Python 3.10.6, .NET SDK 11.0.100, Java 25.0.5.1, Go 1.27.4, Node 24.19.0, Cargo 1.100.1 and Docker 29.7.2 are installed, and `gemini-3.1-flash-lite` accepts `generationConfig` keys `maxOutputTokens`, `thinkingConfig.thinkingLevel: "minimal"`, `responseMimeType` and `responseJsonSchema`, returning `candidates[0].finishReason` and `usageMetadata.{promptTokenCount, candidatesTokenCount, totalTokenCount}`. A BigQuery NDJSON `WRITE_TRUNCATE` load plus `MERGE` showed 1 row then 0 after the tombstone, and the repeated view query was a cache hit.
+Why: Settles the DESIGN open question on the Gemini wire contract and SDK availability before `S-00`. Sign-in uses the operator's `gcloud` application-default credentials file through `GOOGLE_APPLICATION_CREDENTIALS`, because the user reported on 2026-12-05 that they cannot create a service-account key.
+Basis: ACTUAL
+Evidence: In `TNG_Subspace_Ledger/` with `.env` loaded, `.venv\Scripts\python.exe -W ignore::FutureWarning spike\preflight.py` exited 0 on 2026-12-05. A Service Usage `consumerQuotaMetrics` read the same day showed per-project `bigquery.googleapis.com/quota/query/usage` effective limit 10240 (MiB/day).
+Traces: SP-001, D-002, D-005, R-007, R-010, R-011
+Status: active
