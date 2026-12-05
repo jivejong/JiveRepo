@@ -1,0 +1,90 @@
+# DESIGN: Quadrant Subspace Ledger (SPEC version: 0.1)
+
+## Shape
+
+- **Operations Console & Analytics Dashboard (Browser):** Single-file zero-build `index.html` served statically from port `8081`; sends direct CORS calls to `8081–8086` for faction operations and to `8081/borg/*` for assimilation and analytics.
+- **Six Faction Services (localhost `8081–8086`, Dockerized after host verification):** Ferengi (`8081` Python/FastAPI/psycopg3), Federation (`8082` C#/.NET 11/Dapper), Cardassian (`8083` Java 25/Spring Boot/JdbcClient), Klingon (`8084` Go/net/http/pgx/sqlc), Romulan (`8085` Node 24/TS/Fastify/pg), and Vulcan (`8086` Rust/axum/sqlx) — all implementing the identical 8-route HTTP contract.
+- **Borg Assimilation & Analytics Router (inside `8081`):** Isolated FastAPI router (`POST /borg/assimilate`, `GET /borg/dashboard`) using env-var GCP credentials to extract incremental Bronze rows/tombstones, submit free BigQuery Batch Load + `MERGE` jobs, and query cached Gold views.
+- **Operational Bronze Store (Docker Compose PostgreSQL 16+):** Single Postgres instance hosting schema `bronze` (6 faction tables + `idempotency_keys`, `audit_events`, `borg_watermarks`); each service caps its pool at 5–10 connections with explicit SQL transactions.
+- **External Payload Synthesis (Gemini 3.1 Flash-Lite REST):** Invoked directly over HTTPS (no third-party SDK) by each faction service on `/simulate/*` with `thinking_level=minimal`, `responseJsonSchema`, and `maxOutputTokens=512`.
+- **Analytical Silver/Gold Store (Google BigQuery Always Free):** `subspace_silver.staging_batch` (ephemeral `WRITE_TRUNCATE` NDJSON load table), `subspace_silver.unified_logs` (merged canonical table), and Gold SQL Views (`subspace_gold.faction_severity_summary`, `subspace_gold.assimilation_overview`) backed by 24h query caching.
+- **Black-Box Verification Harness (Windows Host):** Shared test suite validating CRUD, optimistic locking, idempotency, audit events, synthesis, token accounting, diagnostics, readiness, and assimilation across all six ports.
+
+## Decisions
+
+### D-001 Co-locate Borg Assimilation, Analytics API, and Static Console on Port 8081
+
+Decision: Host `POST /borg/assimilate`, `GET /borg/dashboard`, and static `index.html` delivery in an isolated FastAPI router inside the Ferengi Python service (`8081`), with permissive CORS enabled across ports `8081–8086`.
+Options: Dedicated 7th Python/FastAPI service on port `8080` (adds an extra runtime process, port, Dockerfile, and Compose entry without satisfying any additional requirement).
+Why: Satisfies `R-011`, `R-012`, `R-013`, and the server-side env-var GCP credentials constraint with the fewest components, keeping code succinct and within the 2-weekend appetite.
+Basis: ACTUAL
+Traces: R-011, R-012, R-013 | constraint: single-file HTML/JS client, env-var GCP credentials, 2-weekend appetite
+Revisit when: Assimilation or dashboard availability must be isolated from Ferengi service restarts.
+Status: active
+
+### D-002 Incremental Tombstone Staging and GoogleSQL MERGE for BigQuery Assimilation
+
+Decision: Load incremental Bronze upserts (`updated_at > watermark`) and `bronze.audit_events` `'DELETE'` tombstones (`occurred_at > watermark`, after adding `'DELETE'` to `chk_audit_action` and indexing `(faction, occurred_at)`) as one free NDJSON `WRITE_TRUNCATE` Batch Load into `subspace_silver.staging_batch`, execute one GoogleSQL `MERGE` into `subspace_silver.unified_logs` (`WHEN MATCHED AND s.is_deleted THEN DELETE`, `WHEN MATCHED THEN UPDATE`, `WHEN NOT MATCHED AND NOT s.is_deleted THEN INSERT`), advance `bronze.borg_watermarks`, and expose aggregates via Gold SQL Views (`subspace_gold.faction_severity_summary`, `subspace_gold.assimilation_overview`).
+Options: Full active-key snapshot Batch Load with anti-join `DELETE` in BigQuery (re-extracts and reloads every active row across all 6 tables on every trigger, losing incremental watermark efficiency).
+Why: Satisfies `R-006`, `R-011`, `R-012`, `DC-03`, and `DC-04` using only free Batch Load jobs, minimal bytes processed under the 10 GiB/day custom quota cap, and automatic 24h BigQuery query caching on Gold Views.
+Basis: ACTUAL
+Traces: R-006, R-011, R-012, DC-03, DC-04 | constraint: BigQuery Always Free / no streaming inserts, $0 spend / 10 GiB/day quota cap
+Revisit when: Batch row volume exceeds single-job NDJSON memory/time bounds or per-faction Silver partitioning is required.
+Status: active
+
+### D-003 Uniform Eight-Route HTTP, Optimistic Locking, Idempotency, and RFC 9457 Error Contract
+
+Decision: Expose the same 8 routes on every faction port (`8081–8086`) — `GET /health` (`200`/`503` via `SELECT 1`), `GET /logs` (`200`), `GET /logs/{id}` (`200`/`404`), `POST /logs` (`201`), `PATCH /logs/{id}` (`200`, `version` in JSON body), `DELETE /logs/{id}?version={n}` (`200` JSON `{status, record_id, version, trace_id}`), `POST /simulate/create` (`201`, `DC-05`), `POST /simulate/escalate/{id}` (`200`, `DC-05`, `version` in JSON body) — using atomic `WHERE id = $1 AND version = $2` checks (`404` if absent, `409` if stale), optional `Idempotency-Key` (SHA-256 of canonical `METHOD|PATH|QUERY|CANONICAL_JSON_BODY` persisted atomically in `bronze.idempotency_keys`; mismatch returns `422`), optional `X-Trace-Id` (UUIDv4 generated if omitted and echoed everywhere), and RFC 9457 Problem Details (`DC-06`).
+Options: HTTP `If-Match` ETag header for optimistic locking with `204 No Content` deletes (adds ETag parsing boilerplate across 6 runtimes and special-cases empty bodies against `bronze.idempotency_keys.response_body JSONB NOT NULL`).
+Why: Gives all six language implementations, the operations console, and the shared Windows black-box harness a single uniform wire contract covering `R-001`–`R-010`, `R-014`, `DC-02`, `DC-05`, and `DC-06`.
+Basis: ACTUAL
+Traces: R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, DC-02, DC-05, DC-06 | constraint: six independent faction services, shared black-box verification harness
+Revisit when: External HTTP caching proxies require RFC 9110 ETag conditional headers.
+Status: active
+
+### D-004 Verbatim Starter DDL Mutability Boundaries and SQL-Side Canonical Normalization
+
+Decision: Adopt `assets/postgres_ddl.sql` columns verbatim (adding `'DELETE'` to `chk_audit_action` and `(faction, occurred_at)` index on `bronze.audit_events`), keep `id`, `sector`, and `created_at` immutable across all factions (with `klingon_logs.id` service-generated as `KLG-{uuid}` when omitted on create), restrict `PATCH`/`ESCALATE` to faction mutable fields — Ferengi (`latinum_net`, `contract_state`, `cargo_manifest`, `summary`), Federation (`directive_code`, `alert_condition`, `hail_payload`; `logged_at` immutable), Cardassian (`clearance_level`, `audit_hash`, `interrogation_notes`; `operative_badge` immutable), Klingon (`threat_rating`, `honor_status`, `battle_epoch`; `house_name` immutable), Romulan (`cloak_state`, `subspace_drift`, `telemetry`), Vulcan (`logic_state`, `sensor_variance`, `observation_notes`; `observed_at` immutable) — and compute `canonical_severity` (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`) and `unified_timestamp` (`logged_at`, `to_timestamp(battle_epoch)`, `observed_at`, or `updated_at`) deterministically in BigQuery SQL during `MERGE`.
+Options: Strip starter DDL tables to 3 domain columns each or allow every non-`sector` column to mutate (reduces native language/driver type diversity or corrupts immutable event timestamps and badge/house identifiers).
+Why: Preserves every native PostgreSQL type idiom across the 6 runtimes while satisfying `R-001`, `R-003`, `R-008`, `R-011`, `DC-01`, and `DC-04` with zero LLM tokens spent on analytical normalization.
+Basis: ACTUAL
+Traces: R-001, R-003, R-008, R-011, DC-01, DC-04 | constraint: no heavy ORMs, native language type coercions
+Revisit when: A faction schema changes or new severity levels are introduced in `SPEC.md`.
+Status: active
+
+### D-005 Token-Minimal Fail-Fast Gemini REST Synthesis and Non-Mutating EXPLAIN Diagnostics
+
+Decision: Call Gemini 3.1 Flash-Lite directly via HTTPS `POST` with a terse 2-line prompt, strict `responseJsonSchema` (bounded short strings), `thinking_level: "minimal"`, and `maxOutputTokens: 512`; on `/simulate/escalate/{id}`, pre-check record existence (`404`) and `version` (`409`) before calling Gemini while retaining atomic `WHERE id = $1 AND version = $2` in the write transaction; fail fast with `502`/`503` Problem Details and zero DB writes on HTTP error, `finishReason == "MAX_TOKENS"`, or parse/validation failure; populate `1_LLM_SYNTHESIS` token counts from `usageMetadata` and `4_BORG_ASSIMILATION` as `QUEUED_FOR_MANUAL_BATCH`; and implement opt-in `R-015` via `?explain=true` running non-mutating `EXPLAIN (FORMAT JSON)` attached to `3_DB_TRANSACTION.query_plan`.
+Options: Run `SAVEPOINT` + `EXPLAIN (ANALYZE, FORMAT JSON)` + `ROLLBACK TO SAVEPOINT` for `R-015` (doubles write execution, adds savepoint boilerplate across 6 DB drivers, and advances `SERIAL`/`IDENTITY` sequences).
+Why: Minimizes LLM token spend on both normal and stale-version escalation requests, enforces `R-007`–`R-010`, `R-015`, `DC-05`, and `DC-06` without third-party LLM SDKs, and guarantees `R-015` never persists extra rows or audit entries.
+Basis: ACTUAL
+Traces: R-007, R-008, R-009, R-010, R-015, DC-05, DC-06 | constraint: Gemini 3.1 Flash-Lite direct HTTPS REST, no LLM SDKs, 512 max output tokens
+Revisit when: Actual execution buffer/timing metrics (`EXPLAIN ANALYZE`) are explicitly required over planner estimates.
+Status: active
+
+## Spikes
+
+### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE
+
+Blocks: D-002 / D-005 / R-007 / R-010 / R-011
+Timebox: one session
+Exit: (1) Recorded versions of `python`, `dotnet`, `java`, `go`, `node`, `cargo`, and `docker` on Windows (surfacing any `.NET 11` or `Java 25` SDK gap before build); (2) one live no-SDK HTTPS `POST` to Gemini 3.1 Flash-Lite confirming exact model slug, `thinkingConfig` JSON key, `responseJsonSchema`, `maxOutputTokens: 512`, `finishReason`, and `usageMetadata` token paths; (3) one live free BigQuery NDJSON `WRITE_TRUNCATE` Batch Load + GoogleSQL `MERGE` (upsert + tombstone `DELETE`) + 24h cached Gold view query succeeding within the 10 GiB/day custom quota cap.
+Result: (filled when done)
+
+## Assumptions
+
+- Starter DDL (`assets/postgres_ddl.sql`) is authoritative for Bronze table definitions once `chk_audit_action` includes `'DELETE'` and `(faction, occurred_at)` is indexed on `bronze.audit_events`: required to reconcile `assets/postgres_ddl.sql` with `R-006` and `DC-03`.
+- Permissive CORS (`*`) across `8081–8086` is acceptable: `SPEC.md` sets Tier T1 public visibility with authentication explicitly in `non_goals`.
+- `bronze.audit_events.diff_jsonb` records the created payload on `CREATE`, changed fields on `PATCH`/`ESCALATE`, and the deleted snapshot on `DELETE`: satisfies `DC-03` auditability without adding schema columns.
+
+## Open questions
+
+- Exact Gemini 3.1 Flash-Lite REST model slug and `thinkingConfig` field casing, plus local Windows `.NET 11` / `Java 25` SDK availability (blocks: `D-005`, `R-007`, `R-010`, toolchain constraints — resolved by `SP-001`).
+
+## Rejected (do not revisit without new evidence)
+
+- Dedicated 7th Borg/Console backend service (port `8080`): adds an extra runtime, Dockerfile, and Compose entry without fulfilling any additional requirement.
+- Full active-key BigQuery anti-join delete propagation: re-extracts and reloads all active rows on every assimilation trigger instead of using incremental watermarks.
+- HTTP `If-Match` ETag locking and `204 No Content` delete responses: adds ETag parsing boilerplate across 6 runtimes and requires special-casing empty bodies in `bronze.idempotency_keys` (`JSONB NOT NULL`).
+- Dropping starter DDL columns or allowing immutable badges/event timestamps to mutate: weakens polyglot type variety and audit integrity.
+- `SAVEPOINT` + `EXPLAIN (ANALYZE)` for `R-015`: doubles write execution, increases cross-driver complexity, and consumes `SERIAL`/`IDENTITY` sequence values.
