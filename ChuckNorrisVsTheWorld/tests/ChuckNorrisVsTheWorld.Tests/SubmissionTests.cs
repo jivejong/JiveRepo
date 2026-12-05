@@ -15,7 +15,8 @@ public sealed class SubmissionTests : IDisposable
     public SubmissionTests()
     {
         _store = new DefeatStore($"Data Source={_dbPath}");
-        _pipeline = new SubmissionPipeline(new Matcher(_store), _store);
+        var gemini = StubHttpHandler.CreateGeminiClient(_ => new { embedding = new { values = new[] { 0f, 1f } } }, out _);
+        _pipeline = new SubmissionPipeline(new Matcher(_store, gemini), _store);
     }
 
     public void Dispose()

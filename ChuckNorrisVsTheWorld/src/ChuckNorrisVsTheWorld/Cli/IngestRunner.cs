@@ -1,11 +1,12 @@
 using System.Globalization;
+using ChuckNorrisVsTheWorld.Clients;
 using ChuckNorrisVsTheWorld.Data;
 using ChuckNorrisVsTheWorld.Domain;
 using CsvHelper;
 
 namespace ChuckNorrisVsTheWorld.Cli;
 
-public sealed class IngestRunner(IDefeatStore store)
+public sealed class IngestRunner(IDefeatStore store, IGeminiClient gemini)
 {
     public async Task<(bool Inserted, int Count, string Message)> RunAsync(string csvPath)
     {
@@ -35,7 +36,12 @@ public sealed class IngestRunner(IDefeatStore store)
                 Source: "CanonicalSeed"))
             .ToArray();
 
-        await store.InsertBatchAsync(records);
+        string[] texts = records
+            .Select(r => DefeatRecord.FormatEmbeddingText(r.OpponentName, r.OpponentDescription))
+            .ToArray();
+        var embeddings = await gemini.BatchEmbedAsync(texts);
+
+        await store.InsertBatchAsync(records, embeddings);
         return (true, records.Length, $"Ingested {records.Length} seed records.");
     }
 

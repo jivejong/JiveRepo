@@ -1,4 +1,5 @@
 using ChuckNorrisVsTheWorld.Cli;
+using ChuckNorrisVsTheWorld.Clients;
 using ChuckNorrisVsTheWorld.Data;
 using ChuckNorrisVsTheWorld.Domain;
 using Microsoft.Data.Sqlite;
@@ -11,8 +12,18 @@ public sealed class IngestAndChartTests : IDisposable
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"cnvtw_{Guid.NewGuid():N}.db");
     private readonly string _csvPath = Path.Combine(Path.GetTempPath(), $"cnvtw_{Guid.NewGuid():N}.csv");
     private readonly DefeatStore _store;
+    private readonly GeminiClient _gemini;
 
-    public IngestAndChartTests() => _store = new DefeatStore($"Data Source={_dbPath}");
+    public IngestAndChartTests()
+    {
+        _store = new DefeatStore($"Data Source={_dbPath}");
+        _gemini = StubHttpHandler.CreateGeminiClient(req =>
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(req.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
+            int count = doc.RootElement.GetProperty("requests").GetArrayLength();
+            return new { embeddings = Enumerable.Range(0, count).Select(_ => new { values = new[] { 1f, 0f } }).ToArray() };
+        }, out _);
+    }
 
     public void Dispose()
     {
@@ -33,7 +44,7 @@ public sealed class IngestAndChartTests : IDisposable
     [Fact]
     public async Task R001_IngestLoadsEverySeedRowAndChartTotalsN()
     {
-        var result = await new IngestRunner(_store).RunAsync(await WriteSampleCsvAsync(4));
+        var result = await new IngestRunner(_store, _gemini).RunAsync(await WriteSampleCsvAsync(4));
         var counts = await _store.GetCategoryCountsAsync();
 
         Assert.True(result.Inserted);
@@ -44,7 +55,7 @@ public sealed class IngestAndChartTests : IDisposable
     [Fact]
     public async Task R002_SecondIngestStopsWithAlreadySeededMessageAndUnchangedCount()
     {
-        var runner = new IngestRunner(_store);
+        var runner = new IngestRunner(_store, _gemini);
         await runner.RunAsync(await WriteSampleCsvAsync(3));
 
         var second = await runner.RunAsync(_csvPath);
@@ -57,7 +68,7 @@ public sealed class IngestAndChartTests : IDisposable
     [Fact]
     public async Task R003_SeededRecordsStartWithZeroChallengeCount()
     {
-        await new IngestRunner(_store).RunAsync(await WriteSampleCsvAsync(3));
+        await new IngestRunner(_store, _gemini).RunAsync(await WriteSampleCsvAsync(3));
         var rows = await _store.GetAllAsync();
 
         Assert.All(rows, r => Assert.Equal(0, r.ChallengeCount));
@@ -84,7 +95,7 @@ public sealed class IngestAndChartTests : IDisposable
     [Fact]
     public async Task R028_SeededRecordsCarryCanonicalSeedSourceTag()
     {
-        await new IngestRunner(_store).RunAsync(await WriteSampleCsvAsync(2));
+        await new IngestRunner(_store, _gemini).RunAsync(await WriteSampleCsvAsync(2));
         var rows = await _store.GetAllAsync();
 
         Assert.All(rows, r => Assert.Equal("CanonicalSeed", r.Source));

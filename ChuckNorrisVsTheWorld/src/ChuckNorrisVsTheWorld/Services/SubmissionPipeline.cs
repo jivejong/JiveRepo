@@ -10,7 +10,7 @@ public sealed class SubmissionPipeline(Matcher matcher, IDefeatStore store)
         if (string.IsNullOrWhiteSpace(input.Name))
             return new SubmissionResult(ErrorMessage: "Opponent name is required and cannot be empty or whitespace.");
 
-        var match = await matcher.MatchAsync(input.Name);
+        var match = await matcher.MatchAsync(input);
         if (match is null)
             return new SubmissionResult(NoticeMessage: $"No match found yet for '{input.Name.Trim()}'. Miss generation arrives in a later slice.");
 

@@ -28,6 +28,9 @@ public sealed record DefeatRecord(
 
     public static string NormalizeName(string name) =>
         Regex.Replace(name.Trim(), @"\s+", " ").ToLowerInvariant();
+
+    public static string FormatEmbeddingText(string name, string? description) =>
+        string.IsNullOrWhiteSpace(description) ? name.Trim() : $"{name.Trim()}: {description.Trim()}";
 }
 
 public sealed record CategoryCount(string Category, int Count);

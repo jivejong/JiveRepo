@@ -136,3 +136,15 @@ Basis: SPECULATIVE
 Evidence: `git -C ChuckNorrisVsTheWorld status --ignored --short src/ChuckNorrisVsTheWorld/Data` returned `!! src/ChuckNorrisVsTheWorld/Data/` on 2026-12-05.
 Traces: S-003, S-004
 Status: open
+
+## L-012 Gemini embedding client, batch-embedded ingest, and semantic cosine matching
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Implemented `IGeminiClient`/`GeminiClient` (`embedContent`, `batchEmbedContents` on `gemini-embedding-001`), float32 `Embedding` BLOB storage and lookup in `DefeatStore`, batch-embedded `IngestRunner`, and cosine similarity Lookup 1 (`>= 0.68`) in `Matcher`.
+Why: Completes S-005 so exact normalized matches stay offline while semantic paraphrases resolve via Gemini embeddings and increment `ChallengeCount`.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld/ChuckNorrisVsTheWorld.sln` passed 15/15 (`R005`, `R006` + earlier suite); live `ingest assets/seed-fixture.csv` stored 6 `3072`-dim embeddings (HTTP 200 in 390 ms) and live `Matcher` resolved `"Category Five Tropical Cyclone"` to `"A Category 5 Hurricane"` (`ChallengeCount=1`) while missing `"A Singing Toaster"`.
+Traces: S-005, R-005, R-006
+Status: active
