@@ -424,3 +424,51 @@ Basis: ACTUAL
 Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction cardassian --port 8083` exited 0 with 95 `ok` lines; the Ferengi suite (88), the Federation suite (90) and `--check-infra` (11) also exited 0. A live Gemini create and escalation the same day moved record 29 to version 2, and its `audit_hash` matched the SHA-256 of its notes both times.
 Traces: S-03, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
 Status: active
+
+## L-036 Klingon rules for id, battle_epoch and runtime
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: A caller-supplied `id` must be `KLG-` plus a lowercase UUID and a duplicate gives `409`, `battle_epoch` is required within years 1 to 9999, and the trace `runtime` is `go/net-http`. Recorded as `DESIGN.md` D-009.
+Why: `SPEC.md` and `D-004` did not say what identifiers or epochs a caller may send.
+Basis: ACTUAL
+Evidence: User chose the recommended option for all four questions on 2026-12-05.
+Traces: D-004, D-006, D-009, S-04, R-001, R-007
+Status: active
+
+## L-037 Add the Klingon module and tools
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added `github.com/jackc/pgx/v5` 5.13.0 to `klingon/go.mod`, and generate `klingon/db/` with `sqlc` 1.31.1 through `go run`, which adds nothing to the module.
+Why: `SPEC.md` names both for the Klingon service, and `sqlc` was not installed.
+Basis: ACTUAL
+Evidence: User approved pgx and chose "go run, pinned" on 2026-12-05; the license files of every module compiled in from pgx were MIT or BSD-3-Clause that day.
+Traces: S-04
+Status: active
+
+## L-038 Check caller-supplied identifiers in the shared suite
+
+Date: 2026-12-05
+Stage: build
+Type: DEVIATION
+What: Besides adding the Klingon profile, S-04 added R-001 checks, run for a faction whose profile names an `id_prefix`, that an id is generated, a supplied one is kept, and a duplicate gives `409` and persists nothing.
+Why: Klingon is the one faction whose caller may choose the identifier.
+Basis: ACTUAL
+Evidence: `harness/faction_suite.py` (`expect_caller_ids`); the Klingon suite passed with it on 2026-12-05 and the three earlier faction suites, which skip it, also passed.
+Traces: S-04, R-001, D-009
+Status: active
+
+## L-039 S-04 Klingon service
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: The Klingon service on port 8084 implements the eight-route contract in Go with `net/http`, pgx and `sqlc`-generated queries, and passes all 12 black-box groups.
+Why: It is the fourth of the six faction services.
+Basis: ACTUAL
+Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction klingon --port 8084` exited 0 with 100 `ok` lines; the Ferengi (88), Federation (90) and Cardassian (95) suites and `--check-infra` (11) also exited 0. A live Gemini create and escalation the same day moved record `KLG-94151d44-c33f-4f7c-a915-efd0e763ac87` to version 2.
+Traces: S-04, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active

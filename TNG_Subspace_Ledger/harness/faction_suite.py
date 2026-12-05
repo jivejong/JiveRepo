@@ -48,7 +48,52 @@ CARDASSIAN_ESCALATED = {
     "audit_hash": hashlib.sha256(CARDASSIAN_ESCALATION["interrogation_notes"].encode()).hexdigest(),
 }
 CARDASSIAN_SYNTHESIZED = {"sector": "Gamma Quadrant", "operative_badge": "OB-0001"}
+KLINGON_LOG = {
+    "sector": "Qo'noS",
+    "threat_rating": 7,
+    "house_name": "House of Martok",
+    "honor_status": "GLORIOUS",
+    "battle_epoch": 12622780800,
+}
+KLINGON_ESCALATION = {"threat_rating": 10, "honor_status": "CONTESTED", "battle_epoch": 12622867200}
+KLINGON_SYNTHESIZED = {"sector": "Gamma Quadrant", "house_name": "House of Duras", **KLINGON_ESCALATION}
 PROFILES = {
+    "klingon": {
+        "faction": "KLINGON",
+        "runtime": "go/net-http",
+        "table": "bronze.klingon_logs",
+        "id_prefix": "KLG-",
+        "valid_log": KLINGON_LOG,
+        "invalid_logs": {
+            "missing sector": {key: value for key, value in KLINGON_LOG.items() if key != "sector"},
+            "empty house name": {**KLINGON_LOG, "house_name": ""},
+            "threat 0": {**KLINGON_LOG, "threat_rating": 0},
+            "threat 11": {**KLINGON_LOG, "threat_rating": 11},
+            "fractional threat": {**KLINGON_LOG, "threat_rating": 7.5},
+            "unknown honor status": {**KLINGON_LOG, "honor_status": "MEEK"},
+            "missing battle_epoch": {key: value for key, value in KLINGON_LOG.items() if key != "battle_epoch"},
+            "battle_epoch after year 9999": {**KLINGON_LOG, "battle_epoch": 253402300800},
+            "id without the prefix": {**KLINGON_LOG, "id": "5f0c1c1e-8f6a-4a57-9c55-0d4f4f7a2b11"},
+            "id in upper case": {**KLINGON_LOG, "id": "KLG-5F0C1C1E-8F6A-4A57-9C55-0D4F4F7A2B11"},
+            "null id": {**KLINGON_LOG, "id": None},
+            "wrong-case field": {**KLINGON_LOG, "Sector": "Bajor"},
+        },
+        "changes": {"threat_rating": 8, "honor_status": "DISHONORED"},
+        "invalid_changes": {
+            "no mutable field": {},
+            "null honor status": {"honor_status": None},
+            "immutable sector": {"sector": "Bajor"},
+            "immutable house name": {"house_name": "House of Mogh"},
+            "immutable id": {"id": "KLG-00000000-0000-0000-0000-000000000001"},
+            "threat 11": {"threat_rating": 11},
+            "battle_epoch before year 1": {"battle_epoch": -62135596801},
+        },
+        "missing_ids": ["KLG-00000000-0000-0000-0000-000000000000", "not-a-klingon-id"],
+        "synthesized_log": KLINGON_SYNTHESIZED,
+        "synthesized_escalation": KLINGON_ESCALATION,
+        "created_values": KLINGON_SYNTHESIZED,
+        "escalated_values": KLINGON_ESCALATION,
+    },
     "cardassian": {
         "faction": "CARDASSIAN",
         "runtime": "java/spring-boot",
@@ -208,6 +253,20 @@ def r001_create(target: Target) -> None:
     for name, invalid in target.profile["invalid_logs"].items():
         expect_problem("R-001", target.send("POST", "/logs", invalid), 422, f"create with {name}")
     expect("R-001", target.counts() == before, "invalid creates persist nothing")
+    if "id_prefix" in target.profile:
+        expect_caller_ids(target, reply.body["id"])
+
+
+def expect_caller_ids(target: Target, generated: str) -> None:
+    """For a faction whose id is text: the service generates it unless the caller supplies a new one."""
+    prefix = target.profile["id_prefix"]
+    expect("R-001", generated.startswith(prefix), f"a generated id starts with {prefix}")
+    chosen = {**target.profile["valid_log"], "id": f"{prefix}{uuid.uuid4()}"}
+    reply = target.send("POST", "/logs", chosen)
+    expect("R-001", reply.status == 201 and reply.body["id"] == chosen["id"], "a supplied id is kept")
+    before = target.counts()
+    expect_problem("R-001", target.send("POST", "/logs", chosen), 409, "create with an id already in use")
+    expect("R-001", target.counts() == before, "a duplicate id persists nothing")
 
 
 def r002_read(target: Target) -> None:

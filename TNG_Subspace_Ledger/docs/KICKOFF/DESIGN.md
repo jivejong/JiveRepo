@@ -112,6 +112,23 @@ Traces: R-001, R-003, R-007, R-008, R-009, D-004, D-006 | constraint: Gemini 3.1
 Revisit when: `audit_hash` must prove the integrity of a specific document.
 Status: active
 
+### D-009 Klingon Field Rules for Identifiers and Battle Epoch
+
+Decision: The following extends `D-006`.
+
+- **Create:** `sector`, `threat_rating`, `house_name`, `honor_status` and `battle_epoch` are required.
+- **Identifier:** `id` is optional on create. A supplied `id` must be `KLG-` followed by a lowercase UUID, otherwise `422`; when omitted the service generates that shape. An `id` already in use gives `409` and writes nothing.
+- **Battle epoch:** `battle_epoch` is a Unix time in seconds from `-62135596800` to `253402300799` (years 1 to 9999); anything else is `422` from a caller and `502` from Gemini.
+- **Synthesis:** Gemini is never asked for `id`; the service generates it.
+- **Runtime:** Klingon's `runtime` is `go/net-http`.
+
+Options: Accept `KLG-` followed by free text, or any non-empty `id` (some would need escaping in URLs); answer a duplicate `id` with `422`; store any 64-bit `battle_epoch` (an extreme one could fail assimilation) or default it to the current time.
+Why: `SPEC.md` and `D-004` leave the caller-supplied identifier and the epoch range open, and BigQuery timestamps cannot hold dates outside years 1 to 9999.
+Basis: ACTUAL
+Traces: R-001, R-002, R-007, R-011, D-003, D-004, D-006, DC-06 | constraint: Google BigQuery Silver and Gold analytical layers
+Revisit when: Callers need identifiers of their own design.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE
