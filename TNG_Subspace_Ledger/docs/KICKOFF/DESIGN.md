@@ -129,6 +129,23 @@ Traces: R-001, R-002, R-007, R-011, D-003, D-004, D-006, DC-06 | constraint: Goo
 Revisit when: Callers need identifiers of their own design.
 Status: active
 
+### D-010 Romulan Field Rules for Subspace Drift, Telemetry and Large Numbers
+
+Decision: The following extends `D-006`.
+
+- **Create:** `sector`, `cloak_state` and `subspace_drift` are required; `telemetry` is an optional JSON object.
+- **Subspace drift:** `subspace_drift` allows 6 whole digits and 4 decimals, negatives included, is accepted as a string or a number, and is returned as a string with 4 decimals. Anything else is `422` from a caller and `502` from Gemini.
+- **Large numbers:** An integer beyond ±`9007199254740991`, or a number too large for a double, anywhere in a request body is `422`, and in a Gemini payload is `502`.
+- **Synthesis:** Gemini synthesizes `telemetry` as `{sensor, reading}`, a text and a number.
+- **Runtime:** Romulan's `runtime` is `typescript/fastify`.
+
+Options: Refuse negative drift (the database accepts it); return drift as a JSON number (differs from `latinum_net`); store large numbers digit for digit (needs custom JSON handling for requests, database reads and replays) or accept JavaScript's rounding (silently alters stored telemetry); leave `telemetry` out of synthesis.
+Why: `SPEC.md` and `D-004` leave these open, and JavaScript would otherwise alter large numbers without an error.
+Basis: ACTUAL
+Traces: R-001, R-003, R-007, R-008, R-009, D-004, D-006 | constraint: six independent faction services, shared black-box verification harness
+Revisit when: `telemetry` must carry numbers that a double cannot hold.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE

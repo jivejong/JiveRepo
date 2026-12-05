@@ -472,3 +472,51 @@ Basis: ACTUAL
 Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction klingon --port 8084` exited 0 with 100 `ok` lines; the Ferengi (88), Federation (90) and Cardassian (95) suites and `--check-infra` (11) also exited 0. A live Gemini create and escalation the same day moved record `KLG-94151d44-c33f-4f7c-a915-efd0e763ac87` to version 2.
 Traces: S-04, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
 Status: active
+
+## L-040 Romulan rules for subspace_drift, telemetry, large numbers and runtime
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: `subspace_drift` travels like `latinum_net` with 4 decimals, Gemini synthesizes `telemetry` as `{sensor, reading}`, numbers JavaScript cannot hold are refused, and the trace `runtime` is `typescript/fastify`. Recorded as `DESIGN.md` D-010.
+Why: `SPEC.md` and `D-004` did not settle these, and Node turned `9007199254740993` into `...992` and `1e400` into `null` without an error.
+Basis: ACTUAL
+Evidence: User chose the recommended option for all four questions on 2026-12-05.
+Traces: D-004, D-006, D-010, S-05, R-001, R-007
+Status: active
+
+## L-041 Add the Romulan service dependencies
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added `fastify` 5.12.8, `zod` 4.6.7 and `pg` 8.23.1, with `typescript` 7.0.2, `@types/node` 24.19.4 and `@types/pg` 8.23.1 for development, in `romulan/package.json`; `tsc` compiles into the git-ignored `romulan/dist/`.
+Why: `SPEC.md` names TypeScript, Fastify, Zod and `pg` for the Romulan service.
+Basis: ACTUAL
+Evidence: User chose "Approve, compile with tsc (Recommended)" on 2026-12-05; the `package.json` of every package in `romulan/package-lock.json` named MIT, ISC, BSD-3-Clause or Apache-2.0 that day.
+Traces: S-05
+Status: active
+
+## L-042 Decide what to do with high-precision fractions in Romulan telemetry
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Either refuse or store exactly a telemetry fraction that a double cannot hold, which the service now rounds. `D-010` covers only large integers and overflow.
+Why: A caller's stored telemetry can still differ from what was sent.
+Basis: SPECULATIVE
+Evidence: On 2026-12-05 `node -e` printed `0.12345678901234568` for `JSON.parse('0.1234567890123456789')` and `0` for `JSON.parse('1e-400')` on Node 24.19.0.
+Traces: D-010, R-001, S-05
+Status: open
+
+## L-043 S-05 Romulan service
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: The Romulan service on port 8085 implements the eight-route contract in TypeScript on Node.js 24 with Fastify, Zod and `pg`, and passes all 12 black-box groups.
+Why: It is the fifth of the six faction services.
+Basis: ACTUAL
+Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction romulan --port 8085` exited 0 with 95 `ok` lines; the Ferengi (88), Federation (90), Cardassian (95) and Klingon (100) suites exited 0, as did `--check-infra` (11) with the `BQ_DATASET_*` values from `.env.example`. A live Gemini create and escalation the same day moved record `333a14cf-256c-41eb-886a-2834a7410b42` to version 2.
+Traces: S-05, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active

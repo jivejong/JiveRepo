@@ -6,3 +6,5 @@ federation/obj/
 cardassian/.gradle/
 cardassian/build/
 klingon/bin/
+romulan/node_modules/
+romulan/dist/

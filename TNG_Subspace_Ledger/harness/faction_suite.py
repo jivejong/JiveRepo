@@ -57,7 +57,53 @@ KLINGON_LOG = {
 }
 KLINGON_ESCALATION = {"threat_rating": 10, "honor_status": "CONTESTED", "battle_epoch": 12622867200}
 KLINGON_SYNTHESIZED = {"sector": "Gamma Quadrant", "house_name": "House of Duras", **KLINGON_ESCALATION}
+ROMULAN_LOG = {
+    "sector": "Romulus",
+    "cloak_state": "ENGAGED",
+    "subspace_drift": "0.2500",
+    "telemetry": {"sensor": "tachyon grid", "reading": 4.5},
+}
+ROMULAN_ESCALATION = {
+    "cloak_state": "FLUCTUATING",
+    "subspace_drift": -12.5,
+    "telemetry": {"sensor": "gravitic array", "reading": 98.25},
+}
+# The drift is sent as a number and returned as a string with four decimals.
+ROMULAN_ESCALATED = {**ROMULAN_ESCALATION, "subspace_drift": "-12.5000"}
 PROFILES = {
+    "romulan": {
+        "faction": "ROMULAN",
+        "runtime": "typescript/fastify",
+        "table": "bronze.romulan_logs",
+        "valid_log": ROMULAN_LOG,
+        "invalid_logs": {
+            "missing sector": {key: value for key, value in ROMULAN_LOG.items() if key != "sector"},
+            "empty sector": {**ROMULAN_LOG, "sector": ""},
+            "unknown cloak state": {**ROMULAN_LOG, "cloak_state": "VISIBLE"},
+            "five decimals": {**ROMULAN_LOG, "subspace_drift": "0.00001"},
+            "seven whole digits": {**ROMULAN_LOG, "subspace_drift": 1000000},
+            "drift that is not a number": {**ROMULAN_LOG, "subspace_drift": "fast"},
+            "telemetry not an object": {**ROMULAN_LOG, "telemetry": ["ping"]},
+            "null telemetry": {**ROMULAN_LOG, "telemetry": None},
+            "integer JavaScript would round": {**ROMULAN_LOG, "telemetry": {"reading": 2**53 + 1}},
+            "number too large for a double": {**ROMULAN_LOG, "telemetry": {"reading": 10**400}},
+            "supplied id": {**ROMULAN_LOG, "id": "5f0c1c1e-8f6a-4a57-9c55-0d4f4f7a2b11"},
+        },
+        "changes": {"cloak_state": "DISENGAGED", "subspace_drift": "1.5000"},
+        "invalid_changes": {
+            "no mutable field": {},
+            "null cloak state": {"cloak_state": None},
+            "immutable sector": {"sector": "Bajor"},
+            "unknown cloak state": {"cloak_state": "VISIBLE"},
+            "five decimals": {"subspace_drift": 0.00001},
+            "null telemetry": {"telemetry": None},
+        },
+        "missing_ids": ["00000000-0000-0000-0000-000000000000", "not-a-uuid", "f" * 101],
+        "synthesized_log": {"sector": "Gamma Quadrant", **ROMULAN_ESCALATION},
+        "synthesized_escalation": ROMULAN_ESCALATION,
+        "created_values": {"sector": "Gamma Quadrant", **ROMULAN_ESCALATED},
+        "escalated_values": ROMULAN_ESCALATED,
+    },
     "klingon": {
         "faction": "KLINGON",
         "runtime": "go/net-http",
