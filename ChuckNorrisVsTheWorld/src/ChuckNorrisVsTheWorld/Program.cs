@@ -11,8 +11,15 @@ string? webRoot = !Directory.Exists("wwwroot") && Directory.Exists(Path.Combine(
     ? Path.GetFullPath(Path.Combine("src", "ChuckNorrisVsTheWorld", "wwwroot"))
     : null;
 
+string assetsDir = Directory.Exists("assets")
+    ? Path.GetFullPath("assets")
+    : Path.GetFullPath(Path.Combine("..", "..", "assets"));
+
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRoot });
 builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
+builder.Services.AddSingleton(new ContentStore(assetsDir));
+builder.Services.AddSingleton<IRecordValidator>(sp =>
+    new RecordValidator(sp.GetRequiredService<ContentStore>().LoadForbiddenWords()));
 builder.Services.AddSingleton<IDefeatStore>(_ => new DefeatStore($"Data Source={DefaultDbPath}"));
 builder.Services.AddHttpClient<IGeminiClient, GeminiClient>(client =>
 {

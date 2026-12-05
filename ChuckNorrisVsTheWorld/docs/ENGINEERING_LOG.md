@@ -148,3 +148,15 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld/ChuckNorrisVsTheWorld.sln` passed 15/15 (`R005`, `R006` + earlier suite); live `ingest assets/seed-fixture.csv` stored 6 `3072`-dim embeddings (HTTP 200 in 390 ms) and live `Matcher` resolved `"Category Five Tropical Cyclone"` to `"A Category 5 Hurricane"` (`ChallengeCount=1`) while missing `"A Singing Toaster"`.
 Traces: S-005, R-005, R-006
 Status: active
+
+## L-013 Record validator: DC-01 schema check and whole-word dominance check
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Added starter `assets/forbidden-words.txt`, `ContentStore.LoadForbiddenWords`, and `IRecordValidator`/`RecordValidator` enforcing DC-01 schema constraints and case-insensitive whole-word `\bterm\b` dominance checks, wired into DI.
+Why: Completes S-006 so generated and enriched records fail fast with field-named schema errors or dominance failure messages before any DB write.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld/ChuckNorrisVsTheWorld.sln` passed 32/32 (`R008` schema rejections, `R009` forbidden words, `-500`/`3000` bounds, and benign substrings `"cities"`/`"withdraw"`).
+Traces: S-006, R-008, R-009
+Status: active

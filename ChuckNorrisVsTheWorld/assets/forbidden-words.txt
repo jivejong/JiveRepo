@@ -1,0 +1,26 @@
+# Forbidden dominance-violating words (R-009, C3)
+lose
+loses
+lost
+losing
+draw
+draws
+stalemate
+tie
+ties
+tied
+struggle
+struggles
+struggled
+struggling
+escape
+escapes
+escaped
+escaping
+outmatched
+overwhelmed
+incapacitated
+unconscious
+exhausted
+injured
+wounded
