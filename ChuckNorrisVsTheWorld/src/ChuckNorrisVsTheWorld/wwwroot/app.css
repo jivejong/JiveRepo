@@ -1,0 +1,76 @@
+:root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --ink: #1e1c1a;
+    --muted: #665f57;
+    --accent: #b83a1b;
+    --track: #ebe6de;
+    --border: #ddd5c9;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+}
+
+.shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+.top-bar h1 {
+    margin: 0 0 1.25rem;
+    font-size: 1.75rem;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.card-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.total-badge {
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.category-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.svg-label {
+    fill: var(--ink);
+    font-size: 13px;
+}
+
+.svg-track {
+    fill: var(--track);
+}
+
+.svg-bar {
+    fill: var(--accent);
+}
+
+.svg-value {
+    fill: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+}

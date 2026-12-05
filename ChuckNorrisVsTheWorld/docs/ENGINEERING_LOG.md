@@ -100,3 +100,15 @@ Basis: ACTUAL
 Evidence: Live `sp002.exe` run on 2026-12-05 (`10/10` HTTP 200, avg `131.2 ms`, `0` rate-limit headers, `"explicit"` present in `/jokes/categories` and 5 search queries) plus `api.chucknorris.io` homepage and web search check.
 Traces: SP-002, S-002, R-022, R-023, R-025
 Status: active
+
+## L-009 Walking skeleton: Blazor + CLI shell, SQLite store, one-time ingest, and category chart
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Created the `.NET 10` Blazor Interactive Server + CLI solution, SQLite `DefeatStore`, one-time `IngestRunner` (`CsvHelper`), `assets/seed-fixture.csv`, and inline SVG `CategoryChart` covering all 7 categories.
+Why: Completes S-003 walking skeleton with local persistence, one-time ingest, zero starting `ChallengeCount`, `CanonicalSeed` tagging, and category chart display.
+Basis: ACTUAL
+Evidence: `dotnet test` passed 5/5 (`R001`, `R002`, `R003`, `R021`, `R028`); CLI `ingest assets/seed-fixture.csv` loaded 6 rows then blocked duplicate 2nd run; HTTP probe of `/` returned `<svg>` with `Total: 6` and all 7 categories (`3, 2, 1, 0`).
+Traces: S-003, R-001, R-002, R-003, R-021, R-028
+Status: active

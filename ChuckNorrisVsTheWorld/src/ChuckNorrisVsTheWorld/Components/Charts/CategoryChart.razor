@@ -1,0 +1,46 @@
+@inject IDefeatStore DefeatStore
+
+<section class="card" aria-label="Category Breakdown">
+    <div class="card-header">
+        <h2>Defeats by Category</h2>
+        <span class="total-badge">Total: @TotalCount</span>
+    </div>
+
+    @if (Counts.Count > 0)
+    {
+        const int labelWidth = 110;
+        const int barMaxWidth = 340;
+        const int rowHeight = 32;
+        int svgHeight = Counts.Count * rowHeight + 12;
+        int maxCount = Math.Max(1, Counts.Max(c => c.Count));
+
+        <svg viewBox="0 0 520 @svgHeight" class="category-svg" role="img" aria-label="Category breakdown bar chart">
+            @for (int i = 0; i < Counts.Count; i++)
+            {
+                var item = Counts[i];
+                int y = i * rowHeight + 8;
+                double width = item.Count == 0 ? 0 : Math.Max(4, (double)item.Count / maxCount * barMaxWidth);
+                @SvgText(0, y + 16, "svg-label", item.Category)
+                <rect x="@labelWidth" y="@(y + 3)" width="@barMaxWidth" height="18" rx="3" class="svg-track" />
+                @if (width > 0)
+                {
+                    <rect x="@labelWidth" y="@(y + 3)" width="@width.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)" height="18" rx="3" class="svg-bar" />
+                }
+                @SvgText(labelWidth + barMaxWidth + 12, y + 16, "svg-value", item.Count)
+            }
+        </svg>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<CategoryCount> Counts { get; set; } = [];
+    private int TotalCount => Counts.Sum(c => c.Count);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Counts = await DefeatStore.GetCategoryCountsAsync();
+    }
+
+    private static MarkupString SvgText(int x, int y, string cssClass, object value) =>
+        new($"<text x=\"{x}\" y=\"{y}\" class=\"{cssClass}\">{System.Net.WebUtility.HtmlEncode(value.ToString())}</text>");
+}
