@@ -233,3 +233,15 @@ Basis: ACTUAL
 Evidence: Commit 7af75de (-415 test lines, -1 test file); `go test -v -count=1 -cover ./...` passed (11 top-level / 20 subtests, 0 failed, 0 skipped, 2.86s).
 Traces: R-001, R-002, R-003, R-004, R-007, R-008, R-009, R-011, R-012, R-013, R-014, L-008, L-009, L-010, L-012, L-013, L-014
 Status: active
+
+## L-020 Close out WorstPlanEver Go (SPEC v0.2)
+
+Date: 2026-12-04
+Stage: close
+Type: CLOSE
+What: Closed out SPEC version 0.2 at tier T1 with all 19 of 19 findings from TRIM-REPORT.md applied (T-001..T-006, TT-001..TT-011, TC-001..TC-002).
+Why: Full test suite is green at HEAD with all Must requirements (R-001..R-011) verified and README.md and docs/CLOSE-OUT.md generated.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, README.md, and `go test -v -count=1 -cover ./...` passed at HEAD bad8a07 (11 top-level / 20 subtests, 0 failed, 0 skipped, 2.94s).
+Traces: L-019
+Status: active
