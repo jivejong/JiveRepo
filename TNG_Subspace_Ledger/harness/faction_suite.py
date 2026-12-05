@@ -21,7 +21,47 @@ FERENGI_ESCALATION = {
     "cargo_manifest": {"commodity": "latinum bars", "quantity": 3},
     "summary": "The buyer disputes the weight of every bar.",
 }
+FEDERATION_LOG = {
+    "sector": "Sector 001",
+    "directive_code": "PRIME-1",
+    "alert_condition": "GREEN",
+    "hail_payload": {"vessel": "USS Enterprise", "message": "Requesting standard orbit."},
+    "logged_at": "2369-04-12T08:30:00Z",
+}
+FEDERATION_ESCALATION = {
+    "directive_code": "OMEGA-4",
+    "alert_condition": "RED",
+    "hail_payload": {"vessel": "USS Defiant", "message": "Shields up, all hands to stations."},
+}
 PROFILES = {
+    "federation": {
+        "faction": "FEDERATION",
+        "runtime": "csharp/aspnetcore",
+        "table": "bronze.federation_logs",
+        "valid_log": FEDERATION_LOG,
+        "invalid_logs": {
+            "missing sector": {key: value for key, value in FEDERATION_LOG.items() if key != "sector"},
+            "empty directive code": {**FEDERATION_LOG, "directive_code": ""},
+            "unknown alert condition": {**FEDERATION_LOG, "alert_condition": "MAUVE"},
+            "missing logged_at": {key: value for key, value in FEDERATION_LOG.items() if key != "logged_at"},
+            "logged_at without an offset": {**FEDERATION_LOG, "logged_at": "2369-04-12T08:30:00"},
+            "hail not an object": {**FEDERATION_LOG, "hail_payload": ["on screen"]},
+            "null hail": {**FEDERATION_LOG, "hail_payload": None},
+            "unknown field": {**FEDERATION_LOG, "stardate": 1},
+        },
+        "changes": {"directive_code": "PRIME-2", "alert_condition": "YELLOW"},
+        "invalid_changes": {
+            "no mutable field": {},
+            "null directive code": {"directive_code": None},
+            "immutable sector": {"sector": "Bajor"},
+            "immutable logged_at": {"logged_at": "2370-01-01T00:00:00Z"},
+            "unknown alert condition": {"alert_condition": "MAUVE"},
+        },
+        "missing_ids": ["00000000-0000-0000-0000-000000000000", "not-a-uuid"],
+        "synthesized_log": {"sector": "Gamma Quadrant", "logged_at": "2371-02-03T04:05:06Z", **FEDERATION_ESCALATION},
+        "synthesized_escalation": FEDERATION_ESCALATION,
+        "escalated_values": FEDERATION_ESCALATION,
+    },
     "ferengi": {
         "faction": "FERENGI",
         "runtime": "python/fastapi",
@@ -47,7 +87,7 @@ PROFILES = {
         "synthesized_log": {"sector": "Gamma Quadrant", **FERENGI_ESCALATION},
         "synthesized_escalation": FERENGI_ESCALATION,
         "escalated_values": {**FERENGI_ESCALATION, "latinum_net": "9800.25"},
-    }
+    },
 }
 NODE_NAMES = ["1_LLM_SYNTHESIS", "2_TYPE_BOUNDARY", "3_DB_TRANSACTION", "4_BORG_ASSIMILATION"]
 PROBLEM_KEYS = {"type", "title", "status", "detail", "trace_id"}
@@ -184,7 +224,7 @@ def r005_idempotency(target: Target) -> None:
     headers = {"Idempotency-Key": str(uuid.uuid4())}
     target.send("POST", "/logs", valid, headers)
     before = target.counts()
-    different = target.send("POST", "/logs", {**valid, "summary": "Another deal."}, headers)
+    different = target.send("POST", "/logs", {**valid, "sector": "Deep Space Nine"}, headers)
     expect_problem("R-005", different, 422, "same key with a different payload")
     expect("R-005", target.counts() == before, "a mismatched key persists nothing")
     retry_headers = {"Idempotency-Key": str(uuid.uuid4())}
@@ -208,7 +248,7 @@ def r006_audit(target: Target) -> None:
     record = target.create()
     before = target.counts()
     path = f"/logs/{record['id']}"
-    target.send("POST", "/logs", target.profile["invalid_logs"]["empty summary"])
+    target.send("POST", "/logs", {**target.profile["valid_log"], "sector": ""})
     target.send("PATCH", path, {"version": 1})
     target.send("PATCH", path, {"version": 9, **target.profile["changes"]})
     target.send("DELETE", f"{path}?version=9")
@@ -222,7 +262,7 @@ def r007_simulated_create(target: Target) -> None:
     created = reply.status == 201 and outcome["status"] == "CREATED" and outcome["version"] == 1
     expect("R-007", created, "simulated create returns a version 1 record in a trace")
     expect("R-007", target.read(outcome["record"]).body == outcome["record"], "the synthesized record is persisted")
-    unusable = {key: value for key, value in target.profile["synthesized_log"].items() if key != "summary"}
+    unusable = {key: value for key, value in target.profile["synthesized_log"].items() if key != "sector"}
     failures = (
         ("service unavailable", lambda: target.gemini.fail(503), 503),
         ("rate limit", lambda: target.gemini.fail(429), 503),
@@ -256,6 +296,11 @@ def r008_simulated_escalation(target: Target) -> None:
     expect("R-008", target.read(record).body == outcome["record"], "rejected escalations leave the log unchanged")
 
 
+def is_number(value) -> bool:
+    # JSON has one number type, and some runtimes write a whole number of milliseconds without a decimal point.
+    return type(value) in (int, float)
+
+
 def is_uniform_trace(target: Target, reply: Reply, trace_id: str) -> bool:
     trace = reply.body
     nodes = trace["plan_nodes"]
@@ -263,9 +308,9 @@ def is_uniform_trace(target: Target, reply: Reply, trace_id: str) -> bool:
         trace["trace_id"] == reply.headers.get("X-Trace-Id") == trace_id
         and trace["faction"] == target.profile["faction"]
         and trace["runtime"] == target.profile["runtime"]
-        and isinstance(trace["total_duration_ms"], float)
+        and is_number(trace["total_duration_ms"])
         and [node["node"] for node in nodes] == NODE_NAMES
-        and all(isinstance(node["duration_ms"], float) for node in nodes)
+        and all(is_number(node["duration_ms"]) for node in nodes)
         and nodes[3]["status"] == "QUEUED_FOR_MANUAL_BATCH"
     )
 

@@ -268,3 +268,75 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-05, "accept L-020"; `docs/KICKOFF/DESIGN.md` D-006.
 Traces: L-017, L-018, L-019, L-020, D-006, S-02
 Status: active
+
+## L-023 Federation wire rules for logged_at, hail_payload and runtime
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: `logged_at` is required on create and needs `Z` or `+hh:mm`, and every timestamp is returned in UTC ending in `Z`. Gemini synthesizes `hail_payload` as `{vessel, message}`, and the trace `runtime` is `csharp/aspnetcore`.
+Why: `SPEC.md` and `DESIGN.md` D-006 do not settle these for the Federation fields.
+Basis: ACTUAL
+Evidence: User chose the recommended option for all four questions on 2026-12-05; the `federation` profile in `harness/faction_suite.py` rejects a missing or offset-less `logged_at` and requires the runtime string.
+Traces: D-006, R-001, R-007, R-009, S-02
+Status: active
+
+## L-024 Add the Federation service dependencies
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added `Npgsql` 11.0.0 (PostgreSQL license) and `Dapper` 2.1.100 (Apache-2.0) in `federation/Federation.csproj`; neither brings a further NuGet package.
+Why: `SPEC.md` names both for the Federation service.
+Basis: ACTUAL
+Evidence: The `SPEC.md` technical constraint naming the six stacks; on 2026-12-05 `federation/obj/project.assets.json` listed only these two libraries and their nuspec files gave these licenses.
+Traces: S-02
+Status: active
+
+## L-025 Make the shared harness independent of Ferengi
+
+Date: 2026-12-05
+Stage: build
+Type: DEVIATION
+What: Besides adding the Federation profile, S-02 replaced three uses of the Ferengi-only `summary` field in the suite with `sector`, and trace durations may now be any JSON number rather than only a decimal one.
+Why: The suite could not judge another faction correctly, and .NET writes a whole number of milliseconds such as `0` without a decimal point.
+Basis: ACTUAL
+Evidence: `harness/faction_suite.py` (`is_number`, `r005_idempotency`, `r006_audit`, `r007_simulated_create`); both faction suites passed with these changes on 2026-12-05.
+Traces: S-02, R-005, R-006, R-007, R-009
+Status: active
+
+## L-026 Record the Federation wire rules in DESIGN.md
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Add the contract in `L-023` to `DESIGN.md` before `S-03`, stating that the UTC `Z` timestamp format applies to all six services and that trace durations are any JSON number.
+Why: The four remaining services must match, and the log is not among the sources of truth in `AGENTS.md`.
+Basis: SPECULATIVE
+Evidence: `docs/KICKOFF/DESIGN.md` D-006 states no timestamp format or number form.
+Traces: D-006, L-023, L-025, S-03
+Status: open
+
+## L-027 Recover the first Federation request after a database restart
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Stop the first non-health request after a Postgres restart from failing on a dead pooled connection.
+Why: Ferengi checks each connection on checkout and Npgsql does not, while `R-014` only requires `/health` to recover.
+Basis: SPECULATIVE
+Evidence: On 2026-12-05, after `docker compose restart postgres` with no `/health` call, `GET /logs` on port 8082 returned 500 once and then 200 twice.
+Traces: R-014, S-02
+Status: open
+
+## L-028 S-02 Federation service
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: The Federation service on port 8082 implements the eight-route contract in C# .NET 11 with Npgsql and Dapper and passes all 12 black-box groups. `/health` clears the pool before probing, so it recovers after a database restart.
+Why: It is the second of the six faction services.
+Basis: ACTUAL
+Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction federation --port 8082` exited 0 with 89 `ok` lines; the Ferengi suite (87) and `--check-infra` (11) also exited 0. A live Gemini create and escalation the same day moved record `856504a5-ccf3-4016-8617-10ec3805b493` to version 2.
+Traces: S-02, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active
