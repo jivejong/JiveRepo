@@ -1,5 +1,7 @@
 # Rap_Battle — East Coast vs. West Coast AI Cypher
 
+![Rap Battle Banner](static/images/banner.jpg)
+
 A stateless, turn-based multi-agent hip-hop battle web app featuring distinct LLM personas, agent-controlled stage beats and lighting, parallel real-time Heat Index moderation with mid-verse mic cuts, live Google Gemini TTS voice synthesis, and in-app session telemetry.
 
 ## Features
