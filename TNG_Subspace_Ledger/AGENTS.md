@@ -43,7 +43,7 @@ If these conflict and the order does not resolve it, stop and ask.
 - [basis: given | area: technical] Invoke Gemini 3.1 Flash-Lite directly over HTTPS REST with thinking_level set to minimal, enforced responseJsonSchema, and a hard ceiling of 512 maximum output tokens per synthesis request; third-party LLM SDKs are forbidden.
 - [basis: given | area: technical] Exclude heavy ORM frameworks across all six services and prohibit compile-time database connection dependencies in the Rust build (use runtime-checked queries or offline sqlx metadata).
 - [basis: given | area: technical] Target a local Windows host OS with live internet connectivity required for Gemini API and Google BigQuery requests.
-- [basis: given | area: technical] Use only dependencies distributed under permissive open-source licenses.
+- [basis: given | area: technical] Use only dependencies distributed under permissive open-source licenses, with exceptions for psycopg v3 and its psycopg-binary and psycopg-pool packages (LGPL-3.0) and for certifi (MPL-2.0), each used unmodified.
 - [basis: given | area: technical] Operate at low interactive data volume with no hard latency ceiling at Tier T1 and unauthenticated public endpoint access; supply API keys and GCP credentials strictly via environment variables.
 - [basis: given | area: environment] Run PostgreSQL in Docker Compose while executing the six faction services directly on localhost (ports 8081–8086) during development to avoid container rebuild loops.
 - [basis: chosen | area: environment] Deliver Dockerfiles and Compose service definitions for all six faction services and the console after host black-box verification passes across all ports.
