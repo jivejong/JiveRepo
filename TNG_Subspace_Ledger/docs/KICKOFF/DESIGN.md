@@ -62,6 +62,26 @@ Traces: R-007, R-008, R-009, R-010, R-015, DC-05, DC-06 | constraint: Gemini 3.1
 Revisit when: Actual execution buffer/timing metrics (`EXPLAIN ANALYZE`) are explicitly required over planner estimates.
 Status: active
 
+### D-006 Approved Wire Contract Established by the Ferengi Reference Service
+
+Decision: Every faction service reproduces the following, which fills in `D-003` and `D-005`.
+
+- **Request validation:** Required text fields are non-empty, enumerated fields accept only the database values, extra decimal places are rejected rather than rounded, and an optional JSON object field defaults to `{}`. Unknown or immutable fields give `422`. `PATCH` needs `version` plus at least one mutable field, none of them `null`.
+- **Ferengi fields:** `sector`, `latinum_net`, `contract_state` and `summary` are required on create. `latinum_net` allows 14 digits with 2 decimals, is returned as a string, and is accepted as a string or a number.
+- **Reads and delete:** `GET /logs` is an unpaged array ordered by `id`, record fields are named like the database columns, and a missing or malformed id gives `404`. `DELETE` returns `{status: "DELETED", record_id, version, trace_id}` with `record_id` as a string and `version` as the deleted version, which its audit entry also records.
+- **Execution trace:** `{trace_id, faction, runtime, total_duration_ms, outcome, plan_nodes}`, where `outcome` is `{status: "CREATED" | "ESCALATED", record_id (string), version, record}` and `plan_nodes` are `{node, duration_ms}` in `DC-05` order. `1_LLM_SYNTHESIS` adds `prompt_tokens`, `completion_tokens` and `max_output_tokens`; `3_DB_TRANSACTION` adds `query_plan` when `explain=true`; `4_BORG_ASSIMILATION` adds `status: "QUEUED_FOR_MANUAL_BATCH"`. `faction` is upper case; Ferengi's `runtime` is `python/fastapi`.
+- **Errors and health:** Problem Details use `type: "about:blank"`, the standard HTTP title, a specific `detail` and `trace_id`, as `application/problem+json`. Validation failures, malformed JSON and idempotency mismatches are `422`. A healthy `/health` returns `{"status": "healthy"}`; an unreachable database returns a `503` problem.
+- **Synthesis:** `POST /simulate/create` takes no body and Gemini generates every field, including `sector`; Ferengi's synthesized `cargo_manifest` is `{commodity, quantity}`. An unreachable Gemini, a 30 s timeout (no retries), or a `429` or `503` reply gives `503`; any other unusable reply, including `MAX_TOKENS` or an invalid payload, gives `502`.
+- **Idempotency and tracing:** Only successful mutations are saved against an `Idempotency-Key`, so a failed request can be retried. A replay returns the saved status and body without calling Gemini. `X-Trace-Id` accepts any caller string, and the response header carries the current request's value.
+- **Harness:** It serves a fake Gemini on `127.0.0.1:8099`, which the service under test is started against through `GEMINI_API_BASE_URL`, and it tests the unreachable-database case by stopping the Compose Postgres.
+
+Options: Send `latinum_net` as a JSON number (risks precision loss across runtimes); have the harness stub forward success cases to real Gemini (non-repeatable and spends tokens).
+Why: `SPEC.md` and `D-003` leave these shapes open, and one shared harness and console require all six services to answer identically.
+Basis: ACTUAL
+Traces: R-001, R-002, R-003, R-004, R-005, R-007, R-008, R-009, R-010, R-014, R-015, DC-05, DC-06 | constraint: six independent faction services, shared black-box verification harness
+Revisit when: A faction field needs a validation or wire-format rule that this decision does not cover.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE

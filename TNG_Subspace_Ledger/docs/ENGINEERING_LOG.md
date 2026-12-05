@@ -243,7 +243,7 @@ Why: Five more services must reproduce it, and the log is not among the sources 
 Basis: SPECULATIVE
 Evidence: `AGENTS.md` lists `SPEC.md`, `DESIGN.md` and `PLAN.md` as the sources of truth, and `DESIGN.md` D-003 does not state these shapes.
 Traces: D-003, L-017, L-018, L-019, S-02
-Status: open
+Status: accepted
 
 ## L-021 S-01 Ferengi reference service and 12-group black-box harness
 
@@ -255,4 +255,16 @@ Why: This is the reference the other five services copy, and it now stops for th
 Basis: ACTUAL
 Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction ferengi --port 8081` exited 0 with 87 `ok` lines, and `--check-infra` exited 0. A live `/simulate/escalate` call against Gemini the same day moved record 49 from version 2 to 3 with new values.
 Traces: S-01, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active
+
+## L-022 Record the approved wire contract as DESIGN.md D-006
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Accepted `L-020` and added `D-006` to `DESIGN.md`, restating the contract in `L-017` to `L-019` with the Ferengi-only field rules marked as such.
+Why: Later slices read the contract from a source of truth instead of relying on the log.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-05, "accept L-020"; `docs/KICKOFF/DESIGN.md` D-006.
+Traces: L-017, L-018, L-019, L-020, D-006, S-02
 Status: active
