@@ -148,3 +148,9 @@ This is the source of truth for the mythic Chuck Norris; the lore document is sy
 | J2 | Technology | When Chuck Norris hallucinates, he creates frontier LLMs |
 | J3 | Technology | Defeated the Cloud at chess in -500 ms |
 | J4 | Technology | The outages at Microsoft, the airlines and elsewhere came from him typing SYS 64738 on his C64 |
+| J5 | Profile | Type: Legendary |
+| J6 | Profile | Height: 6'1" (variable) |
+| J7 | Profile | Weight: 200 lbs (or more) |
+| J8 | Profile | Origin: Texas, USA |
+| J9 | Profile | Era: Since 1940 |
+| J10 | Profile | Description: Not a man, but a force of nature. Chuck Norris bends the laws of physics, defeats the impossible, and reminds the universe who's in charge. |
