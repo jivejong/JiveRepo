@@ -82,6 +82,21 @@ Traces: R-001, R-002, R-003, R-004, R-005, R-007, R-008, R-009, R-010, R-014, R-
 Revisit when: A faction field needs a validation or wire-format rule that this decision does not cover.
 Status: active
 
+### D-007 Federation Field Rules and Shared Timestamp and Duration Formats
+
+Decision: The following extends `D-006`.
+
+- **Timestamps (all six services):** Every timestamp is returned in UTC ending in `Z`.
+- **Trace durations (all six services):** `duration_ms` and `total_duration_ms` are any JSON number, so a whole value may be written without a decimal point.
+- **Federation fields:** `logged_at` is required on create and needs `Z` or a `±hh:mm` offset; it is converted to UTC. Gemini synthesizes `hail_payload` as `{vessel, message}`. Federation's `runtime` is `csharp/aspnetcore`.
+
+Options: Fill an omitted `logged_at` with the current time (invents when the event happened, which only the caller knows); read a `logged_at` without an offset as UTC (guesses the caller's zone); synthesize `hail_payload` as `{vessel, message, priority}` (costs more tokens).
+Why: `SPEC.md` and `D-006` leave these open, and one shared harness and console require all six services to answer identically.
+Basis: ACTUAL
+Traces: R-001, R-002, R-007, R-009, DC-05 | constraint: six independent faction services, shared black-box verification harness
+Revisit when: Another faction accepts a caller-supplied timestamp, or a faction field needs a rule that neither `D-006` nor this decision covers.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE

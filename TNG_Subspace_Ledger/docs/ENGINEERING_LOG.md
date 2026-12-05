@@ -315,7 +315,7 @@ Why: The four remaining services must match, and the log is not among the source
 Basis: SPECULATIVE
 Evidence: `docs/KICKOFF/DESIGN.md` D-006 states no timestamp format or number form.
 Traces: D-006, L-023, L-025, S-03
-Status: open
+Status: accepted
 
 ## L-027 Recover the first Federation request after a database restart
 
@@ -339,4 +339,16 @@ Why: It is the second of the six faction services.
 Basis: ACTUAL
 Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction federation --port 8082` exited 0 with 89 `ok` lines; the Ferengi suite (87) and `--check-infra` (11) also exited 0. A live Gemini create and escalation the same day moved record `856504a5-ccf3-4016-8617-10ec3805b493` to version 2.
 Traces: S-02, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active
+
+## L-029 Record the Federation wire rules as DESIGN.md D-007
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Accepted `L-026` and added `D-007` to `DESIGN.md`, applying UTC `Z` timestamps and any-JSON-number trace durations to all six services and recording the Federation field rules from `L-023`.
+Why: The four remaining services read the contract from a source of truth instead of relying on the log.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-05, "L-026. Add my answers to Design.md"; the same day all 298 `created_at` and `updated_at` values from Ferengi's `GET /logs` ended in `Z`.
+Traces: L-023, L-025, L-026, D-007, S-03
 Status: active
