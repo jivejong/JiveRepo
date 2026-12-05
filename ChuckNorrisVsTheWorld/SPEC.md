@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.1" project="chuck-norris-vs-the-world">
+<requirements_spec source="user_chat" version="0.2" project="chuck-norris-vs-the-world">
 <goal>
 <idea>A C# app that keeps a Chuck Norris profile, built from fixed lore plus changing defeat data, alongside an analytics dashboard; users submit new opponents and get back a defeat outcome.</idea>
 <problem>Jong needs a portfolio domain other than Northwind to show C#, data pipelines, RAG and AI engineering. The users are Jong running the app locally and portfolio reviewers who clone the public repo.</problem>
@@ -330,6 +330,10 @@
 <constraint basis="given" area="working">Coding agent: Gemini Antigravity, one agent only on this project, with Neon for planning and design and Hydrogen for coding.</constraint>
 <constraint basis="chosen" area="working">Weekday commits and pushes only after 6 PM; agents never commit or push during the day.</constraint>
 <constraint basis="chosen" area="working">Jong reviews at the end of each build phase defined by the design stage.</constraint>
+<constraint basis="chosen" area="technical">Stack (D-001): Single .NET 10 (net10.0) ASP.NET Core Blazor Interactive Server + CLI (ingest, rebuild) binary with inline SVG charts.</constraint>
+<constraint basis="chosen" area="technical">Datastore &amp; CSV (D-002): Local SQLite via Microsoft.Data.Sqlite (MIT) and seed CSV parsing via CsvHelper (Apache-2.0/MS-PL).</constraint>
+<constraint basis="chosen" area="technical">Matching (D-003): Hybrid exact normalized-name lookup followed by in-memory cosine similarity over Gemini float32 embeddings stored in SQLite.</constraint>
+<constraint basis="chosen" area="technical">External APIs (D-004): Gemini Flash Lite 3.1 and Gemini embeddings via direct typed HttpClient (GEMINI_API_KEY env var, responseSchema JSON); api.chucknorris.io via typed HttpClient with 3s timeout.</constraint>
 </constraints>
 
 <assumptions_and_debt>
@@ -362,6 +366,7 @@
 
 <change_log>
 <entry version="0.1" date="2026-12-05" r_ids="R-001 to R-032">Initial spec from kickoff handoff v1; F-14 promoted to Must; R-032 derived from success and C10.</entry>
+<entry version="0.2" date="2026-12-05" r_ids="D-001 to D-004">Appended chosen technology constraints from design phase under D5 (.NET 10 Blazor Server + CLI, SQLite/CsvHelper, Gemini embeddings + Flash Lite 3.1 REST HttpClient).</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-12-05">
 <check n="1" result="pass">F-01 to F-09 map to R-001 to R-021; F-14 (promoted) maps to R-003 and R-006.</check>

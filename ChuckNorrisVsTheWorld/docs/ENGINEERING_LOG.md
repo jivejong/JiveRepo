@@ -1,0 +1,78 @@
+# Engineering log: chuck-norris-vs-the-world
+
+Opened: 2026-12-05
+SPEC version: 0.2
+Lock: tier T1; situation greenfield; style minimalist_surgeon
+Standard: engineering-log-standard 2
+
+## L-001 Single .NET 10 Blazor Interactive Server + CLI binary with inline SVG charts
+
+Date: 2026-12-05
+Stage: design
+Type: DECISION
+What: Use one `.NET 10` (`net10.0`) ASP.NET Core Blazor Interactive Server app with inline SVG charts and CLI subcommands (`ingest`, `rebuild`).
+Why: Keeps the app in pure C# on the installed `.NET 10` LTS with zero Node/CDN tooling, direct same-session refresh, and shared DI services for CLI commands.
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-12-05; `dotnet --list-sdks` confirmed `10.0.115`; traces to C1, R-001, R-004, R-011–R-021, R-026, R-027, R-029, R-030.
+Traces: D-001, R-001, R-004, R-011, R-012, R-013, R-014, R-015, R-016, R-017, R-018, R-019, R-020, R-021, R-026, R-027, R-029, R-030
+Status: active
+
+## L-002 SQLite local datastore and CsvHelper seed reader
+
+Date: 2026-12-05
+Stage: design
+Type: DECISION
+What: Persist defeat records in a single local SQLite file via `Microsoft.Data.Sqlite` (MIT) and parse seed CSVs via `CsvHelper` (Apache-2.0/MS-PL).
+Why: Provides zero-install local persistence, atomic `ChallengeCount` increments, SQL chart/stat aggregations, and future C11 exportability under permissive OSS licenses.
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-12-05; traces to DC-01, DC-02, C11, R-001–R-003, R-006, R-010, R-012–R-014, R-021, R-026–R-028.
+Traces: D-002, R-001, R-002, R-003, R-006, R-010, R-012, R-013, R-014, R-021, R-026, R-027, R-028
+Status: active
+
+## L-003 Hybrid exact-name + in-memory cosine similarity Lookup 1 matching
+
+Date: 2026-12-05
+Stage: design
+Type: DECISION
+What: Match submissions by exact normalized `OpponentName` first, then in-memory cosine similarity over Gemini float32 embeddings stored in SQLite (threshold calibrated in SP-001).
+Why: Delivers semantic RAG matching in <2 ms at ~1,000 rows without vector-DB infrastructure while keeping exact hits instantaneous and offline.
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-12-05; traces to R-005, R-006, R-007, R-032, and RAG portfolio goal.
+Traces: D-003, R-005, R-006, R-007, R-032, SP-001
+Status: active
+
+## L-004 Direct REST HttpClient for Gemini Flash Lite 3.1 and api.chucknorris.io
+
+Date: 2026-12-05
+Stage: design
+Type: DECISION
+What: Integrate Gemini Flash Lite 3.1 + Gemini embeddings (`GEMINI_API_KEY`, `responseSchema`) and `api.chucknorris.io` (3s timeout) via typed `HttpClient` classes and `System.Text.Json`.
+Why: Minimizes third-party dependencies under `minimalist_surgeon`, enforces strict timeouts for R-032, improves DC-01 compliance, and simplifies HTTP test mocking.
+Basis: ACTUAL
+Evidence: User specified Gemini Flash Lite 3.1 and selected Option A on 2026-12-05; traces to C5, C13, R-007, R-008, R-022–R-025, R-029–R-032.
+Traces: D-004, R-007, R-008, R-022, R-023, R-024, R-025, R-029, R-030, R-031, R-032, SP-001, SP-002
+Status: active
+
+## L-005 Isolated repo assets and tag-guarded rebuild
+
+Date: 2026-12-05
+Stage: design
+Type: DECISION
+What: Keep repo content in separate `assets/` files (`Reference.md`, `Lore.md`, `profile.fixed.json`, `profile.dynamic.json`, `forbidden-words.txt`, `blocked-words.txt`) and strip/preserve Reference tag blocks matching `assets/Lore.md` syntax.
+Why: Prevents rebuilds from mutating fixed profile fields by construction and handles escaped brackets, letter suffixes (`F45a`), and multi-tag blocks (`\[F4, F90, R4\]`).
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-12-05; inspected `assets/Lore.md` lines 9–77; traces to DC-05–DC-07, C3, C7/C8, C12, C13, R-009, R-015–R-020, R-025, R-029–R-031.
+Traces: D-005, R-009, R-015, R-016, R-017, R-018, R-019, R-020, R-025, R-029, R-030, R-031
+Status: active
+
+## L-006 Data schema extensions, outcome view, bucket boundaries, and whole-word matching
+
+Date: 2026-12-05
+Stage: design
+Type: DECISION
+What: Add only `Id`, `NormalizedName`, and `Embedding` to DC-01 storage; show all user-facing DC-01 fields except `Source` in the outcome view; use half-open `[a, b)` buckets closed at `[2500, 3000]` for R-027; use `\bterm\b` regex for R-009/R-025 and pass forbidden words to Gemini prompts.
+Why: Eliminates ambiguity across DC-01, DC-04, R-009, R-025, R-027, and R-028 while preventing substring false positives and negative-bucket overlap at `0 ms`.
+Basis: ACTUAL
+Evidence: User selected Option A on 2026-12-05; traces to DC-01, DC-04, C3, C6, R-008, R-009, R-025, R-027, R-028, R-031.
+Traces: D-006, R-008, R-009, R-025, R-027, R-028, R-031
+Status: active
