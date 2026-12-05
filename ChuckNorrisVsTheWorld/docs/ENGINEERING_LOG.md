@@ -196,3 +196,15 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 43/43 (`LoreTests` + full suite); HTTP probe returned 200 for `/lore` with narrative and 0 Reference tags, and 404 for `/Reference.md` and `/reference`.
 Traces: S-009, R-020
 Status: active
+
+## L-017 Joke source lookup with explicit/blocked filtering and Gemini enrichment
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Added `assets/blocked-words.txt`, `ContentStore.LoadBlockedWords`, `IJokeSourceClient`/`JokeSourceClient` (3s timeout, explicit and whole-word blocked filtering), `GeminiClient.EnrichJokeAsync`, and `SubmissionPipeline` joke-before-generation routing with `ApiCanon` tagging.
+Why: Completes S-010 so unmatched submissions query `api.chucknorris.io` first, validate enriched joke records before write-back, and fall back silently to LLM generation on misses, exclusions, or HTTP failures within 30s.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 50/50 (`JokeSourceTests` + full suite); live end-to-end probe for `"Karate"` resolved `ApiCanon` from `api.chucknorris.io` + Gemini enrichment in 1,690 ms (`Error=none`).
+Traces: S-010, R-022, R-023, R-024, R-025, R-028, R-032
+Status: active

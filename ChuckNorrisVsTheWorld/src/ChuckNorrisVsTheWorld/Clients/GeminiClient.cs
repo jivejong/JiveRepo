@@ -48,26 +48,94 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
         return results;
     }
 
-    public async Task<GeneratedDefeatDto> GenerateDefeatAsync(
+    public Task<GeneratedDefeatDto> GenerateDefeatAsync(
         SubmissionInput input,
         string referenceMarkdown,
         IReadOnlyList<string> forbiddenWords,
         CancellationToken cancellationToken = default)
     {
         var payload = BuildGenerateDefeatPayload(input, referenceMarkdown, forbiddenWords);
+        return GenerateStructuredJsonAsync<GeneratedDefeatDto>(payload, cancellationToken);
+    }
+
+    public Task<JokeEnrichmentDto> EnrichJokeAsync(
+        SubmissionInput input,
+        string jokeText,
+        string referenceMarkdown,
+        IReadOnlyList<string> forbiddenWords,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = BuildEnrichJokePayload(input, jokeText, referenceMarkdown, forbiddenWords);
+        return GenerateStructuredJsonAsync<JokeEnrichmentDto>(payload, cancellationToken);
+    }
+
+    private async Task<T> GenerateStructuredJsonAsync<T>(object payload, CancellationToken cancellationToken)
+    {
         var body = await PostJsonAsync<GenerateContentResponse>($"models/{GenerationModel}:generateContent", payload, cancellationToken);
         string? rawJson = body.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text;
         if (string.IsNullOrWhiteSpace(rawJson))
             throw new InvalidOperationException("Gemini generateContent response missed candidate JSON text.");
 
-        return JsonSerializer.Deserialize<GeneratedDefeatDto>(rawJson, JsonOptions)
-            ?? throw new InvalidOperationException("Gemini generateContent returned null defeat JSON.");
+        return JsonSerializer.Deserialize<T>(rawJson, JsonOptions)
+            ?? throw new InvalidOperationException($"Gemini generateContent returned null {typeof(T).Name} JSON.");
     }
 
     private static object BuildGenerateDefeatPayload(
         SubmissionInput input,
         string referenceMarkdown,
         IReadOnlyList<string> forbiddenWords)
+    {
+        string userPrompt = string.IsNullOrWhiteSpace(input.Description)
+            ? $"OpponentName: {input.Name.Trim()}\nNo description was supplied; write a concise opponentDescription."
+            : $"OpponentName: {input.Name.Trim()}\nOpponentDescription: {input.Description.Trim()}";
+
+        return BuildStructuredGenerationPayload(
+            referenceMarkdown,
+            forbiddenWords,
+            userPrompt,
+            new
+            {
+                opponentDescription = new { type = "STRING" },
+                category = new { type = "STRING", @enum = DefeatRecord.Categories },
+                methodOfDefeat = new { type = "STRING" },
+                timeToDefeatMs = new { type = "INTEGER" },
+                outcomeSummary = new { type = "STRING" }
+            },
+            ["opponentDescription", "category", "methodOfDefeat", "timeToDefeatMs", "outcomeSummary"]);
+    }
+
+    private static object BuildEnrichJokePayload(
+        SubmissionInput input,
+        string jokeText,
+        string referenceMarkdown,
+        IReadOnlyList<string> forbiddenWords)
+    {
+        string descLine = string.IsNullOrWhiteSpace(input.Description)
+            ? "No description was supplied; write a concise opponentDescription."
+            : $"OpponentDescription: {input.Description.Trim()}";
+
+        string userPrompt = $"OpponentName: {input.Name.Trim()}\n{descLine}\nCanonicalJokeOutcome: {jokeText}";
+
+        return BuildStructuredGenerationPayload(
+            referenceMarkdown,
+            forbiddenWords,
+            userPrompt,
+            new
+            {
+                opponentDescription = new { type = "STRING" },
+                category = new { type = "STRING", @enum = DefeatRecord.Categories },
+                methodOfDefeat = new { type = "STRING" },
+                timeToDefeatMs = new { type = "INTEGER" }
+            },
+            ["opponentDescription", "category", "methodOfDefeat", "timeToDefeatMs"]);
+    }
+
+    private static object BuildStructuredGenerationPayload(
+        string referenceMarkdown,
+        IReadOnlyList<string> forbiddenWords,
+        string userPrompt,
+        object properties,
+        string[] required)
     {
         string forbiddenList = string.Join(", ", forbiddenWords);
         string systemPrompt = $"""
@@ -79,10 +147,6 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
             {referenceMarkdown}
             """;
 
-        string userPrompt = string.IsNullOrWhiteSpace(input.Description)
-            ? $"OpponentName: {input.Name.Trim()}\nNo description was supplied; write a concise opponentDescription."
-            : $"OpponentName: {input.Name.Trim()}\nOpponentDescription: {input.Description.Trim()}";
-
         return new
         {
             systemInstruction = new { parts = new[] { new { text = systemPrompt } } },
@@ -93,15 +157,8 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
                 responseSchema = new
                 {
                     type = "OBJECT",
-                    properties = new
-                    {
-                        opponentDescription = new { type = "STRING" },
-                        category = new { type = "STRING", @enum = DefeatRecord.Categories },
-                        methodOfDefeat = new { type = "STRING" },
-                        timeToDefeatMs = new { type = "INTEGER" },
-                        outcomeSummary = new { type = "STRING" }
-                    },
-                    required = new[] { "opponentDescription", "category", "methodOfDefeat", "timeToDefeatMs", "outcomeSummary" }
+                    properties,
+                    required
                 }
             }
         };

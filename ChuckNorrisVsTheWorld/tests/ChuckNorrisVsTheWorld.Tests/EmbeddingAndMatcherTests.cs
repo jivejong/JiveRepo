@@ -43,6 +43,7 @@ public sealed class EmbeddingAndMatcherTests : IDisposable
         return new SubmissionPipeline(
             new Matcher(_store, gemini),
             _store,
+            StubHttpHandler.CreateEmptyJokeSourceClient(content),
             gemini,
             new RecordValidator(content.LoadForbiddenWords()),
             content,

@@ -11,4 +11,10 @@ public interface IGeminiClient
         string referenceMarkdown,
         IReadOnlyList<string> forbiddenWords,
         CancellationToken cancellationToken = default);
+    Task<JokeEnrichmentDto> EnrichJokeAsync(
+        SubmissionInput input,
+        string jokeText,
+        string referenceMarkdown,
+        IReadOnlyList<string> forbiddenWords,
+        CancellationToken cancellationToken = default);
 }

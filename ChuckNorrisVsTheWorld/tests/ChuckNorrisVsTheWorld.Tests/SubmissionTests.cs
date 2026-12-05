@@ -20,6 +20,7 @@ public sealed class SubmissionTests : IDisposable
         _pipeline = new SubmissionPipeline(
             new Matcher(_store, gemini),
             _store,
+            StubHttpHandler.CreateEmptyJokeSourceClient(content),
             gemini,
             new RecordValidator(content.LoadForbiddenWords()),
             content,

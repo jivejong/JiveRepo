@@ -1,0 +1,24 @@
+# Blocked foul language and sexual reference terms for external jokes (R-025, C6)
+ass
+bastard
+bitch
+cock
+crap
+cunt
+damn
+dick
+fuck
+fucking
+hell
+naked
+nude
+orgasm
+penis
+porn
+pussy
+sex
+sexual
+shit
+slut
+vagina
+whore

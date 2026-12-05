@@ -22,6 +22,11 @@ builder.Services.AddSingleton<IContentStore>(sp => sp.GetRequiredService<Content
 builder.Services.AddSingleton<IRecordValidator>(sp =>
     new RecordValidator(sp.GetRequiredService<ContentStore>().LoadForbiddenWords()));
 builder.Services.AddSingleton<IDefeatStore>(_ => new DefeatStore($"Data Source={DefaultDbPath}"));
+builder.Services.AddHttpClient<IJokeSourceClient, JokeSourceClient>(client =>
+{
+    client.BaseAddress = new Uri(JokeSourceClient.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(3);
+});
 builder.Services.AddHttpClient<IGeminiClient, GeminiClient>(client =>
 {
     client.BaseAddress = new Uri(GeminiClient.BaseUrl);

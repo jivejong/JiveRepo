@@ -39,6 +39,7 @@ public sealed class MissGenerationTests : IDisposable
         var pipeline = new SubmissionPipeline(
             new Matcher(_store, gemini),
             _store,
+            StubHttpHandler.CreateEmptyJokeSourceClient(content),
             gemini,
             new RecordValidator(content.LoadForbiddenWords()),
             content,

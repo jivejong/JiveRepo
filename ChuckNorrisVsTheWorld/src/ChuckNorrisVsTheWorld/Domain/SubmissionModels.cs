@@ -28,6 +28,12 @@ public sealed record GeneratedDefeatDto(
     int TimeToDefeatMs,
     string OutcomeSummary);
 
+public sealed record JokeEnrichmentDto(
+    string OpponentDescription,
+    string Category,
+    string MethodOfDefeat,
+    int TimeToDefeatMs);
+
 public sealed record SubmissionResult(
     OutcomeViewModel? Outcome = null,
     string? ErrorMessage = null);
