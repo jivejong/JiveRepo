@@ -184,3 +184,75 @@ Basis: ACTUAL
 Evidence: In `TNG_Subspace_Ledger/` with the venv activated and environment variables loaded, `docker compose up -d postgres; python harness/verify.py --check-infra` exited 0 on 2026-12-05 with 11 `ok` lines on a newly created volume. `python warehouse\create_bigquery_objects.py` exited 0 twice in a row before it.
 Traces: S-00, R-001, R-005, R-006, R-011, R-012, R-014
 Status: active
+
+## L-016 Add the Ferengi service dependencies
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added `fastapi` 0.165.2, `pydantic` 2.14.4, `psycopg[binary]` 3.3.9, `psycopg-pool` 3.3.3 and `uvicorn` 0.55.0 in `ferengi/requirements.txt`. Their other transitive packages are MIT, BSD-3-Clause or Apache-2.0.
+Why: All but `uvicorn` are named by `SPEC.md`, and FastAPI needs an ASGI server to run.
+Basis: ACTUAL
+Evidence: User replied "approve" on 2026-12-05 to the S-01 recommendations, item 1 being `uvicorn`; licenses read with `importlib.metadata` in the project venv the same day.
+Traces: S-01, L-012
+Status: active
+
+## L-017 Wire contract for records, writes and reads
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Required text fields are non-empty, extra decimals are rejected, `latinum_net` is returned as a string and accepted as string or number, unknown or immutable fields give 422, and `PATCH` needs `version` plus a non-null mutable field. `GET /logs` is an unpaged array ordered by `id`, a missing or non-numeric id gives 404, and `DELETE` returns `status: "DELETED"`, a string `record_id` and the deleted version, which its audit entry also records.
+Why: `SPEC.md` and `DESIGN.md` leave these open, and all six services must match the reference.
+Basis: ACTUAL
+Evidence: User replied "approve" on 2026-12-05 to recommendations 2 to 6; enforced by `r001_create` to `r004_delete` in `harness/faction_suite.py`.
+Traces: D-003, D-004, R-001, R-002, R-003, R-004, S-01
+Status: active
+
+## L-018 Execution trace, error and synthesis contract
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: The trace carries `outcome.record`, `outcome.status` `CREATED` or `ESCALATED`, a string `record_id` and `plan_nodes` of `{node, duration_ms}` plus node-specific fields, and errors use `type: "about:blank"` with the standard title, while healthy is `{"status": "healthy"}`. Gemini unreachable, timed out (30 s, no retries), 429 or 503 gives 503, every other unusable reply gives 502, and `/simulate/create` takes no body and synthesizes `cargo_manifest` as `{commodity, quantity}`.
+Why: `DC-05` has no field for the record that `R-007` and `R-008` require, and the sources do not fix these shapes or the 502/503 split.
+Basis: ACTUAL
+Evidence: User replied "approve" on 2026-12-05 to recommendations 7 to 11; enforced by `r007_simulated_create` to `r010_tokens` and `r014_health`.
+Traces: DC-05, DC-06, D-005, R-007, R-008, R-009, R-010, R-014, S-01
+Status: active
+
+## L-019 Idempotency replay and harness stub contract
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Only successful mutations are saved against an `Idempotency-Key`, a replay returns the saved status and body without new synthesis, and `X-Trace-Id` is any caller string. The harness serves a fake Gemini on `127.0.0.1:8099` that the service must be started against, and tests the unreachable-database case by stopping the Compose Postgres.
+Why: Makes replay semantics uniform and makes synthesis failures repeatable without live tokens.
+Basis: ACTUAL
+Evidence: User replied "approve" on 2026-12-05 to recommendations 12 to 14; enforced by `r005_idempotency` and the `SETUP` check in `harness/faction_suite.py`.
+Traces: D-003, R-005, R-009, R-014, S-01
+Status: active
+
+## L-020 Move the approved wire contract into DESIGN.md
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Add the contract in `L-017` to `L-019` to `DESIGN.md` as a decision before `S-02`.
+Why: Five more services must reproduce it, and the log is not among the sources of truth in `AGENTS.md`.
+Basis: SPECULATIVE
+Evidence: `AGENTS.md` lists `SPEC.md`, `DESIGN.md` and `PLAN.md` as the sources of truth, and `DESIGN.md` D-003 does not state these shapes.
+Traces: D-003, L-017, L-018, L-019, S-02
+Status: open
+
+## L-021 S-01 Ferengi reference service and 12-group black-box harness
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: The Ferengi service on port 8081 implements the eight-route contract, and `harness/verify.py --faction ferengi` verifies it in 12 test groups. Recovery after a database outage needs a 2 s connect timeout, a 1 s pool reconnect limit and a pool check in `/health`, because a connect to the stopped container hangs on this host.
+Why: This is the reference the other five services copy, and it now stops for the mandatory human review.
+Basis: ACTUAL
+Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction ferengi --port 8081` exited 0 with 87 `ok` lines, and `--check-infra` exited 0. A live `/simulate/escalate` call against Gemini the same day moved record 49 from version 2 to 3 with new values.
+Traces: S-01, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active

@@ -2,16 +2,15 @@
 
 import argparse
 import os
-import subprocess
 import sys
-from pathlib import Path
 
 from google.api_core.exceptions import GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
 from google.cloud import bigquery
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-PSQL = ["exec", "-T", "postgres", "psql", "-U", "subspace", "-d", "subspace", "-v", "ON_ERROR_STOP=1", "-At", "-c"]
+from faction_suite import PROFILES, run_suite
+from probes import expect, query_postgres, run_compose
+
 BRONZE_TABLES_BY_REQUIREMENT = {
     "R-001": {
         "ferengi_logs",
@@ -35,31 +34,14 @@ ROLLBACK;
 REQUIRED_VARIABLES = ("GCP_PROJECT_ID", "GOOGLE_APPLICATION_CREDENTIALS", "BQ_DATASET_SILVER", "BQ_DATASET_GOLD")
 
 
-def expect(requirement: str, passed: bool, description: str) -> None:
-    print(f"{requirement} {'ok  ' if passed else 'FAIL'} {description}")
-    if not passed:
-        sys.exit(1)
-
-
-def run_compose(arguments: list[str]) -> str:
-    completed = subprocess.run(["docker", "compose", *arguments], cwd=PROJECT_ROOT, capture_output=True, text=True)
-    if completed.returncode != 0:
-        sys.exit(f"docker compose {' '.join(arguments)}: {completed.stderr.strip()}")
-    return completed.stdout
-
-
-def query_postgres(sql: str) -> set[str]:
-    return set(run_compose([*PSQL, sql]).split())
-
-
 def check_postgres() -> None:
     run_compose(["up", "-d", "--wait", "postgres"])
-    expect("R-014", query_postgres("SELECT 1") == {"1"}, "Postgres answers SELECT 1")
-    tables = query_postgres("SELECT tablename FROM pg_tables WHERE schemaname = 'bronze'")
+    expect("R-014", query_postgres("SELECT 1") == ["1"], "Postgres answers SELECT 1")
+    tables = set(query_postgres("SELECT tablename FROM pg_tables WHERE schemaname = 'bronze'"))
     for requirement, expected in BRONZE_TABLES_BY_REQUIREMENT.items():
         absent = sorted(expected - tables)
         expect(requirement, not absent, f"bronze tables {', '.join(absent or sorted(expected))}")
-    inserted = "INSERT 0 1" in run_compose([*PSQL, INSERT_DELETE_AUDIT_SQL])
+    inserted = "INSERT 0 1" in query_postgres(INSERT_DELETE_AUDIT_SQL)
     expect("R-006", inserted, "bronze.audit_events accepts action DELETE")
     indexes = query_postgres("SELECT indexname FROM pg_indexes WHERE schemaname = 'bronze'")
     expect("R-006", "idx_audit_events_occurred" in indexes, "index idx_audit_events_occurred")
@@ -89,10 +71,18 @@ def check_bigquery() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check-infra", action="store_true", required=True, help="verify Postgres and BigQuery objects")
-    parser.parse_args()
-    check_postgres()
-    check_bigquery()
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check-infra", action="store_true", help="verify Postgres and BigQuery objects")
+    mode.add_argument("--faction", choices=sorted(PROFILES), help="run the black-box suite against a faction service")
+    parser.add_argument("--port", type=int, help="port of the faction service")
+    arguments = parser.parse_args()
+    if arguments.check_infra:
+        check_postgres()
+        check_bigquery()
+        return
+    if arguments.port is None:
+        parser.error("--faction requires --port")
+    run_suite(arguments.faction, arguments.port)
 
 
 if __name__ == "__main__":
