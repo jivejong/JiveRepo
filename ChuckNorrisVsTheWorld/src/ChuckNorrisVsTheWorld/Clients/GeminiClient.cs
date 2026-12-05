@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ChuckNorrisVsTheWorld.Data;
 using ChuckNorrisVsTheWorld.Domain;
 
 namespace ChuckNorrisVsTheWorld.Clients;
@@ -69,6 +70,17 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
         return GenerateStructuredJsonAsync<JokeEnrichmentDto>(payload, cancellationToken);
     }
 
+    public Task<RebuildResultDto> RebuildLoreAndProfileAsync(
+        string referenceMarkdown,
+        string currentLore,
+        IReadOnlyList<DefeatRecord> qualifyingRecords,
+        IReadOnlyList<string> forbiddenWords,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = BuildRebuildPayload(referenceMarkdown, currentLore, qualifyingRecords, forbiddenWords);
+        return GenerateStructuredJsonAsync<RebuildResultDto>(payload, cancellationToken);
+    }
+
     private async Task<T> GenerateStructuredJsonAsync<T>(object payload, CancellationToken cancellationToken)
     {
         var body = await PostJsonAsync<GenerateContentResponse>($"models/{GenerationModel}:generateContent", payload, cancellationToken);
@@ -130,6 +142,46 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
             ["opponentDescription", "category", "methodOfDefeat", "timeToDefeatMs"]);
     }
 
+    private static object BuildRebuildPayload(
+        string referenceMarkdown,
+        string currentLore,
+        IReadOnlyList<DefeatRecord> qualifyingRecords,
+        IReadOnlyList<string> forbiddenWords)
+    {
+        string citedIds = string.Join(", ", ContentStore.ExtractReferenceIds(currentLore).OrderBy(id => id, StringComparer.Ordinal));
+        string recordsBlock = qualifyingRecords.Count == 0
+            ? "None"
+            : string.Join("\n", qualifyingRecords.Select(r => $"- {r.OpponentName} (Challenges: {r.ChallengeCount}): {r.OutcomeSummary}"));
+
+        string userPrompt = $"""
+            Rebuild the Chuck Norris lore narrative (`loreMarkdown`) and the four changeable profile lists (`abilities`, `notableFeats`, `notableTraits`, `otherSignatureMoves`).
+            CRITICAL RULES:
+            1. Do NOT summarize, condense, or omit any section, fact, or Reference tag from `Current Lore.md`. Preserve its full multi-section narrative structure and length.
+            2. `loreMarkdown` MUST retain EVERY SINGLE cited Reference ID in bracketed tag form (`[F17]` or `\[F17\]`): {citedIds}.
+            3. Weave all qualifying defeat records (ChallengeCount > 3) into the lore narrative and profile lists:
+            {recordsBlock}
+            4. Strictly remove EVERY forbidden word ({string.Join(", ", forbiddenWords)}) from `loreMarkdown` and all profile lists—even in benign idioms (e.g., replace "ties his shoes" with "laces his shoes", "does not lose" with "remains undefeated", "sun loses" with "sun concedes").
+            5. Do NOT include "Roundhouse Kick" in `otherSignatureMoves`.
+
+            Current Lore.md:
+            {currentLore}
+            """;
+
+        return BuildStructuredGenerationPayload(
+            referenceMarkdown,
+            forbiddenWords,
+            userPrompt,
+            new
+            {
+                loreMarkdown = new { type = "STRING" },
+                abilities = new { type = "ARRAY", items = new { type = "STRING" } },
+                notableFeats = new { type = "ARRAY", items = new { type = "STRING" } },
+                notableTraits = new { type = "ARRAY", items = new { type = "STRING" } },
+                otherSignatureMoves = new { type = "ARRAY", items = new { type = "STRING" } }
+            },
+            ["loreMarkdown", "abilities", "notableFeats", "notableTraits", "otherSignatureMoves"]);
+    }
+
     private static object BuildStructuredGenerationPayload(
         string referenceMarkdown,
         IReadOnlyList<string> forbiddenWords,
@@ -142,7 +194,7 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
             You generate canonical Chuck Norris defeat records grounded in the Reference below.
             Dominance invariant: Chuck Norris ALWAYS wins effortlessly; he never loses, struggles, draws, or lets an opponent escape.
             timeToDefeatMs MUST be an integer from -500 to 3000 (negative means Chuck defeated the opponent before arriving).
-            Never use any of these forbidden words in methodOfDefeat or outcomeSummary: {forbiddenList}.
+            Never use ANY of these forbidden words anywhere in ANY output field (even in unrelated idioms): {forbiddenList}.
             Reference:
             {referenceMarkdown}
             """;
@@ -153,6 +205,7 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
             contents = new[] { new { role = "user", parts = new[] { new { text = userPrompt } } } },
             generationConfig = new
             {
+                maxOutputTokens = 8192,
                 responseMimeType = "application/json",
                 responseSchema = new
                 {

@@ -220,3 +220,15 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 52/52 (`AnalyticsChartTests` + full suite); live HTTP probe of `GET /` after seeding 6 fixture rows returned HTTP 200 with `Defeats by Category`, `Defeats Over Time`, `Time to Defeat (ms)`, and 3 `<svg` charts.
 Traces: S-011, R-026, R-027
 Status: active
+
+## L-019 Manual rebuild CLI command with Reference-tag preservation and dominance guard
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Added `IDefeatStore.GetQualifyingForRebuildAsync` (`ChallengeCount > 3`), `IRecordValidator.CheckDominance`, `ContentStore.ExtractReferenceIds`/`ReplaceLoreAndDynamicProfile`, `GeminiClient.RebuildLoreAndProfileAsync` (`maxOutputTokens=8192`), and `RebuildRunner` wired to the `rebuild` CLI subcommand.
+Why: Completes S-012 so `rebuild` updates `assets/Lore.md` and `assets/profile.dynamic.json` from `assets/Reference.md` plus qualifying records while preserving all cited Reference IDs, enforcing dominance checks before writing, and keeping `profile.fixed.json` invariants intact.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 57/57 (`RebuildTests` + full suite); live `ChuckNorrisVsTheWorld.exe rebuild` in an isolated temp copy of `assets/` exited 0 and replaced `Lore.md` (6,823 bytes) and `profile.dynamic.json` with all 114 Reference IDs preserved.
+Traces: S-012, R-016, R-017, R-029, R-030, R-031
+Status: active

@@ -17,6 +17,13 @@ public sealed record DynamicProfile(
     IReadOnlyList<string> NotableTraits,
     IReadOnlyList<string> OtherSignatureMoves);
 
+public sealed record RebuildResultDto(
+    string LoreMarkdown,
+    IReadOnlyList<string> Abilities,
+    IReadOnlyList<string> NotableFeats,
+    IReadOnlyList<string> NotableTraits,
+    IReadOnlyList<string> OtherSignatureMoves);
+
 public sealed record FastestDefeat(string OpponentName, int TimeToDefeatMs, string DefeatDate);
 
 public sealed record ProfileStats(int TotalDefeats, FastestDefeat? Fastest, string? MostFrequentMethod);

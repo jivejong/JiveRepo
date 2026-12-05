@@ -17,4 +17,10 @@ public interface IGeminiClient
         string referenceMarkdown,
         IReadOnlyList<string> forbiddenWords,
         CancellationToken cancellationToken = default);
+    Task<RebuildResultDto> RebuildLoreAndProfileAsync(
+        string referenceMarkdown,
+        string currentLore,
+        IReadOnlyList<DefeatRecord> qualifyingRecords,
+        IReadOnlyList<string> forbiddenWords,
+        CancellationToken cancellationToken = default);
 }

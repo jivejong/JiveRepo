@@ -38,20 +38,21 @@ public sealed class RecordValidator : IRecordValidator
         if (candidate.ChallengeCount < 0)
             return SchemaFail(nameof(candidate.ChallengeCount), "ChallengeCount cannot be negative.");
 
-        return CheckDominance(nameof(candidate.OutcomeSummary), candidate.OutcomeSummary)
-            ?? CheckDominance(nameof(candidate.MethodOfDefeat), candidate.MethodOfDefeat)
-            ?? new ValidationResult(true);
+        var summaryCheck = CheckDominance(nameof(candidate.OutcomeSummary), candidate.OutcomeSummary);
+        if (!summaryCheck.IsValid) return summaryCheck;
+
+        return CheckDominance(nameof(candidate.MethodOfDefeat), candidate.MethodOfDefeat);
+    }
+
+    public ValidationResult CheckDominance(string field, string text)
+    {
+        if (_forbiddenRegex is null || string.IsNullOrWhiteSpace(text)) return new ValidationResult(true);
+        var match = _forbiddenRegex.Match(text);
+        return match.Success
+            ? new ValidationResult(false, field, $"Dominance check failed: {field} contains forbidden word '{match.Value}'.", IsDominanceFailure: true)
+            : new ValidationResult(true);
     }
 
     private static ValidationResult SchemaFail(string field, string message) =>
         new(false, field, $"{field}: {message}");
-
-    private ValidationResult? CheckDominance(string field, string text)
-    {
-        if (_forbiddenRegex is null) return null;
-        var match = _forbiddenRegex.Match(text);
-        return match.Success
-            ? new ValidationResult(false, field, $"Dominance check failed: {field} contains forbidden word '{match.Value}'.", IsDominanceFailure: true)
-            : null;
-    }
 }

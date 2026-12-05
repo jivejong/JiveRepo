@@ -30,12 +30,13 @@ builder.Services.AddHttpClient<IJokeSourceClient, JokeSourceClient>(client =>
 builder.Services.AddHttpClient<IGeminiClient, GeminiClient>(client =>
 {
     client.BaseAddress = new Uri(GeminiClient.BaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(15);
+    client.Timeout = TimeSpan.FromSeconds(25);
 });
 builder.Services.AddScoped<DashboardState>();
 builder.Services.AddScoped<Matcher>();
 builder.Services.AddScoped<SubmissionPipeline>();
 builder.Services.AddTransient<IngestRunner>();
+builder.Services.AddTransient<RebuildRunner>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
 var app = builder.Build();
@@ -58,6 +59,28 @@ if (args.Length > 0 && args[0].Equals("ingest", StringComparison.OrdinalIgnoreCa
     catch (Exception ex)
     {
         Console.Error.WriteLine($"Ingest failed for '{args[1]}': {ex.Message}");
+        return 1;
+    }
+}
+
+if (args.Length > 0 && args[0].Equals("rebuild", StringComparison.OrdinalIgnoreCase))
+{
+    try
+    {
+        var runner = app.Services.GetRequiredService<RebuildRunner>();
+        var result = await runner.RunAsync();
+        if (result.Replaced)
+        {
+            Console.WriteLine(result.Message);
+            return 0;
+        }
+
+        Console.Error.WriteLine(result.Message);
+        return 1;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"Rebuild failed: {ex.Message}");
         return 1;
     }
 }

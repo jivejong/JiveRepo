@@ -11,4 +11,5 @@ public sealed record ValidationResult(
 public interface IRecordValidator
 {
     ValidationResult Validate(DefeatRecord candidate);
+    ValidationResult CheckDominance(string field, string text);
 }
