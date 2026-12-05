@@ -82,7 +82,7 @@ Status: active
 Blocks: R-005, R-007, R-022, R-032 / D-003, D-004
 Timebox: one session
 Exit: Recorded exact REST model IDs for Gemini Flash Lite 3.1 and Gemini embeddings; verified structured JSON output matches DC-01; measured end-to-end miss latency (embed + joke lookup + generate + SQLite write) under 30s across 5 trials; chosen cosine similarity threshold separating 5 known paraphrase pairs from 5 non-matching pairs.
-Result: (filled when done)
+Result: Confirmed generation model `gemini-3.1-flash-lite` and embedding model `gemini-embedding-001` via `v1beta/models`. Five end-to-end miss-path trials produced 5/5 valid DC-01 JSON payloads in 1,513–1,913 ms (well under the 30,000 ms R-032 budget). Cosine similarity cleanly separated 5 paraphrase pairs (0.7268–0.9220) from 5 non-match pairs (0.5035–0.6357); chosen Lookup 1 cosine threshold is `0.68`. (Note: `gemini-embedding-001` lists `embedContent` and `asyncBatchEmbedContent`, not `batchEmbedContents`; `S-005` should use or verify synchronous batching accordingly.)
 
 ### SP-002 Verify api.chucknorris.io Search Contract, Rate Limits, and Terms of Use
 

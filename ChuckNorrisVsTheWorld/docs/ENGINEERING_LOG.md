@@ -76,3 +76,15 @@ Basis: ACTUAL
 Evidence: User selected Option A on 2026-12-05; traces to DC-01, DC-04, C3, C6, R-008, R-009, R-025, R-027, R-028, R-031.
 Traces: D-006, R-008, R-009, R-025, R-027, R-028, R-031
 Status: active
+
+## L-007 Verify Gemini Flash Lite 3.1, embedding model, latency, and cosine threshold
+
+Date: 2026-12-05
+Stage: build
+Type: SPIKE
+What: Verified generation model `gemini-3.1-flash-lite` and embedding model `gemini-embedding-001`, 5/5 valid DC-01 responses in 1,513–1,913 ms, and a Lookup 1 cosine threshold of `0.68`.
+Why: Resolves SP-001 blocking D-003, D-004, R-005, R-007, R-022, and R-032 with measured model IDs, latency headroom, and similarity separation.
+Basis: ACTUAL
+Evidence: Live SP-001 spike harness run (`sp001.exe`) on 2026-12-05: 5/5 trials valid (`1633, 1549, 1913, 1513, 1790` ms); paraphrase cosine `0.7268..0.9220` vs. non-match `0.5035..0.6357` (see `docs/KICKOFF/DESIGN.md` SP-001 Result).
+Traces: SP-001, S-001, R-005, R-007, R-022, R-032
+Status: active

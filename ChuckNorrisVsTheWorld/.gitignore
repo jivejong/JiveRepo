@@ -1,0 +1,14 @@
+# .NET build outputs
+bin/
+obj/
+
+# Local SQLite database files
+*.db
+*.db-wal
+*.db-shm
+
+# Local environment secrets
+.env
+
+# Excluded from public repo (C9)
+docs/KICKOFF/BRAINSTORM.md
