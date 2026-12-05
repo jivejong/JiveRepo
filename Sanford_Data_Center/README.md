@@ -1,1 +1,9 @@
-Future home of the Fred Sanford Memorial Data Center
+# Fred Sanford Memorial Data Center
+
+**Coming soon.**
+
+A local mini cloud built on recycled hardware, for hosting portfolio apps and learning platform engineering and FinOps from bare metal, with no recurring cloud bill.
+
+The plan includes a K3s cluster, a dedicated database server, S3-compatible object storage with automated backups, enforced cost-allocation labels on workloads and a FOCUS 1.4 cost dataset that can be queried per app.
+
+See [SPEC.md](SPEC.md) for the requirements.
