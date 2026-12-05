@@ -184,3 +184,15 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 38/38 (`ProfileTests` + full suite); HTTP probe of `/` returned `Chuck Norris Profile`, `Legendary`, `&#x221E;`, `Roundhouse Kick`, `None`, and `Total Defeats`.
 Traces: S-008, R-011, R-012, R-013, R-014, R-015, R-016, R-017, R-018, R-019
 Status: active
+
+## L-016 Tag-free lore display
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Added `IContentStore.GetDisplayLoreAsync` and `ContentStore.StripReferenceTags`, the read-only `/lore` Blazor page (`Lore.razor`), and top-bar navigation in `MainLayout.razor`.
+Why: Completes S-009 so the full lore narrative renders without Reference tags (`[F17]`, `[R2]`, `[J1]`, `[F45a]`, `[F4, F90, R4]`) while keeping `Reference.md` unexposed.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 43/43 (`LoreTests` + full suite); HTTP probe returned 200 for `/lore` with narrative and 0 Reference tags, and 404 for `/Reference.md` and `/reference`.
+Traces: S-009, R-020
+Status: active

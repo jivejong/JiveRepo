@@ -21,9 +21,33 @@ body {
     padding: 1.5rem;
 }
 
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
 .top-bar h1 {
-    margin: 0 0 1.25rem;
+    margin: 0;
     font-size: 1.75rem;
+}
+
+.top-nav {
+    display: flex;
+    gap: 1rem;
+}
+
+.top-nav a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.top-nav a:hover {
+    text-decoration: underline;
 }
 
 .card {
@@ -217,4 +241,17 @@ body {
     margin: 0.25rem 0 0;
     padding-left: 1.15rem;
     line-height: 1.45;
+}
+
+.lore-article {
+    line-height: 1.55;
+}
+
+.lore-article h2,
+.lore-article h4 {
+    margin: 1rem 0 0.4rem;
+}
+
+.lore-article p {
+    margin: 0.5rem 0;
 }

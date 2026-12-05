@@ -1,0 +1,39 @@
+@page "/lore"
+@inject IContentStore ContentStore
+
+<PageTitle>Lore — Chuck Norris vs. The World</PageTitle>
+
+<article class="card lore-article" aria-label="Chuck Norris Lore">
+    @foreach (string rawLine in _lines)
+    {
+        string line = rawLine.TrimEnd('\r');
+        if (string.IsNullOrWhiteSpace(line)) continue;
+
+        @if (line.StartsWith("### ", StringComparison.Ordinal))
+        {
+            <h4>@line[4..]</h4>
+        }
+        else if (line.StartsWith("## ", StringComparison.Ordinal))
+        {
+            <h3>@line[3..]</h3>
+        }
+        else if (line.StartsWith("# ", StringComparison.Ordinal))
+        {
+            <h2>@line[2..]</h2>
+        }
+        else
+        {
+            <p>@line</p>
+        }
+    }
+</article>
+
+@code {
+    private string[] _lines = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        string lore = await ContentStore.GetDisplayLoreAsync();
+        _lines = lore.Split('\n');
+    }
+}
