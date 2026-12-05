@@ -74,7 +74,7 @@ dotnet test WorstPlanEver.slnx
 ```text
 WorstPlanEver/csharp/
 ├── WorstPlanEver.slnx
-├── SPEC.md                        # Requirements specification (v0.1, Tier T1)
+├── SPEC.md                        # Requirements specification (v0.2, Tier T1)
 ├── AGENTS.md                      # Working rules and constraints
 ├── docs/
 │   ├── KICKOFF/                   # DESIGN.md and PLAN.md
