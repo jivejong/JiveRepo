@@ -1,6 +1,7 @@
 using ChuckNorrisVsTheWorld.Cli;
 using ChuckNorrisVsTheWorld.Components;
 using ChuckNorrisVsTheWorld.Data;
+using ChuckNorrisVsTheWorld.Services;
 using Microsoft.AspNetCore.DataProtection;
 
 const string DefaultDbPath = "chucknorris.db";
@@ -12,6 +13,8 @@ string? webRoot = !Directory.Exists("wwwroot") && Directory.Exists(Path.Combine(
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRoot });
 builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
 builder.Services.AddSingleton<IDefeatStore>(_ => new DefeatStore($"Data Source={DefaultDbPath}"));
+builder.Services.AddSingleton<Matcher>();
+builder.Services.AddSingleton<SubmissionPipeline>();
 builder.Services.AddTransient<IngestRunner>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 

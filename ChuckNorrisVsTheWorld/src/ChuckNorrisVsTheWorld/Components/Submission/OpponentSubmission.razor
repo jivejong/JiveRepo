@@ -1,0 +1,66 @@
+@inject SubmissionPipeline Pipeline
+
+<section class="card" aria-label="Opponent Submission">
+    <div class="card-header">
+        <h2>Challenge Chuck Norris</h2>
+    </div>
+
+    <form class="submission-form" @onsubmit="HandleSubmitAsync" @onsubmit:preventDefault>
+        <div class="field">
+            <label for="opponent-name">Opponent Name (required)</label>
+            <input id="opponent-name" type="text" @bind="_name" placeholder="e.g. A Category 5 Hurricane" />
+        </div>
+
+        <div class="field">
+            <label for="opponent-description">Description (optional)</label>
+            <textarea id="opponent-description" rows="2" @bind="_description" placeholder="Optional context about the challenger"></textarea>
+        </div>
+
+        <button type="submit" disabled="@_submitting">
+            @(_submitting ? "Checking..." : "Submit Opponent")
+        </button>
+    </form>
+
+    @if (!string.IsNullOrEmpty(_result?.ErrorMessage))
+    {
+        <p class="feedback error" role="alert">@_result.ErrorMessage</p>
+    }
+    @if (!string.IsNullOrEmpty(_result?.NoticeMessage))
+    {
+        <p class="feedback notice">@_result.NoticeMessage</p>
+    }
+    @if (_result?.Outcome is { } outcome)
+    {
+        <article class="outcome-card" aria-label="Defeat Outcome">
+            <h3>@outcome.OpponentName</h3>
+            <p class="outcome-summary">@outcome.OutcomeSummary</p>
+            <dl class="outcome-grid">
+                <div><dt>Category</dt><dd>@outcome.Category</dd></div>
+                <div><dt>Method</dt><dd>@outcome.MethodOfDefeat</dd></div>
+                <div><dt>Time to Defeat</dt><dd>@outcome.TimeToDefeatMs ms</dd></div>
+                <div><dt>Defeat Date</dt><dd>@outcome.DefeatDate</dd></div>
+                <div><dt>Challenge Count</dt><dd>@outcome.ChallengeCount</dd></div>
+            </dl>
+        </article>
+    }
+</section>
+
+@code {
+    private string _name = string.Empty;
+    private string? _description;
+    private bool _submitting;
+    private SubmissionResult? _result;
+
+    private async Task HandleSubmitAsync()
+    {
+        _submitting = true;
+        try
+        {
+            _result = await Pipeline.SubmitAsync(new SubmissionInput(_name, _description));
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+}

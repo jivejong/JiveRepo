@@ -112,3 +112,27 @@ Basis: ACTUAL
 Evidence: `dotnet test` passed 5/5 (`R001`, `R002`, `R003`, `R021`, `R028`); CLI `ingest assets/seed-fixture.csv` loaded 6 rows then blocked duplicate 2nd run; HTTP probe of `/` returned `<svg>` with `Total: 6` and all 7 categories (`3, 2, 1, 0`).
 Traces: S-003, R-001, R-002, R-003, R-021, R-028
 Status: active
+
+## L-010 Opponent submission, exact-name match, challenge count increment, and outcome view
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Added SQLite exact normalized-name lookup and atomic `ChallengeCount` increment, `Matcher`, `SubmissionPipeline`, `OutcomeViewModel` (hiding `Source`), and the Blazor `OpponentSubmission` form/outcome view.
+Why: Completes S-004 so valid submissions resolve exact matches, persist incremented challenge counts, display outcomes, and reject empty/whitespace names without DB writes.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld/ChuckNorrisVsTheWorld.sln` passed 12/12 (`R004`, `R005`, `R006` + S-003 suite); `ChuckNorrisVsTheWorld.exe ingest assets/seed-fixture.csv` + `GET http://127.0.0.1:5094/` returned HTTP 200 with form and `Total: 6` SVG.
+Traces: S-004, R-004, R-005, R-006
+Status: active
+
+## L-011 Unignore src/ChuckNorrisVsTheWorld/Data/ in git
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Add `!Data/` in `ChuckNorrisVsTheWorld/.gitignore` (or scope the parent repo `.gitignore` `data/` rule) so `src/ChuckNorrisVsTheWorld/Data/` is tracked by git.
+Why: The parent repo `.gitignore` line `data/` currently ignores `src/ChuckNorrisVsTheWorld/Data/` case-insensitively on Windows, leaving `DefeatStore.cs` and `IDefeatStore.cs` untracked.
+Basis: SPECULATIVE
+Evidence: `git -C ChuckNorrisVsTheWorld status --ignored --short src/ChuckNorrisVsTheWorld/Data` returned `!! src/ChuckNorrisVsTheWorld/Data/` on 2026-12-05.
+Traces: S-003, S-004
+Status: open

@@ -1,0 +1,95 @@
+using ChuckNorrisVsTheWorld.Data;
+using ChuckNorrisVsTheWorld.Domain;
+using ChuckNorrisVsTheWorld.Services;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace ChuckNorrisVsTheWorld.Tests;
+
+public sealed class SubmissionTests : IDisposable
+{
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"cnvtw_{Guid.NewGuid():N}.db");
+    private readonly DefeatStore _store;
+    private readonly SubmissionPipeline _pipeline;
+
+    public SubmissionTests()
+    {
+        _store = new DefeatStore($"Data Source={_dbPath}");
+        _pipeline = new SubmissionPipeline(new Matcher(_store), _store);
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(_dbPath)) File.Delete(_dbPath);
+    }
+
+    private async Task SeedHurricaneAsync(int challengeCount = 0)
+    {
+        await _store.InitializeAsync();
+        await _store.InsertBatchAsync([
+            new DefeatRecord(0, "A Category 5 Hurricane", DefeatRecord.NormalizeName("A Category 5 Hurricane"),
+                "A cyclone", "Nature", "2005-08-29", "Roundhouse Kick", 120,
+                "Chuck Norris kicked the hurricane into a breeze.", challengeCount, "CanonicalSeed")
+        ]);
+    }
+
+    [Fact]
+    public async Task R004_ValidOpponentSubmissionReturnsOutcome()
+    {
+        await SeedHurricaneAsync();
+
+        var result = await _pipeline.SubmitAsync(new SubmissionInput("A Category 5 Hurricane", "Storm"));
+
+        Assert.Null(result.ErrorMessage);
+        Assert.NotNull(result.Outcome);
+        Assert.Equal("Chuck Norris kicked the hurricane into a breeze.", result.Outcome.OutcomeSummary);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t\r\n")]
+    public async Task R004_EmptyOrWhitespaceNameReturnsErrorWithoutDbChange(string invalidName)
+    {
+        await SeedHurricaneAsync();
+
+        var result = await _pipeline.SubmitAsync(new SubmissionInput(invalidName));
+
+        Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
+        Assert.Null(result.Outcome);
+        Assert.Equal(1, await _store.GetCountAsync());
+        Assert.Equal(0, (await _store.GetAllAsync())[0].ChallengeCount);
+    }
+
+    [Theory]
+    [InlineData("A Category 5 Hurricane")]
+    [InlineData("  a   category 5   hurricane  ")]
+    public async Task R005_ExactNormalizedMatchReturnsExistingOutcomeWithoutInsert(string submittedName)
+    {
+        await SeedHurricaneAsync();
+
+        var result = await _pipeline.SubmitAsync(new SubmissionInput(submittedName));
+
+        Assert.NotNull(result.Outcome);
+        Assert.Equal("Chuck Norris kicked the hurricane into a breeze.", result.Outcome.OutcomeSummary);
+        Assert.Equal(1, await _store.GetCountAsync());
+        Assert.Null(typeof(OutcomeViewModel).GetProperty("Source"));
+    }
+
+    [Fact]
+    public async Task R006_MatchIncrementsChallengeCountAndPersistsAcrossRestart()
+    {
+        await SeedHurricaneAsync(challengeCount: 2);
+
+        var result = await _pipeline.SubmitAsync(new SubmissionInput("A Category 5 Hurricane"));
+
+        Assert.NotNull(result.Outcome);
+        Assert.Equal(3, result.Outcome.ChallengeCount);
+
+        var reopenedStore = new DefeatStore($"Data Source={_dbPath}");
+        var persisted = await reopenedStore.FindByNormalizedNameAsync(DefeatRecord.NormalizeName("A Category 5 Hurricane"));
+        Assert.NotNull(persisted);
+        Assert.Equal(3, persisted.ChallengeCount);
+    }
+}
