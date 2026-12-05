@@ -1,0 +1,20 @@
+{
+  "type": "Legendary",
+  "height": "6'1\" (variable)",
+  "weight": "200 lbs (or more)",
+  "origin": "Texas, USA",
+  "era": "Since 1940",
+  "description": "Not a man, but a force of nature. Chuck Norris bends the laws of physics, defeats the impossible, and reminds the universe who's in charge.",
+  "attributes": {
+    "Strength": "∞",
+    "Speed": "∞",
+    "Durability": "∞",
+    "Intelligence": "∞",
+    "Combat Skill": "∞",
+    "Stamina": "∞"
+  },
+  "firstSignatureMove": "Roundhouse Kick",
+  "weaknesses": [
+    "None"
+  ]
+}

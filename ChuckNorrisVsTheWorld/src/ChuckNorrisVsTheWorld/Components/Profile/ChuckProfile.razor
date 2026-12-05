@@ -1,0 +1,107 @@
+@inject ContentStore ContentStore
+@inject IDefeatStore DefeatStore
+@inject DashboardState DashboardState
+@implements IDisposable
+
+<section class="card" aria-label="Chuck Norris Profile">
+    <div class="card-header">
+        <h2>Chuck Norris Profile</h2>
+    </div>
+
+    @if (_fixed is not null && _dynamic is not null)
+    {
+        <p class="profile-description">@_fixed.Description</p>
+
+        <dl class="profile-grid">
+            <div><dt>Type</dt><dd>@_fixed.Type</dd></div>
+            <div><dt>Height</dt><dd>@_fixed.Height</dd></div>
+            <div><dt>Weight</dt><dd>@_fixed.Weight</dd></div>
+            <div><dt>Origin</dt><dd>@_fixed.Origin</dd></div>
+            <div><dt>Era</dt><dd>@_fixed.Era</dd></div>
+            <div><dt>Total Defeats</dt><dd>@_stats.TotalDefeats</dd></div>
+            <div><dt>Fastest Defeat</dt><dd>@(_stats.Fastest is { } f ? $"{f.TimeToDefeatMs} ms — {f.OpponentName}" : "—")</dd></div>
+            <div><dt>Most Frequent Method</dt><dd>@(_stats.MostFrequentMethod ?? "—")</dd></div>
+        </dl>
+
+        <h3>Attributes</h3>
+        <dl class="attr-grid">
+            @foreach (var attr in _fixed.Attributes)
+            {
+                <div><dt>@attr.Key</dt><dd>@attr.Value</dd></div>
+            }
+        </dl>
+
+        <div class="profile-sections">
+            <div>
+                <h3>Signature Moves</h3>
+                <ul>
+                    <li>@_fixed.FirstSignatureMove</li>
+                    @foreach (string move in _dynamic.OtherSignatureMoves.Where(m => !m.Equals(_fixed.FirstSignatureMove, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        <li>@move</li>
+                    }
+                </ul>
+            </div>
+            <div>
+                <h3>Weaknesses</h3>
+                <ul>
+                    @foreach (string weakness in _fixed.Weaknesses)
+                    {
+                        <li>@weakness</li>
+                    }
+                </ul>
+            </div>
+            <div>
+                <h3>Abilities</h3>
+                <ul>
+                    @foreach (string ability in _dynamic.Abilities)
+                    {
+                        <li>@ability</li>
+                    }
+                </ul>
+            </div>
+            <div>
+                <h3>Notable Feats</h3>
+                <ul>
+                    @foreach (string feat in _dynamic.NotableFeats)
+                    {
+                        <li>@feat</li>
+                    }
+                </ul>
+            </div>
+            <div>
+                <h3>Notable Traits</h3>
+                <ul>
+                    @foreach (string trait in _dynamic.NotableTraits)
+                    {
+                        <li>@trait</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private FixedProfile? _fixed;
+    private DynamicProfile? _dynamic;
+    private ProfileStats _stats = new(0, null, null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _fixed = ContentStore.LoadFixedProfile();
+        _dynamic = ContentStore.LoadDynamicProfile();
+        DashboardState.Changed += HandleDashboardChanged;
+        _stats = await DefeatStore.GetProfileStatsAsync();
+    }
+
+    private void HandleDashboardChanged() => _ = InvokeAsync(RefreshAsync);
+
+    private async Task RefreshAsync()
+    {
+        _stats = await DefeatStore.GetProfileStatsAsync();
+        StateHasChanged();
+    }
+
+    public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
+}

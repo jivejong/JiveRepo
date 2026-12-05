@@ -175,3 +175,46 @@ body {
     font-size: 13px;
     font-weight: 600;
 }
+
+.profile-description {
+    margin: 0 0 0.9rem;
+    line-height: 1.45;
+}
+
+.profile-grid,
+.attr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.65rem;
+    margin: 0 0 1rem;
+}
+
+.profile-grid dt,
+.attr-grid dt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.profile-grid dd,
+.attr-grid dd {
+    margin: 0.1rem 0 0;
+    font-weight: 600;
+}
+
+.card h3 {
+    margin: 0.75rem 0 0.4rem;
+    font-size: 0.95rem;
+}
+
+.profile-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem 1.25rem;
+}
+
+.profile-sections ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.15rem;
+    line-height: 1.45;
+}

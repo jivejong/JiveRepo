@@ -172,3 +172,15 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 36/36 (`MissGenerationTests` + full suite); live verification on `"A Haunted Spreadsheet"` completed in 1,495 ms, wrote `Source=LlmGenerated`/`ChallengeCount=1`, fired `DashboardState.Changed`, and updated category total 6 -> 7 across DB reopen.
 Traces: S-007, R-007, R-008, R-009, R-010, R-011, R-028, R-032
 Status: active
+
+## L-015 Chuck Norris profile view: fixed details, starting changeable set, and live SQL stats
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Added `assets/profile.fixed.json`, `assets/profile.dynamic.json`, `ProfileModels`, `ContentStore` profile readers, `DefeatStore.GetProfileStatsAsync`, and the read-only `ChuckProfile.razor` view subscribed to `DashboardState.Changed`.
+Why: Completes S-008 so the profile displays fixed details, `∞` attributes, `"None"` weakness, `"Roundhouse Kick"` first, starting changeable entries, and live tie-broken stats with same-session refresh.
+Basis: ACTUAL
+Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 38/38 (`ProfileTests` + full suite); HTTP probe of `/` returned `Chuck Norris Profile`, `Legendary`, `&#x221E;`, `Roundhouse Kick`, `None`, and `Total Defeats`.
+Traces: S-008, R-011, R-012, R-013, R-014, R-015, R-016, R-017, R-018, R-019
+Status: active
