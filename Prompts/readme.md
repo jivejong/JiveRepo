@@ -65,10 +65,21 @@ A five-stage prompt pipeline that takes an idea to working, readable code and ke
 - **Kickoff** (1): turns a raw idea, or existing brainstorm notes, into a user-confirmed scope; only items you explicitly confirm go forward
 - **Requirements** (2a, or 2b + 2c for existing code): an interview that writes `SPEC.md` as one observable behavior per requirement; or a read-only code audit reconciled against the interview spec, with every disagreement put to you
 - **Design & Plan** (3): the smallest design that survives the deletion test (if this were removed, which requirement would fail?), cut into small runnable slices
-- **Build** (4): one slice at a time, with `[BLOAT CHECK]` and `[DRIFT CHECK]` self-reports and a proposed commit you make yourself
+- **Build** (4): one slice at a time, with `[BLOAT CHECK]` and `[DRIFT CHECK]` self-reports and a proposed commit you make yourself; above the throwaway tier it also keeps a minimal, stack-specific `.gitignore`
 - **Trim** (5a, 5b): a separate, read-only session hunts for code and tests that no requirement justifies and must prove each finding; you approve findings by ID, and nothing is removed without your say
+- **Close-out** (from 5b, or from 5a if you waive the findings): verifies requirement coverage, writes `docs/CLOSE-OUT.md`, and above the throwaway tier writes or updates the project's `README.md` from the verified code
 
 The pipeline targets three predictable agent failures: guessing when the request is vague, adding what nobody asked for, and drifting from the starting instructions over a long session. The mechanisms: a rigor tier (T0 throwaway, T1 personal tool, T2 production) you pick once; anti-bloat rules (B1–B13) and readability rules (CL1–CL6); gaps become open questions, never assumptions; and an append-only engineering log that traces every piece of work back to the idea. Shared definitions live in a single `kernel.md` and are assembled into the stage prompts by `tools/assemble.py`. Edit those through the kernel and templates, not the stage files.
+
+### [`methodologies/`](./methodologies/)
+
+The Albertson Delivery Suite: twelve delivery-governance prompts voiced by Comic Book Guy as a by-the-book auditor. Each pack keeps its history in an XML ledger you maintain yourself, so later prompts can cite exact dates and IDs instead of summarizing one meeting and forgetting it. See the [suite overview](./methodologies/README.md).
+
+- [**`agile/`**](./methodologies/agile/README.md): daily standup, sprint retro, sprint planning, and a deep-work shield, built around carry-forward constraints that planning must respect
+- [**`kanban/`**](./methodologies/kanban/README.md): board snapshot, flow review, replenishment gate, and a deep-work shield, built around WIP limits and Little's Law
+- [**`waterfall/`**](./methodologies/waterfall/README.md): status audit, change control, phase gate, and a deep-work shield, built around signed baselines and the critical path
+
+The **deep-work shield** in each pack answers status questions from the ledger with citations, for an internal or a stakeholder audience, and says when the ledger cannot answer. The roast targets the artifact, the process, and the math, never the person.
 
 ### [`training/`](./training/)
 
@@ -130,31 +141,25 @@ The defining move here is an inversion: the trait a character is canonically fam
 
 ### [`health/`](./health/)
 
-Ancient wisdom for holistic health
+Ancient wisdom for holistic health: prompt architectures that treat a symptom as a disruption in a larger system, not as something to patch in isolation. Each tradition is a stateful pair joined by an XML "passport":
 
-This folder contains a suite of AI prompt architectures that activate ancient, holistic epistemologies. They do not treat the symptom in isolation; they treat the symptom as a disruption in the larger system.
+- **Assessor**: run once; a questionnaire establishes your constitutional baseline and writes the passport
+- **Advisor**: the daily-use bot; you inject the passport with your current struggle, and it reads the symptom through the baseline without revising it mid-conversation
 
-## The Six Traditions
+Six traditions cover physical, energetic, psychological, and relational ecosystems:
 
-These prompts cover physical, energetic, psychological, and relational ecosystems.
-
-**1. Traditional Chinese Medicine (TCM)**
-
-**2. Ayurveda & The Chakras (Yogic Science)**
-
-**3. Galenic Medicine (Classical Humors)**
-
-**4. Ilm al-Nafs (Islamic Golden Age Psychology)**
-
-**5. Ubuntu (Southern African Relational Ecology)**
-
-**6. The Medicine Wheel (Native American Multidimensional Integration)**
+- **Traditional Chinese Medicine (TCM)**
+- **Ayurveda & the Chakras** (Yogic science)
+- **Galenic medicine** (classical humors)
+- **Ilm al-Nafs** (Islamic Golden Age psychology)
+- **Ubuntu** (Southern African relational ecology)
+- **The Medicine Wheel** (Native American multidimensional integration)
 
 ---
 
 ## The shared failure mode
 
-Every prompt in this repository is fighting the same underlying pull at a different specific moment: **the AI quietly doing the cognitive work the human was supposed to do.** In `thinking/`, that's synthesis converging into a recommendation. In `code-dojo/`, that's writing the fix instead of marking where to look. In `dev-workflow/`, that's a single agent silently reconciling a spec ambiguity instead of letting it surface as a divergence. In `clean-code/`, that's the agent guessing at a vague request, building what nobody asked for, or quietly drifting from the spec instead of asking. In `job-search/`, that's the AI inventing experience, motives, or metrics the evidence doesn't support. In `training/`, that's pre-chewing the topic instead of mapping transfer. In `writing/`, that's taking over the wheel. In `healthy-ai/`, that's becoming the dependency instead of preventing it. In `geeky/`, that's the model reverting to a generic, sanitized assistant instead of doing the harder work of encoding the refusal into the character itself.
+Every prompt in this repository is fighting the same underlying pull at a different specific moment: **the AI quietly doing the cognitive work the human was supposed to do.** In `thinking/`, that's synthesis converging into a recommendation. In `code-dojo/`, that's writing the fix instead of marking where to look. In `dev-workflow/`, that's a single agent silently reconciling a spec ambiguity instead of letting it surface as a divergence. In `clean-code/`, that's the agent guessing at a vague request, building what nobody asked for, or quietly drifting from the spec instead of asking. In `methodologies/`, that's a status update smoothed into something comfortable instead of checked against what the ledger records. In `health/`, that's patching the symptom in isolation instead of reading it against the whole person. In `job-search/`, that's the AI inventing experience, motives, or metrics the evidence doesn't support. In `training/`, that's pre-chewing the topic instead of mapping transfer. In `writing/`, that's taking over the wheel. In `healthy-ai/`, that's becoming the dependency instead of preventing it. In `geeky/`, that's the model reverting to a generic, sanitized assistant instead of doing the harder work of encoding the refusal into the character itself.
 
 The specific guardrails differ. The shape of the failure is the same family resemblance running underneath all of them.
 

@@ -125,43 +125,7 @@ Lines: source {n}, tests {n}, ratio {n}%
 7. Log entries that failed TR4, SPECULATIVE decisions, and the code each one produced.
 8. UNKNOWN items, each with the exact question the user must answer.
 9. Gate report.
-<trim_finding kernel="trim_finding@2">
-<description>One entry in docs/trim/TRIM-REPORT.md. The review writes it and the execute stage reads it. Every field is required. T is a code finding, TT a test finding, and TC a clarity finding on code that stays.</description>
-<code_finding>
-### T-001 {title}
-Location: {file:lines}
-What: {one sentence}
-Rule: {the baseline rule id or tier rule the code breaks}
-Why suspect: {the search or tool output that found no requirement and no reference}
-Created by: {L-xxx entries or a commit hash, or unknown}
-Blast radius: {callers, tests, dependent config}
-Risk: {Low, Medium, or High}: {reason}
-Action: {delete, inline, simplify, or keep and document}
-If wrongly removed: {the R-xxx that would break}
-Orphan tests: {names of the tests removed with this change, or none}
-Lines: {estimated lines removed}
-</code_finding>
-<test_finding>
-### TT-001 {title}
-Location: {file:lines}
-Class: {ORPHAN, COUPLED, REDUNDANT, or UNCLEAR}
-Rule: {B10, B11, B12, or the tier rule}
-Tied to: {T-xxx, or none}
-Action: {delete with its code, rewrite to test behavior, or drop}
-Lines: {estimated lines removed}
-</test_finding>
-<clarity_finding>
-### TC-001 {title}
-Location: {file:lines}
-Rule: {CL1 to CL6}
-What: {one sentence: what a reader trips on}
-Serves: {the R-xxx the code implements}
-Action: {rename, split, flatten, deduplicate, or rewrite plainly}
-Risk: {Low, Medium, or High}: {reason}
-Lines: {estimated lines changed}
-</clarity_finding>
-<rule>Order code findings by lines removed divided by risk. Action "keep and document" changes no behavior: it adds only a comment or doc line that states the reason.</rule>
-</trim_finding>
+{{kernel:trim_finding@2}}
 </pass>
 
 </passes>
@@ -216,8 +180,6 @@ Every finding not applied, every UNKNOWN item, and any untraced code the review 
 ## Open items
 
 Open PROPOSAL entries, promotion candidates, doc drift, and unanswered questions.
-
-## Gate report
 
 ## Gate report
 

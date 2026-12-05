@@ -242,7 +242,9 @@ Lines: source {n}, tests {n}, ratio {n}%
 <trim_finding kernel="trim_finding@2">
 <description>One entry in docs/trim/TRIM-REPORT.md. The review writes it and the execute stage reads it. Every field is required. T is a code finding, TT a test finding, and TC a clarity finding on code that stays.</description>
 <code_finding>
+
 ### T-001 {title}
+
 Location: {file:lines}
 What: {one sentence}
 Rule: {the baseline rule id or tier rule the code breaks}
@@ -256,7 +258,9 @@ Orphan tests: {names of the tests removed with this change, or none}
 Lines: {estimated lines removed}
 </code_finding>
 <test_finding>
+
 ### TT-001 {title}
+
 Location: {file:lines}
 Class: {ORPHAN, COUPLED, REDUNDANT, or UNCLEAR}
 Rule: {B10, B11, B12, or the tier rule}
@@ -265,7 +269,9 @@ Action: {delete with its code, rewrite to test behavior, or drop}
 Lines: {estimated lines removed}
 </test_finding>
 <clarity_finding>
+
 ### TC-001 {title}
+
 Location: {file:lines}
 Rule: {CL1 to CL6}
 What: {one sentence: what a reader trips on}
@@ -337,8 +343,6 @@ Every finding not applied, every UNKNOWN item, and any untraced code the review 
 ## Open items
 
 Open PROPOSAL entries, promotion candidates, doc drift, and unanswered questions.
-
-## Gate report
 
 ## Gate report
 

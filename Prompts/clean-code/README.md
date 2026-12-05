@@ -23,28 +23,31 @@ AI coding agents miss that goal in three predictable ways. They guess when the r
 | Evidence log             | Every decision is logged with evidence a person who was not there can check. Speculative ideas are marked as such and can never justify code.                           | stage 3 onward          |
 | Session hygiene          | One stage per session, state kept in files, and reminders to start a fresh chat before the context clutters.                                                            | every interactive stage |
 | You hold the gates       | Each stage ends with a checklist it must pass, and waits for you. The agent proposes commits; you make them.                                                            | every stage             |
+| Documentation from code  | At T1 and T2, close-out writes or updates the project `README.md` from the verified code, so it documents nothing that does not exist.                                  | stage 5                 |
 
 ## Stages
 
-| #   | Prompt                           | Reads                                            | Produces                                                                                                                        |
-| --- | -------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1a  | `01a-kickoff.md`                 | your idea (blank slate)                          | `docs/KICKOFF/HANDOFF.md` (the brainstorm is archived in `BRAINSTORM.md`; later stages do not read it)                          |
-| 1b  | `01b-kickoff-notes.md`           | existing brainstorm or design notes              | `docs/KICKOFF/HANDOFF.md` (raw notes stay archived; later stages do not read them)                                              |
-| 2a  | `02a-requirements-interview.md`  | `HANDOFF.md`, or nothing                         | `SPEC.md` (`docs/KICKOFF/SPEC.chat.md` when an audit and reconcile follow)                                                      |
-| 2b  | `02b-requirements-extractor.md`  | existing code (read-only)                        | `docs/KICKOFF/SPEC.audit.md`                                                                                                    |
-| 2c  | `02c-requirements-reconciler.md` | `SPEC.chat.md` and `SPEC.audit.md`               | `SPEC.md` (reconciled, with `execution_directives`)                                                                             |
-| 3   | `03-design-planner.md`           | `SPEC.md`                                        | `DESIGN.md`, `PLAN.md`, `AGENTS.md`, `docs/ENGINEERING_LOG.md` (opened)                                                         |
-| 4   | `04-build.md`                    | `AGENTS.md`, `SPEC.md`, `DESIGN.md`, `PLAN.md`   | code, one slice at a time, plus log entries                                                                                     |
-| 5a  | `05a-trim-review.md`             | `SPEC.md`, the log, the code (read-only)         | `docs/trim/TRIM-REPORT.md` (findings T-xxx, TT-xxx, and TC-xxx); `docs/trim/REQUIREMENTS-DERIVED.md` only when there is no SPEC |
-| 5b  | `05b-trim-execute.md`            | `TRIM-REPORT.md` and the finding IDs you approve | one commit per finding, `docs/trim/BASELINE.md`, log entries; on "CLOSE OUT", `docs/CLOSE-OUT.md` and the `CLOSE` log entry     |
+| #   | Prompt                           | Reads                                            | Produces                                                                                                                                                             |
+| --- | -------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1a  | `01a-Kickoff.md`                 | your idea (blank slate)                          | `docs/KICKOFF/HANDOFF.md` (the brainstorm is archived in `BRAINSTORM.md`; later stages do not read it)                                                               |
+| 1b  | `01b-Kickoff-notes.md`           | existing brainstorm or design notes              | `docs/KICKOFF/HANDOFF.md` (raw notes stay archived; later stages do not read them)                                                                                   |
+| 2a  | `02a-requirements-interview.md`  | `HANDOFF.md`, or nothing                         | `SPEC.md` (`docs/KICKOFF/SPEC.chat.md` when an audit and reconcile follow)                                                                                           |
+| 2b  | `02b-requirements-extractor.md`  | existing code (read-only)                        | `docs/KICKOFF/SPEC.audit.md`                                                                                                                                         |
+| 2c  | `02c-requirements-reconciler.md` | `SPEC.chat.md` and `SPEC.audit.md`               | `SPEC.md` (reconciled, with `execution_directives`)                                                                                                                  |
+| 3   | `03-design-planner.md`           | `SPEC.md`                                        | `DESIGN.md`, `PLAN.md`, `AGENTS.md`, `docs/ENGINEERING_LOG.md` (opened)                                                                                              |
+| 4   | `04-build.md`                    | `AGENTS.md`, `SPEC.md`, `DESIGN.md`, `PLAN.md`   | code, one slice at a time, plus log entries; at T1 and T2, a minimal `.gitignore`                                                                                    |
+| 5a  | `05a-trim-review.md`             | `SPEC.md`, the log, the code (read-only)         | `docs/trim/TRIM-REPORT.md` (findings T-xxx, TT-xxx, and TC-xxx); `docs/trim/REQUIREMENTS-DERIVED.md` only when there is no SPEC; on "CLOSE OUT", the close-out files |
+| 5b  | `05b-trim-execute.md`            | `TRIM-REPORT.md` and the finding IDs you approve | one commit per finding, `docs/trim/BASELINE.md`, log entries; on "CLOSE OUT", the close-out files                                                                    |
 
-Stage 5 also runs on its own, on any repository: the review derives requirements from the documents and git history when there is no `SPEC.md` (and stops for your review of them), and the execute prompt creates the log if there is none.
+The close-out files are `docs/CLOSE-OUT.md`, the `CLOSE` log entry, and at T1 and T2 the project `README.md`.
+
+Stage 5 also runs on its own, on any repository: the review derives requirements from the documents and git history when there is no `SPEC.md` (and stops for your review of them), and either stage 5 prompt creates the log if it needs one and there is none.
 
 Use `1a` for a blank slate or `1b` when starting from existing notes; both emit the same `HANDOFF.md` packet for `2a`.
 
 2a is the default requirements path. 2b and 2c are optional and apply only to existing code. If there is no `SPEC.md`, you can create one with 2a, or with 2b and 2c.
 
-Stages 1 to 3 end with a gate report, so each handoff is checked once before the next stage starts. Stage 4 reports per slice (the slice report) and writes a gate report only when a spike hands off to design. Stage 5a ends its report with a gate report, and 5b reports per batch and writes its gate report in the close-out.
+Stages 1 to 3 end with a gate report, so each handoff is checked once before the next stage starts. Stage 4 reports per slice (the slice report) and writes a gate report only when a spike hands off to design. Stage 5a ends its report with a gate report, 5b reports per batch, and whichever of the two closes out writes the close-out gate report in `docs/CLOSE-OUT.md`.
 
 ## How to use it
 
@@ -64,6 +67,7 @@ Stages 1 to 3 end with a gate report, so each handoff is checked once before the
 | You already know exactly what you want           | 2a (say there is no packet), 3, 4, 5a, 5b        |
 | Changing or rebuilding existing code             | 2a, 2b, 2c, 3, 4, 5a, 5b                         |
 | Cleaning up a codebase without changing behavior | 5a, 5b                                           |
+| Auditing a codebase without applying any finding | 5a, then "CLOSE OUT"                             |
 | A quick prototype to learn something             | 4 alone at T0, then "HANDOFF" and 2a if it works |
 
 ### Pick a tier
@@ -76,27 +80,29 @@ You choose the tier in the first stage you run, and every later stage obeys it. 
 | T1   | Personal tool        | Input validated at the boundary, clear errors, tests for the Must requirements.                |
 | T2   | Shared or production | Full validation, structured logging, timeouts, tests for every criterion and critical failure. |
 
+At T1 and T2 you also get a minimal `.gitignore` during the build and a `README.md` at close-out. T0 skips both.
+
 ### What to say
 
-| Say                             | In stage      | Effect                                                                                    |
-| ------------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
-| "next"                          | all           | Advance to the next phase, slice, or finding. Nothing advances without it.                |
-| "you decide"                    | 1a, 1b, 2a, 3 | The agent picks the smallest option and records it as an assumption.                      |
-| "resume at Phase N"             | 1a, 1b, 2a, 3 | Continue in a new chat. Paste the prompt, the last Phase Summary, and its artifact first. |
-| "continue"                      | all           | Stay in this session after a `[FRESH SESSION]` reminder.                                  |
-| "LOCK SPEC"                     | 2a            | Stop interviewing and go to the gate. Unresolved areas become open questions.             |
-| "HANDOFF"                       | 4             | End a spike and emit a packet for stage 2a.                                               |
-| "task harden" or "task teach"   | 4             | Attack the code before release, or produce explained code.                                |
-| "REVIEW SINCE S-xxx" (or a ref) | 5a            | Review only what changed since that slice or git ref.                                     |
-| "proceed"                       | 5a            | Accept the derived requirements (only when there is no SPEC) and continue the review.     |
-| finding IDs, or "all Low risk"  | 5b            | Approve the findings to apply.                                                            |
-| "CLOSE OUT"                     | 5b            | Finish: verify coverage and write `docs/CLOSE-OUT.md`.                                    |
+| Say                             | In stage      | Effect                                                                                      |
+| ------------------------------- | ------------- | ------------------------------------------------------------------------------------------- |
+| "next"                          | all           | Advance to the next phase, slice, or finding. Nothing advances without it.                  |
+| "you decide"                    | 1a, 1b, 2a, 3 | The agent picks the smallest option and records it as an assumption.                        |
+| "resume at Phase N"             | 1a, 1b, 2a, 3 | Continue in a new chat. Paste the prompt, the last Phase Summary, and its artifact first.   |
+| "continue"                      | all           | Stay in this session after a `[FRESH SESSION]` reminder.                                    |
+| "LOCK SPEC"                     | 2a            | Stop interviewing and go to the gate. Unresolved areas become open questions.               |
+| "HANDOFF"                       | 4             | End a spike and emit a packet for stage 2a.                                                 |
+| "task harden" or "task teach"   | 4             | Attack the code before release, or produce explained code.                                  |
+| "REVIEW SINCE S-xxx" (or a ref) | 5a            | Review only what changed since that slice or git ref.                                       |
+| "proceed"                       | 5a            | Accept the derived requirements (only when there is no SPEC) and continue the review.       |
+| finding IDs, or "all Low risk"  | 5b            | Approve the findings to apply. Test findings can also be approved by class, such as ORPHAN. |
+| "CLOSE OUT"                     | 5a, 5b        | Finish: verify coverage and write the close-out files. In 5a this waives the findings.      |
 
 ### Stage 1a: Kickoff (blank slate)
 
 Turns a raw idea into a scope you have confirmed. Skip it if you already know what you want, or use 1b if you already have notes.
 
-1. Paste `01a-kickoff.md`. It asks up to three questions per turn through four phases: Frame, Diverge, Converge, Handoff.
+1. Paste `01a-Kickoff.md`. It asks up to three questions per turn through four phases: Frame, Diverge, Converge, Handoff.
 2. In Frame, answer in plain words and pick the tier. If you use a word like "fast" or "simple", it will ask for a number or an observable behavior.
 3. Diverge is a brainstorm (skipped at T0). Nothing here is a commitment.
 4. In Converge, it proposes what is Must, Should, Could, Later, and Out. Confirm every Must and every Out yourself; only confirmed items go forward.
@@ -106,7 +112,7 @@ Turns a raw idea into a scope you have confirmed. Skip it if you already know wh
 
 Distills existing brainstorm or design notes into a confirmed scope without repeating the divergence phase.
 
-1. Paste `01b-kickoff-notes.md` and upload or paste your notes. It runs through three phases: Ingest & Frame, Triage & Cut, Handoff.
+1. Paste `01b-Kickoff-notes.md` and upload or paste your notes. It runs through three phases: Ingest & Frame, Triage & Cut, Handoff.
 2. In Ingest & Frame, it extracts a draft Frame (flagging missing fields like tier or appetite) and sorts your notes into a Triage Table, quarantining premature design choices as `[approach]` or `[constraint]`. Answer its questions to fill gaps and resolve vague words.
 3. In Triage & Cut, it proposes a MoSCoW cut and walking skeleton from the candidate features. Confirm every Must, every Out, and whether extracted constraints are `[given]` or `[chosen]`.
 4. Save the final packet as `docs/KICKOFF/HANDOFF.md`. Later stages never read the raw source notes.
@@ -143,7 +149,7 @@ Turns the SPEC into the smallest design and a slice-by-slice plan.
 
 Builds one slice at a time and stops after each.
 
-1. In a coding agent inside the project, paste `04-build.md`. It reads `AGENTS.md`, the SPEC, the design, and the plan, then builds the next slice.
+1. In a coding agent inside the project, paste `04-build.md`. It reads `AGENTS.md`, the SPEC, the design, and the plan, then immediately builds the next slice. At T1 and T2 in a git repository, it makes sure a minimal `.gitignore` exists before its first slice report: only patterns your stack needs, with existing entries kept.
 2. Read the slice report. The lines that matter:
    - **Done check** and **Regression**: actual results, not claims. A slice is not done without them.
    - **Criteria**: which test verifies each criterion.
@@ -161,10 +167,11 @@ Without a `PLAN.md`, stage 4 treats your message as the spec. That is the way to
 
 An independent, read-only hunt for code and tests that nothing justifies, and for code that is hard to read.
 
-1. Open a new session in a coding agent, never the one that built the code. Paste `05a-trim-review.md`.
+1. Open a new session in a coding agent, never the one that built the code. Paste `05a-trim-review.md`. It skips vendored, generated, build, and lockfile directories, and never reads `.env`, private key, or credential files.
 2. With no `SPEC.md`, it first writes `docs/trim/REQUIREMENTS-DERIVED.md` and stops. Correct that file, then say "proceed".
 3. It writes `docs/trim/TRIM-REPORT.md` and shows the five best findings. Each finding names the rule broken, the evidence, the risk, and what would break if it were wrong.
-4. Read the report and decide which findings to approve. Answer the questions listed under UNKNOWN; those items are never touched until you do.
+4. Read the report. Approve findings by ID for 5b, or reply "CLOSE OUT" (a reason is optional) to waive them and close out in the same session. Answer the questions listed under UNKNOWN; those items are never touched until you do.
+5. Closing out here needs a green test suite and a working tree that is clean apart from `docs/trim/` and `docs/ENGINEERING_LOG.md`. It changes no source or test file. It records the findings as declined and writes the [close-out files](#close-out), creating the log if there is none.
 
 ### Stage 5b: Trim execute and close-out
 
@@ -172,9 +179,16 @@ Applies the findings you approved, one at a time, with the tests passing after e
 
 1. Start with a clean working tree. Open a new session, paste `05b-trim-execute.md`, and give the approved IDs.
 2. It runs the test suite and records a baseline first. If the suite is not passing, it stops.
-3. For each finding it makes the one change, runs the suite, and proposes a commit. Commit it and say "next". A change that breaks a test is reverted and reported as BLOCKED, not forced through.
+3. For each finding it makes the one change, runs the suite, and proposes a commit. Commit it and say "next". A change that breaks a test is reverted and reported as BLOCKED, not forced through. Each applied finding gets a log entry after its commit; those entries are committed together at the end of the batch.
 4. After the batch, read the batch report and approve more findings in a new session, or say "CLOSE OUT".
-5. Close-out checks that every active requirement is verified, then writes `docs/CLOSE-OUT.md`: baseline against final numbers, requirement coverage, and what was left untouched and why.
+
+### Close-out
+
+Close-out runs from 5b after your last batch, or from 5a if you apply nothing. It checks that every active requirement is verified, and stops for your decision if one is not. It then writes:
+
+- `docs/CLOSE-OUT.md`: final numbers (against the baseline when there is one), requirement coverage, the result of every finding, what was left untouched and why, and open items.
+- The `CLOSE` entry in `docs/ENGINEERING_LOG.md`.
+- At T1 and T2, the project `README.md`, written from the verified code and the requirements. It covers purpose, prerequisites, setup, a verified usage example, and any configuration; T2 adds how to run the tests and the operational limits the SPEC states. In an existing README, human-written sections are kept and only outdated ones change.
 
 ## Project layout
 
@@ -182,6 +196,7 @@ Applies the findings you approved, one at a time, with the tests passing after e
 {project}/
   SPEC.md
   AGENTS.md
+  README.md, .gitignore                                        (T1 and T2)
   docs/
     ENGINEERING_LOG.md
     CLOSE-OUT.md
@@ -210,44 +225,44 @@ The documentation record for the whole process is `BRAINSTORM.md` (when using 1a
 
 ```xml
 <requirements_spec source="user_chat" version="0.1" project="{name}">
-  <goal>
-    <idea>{one sentence}</idea>
-    <problem>{who has it and why it matters}</problem>
-    <success>{observable result; what must be demonstrably true to call it finished}</success>
-    <actors><actor>{who or what interacts with the system}</actor></actors>
-  </goal>
-  <tier visibility="{private or public}">{T0, T1, or T2}; tier rules apply by reference. <deviation>{none, or list}</deviation></tier>
-  <requirements>
-    <requirement id="R-001" priority="{must or should}" source="{F-01, user, or derived: reason}" status="{active or withdrawn}">
-      <title>{title}</title>
-      <statement>{one sentence with MUST, MUST NOT, or SHOULD; solution-neutral}</statement>
-      <verification>
-        <criterion>Given {state}, when {action}, then {observable result}</criterion>
-      </verification>
-    </requirement>
-  </requirements>
-  <data_contracts>
-    <contract id="DC-01">{observable shape of data crossing the boundary or persisting between runs: fields, formats, retention; no storage technology}</contract>
-  </data_contracts>
-  <non_goals><item>{item}: {one-line reason}</item></non_goals>
-  <later><item priority="{could or later}">{item}</item></later>
-  <constraints>
-    <constraint basis="{given, chosen, or observed}" area="{technical, environment, or working}">{constraint}</constraint>
-  </constraints>
-  <assumptions_and_debt>
-    <assumption status="{open or confirmed}">{assumption}</assumption>
-    <debt severity="{high, medium, or low}" area="{auth, state, io, concurrency, or schema}">{spike shortcut to engineer properly}</debt>
-  </assumptions_and_debt>
-  <open_questions>
-    <question blocks="{R-xxx, design, or nothing}">{question}</question>
-  </open_questions>
-  <change_log>
-    <entry version="{0.1}" date="{date}" r_ids="{R-xxx}">{change}</entry>
-  </change_log>
-  <gate_report stage="requirements_chat" date="{date}">
-    <check n="{1-9}" result="{pass, fixed, or na}">{one-line note}</check>
-    <summary>{what was decided and what was deferred, 150 words max}</summary>
-  </gate_report>
+<goal>
+<idea>{one sentence}</idea>
+<problem>{who has it and why it matters}</problem>
+<success>{observable result; what must be demonstrably true to call it finished}</success>
+<actors><actor>{who or what interacts with the system}</actor></actors>
+</goal>
+<tier visibility="{private or public}">{T0, T1, or T2}; tier rules apply by reference. <deviation>{none, or list}</deviation></tier>
+<requirements>
+<requirement id="R-001" priority="{must or should}" source="{F-01, user, or derived: reason}" status="{active or withdrawn}">
+<title>{title}</title>
+<statement>{one sentence with MUST, MUST NOT, or SHOULD; solution-neutral}</statement>
+<verification>
+<criterion>Given {state}, when {action}, then {observable result}</criterion>
+</verification>
+</requirement>
+</requirements>
+<data_contracts>
+<contract id="DC-01">{observable shape of data crossing the boundary or persisting between runs: fields, formats, retention; no storage technology}</contract>
+</data_contracts>
+<non_goals><item>{item}: {one-line reason}</item></non_goals>
+<later><item priority="{could or later}">{item}</item></later>
+<constraints>
+<constraint basis="{given, chosen, or observed}" area="{technical, environment, or working}">{constraint}</constraint>
+</constraints>
+<assumptions_and_debt>
+<assumption status="{open or confirmed}">{assumption}</assumption>
+<debt severity="{high, medium, or low}" area="{auth, state, io, concurrency, or schema}">{spike shortcut to engineer properly}</debt>
+</assumptions_and_debt>
+<open_questions>
+<question blocks="{R-xxx, design, or nothing}">{question}</question>
+</open_questions>
+<change_log>
+<entry version="{0.1}" date="{date}" r_ids="{R-xxx}">{change}</entry>
+</change_log>
+<gate_report stage="requirements_chat" date="{date}">
+<check n="{1-9}" result="{pass, fixed, or na}">{one-line note}</check>
+<summary>{what was decided and what was deferred, 150 words max}</summary>
+</gate_report>
 </requirements_spec>
 ```
 
@@ -279,7 +294,7 @@ A long session drifts: the agent starts working from its memory of the chat and 
 
 ## Commits
 
-Stage 4 never commits unless a project constraint in `AGENTS.md` says it may; it proposes a commit message per slice. Stage 5b works the same way by default: it makes one change, proposes the commit, and waits for you to commit and say "next". Say the agent may commit, or put that in the `AGENTS.md` project constraints, to let it commit on its own.
+Stage 4 never commits unless a project constraint in `AGENTS.md` says it may; it proposes a commit message per slice. Stage 5b works the same way by default: it makes one change, proposes the commit, and waits for you to commit and say "next". Say the agent may commit, or put that in the `AGENTS.md` project constraints, to let it commit on its own. A close-out from stage 5a follows the same rule for its `trim: close-out` commit.
 
 ## The kernel
 
@@ -296,14 +311,14 @@ Stage 4 never commits unless a project constraint in `AGENTS.md` says it may; it
 | `session_hygiene@1`                    | kickoff (1a, 1b), interview, design-planner, build, trim-execute                                       |
 | `styles@1`                             | build                                                                                                  |
 | `gate_report@1`                        | the shape of a gate report; each stage's own schema carries a matching copy (not tagged)               |
-| `log_standard@2`                       | design-planner, build, trim-execute                                                                    |
+| `log_standard@2`                       | design-planner, build, trim-review, trim-execute                                                       |
 | `trim_finding@2` (the finding formats) | trim-review (writes it), trim-execute (reads it)                                                       |
+| `project_readme@1`                     | trim-review, trim-execute                                                                              |
 
 To change a shared definition:
 
 1. Edit the block in `kernel.md` and bump its version (`baseline@3` becomes `baseline@4`).
-2. Update the copy in each prompt that uses it, and change its `kernel=` tag to the new version. `04-build.md`, `05a-trim-review.md`, and `05b-trim-execute.md` are rebuilt for you: change the `{{kernel:...}}` placeholder in the matching `tools/*.template.md` to the new version.
-3. Run `python -I tools/assemble.py .` from this folder. It rebuilds those three prompts and fails if any copy in any prompt is stale, differs from the kernel, or no longer matches `engineering-log-standard.md`.
+2. Update the copy in each prompt that uses it, and change its `kernel=` tag to the new version. `04-build.md`, `05a-trim-review.md`, and `05b-trim-execute.md` are rebuilt for you: change the `{{kernel:...}}` placeholder in the matching `tools/*.template.md` to the new version.3. Run `python -I tools/assemble.py .` from this folder. It rebuilds those three prompts and fails if any copy in any prompt is stale, differs from the kernel, or no longer matches `engineering-log-standard.md`.
 
 Edit `04-build.md`, `05a-trim-review.md`, and `05b-trim-execute.md` only through their `tools/*.template.md`. A direct edit is overwritten on the next run.
 

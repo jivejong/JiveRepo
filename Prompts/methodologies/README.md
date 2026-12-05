@@ -18,7 +18,7 @@ This repo uses the **Court Jester pattern**—wrapping deterministic delivery ru
 
 Most AI delivery tools are stateless wrappers that summarize a single meeting and forget it five minutes later. This suite treats delivery governance as a **closed-loop pipeline** backed by an append-only XML ledger (`sprint_ledger.md`, `gate_ledger.md`, or `flow_ledger.md`).
 
-- **Decoupled Persona Core:** `persona-core.md` locks in the Comic Book Guy voice, strict XML output contract, and HR-safe guardrails. Each methodology pack injects its own `<methodology_canon>` and anti-pattern taxonomy.
+- **Shared Persona Core:** `persona-core.md` is the reference copy of the Comic Book Guy voice, strict XML output contract, and HR-safe guardrails. Each prompt carries its own copy, so it works on its own. Each prompt also declares its pack's `<methodology_canon>`, and the first audit prompt in each pack defines that pack's anti-pattern taxonomy.
 - **Receipts-Backed Continuity:** Daily or weekly logs accumulate into a single XML file. Downstream prompts read that ledger to cite exact dates, ticket/card IDs, and unresolved grudges.
 - **The Deep-Work Shield (Stage 4):** Product Owners, PMs, and stakeholders query the ledger directly for status checks and OOO catch-ups—complete with citations and an `audience` toggle (`internal_dev` vs. `stakeholder`)—instead of tapping engineers on Slack.
 
@@ -27,28 +27,26 @@ Most AI delivery tools are stateless wrappers that summarize a single meeting an
 ## Repository Structure
 
 ```text
-.
-├── prompts/
-│   └── methodologies/
-│       ├── persona-core.md              # Shared voice, XML contract, and HR-safe guardrails
-│       ├── agile/                       # Scrum Guide & INVEST canon (sprint_ledger.md)
-│       │   ├── 01_daily_standup.md
-│       │   ├── 02_retrospective.md
-│       │   ├── 03_sprint_planning.md
-│       │   └── 04_rag_shield.md
-│       ├── waterfall/                   # PMBOK & Critical Path canon (gate_ledger.md)
-│       │   ├── 01_status_audit.md
-│       │   ├── 02_change_control.md
-│       │   ├── 03_phase_gate_review.md
-│       │   └── 04_rag_shield.md
-│       └── kanban/                      # Little's Law & WIP canon (flow_ledger.md)
-│           ├── 01_board_snapshot.md
-│           ├── 02_flow_review.md
-│           ├── 03_replenishment_gate.md
-│           └── 04_rag_shield.md
-└── examples/
-    ├── sample_sprint_ledger.md         # Pre-baked messy sprint log for instant testing
-    └── sample_bad_tickets.md            # Classic broken Jira tickets for gating audits
+methodologies/
+├── persona-core.md              # Shared voice, XML contract, and HR-safe guardrails
+├── agile/                       # Scrum Guide & INVEST (sprint_ledger.md)
+│   ├── README.md
+│   ├── daily-standup.md
+│   ├── sprint-retro.md
+│   ├── sprint-planning.md
+│   └── deep-work-shield.md
+├── waterfall/                   # PMBOK & Critical Path (gate_ledger.md)
+│   ├── README.md
+│   ├── status-audit.md
+│   ├── change-requests.md
+│   ├── phase-gate.md
+│   └── deep-work-shield.md
+└── kanban/                      # Little's Law & WIP (flow_ledger.md)
+    ├── README.md
+    ├── board-snapshot.md
+    ├── flow-review.md
+    ├── replenishment.md
+    └── deep-work-shield.md
 ```
 
 ---
@@ -74,58 +72,58 @@ No infrastructure or API keys are required to test the workflow in Gemini, Claud
 
 ## Methodology Usage Guides
 
-### 1. Agile Pack (`prompts/methodologies/agile/`)
+### 1. Agile Pack ([`agile/`](./agile/README.md))
 
 Designed for sprint-based teams running Scrum ceremonies. Uses `sprint_ledger.md` as its memory.
 
-- **`01_daily_standup.md` — Async Standup Ledger**
+- **[`daily-standup.md`](./agile/daily-standup.md) — Async Standup Ledger**
   - **Input:** A raw `.vtt` meeting transcript, audio summary, or Slack standup dump, plus the date and `sprint_id`.
   - **Output:** A `<standup_entry>` block summarizing each speaker factually, tagging anti-patterns, and attaching a Slack-ready CBG roast. Append this to `sprint_ledger.md`.
-- **`02_retrospective.md` — The Retro Tribunal**
+- **[`sprint-retro.md`](./agile/sprint-retro.md) — The Retro Tribunal**
   - **Input:** The full `sprint_ledger.md` from the completed sprint (plus optional raw retro stickies).
   - **Output:** A `<retro_handoff>` block citing exact dates and ticket IDs for multi-day patterns, rejecting vague stickies (_"communicate better"_), and emitting verifiable action items with a `carry_forward_constraint` and `grudge_level`. Append to the ledger.
-- **`03_sprint_planning.md` — The Planning Gatekeeper**
-  - **Input:** The `<retro_handoff>` from Stage 2 + candidate Jira tickets and the team's proposed point commitment.
+- **[`sprint-planning.md`](./agile/sprint-planning.md) — The Planning Gatekeeper**
+  - **Input:** The `<retro_handoff>` from the retrospective + candidate Jira tickets and the team's proposed point commitment.
   - **Output:** A `<sprint_commitment>` audit checking whether carry-forward constraints were respected, rejecting underspecified tickets against INVEST criteria, and recommending a realistic point cap.
-- **`04_rag_shield.md` — Deep-Work Shield & OOO Catch-Up**
+- **[`deep-work-shield.md`](./agile/deep-work-shield.md) — Deep-Work Shield & OOO Catch-Up**
   - **Input:** `sprint_ledger.md` + a natural-language question + `audience="internal_dev"` or `audience="stakeholder"`.
-  - **Output:** A cited `<status_brief>` answering status or PTO catch-up questions directly from the log. Sets `escalation_needed="true"` only if the log genuinely lacks the answer.
+  - **Output:** A cited `<status_brief>` answering status or PTO catch-up questions directly from the log. Sets `<escalation_needed>` to `true` only if the log genuinely lacks the answer.
 
 ---
 
-### 2. Waterfall Pack (`prompts/methodologies/waterfall/`)
+### 2. Waterfall Pack ([`waterfall/`](./waterfall/README.md))
 
 Designed for phase-gated enterprise programs, PMOs, and fixed-baseline initiatives. Uses `gate_ledger.md` as its memory.
 
-- **`01_status_audit.md` — Baseline & Watermelon Auditor**
+- **[`status-audit.md`](./waterfall/status-audit.md) — Baseline & Watermelon Auditor**
   - **Input:** Weekly status reports, steering committee decks, or milestone updates alongside the current phase baseline.
   - **Output:** A `<status_entry>` comparing `reported_rag` against `audited_rag` per workstream, flagging `WatermelonStatus`, `ZeroFloatFantasy`, and `UnapprovedCR`. Append this to `gate_ledger.md`.
-- **`02_change_control.md` — Change Control Board (CCB) Chair**
+- **[`change-requests.md`](./waterfall/change-requests.md) — Change Control Board (CCB) Chair**
   - **Input:** A formal Change Request (or an informal Slack/hallway scope ask) + the accumulated `gate_ledger.md`.
   - **Output:** A `<cr_verdict>` (`approved`, `conditional`, `rejected`, or `rejected_procedural`). Refuses "zero timeline impact" claims when critical path float is exhausted and demands an explicit date, budget, or scope tradeoff. Append to `gate_ledger.md`.
-- **`03_phase_gate_review.md` — Phase-Gate Sign-Off**
+- **[`phase-gate.md`](./waterfall/phase-gate.md) — Phase-Gate Sign-Off**
   - **Input:** The full `gate_ledger.md` + the team's phase exit checklist.
   - **Output:** A `<gate_decision>` (`approved`, `conditional_pass`, or `hold`) citing unresolved CRs and baseline drift as receipts, with named remediation items required to lift any hold.
-- **`04_rag_shield.md` — PMO & Steering Committee Shield**
+- **[`deep-work-shield.md`](./waterfall/deep-work-shield.md) — PMO & Steering Committee Shield**
   - **Input:** `gate_ledger.md` + a status or baseline question + `audience="internal_dev"` or `audience="stakeholder"`.
   - **Output:** A cited `<status_brief>` that explicitly surfaces any gap between `reported_rag` and `audited_rag`, grounded in milestone and CR IDs.
 
 ---
 
-### 3. Kanban Pack (`prompts/methodologies/kanban/`)
+### 3. Kanban Pack ([`kanban/`](./kanban/README.md))
 
 Designed for continuous-flow, platform, ops, and support teams governed by WIP limits and queue physics. Uses `flow_ledger.md` as its memory.
 
-- **`01_board_snapshot.md` — Daily Flow & WIP Auditor**
+- **[`board-snapshot.md`](./kanban/board-snapshot.md) — Daily Flow & WIP Auditor**
   - **Input:** A daily board export (Jira CSV/JSON or plain-text column summary) including declared column WIP limits, active card counts, and card ages.
   - **Output:** A `<flow_snapshot>` flagging breached WIP limits, aging tickets in Review/QA, silent blockers, and `ExpediteAbuse`. Append this to `flow_ledger.md`.
-- **`02_flow_review.md` — Service Delivery / Flow Review**
+- **[`flow-review.md`](./kanban/flow-review.md) — Service Delivery / Flow Review**
   - **Input:** A 1-to-2-week window of `flow_ledger.md`.
   - **Output:** A `<flow_retro_handoff>` diagnosing chronic bottlenecks using Little's Law, citing exact snapshot dates and card IDs, and issuing measurable `carry_forward_policy` rules (with escalating `grudge_level` for repeat violations). Append to `flow_ledger.md`.
-- **`03_replenishment_gate.md` — Intake & Pull Gatekeeper**
+- **[`replenishment.md`](./kanban/replenishment.md) — Intake & Pull Gatekeeper**
   - **Input:** The latest `<flow_retro_handoff>` + current board WIP + candidate tickets waiting in Intake/Ready.
   - **Output:** A `<replenishment_verdict>` enforcing _"stop starting, start finishing"_—approving, deferring (`deferred_wip_full`), or rejecting pulls based on available WIP slots, class-of-service rules, and active flow policies.
-- **`04_rag_shield.md` — "When Will This Be Done?" Shield**
+- **[`deep-work-shield.md`](./kanban/deep-work-shield.md) — "When Will This Be Done?" Shield**
   - **Input:** `flow_ledger.md` + a delivery or bottleneck question + `audience="internal_dev"` or `audience="stakeholder"`.
   - **Output:** A cited `<status_brief>` reporting exact column position, card age, and downstream flow risks without fabricating ETAs when throughput data is missing.
 

@@ -5,7 +5,9 @@ The engineering log is the project's dated record of decisions and the facts beh
 </purpose>
 
 <header_schema>
+
 # Engineering log: {project}
+
 Opened: {YYYY-MM-DD}
 SPEC version: {version at open}
 Lock: tier {T0, T1, or T2}; situation {greenfield or existing}; style {id or unset}
@@ -13,7 +15,9 @@ Standard: engineering-log-standard {version}
 </header_schema>
 
 <entry_schema>
+
 ## L-001 {title}
+
 Date: {YYYY-MM-DD}
 Stage: {design, build, trim, or close}
 Type: {DECISION, SPIKE, SLICE, CHANGE, DEVIATION, PLAN_CHANGE, PROPOSAL, or CLOSE}

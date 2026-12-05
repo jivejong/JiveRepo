@@ -20,7 +20,8 @@ BLOCK = r'<(\w+)\b[^>]*\bkernel="%s">.*?</\1>'
 
 
 def read(path):
-    return path.read_bytes().decode("utf-8")
+    # A Windows checkout may hold CRLF; compare and rebuild in LF.
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
 
 
 def write(path, text):
