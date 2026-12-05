@@ -19,8 +19,6 @@ const (
 	ExitPass              = 0
 	ExitThresholdBreached = 1
 	ExitError             = 2
-
-	maxAIFindings = 25
 )
 
 type AuditorFactory func(ctx context.Context, apiKey string) (ai.Auditor, error)
@@ -85,7 +83,7 @@ func runAIAudit(ctx context.Context, cfg Config, findings []normalizer.Normalize
 	if err != nil {
 		return err
 	}
-	top, omitted := normalizer.CapForAI(findings, maxAIFindings)
+	top, omitted := normalizer.CapForAI(findings)
 	userPrompt, err := prompts.BuildUserPrompt(cfg.Mode, top, omitted)
 	if err != nil {
 		return err

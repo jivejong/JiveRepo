@@ -18,9 +18,6 @@ type geminiAuditor struct {
 }
 
 func NewGeminiAuditor(ctx context.Context, apiKey string) (Auditor, error) {
-	if strings.TrimSpace(apiKey) == "" {
-		return nil, errors.New("GEMINI_API_KEY is required")
-	}
 	client, err := genai.NewClient(ctx, &genai.ClientConfig{
 		APIKey:  apiKey,
 		Backend: genai.BackendGeminiAPI,

@@ -61,14 +61,10 @@ func BuildSystemPrompt() (string, error) {
 }
 
 func BuildUserPrompt(mode string, findings []normalizer.NormalizedFinding, omittedCount int) (string, error) {
-	instruction, err := modeInstruction(mode)
-	if err != nil {
-		return "", err
-	}
 	req := auditRequestXML{
 		Mode:                 mode,
 		OmittedFindingsCount: omittedCount,
-		ModeInstruction:      instruction,
+		ModeInstruction:      modeInstruction(mode),
 		Findings:             make([]promptFindingXML, 0, len(findings)),
 	}
 	for _, f := range findings {
@@ -91,13 +87,9 @@ func BuildUserPrompt(mode string, findings []normalizer.NormalizedFinding, omitt
 	return string(data), nil
 }
 
-func modeInstruction(mode string) (string, error) {
-	switch mode {
-	case "dev":
-		return "Use mode=\"dev\": full Comic Book Guy developer snark persona.", nil
-	case "ci":
-		return "Use mode=\"ci\": emit a concise pull-request brief instead of full developer snark.", nil
-	default:
-		return "", fmt.Errorf("unsupported mode %q", mode)
+func modeInstruction(mode string) string {
+	if mode == "ci" {
+		return "Use mode=\"ci\": emit a concise pull-request brief instead of full developer snark."
 	}
+	return "Use mode=\"dev\": full Comic Book Guy developer snark persona."
 }

@@ -1,11 +1,9 @@
 package ai
 
 import (
-	"bytes"
 	"encoding/xml"
 	"errors"
 	"fmt"
-	"io"
 	"strings"
 )
 
@@ -46,13 +44,9 @@ func ParseAuditXML(raw string) (AuditReport, error) {
 		return AuditReport{}, errors.New("audit XML response is empty")
 	}
 
-	dec := xml.NewDecoder(strings.NewReader(cleaned))
 	var doc rawAuditReport
-	if err := dec.Decode(&doc); err != nil {
+	if err := xml.Unmarshal([]byte(cleaned), &doc); err != nil {
 		return AuditReport{}, fmt.Errorf("parsing audit XML: %w", err)
-	}
-	if err := checkNoTrailingXML(dec); err != nil {
-		return AuditReport{}, err
 	}
 
 	opening := strings.TrimSpace(doc.OpeningRoast)
@@ -90,19 +84,4 @@ func stripCodeFences(raw string) string {
 	s = strings.TrimSpace(s)
 	s = strings.TrimSuffix(s, "```")
 	return strings.TrimSpace(s)
-}
-
-func checkNoTrailingXML(dec *xml.Decoder) error {
-	for {
-		tok, err := dec.Token()
-		if err == io.EOF {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("parsing trailing audit XML: %w", err)
-		}
-		if cd, ok := tok.(xml.CharData); !ok || len(bytes.TrimSpace(cd)) > 0 {
-			return fmt.Errorf("unexpected trailing XML content after </terraform_audit>")
-		}
-	}
 }

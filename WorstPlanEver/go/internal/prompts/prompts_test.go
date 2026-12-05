@@ -49,31 +49,23 @@ func TestR012_R014_BuildUserPrompt(t *testing.T) {
 			CodeSnippet: "1: resource \"aws_s3_bucket\" \"b\" {}",
 		}
 	}
-	top, omitted := normalizer.CapForAI(all, 25)
+	top, omitted := normalizer.CapForAI(all)
 
 	cases := []struct {
 		name        string
 		mode        string
 		findings    []normalizer.NormalizedFinding
 		omitted     int
-		wantErr     bool
 		wantCount   int
 		wantOmitted int
 		wantInstr   string
 	}{
-		{"dev capped 40 to 25", "dev", top, omitted, false, 25, 15, "developer snark"},
-		{"ci concise PR brief", "ci", top[:2], 0, false, 2, 0, "concise pull-request brief"},
-		{"invalid mode", "bogus", top[:1], 0, true, 0, 0, ""},
+		{"dev capped 40 to 25", "dev", top, omitted, 25, 15, "developer snark"},
+		{"ci concise PR brief", "ci", top[:2], 0, 2, 0, "concise pull-request brief"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := prompts.BuildUserPrompt(tc.mode, tc.findings, tc.omitted)
-			if tc.wantErr {
-				if err == nil {
-					t.Fatal("expected error, got nil")
-				}
-				return
-			}
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}

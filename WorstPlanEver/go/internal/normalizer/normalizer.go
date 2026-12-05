@@ -20,6 +20,8 @@ const (
 	SeverityHigh     Severity = "High"
 	SeverityMedium   Severity = "Medium"
 	SeverityLow      Severity = "Low"
+
+	maxAIFindings = 25
 )
 
 type NormalizedFinding struct {
@@ -104,19 +106,25 @@ func Normalize(targetDir string, outputs []scanner.RawOutput) ([]NormalizedFindi
 	return findings, nil
 }
 
-func CapForAI(findings []NormalizedFinding, limit int) ([]NormalizedFinding, int) {
-	if limit <= 0 || len(findings) <= limit {
+func CapForAI(findings []NormalizedFinding) ([]NormalizedFinding, int) {
+	if len(findings) <= maxAIFindings {
 		return findings, 0
 	}
-	return findings[:limit], len(findings) - limit
+	return findings[:maxAIFindings], len(findings) - maxAIFindings
 }
 
 func ExceedsThreshold(findings []NormalizedFinding, failOn string) bool {
-	if failOn == "" || strings.EqualFold(failOn, "none") {
-		return false
-	}
-	threshold := severityRank(Severity(strings.ToUpper(failOn[:1]) + strings.ToLower(failOn[1:])))
-	if threshold == 0 {
+	var threshold int
+	switch strings.ToLower(failOn) {
+	case "critical":
+		threshold = 4
+	case "high":
+		threshold = 3
+	case "medium":
+		threshold = 2
+	case "low":
+		threshold = 1
+	default:
 		return false
 	}
 	for _, f := range findings {
@@ -133,14 +141,15 @@ func addRunFindings(tool, absTargetDir string, runs []sarifRun, findings *[]Norm
 		for _, res := range run.Results {
 			finding := toFinding(tool, absTargetDir, res, rules[res.RuleID])
 			key := dedupKey{finding.FilePath, finding.StartLine, finding.RuleId}
-			if idx, ok := seen[key]; ok {
-				if severityRank(finding.Severity) > severityRank((*findings)[idx].Severity) {
-					(*findings)[idx] = finding
-				}
+			idx, ok := seen[key]
+			if !ok {
+				seen[key] = len(*findings)
+				*findings = append(*findings, finding)
 				continue
 			}
-			seen[key] = len(*findings)
-			*findings = append(*findings, finding)
+			if severityRank(finding.Severity) > severityRank((*findings)[idx].Severity) {
+				(*findings)[idx] = finding
+			}
 		}
 	}
 }

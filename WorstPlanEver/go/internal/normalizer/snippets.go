@@ -13,17 +13,16 @@ const (
 )
 
 func attachSnippets(targetDir string, findings []NormalizedFinding) {
-	cache := make(map[string][]string)
 	for i := range findings {
-		findings[i].CodeSnippet = extractSnippet(targetDir, findings[i], cache)
+		findings[i].CodeSnippet = extractSnippet(targetDir, findings[i])
 	}
 }
 
-func extractSnippet(targetDir string, f NormalizedFinding, cache map[string][]string) string {
+func extractSnippet(targetDir string, f NormalizedFinding) string {
 	if f.FilePath == "" || f.StartLine <= 0 {
 		return ""
 	}
-	lines := readFileLines(targetDir, f.FilePath, cache)
+	lines := readFileLines(targetDir, f.FilePath)
 	if len(lines) == 0 || f.StartLine > len(lines) {
 		return ""
 	}
@@ -44,13 +43,9 @@ func extractSnippet(targetDir string, f NormalizedFinding, cache map[string][]st
 	return b.String()
 }
 
-func readFileLines(targetDir, relPath string, cache map[string][]string) []string {
-	if lines, ok := cache[relPath]; ok {
-		return lines
-	}
+func readFileLines(targetDir, relPath string) []string {
 	raw, err := os.ReadFile(filepath.Join(targetDir, filepath.FromSlash(relPath)))
 	if err != nil {
-		cache[relPath] = nil
 		return nil
 	}
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
@@ -58,6 +53,5 @@ func readFileLines(targetDir, relPath string, cache map[string][]string) []strin
 	if len(lines) > 0 && lines[len(lines)-1] == "" {
 		lines = lines[:len(lines)-1]
 	}
-	cache[relPath] = lines
 	return lines
 }

@@ -99,7 +99,7 @@ func TestR014_CapForAI(t *testing.T) {
 		}
 		all = append(all, normalizer.NormalizedFinding{RuleId: fmt.Sprintf("r-%02d", i), Severity: sev})
 	}
-	top, omitted := normalizer.CapForAI(all, 25)
+	top, omitted := normalizer.CapForAI(all)
 	if len(top) != 25 || omitted != 15 {
 		t.Fatalf("got len=%d omitted=%d, want 25 and 15", len(top), omitted)
 	}

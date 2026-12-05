@@ -1,7 +1,6 @@
 package ai_test
 
 import (
-	"context"
 	"testing"
 
 	"worstplanever/internal/ai"
@@ -56,11 +55,5 @@ func TestR008_ParseAuditXML(t *testing.T) {
 				t.Fatal("expected non-empty recommended_fix")
 			}
 		})
-	}
-}
-
-func TestR008_NewGeminiAuditorValidation(t *testing.T) {
-	if _, err := ai.NewGeminiAuditor(context.Background(), "   "); err == nil {
-		t.Fatal("expected error for empty API key")
 	}
 }

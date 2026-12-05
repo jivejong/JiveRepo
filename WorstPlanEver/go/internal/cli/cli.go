@@ -20,7 +20,13 @@ var (
 
 func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, getenv func(string) string, runner scanner.Runner, newAuditor app.AuditorFactory) int {
 	exitCode := app.ExitPass
-	root := newRootCommand(ctx, &exitCode, stdout, stderr, getenv, runner, newAuditor)
+	root := &cobra.Command{
+		Use:           "WorstPlanEver",
+		Short:         "Terraform static analysis and persona audit CLI",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+	}
+	root.AddCommand(newAnalyzeCommand(ctx, &exitCode, stdout, stderr, getenv, runner, newAuditor))
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.SetArgs(args)
@@ -30,17 +36,6 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, geten
 		return app.ExitError
 	}
 	return exitCode
-}
-
-func newRootCommand(ctx context.Context, exitCode *int, stdout, stderr io.Writer, getenv func(string) string, runner scanner.Runner, newAuditor app.AuditorFactory) *cobra.Command {
-	root := &cobra.Command{
-		Use:           "WorstPlanEver",
-		Short:         "Terraform static analysis and persona audit CLI",
-		SilenceUsage:  true,
-		SilenceErrors: true,
-	}
-	root.AddCommand(newAnalyzeCommand(ctx, exitCode, stdout, stderr, getenv, runner, newAuditor))
-	return root
 }
 
 func newAnalyzeCommand(ctx context.Context, exitCode *int, stdout, stderr io.Writer, getenv func(string) string, runner scanner.Runner, newAuditor app.AuditorFactory) *cobra.Command {
