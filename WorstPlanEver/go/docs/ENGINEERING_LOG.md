@@ -221,3 +221,15 @@ Basis: ACTUAL
 Evidence: Commit d939704 (-36 source lines, -15 test lines); `go test -v -count=1 -cover ./...` passed (18 top-level / 61 subtests, 0 failed, 0 skipped).
 Traces: R-005, R-006, R-008, R-011, R-012, R-014, L-008, L-010, L-013, L-014
 Status: active
+
+## L-019 Trim redundant and non-T1 tests (TT-002..TT-011)
+
+Date: 2026-12-04
+Stage: trim
+Type: CHANGE
+What: Applied TT-002 through TT-011 across ai, app, cli, normalizer, prompts, render, and scanner tests, deleting internal/render/render_test.go and dropping Should-item, failure-mode, and duplicate tests.
+Why: Brings test depth in line with tier T1 (Must acceptance criteria only) and reduces test-to-implementation ratio from 76.6% to 44.6% without dropping any Must acceptance test.
+Basis: ACTUAL
+Evidence: Commit 7af75de (-415 test lines, -1 test file); `go test -v -count=1 -cover ./...` passed (11 top-level / 20 subtests, 0 failed, 0 skipped, 2.86s).
+Traces: R-001, R-002, R-003, R-004, R-007, R-008, R-009, R-011, R-012, R-013, R-014, L-008, L-009, L-010, L-012, L-013, L-014
+Status: active
