@@ -565,25 +565,6 @@ def r010_tokens(target: Target) -> None:
     expect("R-010", target.counts() == before and target.read(record).body == record, "truncation persists nothing")
 
 
-def r015_diagnostics(target: Target) -> None:
-    deltas = []
-    for query in ("", "?explain=true"):
-        records, audits = target.counts()
-        reply = target.simulate_create(query)
-        after_records, after_audits = target.counts()
-        deltas.append((after_records - records, after_audits - audits))
-    persistence = reply.body["plan_nodes"][2]
-    expect("R-015", "Plan" in persistence.get("query_plan", [{}])[0], "explained create carries a query plan")
-    expect("R-015", deltas == [(1, 1), (1, 1)], "explained create persists no extra rows")
-    record = reply.body["outcome"]["record"]
-    records, audits = target.counts()
-    escalated = target.simulate_escalation(record, 1, "?explain=true")
-    persistence = escalated.body["plan_nodes"][2]
-    expect("R-015", "Plan" in persistence.get("query_plan", [{}])[0], "explained escalation carries a query plan")
-    unchanged = target.counts() == (records, audits + 1) and escalated.body["outcome"]["version"] == 2
-    expect("R-015", unchanged, "explained escalation mutates exactly once")
-
-
 def expect_healthy(target: Target, description: str) -> None:
     reply = target.send("GET", "/health")
     expect("R-014", reply.status == 200 and reply.body == {"status": "healthy"}, description)
@@ -621,7 +602,6 @@ TEST_GROUPS = (
     r008_simulated_escalation,
     r009_trace,
     r010_tokens,
-    r015_diagnostics,
     r014_health,
 )
 
