@@ -100,4 +100,22 @@ public sealed class RebuildTests : IDisposable
         Assert.Equal(originalLore, _content.LoadRawLoreMarkdown());
         Assert.Equal(originalDynamic, File.ReadAllText(Path.Combine(_tempDir, "profile.dynamic.json")));
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   \n ")]
+    public async Task R035_RebuildAbortsWithoutWritingOnEmptyNarrative(string lore)
+    {
+        await _store.InitializeAsync();
+        string originalLore = _content.LoadRawLoreMarkdown();
+        string originalDynamic = File.ReadAllText(Path.Combine(_tempDir, "profile.dynamic.json"));
+
+        var runner = CreateRunner(new RebuildResultDto(lore, ["Normal ability"], ["Feat"], ["Trait"], ["Death Stare"]));
+        var (replaced, message) = await runner.RunAsync();
+
+        Assert.False(replaced);
+        Assert.Contains("empty", message);
+        Assert.Equal(originalLore, _content.LoadRawLoreMarkdown());
+        Assert.Equal(originalDynamic, File.ReadAllText(Path.Combine(_tempDir, "profile.dynamic.json")));
+    }
 }
