@@ -1,14 +1,36 @@
 # One-way mirror of listed folders to their own GitHub repos.
 # JiveRepo is the development home; the mirrors are read-only copies.
-# Each push to main splits the folder's history and pushes it to main of the
-# target repo over SSH with a per-repo deploy key. No force push: a
-# non-fast-forward fails loudly instead of overwriting the mirror.
+# Only changed folders are synced, serialized one at a time, with a
+# remote SHA check before pushing. No force push.
 name: mirror
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'Batcave_IDS/**'
+      - 'Force_Balance_Pipeline/**'
+      - 'SpringfieldTalentPipeline/**'
+      - 'SuperHeroOps/**'
+      - 'Chord_Chart_Manager/**'
+      - 'Prompts/**'
+      - 'Websites/vintage_bbs/**'
+      - 'Websites/rejection_letter/**'
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Repo to mirror (manual runs target one repo at a time)'
+        required: true
+        type: choice
+        options:
+          - Batcave_IDS
+          - Force_Balance_Pipeline
+          - SpringfieldTalentPipeline
+          - SuperHeroOps
+          - Chord_Chart_Manager
+          - Prompts
+          - vintage_bbs
+          - rejection_letter
 
 permissions:
   contents: read
@@ -18,37 +40,69 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.filter.outputs.matrix }}
+      has_targets: ${{ steps.filter.outputs.has_targets }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          MANUAL_TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+
+          ALL_TARGETS='[
+            {"dir":"Batcave_IDS","repo":"Batcave_IDS","secret":"BATCAVE_IDS_MIRROR_KEY"},
+            {"dir":"Force_Balance_Pipeline","repo":"Force_Balance_Pipeline","secret":"FORCE_BALANCE_PIPELINE_MIRROR_KEY"},
+            {"dir":"SpringfieldTalentPipeline","repo":"SpringfieldTalentPipeline","secret":"SPRINGFIELD_TALENT_PIPELINE_MIRROR_KEY"},
+            {"dir":"SuperHeroOps","repo":"SuperHeroOps","secret":"SUPER_HERO_OPS_MIRROR_KEY"},
+            {"dir":"Chord_Chart_Manager","repo":"Chord_Chart_Manager","secret":"CHORD_CHART_MANAGER_MIRROR_KEY"},
+            {"dir":"Prompts","repo":"Prompts","secret":"PROMPTS_MIRROR_KEY"},
+            {"dir":"Websites/vintage_bbs","repo":"vintage_bbs","secret":"VINTAGE_BBS_MIRROR_KEY"},
+            {"dir":"Websites/rejection_letter","repo":"rejection_letter","secret":"REJECTION_LETTER_MIRROR_KEY"}
+          ]'
+
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            MATRIX=$(echo "${ALL_TARGETS}" | jq -c --arg t "${MANUAL_TARGET}" '[.[] | select(.repo == $t)]')
+          else
+            if [ -n "${BEFORE_SHA}" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              CHANGED_FILES=$(git diff --name-only "${BEFORE_SHA}" "${AFTER_SHA}")
+            else
+              CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r "${AFTER_SHA}")
+            fi
+
+            MATRIX=$(echo "${ALL_TARGETS}" | jq -c --arg files "${CHANGED_FILES}" '
+              ($files | split("\n")) as $list |
+              [.[] | .dir as $d | select(any($list[]; startswith($d + "/")))]
+            ')
+          fi
+
+          COUNT=$(echo "${MATRIX}" | jq 'length')
+          echo "matrix=${MATRIX}" >> "${GITHUB_OUTPUT}"
+          if [ "${COUNT}" -gt 0 ]; then
+            echo "has_targets=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "has_targets=false" >> "${GITHUB_OUTPUT}"
+          fi
+
   mirror:
+    needs: detect
+    if: needs.detect.outputs.has_targets == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        include:
-          - dir: Batcave_IDS
-            repo: Batcave_IDS
-            secret: BATCAVE_IDS_MIRROR_KEY
-          - dir: Force_Balance_Pipeline
-            repo: Force_Balance_Pipeline
-            secret: FORCE_BALANCE_PIPELINE_MIRROR_KEY
-          - dir: SpringfieldTalentPipeline
-            repo: SpringfieldTalentPipeline
-            secret: SPRINGFIELD_TALENT_PIPELINE_MIRROR_KEY
-          - dir: SuperHeroOps
-            repo: SuperHeroOps
-            secret: SUPER_HERO_OPS_MIRROR_KEY
-          - dir: Chord_Chart_Manager
-            repo: Chord_Chart_Manager
-            secret: CHORD_CHART_MANAGER_MIRROR_KEY
-          - dir: Prompts
-            repo: Prompts
-            secret: PROMPTS_MIRROR_KEY
-          - dir: Websites/vintage_bbs
-            repo: vintage_bbs
-            secret: VINTAGE_BBS_MIRROR_KEY
-          - dir: Websites/rejection_letter
-            repo: rejection_letter
-            secret: REJECTION_LETTER_MIRROR_KEY
-          
+        include: ${{ fromJson(needs.detect.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,5 +127,14 @@ jobs:
           chmod 600 ~/.ssh/mirror_key
           printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/mirror_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
+
           git subtree split --prefix="$DIR" -b mirror-split
+          LOCAL_SHA=$(git rev-parse mirror-split)
+          REMOTE_SHA=$(git ls-remote "git@github.com:jivejong/${REPO}.git" refs/heads/main | awk '{print $1}')
+
+          if [ "${LOCAL_SHA}" = "${REMOTE_SHA}" ]; then
+            echo "${REPO} is already up to date at ${LOCAL_SHA}; skipping push."
+            exit 0
+          fi
+
           git push "git@github.com:jivejong/${REPO}.git" mirror-split:main
