@@ -77,7 +77,7 @@ The empty `contactEmail` setting is therefore deliberate, not an unfinished inte
 No installation or build is required. Serve the directory with any static web server:
 
 ```powershell
-cd projects/BBS_Website
+cd Websites/vintage_bbs
 python -m http.server 8000
 ```
 
@@ -100,7 +100,7 @@ Update `LINK_CONFIG` to change LinkedIn, GitHub, research, contact, or video des
 ## Project Structure
 
 ```text
-BBS_Website/
+vintage_bbs/
 ├── index.html          # Main BBS experience
 ├── games.html          # Arcade catalog, instructions, and player
 ├── arcade-return.js    # Shared Escape-to-menu behavior

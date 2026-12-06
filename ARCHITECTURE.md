@@ -39,7 +39,11 @@ their experience while retaining explicit limits, session controls, or a human d
 | `Force_Balance_Pipeline`                   | Rolling 90-day baselines, composite scoring, and disturbance-signature classification (all dbt SQL); the code-enforced deployment constraint layer (`agent/constraints.py`) shared by the agent and human operators | Build-time reference enrichment, frozen and human-reviewed before use; clamped, baseline-excluded web report inference and a tool-calling Yoda agent that proposes deployments only through the shared constraint layer |
 | `Chord_Chart_Manager`                    | Sync ordering and same-song conflict resolution (server wins)                                                                                                                   | None in the running application; the primary trade-off is offline availability versus concurrent-edit consistency                                                                                              |
 | `Agentic_AI`                             | Access-code quota checks, call budgets, Approval's escalation state, Data Maker's local schema check and adaptive sampling, Rap Battle's `asyncio` state machine and Heat Index mic-cut breaker, and Sunday Service's closed-catalog tool validation, substance-gated Heat math, and `quenched`/`shout` breakers | Deliberately interactive classification, debate, retrieval-grounded negotiation, synthetic row generation/judging/single repair, live Gemini TTS (`gemini-3.8-flash-lite-tts`), and multimodal generation |
-| `BBS_Website`                            | Client-side interaction state, keyboard/mouse mode, and local navigation                                                                                                        | No model calls; the deliberately dependency-free implementation is itself the architectural choice                                                                                                             |
+| `WWE_Hallmark` (under `Agentic_AI`) | Domain-validated `wwe.com` scraping, cached roster lookup with fuzzy matching, the six-hop cap with automatic function calling disabled, and per-hop token, latency, and cost accounting | Which roster and profile tools to call, the Hallmark pitch text, and the poster image; a failed profile fetch is reported rather than invented |
+| `TNG_Subspace_Ledger` | Strict per-language validation, optimistic-lock version checks, idempotency-key replay, same-transaction audit rows, lock-consistent watermarks, and the SQL `MERGE` that computes `canonical_severity` and `unified_timestamp` | `/simulate/*` payload synthesis only, through a strict response schema and a 512-token ceiling; escalations are existence- and version-checked before any call, and a failed or malformed response writes nothing |
+| `ChuckNorrisVsTheWorld` | Exact-name and cosine-threshold matching, schema and forbidden-word validation (Chuck never loses), atomic challenge-count increments, SQL aggregations, and the lore-rebuild preservation check | Embeddings, enrichment or generation of a missing defeat record, and the lore rewrite; a record that fails validation is rejected, never repaired or retried |
+| `WorstPlanEver` | Scanner execution, SARIF normalization and deduplication, and the severity-gated exit code (`0`, `1`, `2`) | The optional audit report prose, bound to an XML output contract and an artifact-only critique guardrail; it is written from the already-normalized findings and does not decide the gate |
+| `Websites/vintage_bbs`                   | Client-side interaction state, keyboard/mouse mode, and local navigation                                                                                                        | No model calls; the deliberately dependency-free implementation is itself the architectural choice                                                                                                             |
 
 The pattern generalizes: **wherever a value authorizes a consequential action or is presented as a
 measured result, code owns the rule and its audit trail.** In an interactive AI application, a bad
@@ -213,6 +217,7 @@ the complexity of operating it.
   first-class architectural constraint, not an afterthought: the deterministic pre-filtering layer
   exists specifically to shrink the problem before the metered resource is invoked at all, keeping cost
   and latency bounded and predictable by construction rather than by hoping the model stays cheap.
+- The newer applications apply the same rule at the call site. `TNG_Subspace_Ledger` calls Gemini over plain HTTPS with a hard `maxOutputTokens: 512` ceiling, rejects a doomed escalation (missing record or stale version) before any tokens are spent, and moves data to BigQuery with a free batch load and one `MERGE` instead of metered streaming inserts. `ChuckNorrisVsTheWorld` retrieves before it generates (exact name, then embedding similarity) and makes one generation call per miss with no retry. `Agentic_AI/WWE_Hallmark` disables automatic function calling so every hop's tokens, latency, and estimated cost are visible, not just the final turn's.
 
 The consistent judgment is that infrastructure is included when the system's own subject matter
 justifies it, and excluded, even when it would look more impressive, when it does not.
@@ -244,6 +249,7 @@ for whenever a machine needs to consume it:
 - The Databricks suite locks every enrichment call to `responseMimeType: application/json` so
   downstream parsing is a contract the pipeline can rely on, not a best-effort string match.
 - `Agentic_AI/No_Cap` uses a constrained verdict vocabulary for a small classifier; `Data_Maker` runs deterministic local schema validation on every generated batch before sampled judging and a single repair attempt; and `Rap_Battle` and `Sunday_Service` enforce strict server-side tool-call and structured-turn validation (closed organ/body-language catalogs, clamped Heat scores, bounded sentence/word rules) alongside free-form spoken verses, sermons, and debates. The contract follows the consumer, not a blanket preference for JSON.
+- `TNG_Subspace_Ledger` binds synthesis to a strict `responseJsonSchema` and fails fast (`502`/`503`, zero database writes) on a schema violation or `MAX_TOKENS` finish, then returns RFC 9457 Problem Details uniformly across six languages. `ChuckNorrisVsTheWorld` constrains generated records to a JSON schema (the category is an enum) and rejects, rather than repairs, any record that fails it or the forbidden-word check. `WorstPlanEver` fixes its report to a `<terraform_audit>` XML contract shared by both implementations.
 
 ---
 
@@ -307,9 +313,9 @@ where real Chicago crime data ends and a fictional scoring model begins with a v
 a code comment, because the boundary between real data and synthetic modeling is a claim the user
 needs to see, not an implementation detail.
 
-### `Agentic_AI` suite: Eight independent agents with cost-aware controls
+### `Agentic_AI` suite: Nine independent agents with cost-aware controls
 
-**Trade-off: Expressiveness vs. operational control.** Eight independent applications—all defaulting to
+**Trade-off: Expressiveness vs. operational control.** Nine independent applications—all defaulting to
 `gemini-3.1-flash-lite`—isolate distinct orchestration patterns rather than hiding them behind a shared
 framework. Five Streamlit apps share local Streamlit Secrets, user-triggered inference, per-session quotas,
 access gates, saved results, and (where relevant) OpenTelemetry tracing and call budgets: adversarial RAG,
@@ -320,7 +326,39 @@ localhost web page with token accounting; `Rap_Battle` pairs a FastAPI/SSE `asyn
 Audio API beats/lighting tools with live Gemini TTS (plus Mock TTS) and a parallel Heat Index mic-cut
 breaker; and `Sunday_Service` drives a closed-loop affective sermon with vanilla Web Audio
 organ stabs and auto-ducking, dual-voice Congregation TTS, closed-catalog body-language/callout tools,
-substance-gated `quenched`/`shout` Heat thresholds, and a post-service backstory reveal.
+substance-gated `quenched`/`shout` Heat thresholds, and a post-service backstory reveal. A sixth Streamlit app, `WWE_Hallmark`, has no access gate and instead exposes an explicit multi-hop tool-calling loop: automatic function calling is disabled (up to six hops) so per-hop token, latency, and cost telemetry is inspectable, WWE.com access is restricted to validated `wwe.com` hosts, and the generated pitch grounds a poster rendered by a second model call.
+
+### `TNG_Subspace_Ledger`: One contract, six languages, and a bounded AI edge
+
+**Trade-off: Per-language idiom vs. wire-contract parity.** Six faction services (Python, C#, Java, Go, TypeScript,
+Rust) implement the same eight-route HTTP contract, timestamp format, error shape, and four-stage execution trace, and
+one shared black-box harness verifies all of them against a local Gemini stub. Each uses its own database driver with
+hand-written SQL and explicit transactions rather than an ORM, so the parity being claimed is observable behavior, not a
+shared library. Consequential rules sit in the database transaction: version-checked updates and hard deletes, advisory-lock
+idempotency, and an audit row committed atomically with every mutation. Gemini is limited to payload synthesis behind a
+schema and a token ceiling. The operator-triggered Borg router takes a `SHARE`-mode lock to capture a consistent watermark,
+loads changes and delete tombstones to BigQuery through a batch load and a single `MERGE`, and advances the watermark only
+after BigQuery succeeds, so a failed run is safe to retry.
+
+### `ChuckNorrisVsTheWorld`: Retrieval before generation, with a rule the model cannot break
+
+**Trade-off: Fresh generated content vs. dataset integrity.** A submission is matched by normalized name, then by cosine
+similarity over stored embeddings against a fixed threshold (0.68, chosen in a documented spike comparing paraphrase pairs
+with unrelated pairs), and only a miss reaches the joke source or the model. Every generated record is checked against a
+schema and a whole-word forbidden list that enforces the single domain rule, Chuck never loses; a failure is shown as an
+error, not repaired and not retried. A lore rebuild writes nothing unless it keeps every Reference ID the current lore
+cites. Profile and lore content lives in plain files, so a rebuild is an ordinary git diff. The "Little Chuck" small-model
+training pipeline is documented as planned, not built: only the seed and grow steps exist.
+
+### `WorstPlanEver`: Two implementations of one specification
+
+**Trade-off: Duplicated effort vs. comparative evidence.** The same Terraform static-analysis specification is built in
+C# (.NET 11) and Go, sharing one CLI contract, one set of embedded prompts, and one set of example fixtures, so the
+differences that remain are the ecosystems' own: CLI parsing, subprocess orchestration and timeouts, serialization,
+embedded assets, error handling, and offline test style. `tflint` and `trivy` run in parallel, their SARIF 2.1.0 output
+is normalized and deduplicated, and the exit status (`0` pass, `1` threshold breached, `2` fatal error) is computed from
+those findings alone. The optional Gemini audit report is written afterward from the normalized findings, and tests run
+offline against mock scanner output and a fake model client.
 
 ### `Chord_Chart_Manager`: Offline-first sync with a stated conflict policy
 
@@ -338,7 +376,7 @@ proving the pattern is a transferable engineering discipline, not a framework de
 documents migration considerations for Snowflake, BigQuery, Fabric, and AWS, making its Databricks
 dependencies and their equivalents explicit rather than assuming they disappear.
 
-### `BBS_Website`: Dependency-free, stateful interaction
+### `Websites/vintage_bbs`: Dependency-free, stateful interaction
 
 **Trade-off: Framework convenience vs. a bounded delivery surface.** The BBS experience uses one
 compact HTML/CSS/JavaScript shell with a small client-side state machine, keyboard and mouse modes,

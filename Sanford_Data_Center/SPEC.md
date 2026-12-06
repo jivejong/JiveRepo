@@ -148,7 +148,7 @@
 <item priority="could">F-10: Track physical hardware wattage for on-prem versus simulated cloud TCO comparison.</item>
 <item priority="could">F-15: Host a self-hosted Jupyter notebook environment on the cluster for Python and DuckDB workloads.</item>
 <item priority="later">Public HTTPS exposure of SpringfieldTalentPipeline without inbound router port forwarding (deferred from R-002 / F-01).</item>
-<item priority="later">F-11: Host remaining portfolio web/API apps (BBS_Website, SuperHeroOps, Chord_Chart_Manager PWA/HTTPS, Agentic_AI WebSockets, Force_Balance_Pipeline dashboard, SQL_Fun Postgres).</item>
+<item priority="later">F-11: Host remaining portfolio web/API apps (Websites/vintage_bbs, SuperHeroOps, Chord_Chart_Manager PWA/HTTPS, Agentic_AI WebSockets, Force_Balance_Pipeline dashboard, SQL_Fun Postgres).</item>
 <item priority="later">F-12: Run the local streaming/analytical pipeline (Batcave_IDS) on-demand.</item>
 </later>
 <constraints>
