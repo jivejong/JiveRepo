@@ -214,9 +214,8 @@ public sealed class DefeatStore(string connectionString)
         var records = new List<DefeatRecord>();
         await using var conn = await OpenConnectionAsync();
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            SELECT Id, OpponentName, NormalizedName, OpponentDescription, Category,
-                   DefeatDate, MethodOfDefeat, TimeToDefeatMs, OutcomeSummary, ChallengeCount, Source
+        cmd.CommandText = $"""
+            SELECT {RecordColumns}
             FROM Defeats
             WHERE ChallengeCount > 3
             ORDER BY ChallengeCount DESC, Id ASC;
@@ -233,9 +232,8 @@ public sealed class DefeatStore(string connectionString)
         var records = new List<DefeatRecord>();
         await using var conn = await OpenConnectionAsync();
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            SELECT Id, OpponentName, NormalizedName, OpponentDescription, Category,
-                   DefeatDate, MethodOfDefeat, TimeToDefeatMs, OutcomeSummary, ChallengeCount, Source
+        cmd.CommandText = $"""
+            SELECT {RecordColumns}
             FROM Defeats
             ORDER BY Id ASC;
             """;
@@ -250,9 +248,8 @@ public sealed class DefeatStore(string connectionString)
     {
         await using var conn = await OpenConnectionAsync();
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            SELECT Id, OpponentName, NormalizedName, OpponentDescription, Category,
-                   DefeatDate, MethodOfDefeat, TimeToDefeatMs, OutcomeSummary, ChallengeCount, Source
+        cmd.CommandText = $"""
+            SELECT {RecordColumns}
             FROM Defeats
             WHERE NormalizedName = $norm
             LIMIT 1;
@@ -266,9 +263,8 @@ public sealed class DefeatStore(string connectionString)
     {
         await using var conn = await OpenConnectionAsync();
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            SELECT Id, OpponentName, NormalizedName, OpponentDescription, Category,
-                   DefeatDate, MethodOfDefeat, TimeToDefeatMs, OutcomeSummary, ChallengeCount, Source
+        cmd.CommandText = $"""
+            SELECT {RecordColumns}
             FROM Defeats
             WHERE Id = $id
             LIMIT 1;
@@ -304,6 +300,10 @@ public sealed class DefeatStore(string connectionString)
         cmd.Parameters.AddWithValue("$id", id);
         return Convert.ToInt32(await cmd.ExecuteScalarAsync());
     }
+
+    private const string RecordColumns =
+        "Id, OpponentName, NormalizedName, OpponentDescription, Category, DefeatDate, " +
+        "MethodOfDefeat, TimeToDefeatMs, OutcomeSummary, ChallengeCount, Source";
 
     private static DefeatRecord ReadRecord(SqliteDataReader reader) => new(
         reader.GetInt32(0),
