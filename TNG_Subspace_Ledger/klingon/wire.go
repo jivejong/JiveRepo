@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
-	"strconv"
 	"uuid"
 
 	"klingon/db"
@@ -26,26 +25,10 @@ var (
 	klingonID     = regexp.MustCompile(`^KLG-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 )
 
-// wholeNumber accepts 7 or "7", as the reference service does, and rejects decimals.
-type wholeNumber int64
-
-func (n *wholeNumber) UnmarshalJSON(raw []byte) error {
-	text := string(raw)
-	if unquoted, err := strconv.Unquote(text); err == nil {
-		text = unquoted
-	}
-	value, err := strconv.ParseInt(text, 10, 64)
-	if err != nil {
-		return fmt.Errorf("%s is not a whole number", raw)
-	}
-	*n = wholeNumber(value)
-	return nil
-}
-
 type changeFields struct {
-	ThreatRating *wholeNumber `json:"threat_rating"`
+	ThreatRating *int64 `json:"threat_rating"`
 	HonorStatus  *string      `json:"honor_status"`
-	BattleEpoch  *wholeNumber `json:"battle_epoch"`
+	BattleEpoch  *int64 `json:"battle_epoch"`
 }
 
 type logFields struct {
@@ -85,7 +68,7 @@ func (f changeFields) changes() (logChanges, error) {
 		if *f.BattleEpoch < minBattleEpoch || *f.BattleEpoch > maxBattleEpoch {
 			return changes, errors.New("battle_epoch must be a Unix time in years 1 to 9999")
 		}
-		changes.BattleEpoch = (*int64)(f.BattleEpoch)
+		changes.BattleEpoch = f.BattleEpoch
 	}
 	return changes, nil
 }
@@ -154,7 +137,7 @@ func parseNewLog(body []byte) (db.InsertLogParams, error) {
 
 func parsePatch(body []byte) (int32, logChanges, error) {
 	var request struct {
-		Version *wholeNumber `json:"version"`
+		Version *int64 `json:"version"`
 		changeFields
 	}
 	if err := decodeStrict(body, &request); err != nil {
@@ -176,7 +159,7 @@ func parsePatch(body []byte) (int32, logChanges, error) {
 
 func parseVersioned(body []byte) (int32, error) {
 	var request struct {
-		Version *wholeNumber `json:"version"`
+		Version *int64 `json:"version"`
 	}
 	if err := decodeStrict(body, &request); err != nil {
 		return 0, invalidRequest(err)
@@ -184,7 +167,7 @@ func parseVersioned(body []byte) (int32, error) {
 	return positiveVersion(request.Version)
 }
 
-func positiveVersion(version *wholeNumber) (int32, error) {
+func positiveVersion(version *int64) (int32, error) {
 	if version == nil || *version < 1 || *version > math.MaxInt32 {
 		return 0, invalidRequest(errors.New("version must be a positive integer"))
 	}
