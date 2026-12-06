@@ -25,8 +25,6 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) :
         IReadOnlyList<string> texts,
         CancellationToken cancellationToken = default)
     {
-        if (texts.Count == 0) return [];
-
         var results = new List<float[]>(texts.Count);
         foreach (string[] chunk in texts.Chunk(MaxBatchSize))
         {

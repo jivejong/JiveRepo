@@ -28,8 +28,6 @@ public sealed class JokeSourceClient : IJokeSourceClient
 
     public async Task<string?> FindUsableJokeAsync(string opponentName, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(opponentName)) return null;
-
         try
         {
             string query = Uri.EscapeDataString(opponentName.Trim());
