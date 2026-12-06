@@ -26,9 +26,6 @@ public sealed class ContentStore(string assetsDirectory) : IContentStore
     private IReadOnlyList<string> LoadWordList(string fileName)
     {
         string path = Path.Combine(assetsDirectory, fileName);
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Word list file not found: {path}", path);
-
         return File.ReadLines(path)
             .Select(line => line.Trim())
             .Where(line => line.Length > 0 && !line.StartsWith('#'))
@@ -39,9 +36,6 @@ public sealed class ContentStore(string assetsDirectory) : IContentStore
     public string LoadReferenceMarkdown()
     {
         string path = Path.Combine(assetsDirectory, "Reference.md");
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Reference document not found: {path}", path);
-
         return File.ReadAllText(path);
     }
 
@@ -62,9 +56,6 @@ public sealed class ContentStore(string assetsDirectory) : IContentStore
     public string LoadRawLoreMarkdown()
     {
         string path = Path.Combine(assetsDirectory, "Lore.md");
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Lore document not found: {path}", path);
-
         return File.ReadAllText(path);
     }
 
@@ -106,9 +97,6 @@ public sealed class ContentStore(string assetsDirectory) : IContentStore
     private T ReadJson<T>(string fileName)
     {
         string path = Path.Combine(assetsDirectory, fileName);
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Asset file not found: {path}", path);
-
         return JsonSerializer.Deserialize<T>(File.ReadAllText(path), JsonOptions)
             ?? throw new InvalidOperationException($"Asset file '{path}' deserialized to null.");
     }
