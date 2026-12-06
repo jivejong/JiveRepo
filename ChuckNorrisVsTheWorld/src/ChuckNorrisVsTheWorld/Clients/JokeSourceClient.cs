@@ -26,15 +26,15 @@ public sealed class JokeSourceClient
             : null;
     }
 
-    public async Task<string?> FindUsableJokeAsync(string opponentName, CancellationToken cancellationToken = default)
+    public async Task<string?> FindUsableJokeAsync(string opponentName)
     {
         try
         {
             string query = Uri.EscapeDataString(opponentName.Trim());
-            using var response = await _httpClient.GetAsync($"jokes/search?query={query}", cancellationToken);
+            using var response = await _httpClient.GetAsync($"jokes/search?query={query}");
             if (!response.IsSuccessStatusCode) return null;
 
-            var payload = await response.Content.ReadFromJsonAsync<JokeSearchResponse>(cancellationToken: cancellationToken);
+            var payload = await response.Content.ReadFromJsonAsync<JokeSearchResponse>();
             if (payload?.Result is null) return null;
 
             return payload.Result
@@ -49,7 +49,7 @@ public sealed class JokeSourceClient
         {
             return null;
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (TaskCanceledException)
         {
             return null;
         }

@@ -14,16 +14,14 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null)
     private const int MaxBatchSize = 100;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    public async Task<float[]> EmbedAsync(string text, CancellationToken cancellationToken = default)
+    public async Task<float[]> EmbedAsync(string text)
     {
         var payload = new { content = new { parts = new[] { new { text } } } };
-        var body = await PostJsonAsync<EmbedResponse>($"models/{EmbeddingModel}:embedContent", payload, cancellationToken);
+        var body = await PostJsonAsync<EmbedResponse>($"models/{EmbeddingModel}:embedContent", payload);
         return body.Embedding?.Values ?? throw new InvalidOperationException("Gemini embedContent response missed embedding.values.");
     }
 
-    public async Task<IReadOnlyList<float[]>> BatchEmbedAsync(
-        IReadOnlyList<string> texts,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<float[]>> BatchEmbedAsync(IReadOnlyList<string> texts)
     {
         var results = new List<float[]>(texts.Count);
         foreach (string[] chunk in texts.Chunk(MaxBatchSize))
@@ -37,7 +35,7 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null)
                 }).ToArray()
             };
 
-            var body = await PostJsonAsync<BatchEmbedResponse>($"models/{EmbeddingModel}:batchEmbedContents", payload, cancellationToken);
+            var body = await PostJsonAsync<BatchEmbedResponse>($"models/{EmbeddingModel}:batchEmbedContents", payload);
             if (body.Embeddings is null || body.Embeddings.Length != chunk.Length)
                 throw new InvalidOperationException($"Gemini batchEmbedContents returned {body.Embeddings?.Length ?? 0} embeddings for {chunk.Length} texts.");
 
@@ -50,38 +48,35 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null)
     public Task<GeneratedDefeatDto> GenerateDefeatAsync(
         SubmissionInput input,
         string referenceMarkdown,
-        IReadOnlyList<string> forbiddenWords,
-        CancellationToken cancellationToken = default)
+        IReadOnlyList<string> forbiddenWords)
     {
         var payload = BuildGenerateDefeatPayload(input, referenceMarkdown, forbiddenWords);
-        return GenerateStructuredJsonAsync<GeneratedDefeatDto>(payload, cancellationToken);
+        return GenerateStructuredJsonAsync<GeneratedDefeatDto>(payload);
     }
 
     public Task<JokeEnrichmentDto> EnrichJokeAsync(
         SubmissionInput input,
         string jokeText,
         string referenceMarkdown,
-        IReadOnlyList<string> forbiddenWords,
-        CancellationToken cancellationToken = default)
+        IReadOnlyList<string> forbiddenWords)
     {
         var payload = BuildEnrichJokePayload(input, jokeText, referenceMarkdown, forbiddenWords);
-        return GenerateStructuredJsonAsync<JokeEnrichmentDto>(payload, cancellationToken);
+        return GenerateStructuredJsonAsync<JokeEnrichmentDto>(payload);
     }
 
     public Task<RebuildResultDto> RebuildLoreAndProfileAsync(
         string referenceMarkdown,
         string currentLore,
         IReadOnlyList<DefeatRecord> qualifyingRecords,
-        IReadOnlyList<string> forbiddenWords,
-        CancellationToken cancellationToken = default)
+        IReadOnlyList<string> forbiddenWords)
     {
         var payload = BuildRebuildPayload(referenceMarkdown, currentLore, qualifyingRecords, forbiddenWords);
-        return GenerateStructuredJsonAsync<RebuildResultDto>(payload, cancellationToken);
+        return GenerateStructuredJsonAsync<RebuildResultDto>(payload);
     }
 
-    private async Task<T> GenerateStructuredJsonAsync<T>(object payload, CancellationToken cancellationToken)
+    private async Task<T> GenerateStructuredJsonAsync<T>(object payload)
     {
-        var body = await PostJsonAsync<GenerateContentResponse>($"models/{GenerationModel}:generateContent", payload, cancellationToken);
+        var body = await PostJsonAsync<GenerateContentResponse>($"models/{GenerationModel}:generateContent", payload);
         string? rawJson = body.Candidates?.FirstOrDefault()?.Content?.Parts?.FirstOrDefault()?.Text;
         if (string.IsNullOrWhiteSpace(rawJson))
             throw new InvalidOperationException("Gemini generateContent response missed candidate JSON text.");
@@ -215,7 +210,7 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null)
         };
     }
 
-    private async Task<TResponse> PostJsonAsync<TResponse>(string endpoint, object payload, CancellationToken cancellationToken)
+    private async Task<TResponse> PostJsonAsync<TResponse>(string endpoint, object payload)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
@@ -223,15 +218,15 @@ public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null)
         };
         request.Headers.Add("x-goog-api-key", ResolveApiKey());
 
-        using var response = await httpClient.SendAsync(request, cancellationToken);
+        using var response = await httpClient.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
-            string detail = await response.Content.ReadAsStringAsync(cancellationToken);
+            string detail = await response.Content.ReadAsStringAsync();
             string snippet = detail.Length > 200 ? detail[..200] : detail;
             throw new HttpRequestException($"Gemini '{endpoint}' failed with HTTP {(int)response.StatusCode}: {snippet}");
         }
 
-        return await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken: cancellationToken)
+        return await response.Content.ReadFromJsonAsync<TResponse>()
             ?? throw new InvalidOperationException($"Gemini '{endpoint}' returned an empty JSON payload.");
     }
 

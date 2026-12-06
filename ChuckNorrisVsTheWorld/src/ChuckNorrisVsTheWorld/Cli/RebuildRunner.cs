@@ -11,7 +11,7 @@ public sealed class RebuildRunner(
     RecordValidator validator,
     ContentStore contentStore)
 {
-    public async Task<(bool Replaced, string Message)> RunAsync(CancellationToken cancellationToken = default)
+    public async Task<(bool Replaced, string Message)> RunAsync()
     {
         await store.InitializeAsync();
         string reference = contentStore.LoadReferenceMarkdown();
@@ -20,7 +20,7 @@ public sealed class RebuildRunner(
         IReadOnlyList<DefeatRecord> qualifying = await store.GetQualifyingForRebuildAsync();
 
         IReadOnlySet<string> requiredIds = ContentStore.ExtractReferenceIds(currentLore);
-        var rebuilt = await gemini.RebuildLoreAndProfileAsync(reference, currentLore, qualifying, forbiddenWords, cancellationToken);
+        var rebuilt = await gemini.RebuildLoreAndProfileAsync(reference, currentLore, qualifying, forbiddenWords);
 
         if (string.IsNullOrWhiteSpace(rebuilt.LoreMarkdown))
             return (false, "Rebuild aborted: rebuilt lore narrative was empty.");
