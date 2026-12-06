@@ -192,6 +192,24 @@ Traces: R-011, R-012, R-013, DC-04, D-001, D-002, D-004 | constraint: BigQuery A
 Revisit when: The unified log is too large to send in one response, or a faction gains a state or field that should affect severity.
 Status: active
 
+## D-013 Containerized Delivery Rules
+
+Decision: The following extends `D-001` and `D-003`.
+
+- **Images:** Each service has a multi-stage Dockerfile on official base images and runs as a non-root user. Ferengi's builds from the project root, because it also serves the console, under a `.dockerignore` that admits only its own inputs.
+- **Listen address:** Every service listens on `LISTEN_HOST`, by default `127.0.0.1`. Compose sets `0.0.0.0` and publishes every port on the host's loopback only.
+- **Settings:** Compose points every service at its own Postgres and passes `GEMINI_API_KEY` and `GEMINI_API_BASE_URL` from the shell or `.env`; Ferengi also gets `GCP_PROJECT_ID` and the two `BQ_DATASET_*` names.
+- **Credentials:** The host file named by `GOOGLE_APPLICATION_CREDENTIALS` is mounted read-only into the Ferengi container and copied into no image.
+- **Health:** Each service's healthcheck requests its own `/health` using bash alone.
+- **Verification:** A harness run against the containers sets `GEMINI_API_BASE_URL=http://host.docker.internal:8099` and a placeholder `GEMINI_API_KEY` before `docker compose up`.
+
+Options: Publish the ports on every host interface (the unauthenticated endpoints would be reachable from the network); copy the credentials file into the Ferengi image; install an HTTP client for healthchecks in the images that lack one.
+Why: `SPEC.md` requires Dockerfiles and Compose definitions and environment-supplied secrets, and leaves these open.
+Basis: ACTUAL
+Traces: R-013, R-014, D-001, D-003 | constraint: Dockerfiles after host verification, API keys and GCP credentials via environment variables
+Revisit when: The services must be reachable from another machine, or run where there is no credentials file.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE

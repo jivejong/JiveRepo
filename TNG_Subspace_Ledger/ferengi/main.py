@@ -37,7 +37,8 @@ from synthesis import (
     synthesize,
 )
 
-HOST = "127.0.0.1"
+# Only containers set LISTEN_HOST; run on the host, the service stays on loopback.
+HOST = os.environ.get("LISTEN_HOST") or "127.0.0.1"
 PORT = 8081
 RUNTIME = "python/fastapi"
 HEALTH_TIMEOUT_SECONDS = 3
@@ -59,12 +60,22 @@ missing_variables = [name for name in REQUIRED_VARIABLES if not os.environ.get(n
 if missing_variables:
     sys.exit(f"environment variables not set: {', '.join(missing_variables)}")
 
+
+async def check_or_drain(connection: psycopg.AsyncConnection) -> None:
+    try:
+        await AsyncConnectionPool.check_connection(connection)
+    except psycopg.OperationalError:
+        # A restart kills every pooled connection; replacing them all now spares a growing delay for each.
+        await pool.drain()
+        raise
+
+
 pool = AsyncConnectionPool(
     os.environ["DATABASE_URL"],
     min_size=5,
     max_size=10,
     kwargs={"row_factory": dict_row, "connect_timeout": CONNECT_TIMEOUT_SECONDS},
-    check=AsyncConnectionPool.check_connection,
+    check=check_or_drain,
     reconnect_timeout=RECONNECT_GIVE_UP_SECONDS,
     open=False,
 )

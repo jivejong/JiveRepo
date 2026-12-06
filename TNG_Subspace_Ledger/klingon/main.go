@@ -2,8 +2,10 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -16,7 +18,7 @@ import (
 )
 
 const (
-	address = "127.0.0.1:8084"
+	port = "8084"
 	// A connect to a stopped Postgres container can hang instead of being refused.
 	connectTimeout = 2 * time.Second
 )
@@ -41,6 +43,8 @@ func main() {
 		log.Fatal("DATABASE_URL is not a postgresql://user:password@host:port/database URL")
 	}
 	service := &server{pool: pool}
+	// Only containers set LISTEN_HOST; run on the host, the service stays on loopback.
+	address := net.JoinHostPort(cmp.Or(os.Getenv("LISTEN_HOST"), "127.0.0.1"), port)
 	log.Fatal(http.ListenAndServe(address, withCORS(withTraceID(service.routes()))))
 }
 

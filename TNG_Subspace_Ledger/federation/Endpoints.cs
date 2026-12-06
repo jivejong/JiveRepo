@@ -38,14 +38,14 @@ static class Endpoints
 
     private static async Task<IResult> ListLogs(NpgsqlDataSource database)
     {
-        await using var connection = await database.OpenConnectionAsync();
+        await using var connection = await database.OpenCheckedConnectionAsync();
         return Results.Json(await Store.FetchLogs(connection), Wire.Json);
     }
 
     private static async Task<IResult> ReadLog(string rawId, NpgsqlDataSource database)
     {
         var id = ParseLogId(rawId);
-        await using var connection = await database.OpenConnectionAsync();
+        await using var connection = await database.OpenCheckedConnectionAsync();
         return Results.Json(await Store.FetchLog(connection, id), Wire.Json);
     }
 
@@ -94,7 +94,7 @@ static class Endpoints
         var startedAt = Stopwatch.GetTimestamp();
         var explain = ParseExplain(context.Request);
         var body = await ReadBody(context.Request);
-        await using (var connection = await database.OpenConnectionAsync())
+        await using (var connection = await database.OpenCheckedConnectionAsync())
         {
             if (await Idempotency.FindReplay(connection, context.Request, body) is { } replay)
             {
@@ -123,7 +123,7 @@ static class Endpoints
         var expectedVersion = VersionedRequest.FromRequest(body).Version;
         var id = ParseLogId(rawId);
         LogRecord current;
-        await using (var connection = await database.OpenConnectionAsync())
+        await using (var connection = await database.OpenCheckedConnectionAsync())
         {
             if (await Idempotency.FindReplay(connection, context.Request, body) is { } replay)
             {

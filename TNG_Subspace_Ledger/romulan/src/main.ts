@@ -31,7 +31,8 @@ import {
   type Synthesis,
 } from "./synthesis.js";
 
-const HOST = "127.0.0.1";
+// Only containers set LISTEN_HOST; run on the host, the service stays on loopback.
+const HOST = process.env.LISTEN_HOST || "127.0.0.1";
 const PORT = 8085;
 const RUNTIME = "typescript/fastify";
 // A connect to a stopped Postgres container can hang instead of being refused.

@@ -3,7 +3,8 @@ using Federation;
 using Microsoft.AspNetCore.WebUtilities;
 using Npgsql;
 
-const string Address = "http://127.0.0.1:8082";
+// Only containers set LISTEN_HOST; run on the host, the service stays on loopback.
+var address = $"http://{Environment.GetEnvironmentVariable("LISTEN_HOST") ?? "127.0.0.1"}:8082";
 // A connect to a stopped Postgres container can hang instead of being refused.
 const int ConnectTimeoutSeconds = 2;
 
@@ -38,7 +39,7 @@ var app = builder.Build();
 app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("X-Trace-Id"));
 app.Use(TraceRequest);
 app.MapRoutes();
-app.Run(Address);
+app.Run(address);
 return 0;
 
 static string ConnectionString(Uri databaseUrl)

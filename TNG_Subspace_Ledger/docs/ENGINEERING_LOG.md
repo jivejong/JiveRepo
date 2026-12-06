@@ -567,7 +567,7 @@ Why: A caller sees a server failure, and a second `--all-factions` run against s
 Basis: SPECULATIVE
 Evidence: On 2026-12-05, after one restart and again after five with no `/health` call in between, `GET /logs` returned 500, 200, 200 on ports 8081 and 8082 and 200 every time on 8083 to 8086. The second of two consecutive `--all-factions` runs against the same services failed at SETUP on Ferengi with a 500.
 Traces: R-014, L-027, S-01, S-02, S-06
-Status: open
+Status: accepted
 
 ## L-048 S-06 Vulcan service and all-faction verification
 
@@ -651,4 +651,76 @@ Why: It delivers on-demand analytics across the six factions and the operator in
 Basis: ACTUAL
 Evidence: On 2026-12-05, with all six services running, `--borg` exited 0 (111 `ok` lines), `--all-factions` exited 0 (564) and `--check-infra` exited 0 (11), with the `BQ_DATASET_*` values from `.env.example`. A headless Chrome run of the console against live Gemini the same day passed 42 checks, covering all six factions' create, update, conflict, delete and problem details.
 Traces: S-07a, R-011, R-012, R-013
+Status: active
+
+## L-055 Accept container base image components as a license exception
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Accepted the operating-system and Java runtime components of official container base images, GPL and LGPL ones included, used unmodified, as an exception to the permissive-license constraint.
+Why: Dockerfiles are required, and official base images carry GPL and LGPL system components, while the Java runtime is GPL-2.0 with the Classpath Exception.
+Basis: ACTUAL
+Evidence: User chose "Add a SPEC exception (Recommended)" on 2026-12-05, with the added sentence shown in the preview.
+Traces: S-07b, R-014
+Status: active
+
+## L-056 SPEC 0.3 records the base image license exception
+
+Date: 2026-12-05
+Stage: build
+Type: PLAN_CHANGE
+What: Bumped `SPEC.md` to version 0.3, amending the permissive-license constraint and its verbatim copy in `AGENTS.md`. The `DESIGN.md` and `PLAN.md` headers still cite SPEC 0.1; no requirement changed.
+Why: The accepted exception has to be visible in the highest source of truth.
+Basis: ACTUAL
+Evidence: The user choice in `L-055`; the 0.3 entry in the `SPEC.md` change_log.
+Traces: L-055, L-013
+Status: active
+
+## L-057 Recover the first Ferengi and Federation request after a database restart
+
+Date: 2026-12-05
+Stage: build
+Type: CHANGE
+What: Ferengi now drains its pool when a checkout check fails, Federation checks each connection it opens and clears the pool when the check fails, and the harness restarts Postgres and expects the next `GET /logs` to answer `200`. This changes shipped `S-01` and `S-02` code and covers the failure in `L-027` as well as `L-047`.
+Why: The first request after a restart returned `500`, and in a combined `--all-factions` and `--borg` run Ferengi's dashboard waited out the 30 second pool timeout.
+Basis: ACTUAL
+Evidence: User chose "Fix both services (Recommended)" on 2026-12-05. The new `R-002` check failed on ports 8081 and 8082 before the fix, and afterwards their faction suites exited 0 with 89 and 91 `ok` lines.
+Traces: R-002, R-014, L-027, L-047, S-01, S-02, S-07b
+Status: active
+
+## L-058 Containerize with loopback defaults and run-time credentials
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Adopted `D-013`: six multi-stage Dockerfiles, a `LISTEN_HOST` setting in every service that defaults to `127.0.0.1`, ports published on the host's loopback only, and GCP credentials mounted read-only at run time.
+Why: A containerized service has to listen beyond its own loopback, while host runs and the unauthenticated endpoints should stay local.
+Basis: ACTUAL
+Evidence: On 2026-12-05 the containers ran as the non-root users `nobody`, `app` and `node`, and one synthesis call from each to live Gemini over HTTPS returned `201`.
+Traces: S-07b, R-013, R-014, D-013
+Status: active
+
+## L-059 The containerized done check needs settings that PLAN does not show
+
+Date: 2026-12-05
+Stage: build
+Type: DEVIATION
+What: The `S-07b` done check ran with `GEMINI_API_BASE_URL=http://host.docker.internal:8099`, a placeholder `GEMINI_API_KEY` and the `BQ_DATASET_*` values from `.env.example` in the environment, and with `docker compose up -d --wait` before the harness. `PLAN.md` shows only `docker compose up --build -d` and the harness command.
+Why: The faction suites need the fake Gemini, `.env` did not set the `BQ_DATASET_*` names, and `up -d` can return before the services are healthy.
+Basis: ACTUAL
+Evidence: On 2026-12-05 `.env` set `GCP_PROJECT_ID`, `GEMINI_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS` and `DATABASE_URL` only. A Ferengi container started with no settings exited 1 and named the unset variables.
+Traces: S-07b, R-014, D-013
+Status: active
+
+## L-060 S-07b Dockerfiles and Compose definitions
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: The six services and the console run in Docker Compose beside Postgres, each with a healthcheck, and `harness/verify.py --all-factions --borg` runs both suites in one command.
+Why: It delivers the containerized form that `SPEC.md` asks for after host verification.
+Basis: ACTUAL
+Evidence: On 2026-12-05 against the containers, `--all-factions --borg` exited 0 (681 `ok` lines), the console and all six `/health` endpoints answered `200`, and a headless Chrome run of the console passed 42 checks. Against host services the same day, `--check-infra` exited 0 (11) and `--all-factions --borg` exited 0 (681).
+Traces: S-07b, R-013, R-014
 Status: active

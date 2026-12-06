@@ -31,7 +31,7 @@ use crate::incoming::header_text;
 use crate::models::Problem;
 use crate::synthesis::Gemini;
 
-const ADDRESS: &str = "127.0.0.1:8086";
+const PORT: u16 = 8086;
 // A connect to a stopped Postgres container can hang instead of being refused.
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(3);
 const DEFAULT_GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com";
@@ -172,10 +172,13 @@ async fn main() -> Result<(), String> {
         base_url: base_url.unwrap_or_else(|| DEFAULT_GEMINI_BASE_URL.into()),
         api_key,
     };
-    let listener = tokio::net::TcpListener::bind(ADDRESS)
+    // Only containers set LISTEN_HOST; run on the host, the service stays on loopback.
+    let host = non_empty_variable("LISTEN_HOST").unwrap_or_else(|| "127.0.0.1".into());
+    let address = format!("{host}:{PORT}");
+    let listener = tokio::net::TcpListener::bind(&address)
         .await
-        .map_err(|error| format!("cannot listen on {ADDRESS}: {error}"))?;
+        .map_err(|error| format!("cannot listen on {address}: {error}"))?;
     axum::serve(listener, router(AppState { pool, gemini }))
         .await
-        .map_err(|error| format!("server on {ADDRESS} stopped: {error}"))
+        .map_err(|error| format!("server on {address} stopped: {error}"))
 }

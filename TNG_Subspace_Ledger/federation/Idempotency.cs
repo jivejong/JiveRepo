@@ -16,7 +16,7 @@ static class Idempotency
         Func<NpgsqlConnection, Task<object>> mutate)
     {
         string? key = request.Headers["Idempotency-Key"];
-        await using var connection = await database.OpenConnectionAsync();
+        await using var connection = await database.OpenCheckedConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         if (!string.IsNullOrEmpty(key))
         {

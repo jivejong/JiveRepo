@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.2" project="Quadrant Subspace Ledger">
+<requirements_spec source="user_chat" version="0.3" project="Quadrant Subspace Ledger">
 <goal>
 <idea>A six-faction Star Trek: TNG interplanetary log system demonstrating polyglot transactional CRUD, on-demand warehouse assimilation, AI payload synthesis, and unified execution trace observability.</idea>
 <problem>Comparing backend language idioms across realistic enterprise boundaries (concurrency control, idempotency, auditability, type coercion, and analytical normalization) requires a cohesive multi-runtime system rather than isolated single-endpoint examples.</problem>
@@ -157,7 +157,7 @@
 <constraint basis="given" area="technical">Invoke Gemini 3.1 Flash-Lite directly over HTTPS REST with thinking_level set to minimal, enforced responseJsonSchema, and a hard ceiling of 512 maximum output tokens per synthesis request; third-party LLM SDKs are forbidden.</constraint>
 <constraint basis="given" area="technical">Exclude heavy ORM frameworks across all six services and prohibit compile-time database connection dependencies in the Rust build (use runtime-checked queries or offline sqlx metadata).</constraint>
 <constraint basis="given" area="technical">Target a local Windows host OS with live internet connectivity required for Gemini API and Google BigQuery requests.</constraint>
-<constraint basis="given" area="technical">Use only dependencies distributed under permissive open-source licenses, with exceptions for psycopg v3 and its psycopg-binary and psycopg-pool packages (LGPL-3.0) and for certifi (MPL-2.0), each used unmodified.</constraint>
+<constraint basis="given" area="technical">Use only dependencies distributed under permissive open-source licenses, with exceptions for psycopg v3 and its psycopg-binary and psycopg-pool packages (LGPL-3.0), for certifi (MPL-2.0), and for the operating-system and Java runtime components of official container base images (including GPL and LGPL), each used unmodified.</constraint>
 <constraint basis="given" area="technical">Operate at low interactive data volume with no hard latency ceiling at Tier T1 and unauthenticated public endpoint access; supply API keys and GCP credentials strictly via environment variables.</constraint>
 <constraint basis="given" area="environment">Run PostgreSQL in Docker Compose while executing the six faction services directly on localhost (ports 8081–8086) during development to avoid container rebuild loops.</constraint>
 <constraint basis="chosen" area="environment">Deliver Dockerfiles and Compose service definitions for all six faction services and the console after host black-box verification passes across all ports.</constraint>
@@ -180,6 +180,7 @@
 <change_log>
 <entry version="0.1" date="2026-12-04" r_ids="R-001,R-002,R-003,R-004,R-005,R-006,R-007,R-008,R-009,R-010,R-011,R-012,R-013,R-014,R-015">Initial requirements baseline locked after Phase 3 gate approval.</entry>
 <entry version="0.2" date="2026-12-05" r_ids="">Added license exceptions for psycopg v3 (psycopg, psycopg-binary, psycopg-pool; LGPL-3.0) and certifi (MPL-2.0) to the permissive-license constraint.</entry>
+<entry version="0.3" date="2026-12-05" r_ids="">Added a license exception for the operating-system and Java runtime components of official container base images (including GPL and LGPL) to the permissive-license constraint.</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-12-04">
 <check n="1" result="pass">All packet and user-added scope items map to R-001 through R-015.</check>

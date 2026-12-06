@@ -1,0 +1,5 @@
+# For the Ferengi image, the only one built from this folder: nothing else, .env included, reaches the build.
+*
+!ferengi/requirements.txt
+!ferengi/*.py
+!console/index.html

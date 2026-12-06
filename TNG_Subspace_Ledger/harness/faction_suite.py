@@ -589,6 +589,11 @@ def expect_healthy(target: Target, description: str) -> None:
     expect("R-014", reply.status == 200 and reply.body == {"status": "healthy"}, description)
 
 
+def restart_postgres() -> None:
+    run_compose(["restart", "postgres"])
+    run_compose(["up", "-d", "--wait", "postgres"])
+
+
 def r014_health(target: Target) -> None:
     expect_healthy(target, "healthy with Postgres up")
     run_compose(["stop", "postgres"])
@@ -597,9 +602,11 @@ def r014_health(target: Target) -> None:
     finally:
         run_compose(["up", "-d", "--wait", "postgres"])
     expect_healthy(target, "healthy as soon as Postgres is reachable again")
-    run_compose(["restart", "postgres"])
-    run_compose(["up", "-d", "--wait", "postgres"])
+    restart_postgres()
     expect_healthy(target, "healthy after a restart the service did not observe")
+    restart_postgres()
+    first_read = target.send("GET", "/logs")
+    expect("R-002", first_read.status == 200, "the first read after an unobserved restart succeeds")
 
 
 # Health runs last because it stops the database.
