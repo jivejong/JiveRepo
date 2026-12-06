@@ -14,7 +14,7 @@ public sealed class ProfileTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqliteConnection.ClearPool(new SqliteConnection($"Data Source={_dbPath}"));
         if (File.Exists(_dbPath)) File.Delete(_dbPath);
     }
 
