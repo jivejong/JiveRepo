@@ -56,7 +56,7 @@ public sealed class SubmissionTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(result.ErrorMessage));
         Assert.Null(result.Outcome);
         Assert.Equal(1, await _store.GetCountAsync());
-        Assert.Equal(0, (await _store.GetAllAsync())[0].ChallengeCount);
+        Assert.Equal(0, (await _store.FindByNormalizedNameAsync(DefeatRecord.NormalizeName("A Category 5 Hurricane")))!.ChallengeCount);
     }
 
     [Theory]

@@ -73,6 +73,6 @@ public sealed class EmbeddingAndMatcherTests : IDisposable
         Assert.NotNull(result.Outcome);
         Assert.Equal(expectHit ? "Chuck stopped the storm." : "Chuck stared it down.", result.Outcome.OutcomeSummary);
         Assert.Equal(expectHit ? 2 : 3, await _store.GetCountAsync());
-        Assert.Equal(expectHit ? 1 : 0, (await _store.GetAllAsync())[0].ChallengeCount);
+        Assert.Equal(expectHit ? 1 : 0, (await _store.FindByNormalizedNameAsync(DefeatRecord.NormalizeName("A Category 5 Hurricane")))!.ChallengeCount);
     }
 }

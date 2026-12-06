@@ -73,8 +73,10 @@ public sealed class JokeSourceTests : IDisposable
         Assert.Equal(1, result.Outcome.ChallengeCount);
         Assert.Equal(1, notifications);
 
-        var stored = Assert.Single(await new DefeatStore($"Data Source={_dbPath}").GetAllAsync());
-        Assert.Equal("ApiCanon", stored.Source);
+        var reopened = new DefeatStore($"Data Source={_dbPath}");
+        Assert.Equal(1, await reopened.GetCountAsync());
+        var stored = await reopened.FindByNormalizedNameAsync(DefeatRecord.NormalizeName("Bowling Ball"));
+        Assert.Equal("ApiCanon", stored!.Source);
     }
 
     [Theory]
@@ -100,7 +102,8 @@ public sealed class JokeSourceTests : IDisposable
         Assert.Null(result.ErrorMessage);
         Assert.NotNull(result.Outcome);
         Assert.Equal("Chuck Norris defeated it instantly.", result.Outcome.OutcomeSummary);
-        Assert.Equal("LlmGenerated", Assert.Single(await _store.GetAllAsync()).Source);
+        Assert.Equal(1, await _store.GetCountAsync());
+        Assert.Equal("LlmGenerated", (await _store.FindByNormalizedNameAsync(DefeatRecord.NormalizeName("Bowling Ball")))!.Source);
     }
 
     [Fact]

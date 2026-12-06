@@ -62,7 +62,7 @@ public sealed class DefeatStore(string connectionString)
         await cmd.ExecuteNonQueryAsync();
     }
 
-    public async Task InsertBatchAsync(IReadOnlyList<DefeatRecord> records, IReadOnlyList<float[]>? embeddings = null)
+    public async Task InsertBatchAsync(IReadOnlyList<DefeatRecord> records, IReadOnlyList<float[]> embeddings)
     {
         if (records.Count == 0) return;
 
@@ -103,7 +103,7 @@ public sealed class DefeatStore(string connectionString)
             pSummary.Value = r.OutcomeSummary;
             pCount.Value = r.ChallengeCount;
             pSource.Value = r.Source;
-            pEmbedding.Value = embeddings is not null && i < embeddings.Count ? ToBlob(embeddings[i]) : DBNull.Value;
+            pEmbedding.Value = ToBlob(embeddings[i]);
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -219,23 +219,6 @@ public sealed class DefeatStore(string connectionString)
             FROM Defeats
             WHERE ChallengeCount > 3
             ORDER BY ChallengeCount DESC, Id ASC;
-            """;
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
-            records.Add(ReadRecord(reader));
-
-        return records;
-    }
-
-    public async Task<IReadOnlyList<DefeatRecord>> GetAllAsync()
-    {
-        var records = new List<DefeatRecord>();
-        await using var conn = await OpenConnectionAsync();
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"""
-            SELECT {RecordColumns}
-            FROM Defeats
-            ORDER BY Id ASC;
             """;
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())

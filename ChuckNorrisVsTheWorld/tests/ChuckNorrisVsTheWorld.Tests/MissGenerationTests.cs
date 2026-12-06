@@ -71,10 +71,10 @@ public sealed class MissGenerationTests : IDisposable
         Assert.Equal(1, notifications);
 
         var reopened = new DefeatStore($"Data Source={_dbPath}");
-        var all = await reopened.GetAllAsync();
-        Assert.Single(all);
-        Assert.Equal("Possessed financial workbook", all[0].OpponentDescription);
-        Assert.Equal("LlmGenerated", all[0].Source);
+        Assert.Equal(1, await reopened.GetCountAsync());
+        var stored = await reopened.FindByNormalizedNameAsync(DefeatRecord.NormalizeName("A Haunted Spreadsheet"));
+        Assert.Equal("Possessed financial workbook", stored!.OpponentDescription);
+        Assert.Equal("LlmGenerated", stored.Source);
         Assert.Equal(1, (await reopened.GetCategoryCountsAsync()).Single(c => c.Category == "Technology").Count);
     }
 

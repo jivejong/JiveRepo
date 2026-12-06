@@ -41,6 +41,18 @@ public sealed class IngestAndChartTests : IDisposable
         return _csvPath;
     }
 
+    private async Task<List<DefeatRecord>> ReadSeededRowsAsync(int count)
+    {
+        var rows = new List<DefeatRecord>();
+        for (int i = 0; i < count; i++)
+        {
+            var row = await _store.FindByNormalizedNameAsync(DefeatRecord.NormalizeName($"Opponent {i}"));
+            rows.Add(Assert.IsType<DefeatRecord>(row));
+        }
+
+        return rows;
+    }
+
     [Fact]
     public async Task R001_IngestLoadsEverySeedRowAndChartTotalsN()
     {
@@ -69,7 +81,7 @@ public sealed class IngestAndChartTests : IDisposable
     public async Task R003_SeededRecordsStartWithZeroChallengeCount()
     {
         await new IngestRunner(_store, _gemini).RunAsync(await WriteSampleCsvAsync(3));
-        var rows = await _store.GetAllAsync();
+        var rows = await ReadSeededRowsAsync(3);
 
         Assert.All(rows, r => Assert.Equal(0, r.ChallengeCount));
     }
@@ -96,7 +108,7 @@ public sealed class IngestAndChartTests : IDisposable
     public async Task R028_SeededRecordsCarryCanonicalSeedSourceTag()
     {
         await new IngestRunner(_store, _gemini).RunAsync(await WriteSampleCsvAsync(2));
-        var rows = await _store.GetAllAsync();
+        var rows = await ReadSeededRowsAsync(2);
 
         Assert.All(rows, r => Assert.Equal("CanonicalSeed", r.Source));
     }
