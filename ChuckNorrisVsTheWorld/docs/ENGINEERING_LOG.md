@@ -640,3 +640,27 @@ Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`, and the final suite result of 52 passed, 0 failed, 0 skipped.
 Traces: L-052
 Status: active
+
+## L-054 Test a typed description on a new opponent
+
+Date: 2026-12-05
+Stage: followup
+Type: CHANGE
+What: Added `MissGenerationTests.R004_R007_MissKeepsTypedDescriptionInsteadOfGeneratedOne`, which submits a name with a typed description on the miss path and asserts the stored record keeps it, trimmed.
+Why: No test covered `SubmissionPipeline.NewRecord` choosing the typed description over the generated one (L-052).
+Basis: ACTUAL
+Evidence: Commit `61c1fb2`, 18 test lines added; 53 tests pass (52 before), and in a scratch copy where `NewRecord` always used the generated description the new test failed and the other 52 passed. User instruction of 2026-12-05, "All as recommended" for A3.
+Traces: R-004, R-007, L-040, L-052
+Status: active
+
+## L-055 PLAN S-005 cosine threshold is a constant, not config
+
+Date: 2026-12-05
+Stage: followup
+Type: DEVIATION
+What: PLAN S-005 says the cosine threshold comes from config initialized from SP-001; the code uses the constant `Matcher.CosineThreshold` (0.68).
+Why: T1 needs no configuration for a value fixed by the spike (TRIM-REPORT D-3), and the value is unchanged.
+Basis: ACTUAL
+Evidence: `Matcher.cs` line 9 (`public const float CosineThreshold = 0.68f;`); PLAN S-005 carries a dated note, commit `6e43037`; user instruction of 2026-12-05, "All as recommended" for C1.
+Traces: S-005, R-005, L-007, L-012
+Status: active
