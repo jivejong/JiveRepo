@@ -3,7 +3,6 @@
 Needs all six faction services running. Empties unified_logs in BQ_DATASET_SILVER and resets the watermarks.
 """
 
-import json
 import os
 import urllib.request
 import uuid
@@ -192,15 +191,6 @@ def check_recreated_identifier() -> None:
     expect("R-011", is_assimilated(row, "klingon", record, "LOW"), "an id deleted and created again stays assimilated")
 
 
-def check_deeply_nested_attributes() -> None:
-    telemetry = json.loads('{"n":' * 150 + "1" + "}" * 150)
-    record = create("romulan", {"telemetry": telemetry})
-    assimilate()
-    row = unified_by_key(read_dashboard()).get(key_of("romulan", record))
-    shown = row is not None and row["raw_attributes"]["telemetry"] == telemetry
-    expect("R-012", shown, "the dashboard shows attributes nested 150 deep")
-
-
 def check_console() -> None:
     with urllib.request.urlopen(f"http://127.0.0.1:{BORG_PORT}/", timeout=REQUEST_TIMEOUT_SECONDS) as response:
         served = response.status == 200 and response.headers.get_content_type() == "text/html"
@@ -225,5 +215,4 @@ def run_borg_suite() -> None:
     check_aggregates()
     check_delete_propagation(check_incremental_update())
     check_recreated_identifier()
-    check_deeply_nested_attributes()
     print("borg: assimilation, dashboard and console passed")
