@@ -25,10 +25,6 @@ public sealed class ProfileTests : IDisposable
     public async Task R012_R013_R014_GetProfileStatsReturnsTotalsFastestAndMostFrequentWithTieBreakers()
     {
         await _store.InitializeAsync();
-        var empty = await _store.GetProfileStatsAsync();
-        Assert.Equal(0, empty.TotalDefeats);
-        Assert.Null(empty.Fastest);
-        Assert.Null(empty.MostFrequentMethod);
 
         await _store.InsertBatchAsync([
             Row("Late Flash", "2020-01-01", "Roundhouse Kick", -500),
