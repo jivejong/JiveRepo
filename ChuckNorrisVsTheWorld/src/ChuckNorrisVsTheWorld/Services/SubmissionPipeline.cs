@@ -46,28 +46,33 @@ public sealed class SubmissionPipeline(
         IReadOnlyList<string> forbiddenWords = contentStore.LoadForbiddenWords();
         string? jokeText = await jokeSource.FindUsableJokeAsync(input.Name);
 
-        string generatedDesc;
-        string category;
-        string method;
-        int timeMs;
-        string outcomeSummary;
-        string source;
+        return jokeText is null
+            ? await GenerateRecordAsync(input, reference, forbiddenWords)
+            : await EnrichJokeRecordAsync(input, jokeText, reference, forbiddenWords);
+    }
 
-        if (jokeText is not null)
-        {
-            var enriched = await gemini.EnrichJokeAsync(input, jokeText, reference, forbiddenWords);
-            (generatedDesc, category, method, timeMs, outcomeSummary, source) =
-                (enriched.OpponentDescription, enriched.Category, enriched.MethodOfDefeat, enriched.TimeToDefeatMs, jokeText, "ApiCanon");
-        }
-        else
-        {
-            var generated = await gemini.GenerateDefeatAsync(input, reference, forbiddenWords);
-            (generatedDesc, category, method, timeMs, outcomeSummary, source) =
-                (generated.OpponentDescription, generated.Category, generated.MethodOfDefeat, generated.TimeToDefeatMs, generated.OutcomeSummary, "LlmGenerated");
-        }
+    private async Task<DefeatRecord> EnrichJokeRecordAsync(
+        SubmissionInput input, string jokeText, string reference, IReadOnlyList<string> forbiddenWords)
+    {
+        var enriched = await gemini.EnrichJokeAsync(input, jokeText, reference, forbiddenWords);
+        return NewRecord(input, enriched.OpponentDescription, enriched.Category, enriched.MethodOfDefeat,
+            enriched.TimeToDefeatMs, jokeText, "ApiCanon");
+    }
 
+    private async Task<DefeatRecord> GenerateRecordAsync(
+        SubmissionInput input, string reference, IReadOnlyList<string> forbiddenWords)
+    {
+        var generated = await gemini.GenerateDefeatAsync(input, reference, forbiddenWords);
+        return NewRecord(input, generated.OpponentDescription, generated.Category, generated.MethodOfDefeat,
+            generated.TimeToDefeatMs, generated.OutcomeSummary, "LlmGenerated");
+    }
+
+    private static DefeatRecord NewRecord(
+        SubmissionInput input, string generatedDescription, string category, string method,
+        int timeToDefeatMs, string outcomeSummary, string source)
+    {
         string opponentName = input.Name.Trim();
-        string description = string.IsNullOrWhiteSpace(input.Description) ? generatedDesc.Trim() : input.Description.Trim();
+        string description = string.IsNullOrWhiteSpace(input.Description) ? generatedDescription.Trim() : input.Description.Trim();
 
         return new DefeatRecord(
             Id: 0,
@@ -77,7 +82,7 @@ public sealed class SubmissionPipeline(
             Category: category.Trim(),
             DefeatDate: DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             MethodOfDefeat: method.Trim(),
-            TimeToDefeatMs: timeMs,
+            TimeToDefeatMs: timeToDefeatMs,
             OutcomeSummary: outcomeSummary.Trim(),
             ChallengeCount: 1,
             Source: source);
