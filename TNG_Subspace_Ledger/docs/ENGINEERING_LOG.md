@@ -724,3 +724,16 @@ Basis: ACTUAL
 Evidence: On 2026-12-05 against the containers, `--all-factions --borg` exited 0 (681 `ok` lines), the console and all six `/health` endpoints answered `200`, and a headless Chrome run of the console passed 42 checks. Against host services the same day, `--check-infra` exited 0 (11) and `--all-factions --borg` exited 0 (681).
 Traces: S-07b, R-013, R-014
 Status: active
+
+
+## L-061 Disable JVM negative DNS caching in Cardassian container
+
+Date: 2026-12-05
+Stage: build
+Type: CHANGE
+What: Passed `-Dsun.net.inetaddr.negative.ttl=0` to the JVM in `cardassian/Dockerfile`.
+Why: After `docker compose stop postgres`, Java's default 10-second negative DNS cache kept `postgres` unresolvable when Postgres came back in under 10 seconds, causing `R-014` health recovery to fail.
+Basis: ACTUAL
+Evidence: `python harness/verify.py --faction cardassian --port 8083` failed at `R-014` (`healthy as soon as Postgres is reachable again`) before the change and exited 0 twice consecutively (96 `ok` lines each) after rebuilding the container.
+Traces: R-014, D-013, S-07b
+Status: active
