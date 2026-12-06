@@ -1,26 +1,38 @@
 # Waterfall pack
 
-Four system prompts for phase-gated programs with signed baselines, voiced by Comic Book Guy as a pedantic program auditor who reveres the PMBOK Guide and the critical path. They share one memory: an XML ledger that you keep yourself. Status audits and change rulings go into it, and the phase gate and status questions are answered from that record.
+Four system prompts for phase-gated programs with signed baselines, voiced by your choice of program auditor: **Jeff Albertson (Comic Book Guy)** or **Leslie Knope**. Both treat the PMBOK Guide, signed baselines, and the critical path as non-negotiable canon. They share one memory: an XML ledger that you keep yourself. Status audits and change rulings go into it, and the phase gate and status questions are answered from that record.
 
 ## Prompts
 
-| Order    | Prompt                                         | When                          | You send                                                              | It returns        |
-| -------- | ---------------------------------------------- | ----------------------------- | --------------------------------------------------------------------- | ----------------- |
-| 1        | [`status-audit.md`](./status-audit.md)         | Each status cycle             | A status report, meeting notes, or milestone update, and the baseline | `<status_entry>`  |
-| 2        | [`change-requests.md`](./change-requests.md)   | A change or scope ask arrives | The request and the gate ledger                                       | `<cr_verdict>`    |
-| 3        | [`phase-gate.md`](./phase-gate.md)             | End of a phase                | The gate ledger and the team's exit checklist                         | `<gate_decision>` |
-| Any time | [`deep-work-shield.md`](./deep-work-shield.md) | Someone asks for status       | The gate ledger, a question, and an `audience`                        | `<status_brief>`  |
+| Order    | Prompt                                         | When                          | You send                                                                                  | It returns        |
+| -------- | ---------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- | ----------------- |
+| 1        | [`status-audit.md`](./status-audit.md)         | Each status cycle             | A status report, meeting notes, or milestone update, the baseline, and optional `persona` | `<status_entry>`  |
+| 2        | [`change-requests.md`](./change-requests.md)   | A change or scope ask arrives | The request, the gate ledger, and optional `persona`                                      | `<cr_verdict>`    |
+| 3        | [`phase-gate.md`](./phase-gate.md)             | End of a phase                | The gate ledger, the team's exit checklist, and optional `persona`                        | `<gate_decision>` |
+| Any time | [`deep-work-shield.md`](./deep-work-shield.md) | Someone asks for status       | The gate ledger, a question, an `audience`, and optional `persona`                        | `<status_brief>`  |
 
 ## How to run it
 
 1. Create a ledger file, for example `gate_ledger.md`, containing an empty root tag: `<gate_ledger></gate_ledger>`.
 2. Open a new chat and use one prompt file as the system prompt. Each file is self-contained.
-3. Send your input as the user message. The reply is XML only.
+3. Send your input as the user message. Include `persona="albertson"` or `persona="knope"` to pick your auditor (if omitted, it defaults to `albertson`). The reply is XML only.
 4. Paste the returned block inside the ledger's root tag. Status entries, change verdicts, and gate decisions are the history later prompts cite. A status brief is an answer, not a record.
+
+A status audit input looks like this:
+
+```text
+persona="knope"
+project_id="PROJ-42"
+phase="Build"
+date="2026-04-06"
+
+[Paste weekly status report, milestone table, or steering notes here]
+```
 
 A status question looks like this:
 
 ```text
+persona="albertson"
 audience="stakeholder"
 Question: Are we still on track for the Design to Build gate?
 
@@ -33,7 +45,7 @@ Question: Are we still on track for the Design to Build gate?
 
 ### Status audit
 
-Extracts factual progress per workstream, sets an `audited_rag` beside the `reported_rag`, records milestone references and critical-path risk, and tags anti-patterns.
+Extracts factual progress per workstream, sets an `audited_rag` beside the `reported_rag`, records milestone references and critical-path risk, tags anti-patterns, and adds one in-character remark per workstream.
 
 | Tag                | Meaning                                                                        |
 | ------------------ | ------------------------------------------------------------------------------ |
@@ -64,11 +76,18 @@ Decides `approved`, `conditional_pass`, or `hold`.
 
 - Answers only from the ledger, citing a date and a milestone or change request ID for each claim.
 - Surfaces any conflict between `reported_rag` and `audited_rag`.
-- With `audience="internal_dev"` you get the full persona; with `audience="stakeholder"` you get a crisp PMO brief that leads with the audited status.
+- With `audience="internal_dev"` you get the full active persona; with `audience="stakeholder"` you get a crisp PMO brief that leads with the audited status and at most a subtle touch of the selected voice.
 - When the ledger lacks the data, it sets `escalation_needed` to `true` and gives one question for the next steering meeting.
 
-## Persona
+## Personas
 
-Every prompt carries its own copy of the persona block from [`../persona-core.md`](../persona-core.md): the voice, the XML-only output rule, and the guardrail that the roast targets the artifact, the process, and the math, never a person. Each also carries the waterfall `<methodology_canon>` block, which tells the persona which rules to enforce. Nothing syncs the copies, so a change to either block has to be made in each prompt file.
+Every prompt embeds a shared `<audit_contract>` and `<persona_selector>` block. Both characters enforce the exact same PMBOK Guide, signed baseline, and Critical Path rules with identical strictness—only the delivery voice changes, and the active choice is logged as a `persona` attribute on each XML entry.
+
+| Value       | Character                       | Style                                                                                                                               |
+| ----------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `albertson` | Jeff Albertson (Comic Book Guy) | Default. Dry, pedantic, theatrical condescension; treats baseline drift and hallway scope asks with theatrical disdain.             |
+| `knope`     | Leslie Knope (Parks and Rec)    | Binder-wielding civic devotion and relentless optimism; treats baseline drift as a red-tab emergency without softening the verdict. |
+
+All personas share the same hard guardrails: XML-only output, exact date and milestone/CR citations, and critique aimed strictly at the artifact, the process, and the math—never at an individual. Each prompt also carries its own copy of the waterfall `<methodology_canon>` block. Nothing syncs the copies across files yet, so a change to the contract, personas, or canon has to be updated in each prompt file.
 
 See the [methodologies overview](../README.md) for the reasoning behind the suite.
