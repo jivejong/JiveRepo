@@ -70,7 +70,55 @@ ROMULAN_ESCALATION = {
 }
 # The drift is sent as a number and returned as a string with four decimals.
 ROMULAN_ESCALATED = {**ROMULAN_ESCALATION, "subspace_drift": "-12.5000"}
+VULCAN_LOG = {
+    "sector": "Vulcan",
+    "logic_state": "OPTIMAL",
+    "sensor_variance": 0.1234567890123456,
+    "observation_notes": "The readings follow the predicted curve.",
+    "observed_at": "2371-02-03T04:05:06Z",
+}
+VULCAN_ESCALATION = {
+    "logic_state": "PARADOXICAL",
+    "sensor_variance": -17.125,
+    "observation_notes": "The array reports an effect before its cause.",
+}
+VULCAN_SYNTHESIZED = {"sector": "Gamma Quadrant", "observed_at": "2372-05-06T07:08:09Z", **VULCAN_ESCALATION}
 PROFILES = {
+    "vulcan": {
+        "faction": "VULCAN",
+        "runtime": "rust/axum",
+        "table": "bronze.vulcan_logs",
+        "valid_log": VULCAN_LOG,
+        "invalid_logs": {
+            "missing sector": {key: value for key, value in VULCAN_LOG.items() if key != "sector"},
+            "empty notes": {**VULCAN_LOG, "observation_notes": ""},
+            "NUL in sector": {**VULCAN_LOG, "sector": "Vul" + chr(0) + "can"},
+            "unknown logic state": {**VULCAN_LOG, "logic_state": "CURIOUS"},
+            "variance that is not a number": {**VULCAN_LOG, "sensor_variance": "high"},
+            "infinite variance": {**VULCAN_LOG, "sensor_variance": "Infinity"},
+            "variance too large for a double": {**VULCAN_LOG, "sensor_variance": 10**400},
+            "missing observed_at": {key: value for key, value in VULCAN_LOG.items() if key != "observed_at"},
+            "observed_at without an offset": {**VULCAN_LOG, "observed_at": "2371-02-03T04:05:06"},
+            "offset without a colon": {**VULCAN_LOG, "observed_at": "2371-02-03T04:05:06+0530"},
+            "a space instead of T": {**VULCAN_LOG, "observed_at": "2371-02-03 04:05:06Z"},
+            "observed_at after year 9999 in UTC": {**VULCAN_LOG, "observed_at": "9999-12-31T23:00:00-05:00"},
+            "supplied id": {**VULCAN_LOG, "id": "5f0c1c1e-8f6a-4a57-9c55-0d4f4f7a2b11"},
+        },
+        "changes": {"logic_state": "ANOMALOUS", "sensor_variance": 1.5},
+        "invalid_changes": {
+            "no mutable field": {},
+            "null logic state": {"logic_state": None},
+            "immutable sector": {"sector": "Bajor"},
+            "immutable observed_at": {"observed_at": "2372-01-01T00:00:00Z"},
+            "unknown logic state": {"logic_state": "CURIOUS"},
+            "NUL in notes": {"observation_notes": chr(0)},
+        },
+        "missing_ids": ["00000000-0000-0000-0000-000000000000", "not-a-uuid"],
+        "synthesized_log": VULCAN_SYNTHESIZED,
+        "synthesized_escalation": VULCAN_ESCALATION,
+        "created_values": VULCAN_SYNTHESIZED,
+        "escalated_values": VULCAN_ESCALATION,
+    },
     "romulan": {
         "faction": "ROMULAN",
         "runtime": "typescript/fastify",
@@ -571,4 +619,6 @@ def run_suite(faction: str, port: int) -> None:
     for group in TEST_GROUPS:
         group(target)
     gemini.shutdown()
+    # Frees the port for the next faction; Windows would otherwise let a second stub bind beside this one.
+    gemini.server_close()
     print(f"{faction}: all {len(TEST_GROUPS)} test groups passed")

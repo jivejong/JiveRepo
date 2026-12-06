@@ -31,6 +31,14 @@ INSERT INTO bronze.audit_events (faction, entity_id, action, record_version, tra
 VALUES ('FERENGI', 'infra-check', 'DELETE', 1, 'infra-check', '{}');
 ROLLBACK;
 """
+FACTION_PORTS = {
+    "ferengi": 8081,
+    "federation": 8082,
+    "cardassian": 8083,
+    "klingon": 8084,
+    "romulan": 8085,
+    "vulcan": 8086,
+}
 REQUIRED_VARIABLES = ("GCP_PROJECT_ID", "GOOGLE_APPLICATION_CREDENTIALS", "BQ_DATASET_SILVER", "BQ_DATASET_GOLD")
 
 
@@ -74,11 +82,17 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check-infra", action="store_true", help="verify Postgres and BigQuery objects")
     mode.add_argument("--faction", choices=sorted(PROFILES), help="run the black-box suite against a faction service")
+    mode.add_argument("--all-factions", action="store_true", help="run the suite against all six services on 8081-8086")
     parser.add_argument("--port", type=int, help="port of the faction service")
     arguments = parser.parse_args()
     if arguments.check_infra:
         check_postgres()
         check_bigquery()
+        return
+    if arguments.all_factions:
+        for faction, port in FACTION_PORTS.items():
+            run_suite(faction, port)
+        print(f"all {len(FACTION_PORTS)} faction services passed")
         return
     if arguments.port is None:
         parser.error("--faction requires --port")

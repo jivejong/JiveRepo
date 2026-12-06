@@ -520,3 +520,63 @@ Basis: ACTUAL
 Evidence: On 2026-12-05, with the service started against the stub, `python harness/verify.py --faction romulan --port 8085` exited 0 with 95 `ok` lines; the Ferengi (88), Federation (90), Cardassian (95) and Klingon (100) suites exited 0, as did `--check-infra` (11) with the `BQ_DATASET_*` values from `.env.example`. A live Gemini create and escalation the same day moved record `333a14cf-256c-41eb-886a-2834a7410b42` to version 2.
 Traces: S-05, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
 Status: active
+
+## L-044 Decide the Vulcan field rules
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: `observed_at` follows Federation's `logged_at`, `sensor_variance` is any finite number, text with NUL is refused, and the trace `runtime` is `rust/axum`. Recorded as `DESIGN.md` D-011.
+Why: `SPEC.md` and `D-004` did not settle these, and Postgres cannot store a NUL character in text.
+Basis: ACTUAL
+Evidence: User chose the recommended option for all four questions on 2026-12-05.
+Traces: D-004, D-006, D-011, S-06, R-001, R-007
+Status: active
+
+## L-045 Add the Vulcan service dependencies
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added `axum` 0.8.9, `sqlx` 0.9.1 without its `macros` feature, `serde` 1.0.229, `serde_json` 1.0.154 with `float_roundtrip`, `tokio` 1.54.1, `reqwest` 0.13.5 with `native-tls`, `chrono` 0.4.45, `uuid` 1.29.3 and `sha2` 0.11.3 in `vulcan/Cargo.toml`, with `Cargo.lock` to be committed. Compiled output stays in the git-ignored `vulcan/target/`.
+Why: `SPEC.md` names Rust, axum, sqlx and serde, and `float_roundtrip` keeps a caller's `sensor_variance` exact.
+Basis: ACTUAL
+Evidence: User chose "Approve all (Recommended)" on 2026-12-05; a license check of the resolved crates that day found a permissive license option for each (MIT, Apache-2.0, BSL-1.0, BSD-3-Clause, Zlib, Unlicense, Unicode-3.0).
+Traces: S-06
+Status: active
+
+## L-046 Refuse unstorable text in the four older services
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Answer `422` for NUL text in Ferengi, Federation, Cardassian and Klingon, and for an unpaired surrogate in Cardassian.
+Why: A caller's bad input is reported as a server failure or silently altered.
+Basis: SPECULATIVE
+Evidence: On 2026-12-05 `POST /logs` with NUL in `sector` returned 500 on ports 8081 to 8084. With an unpaired surrogate in `sector`, ports 8081, 8082 and 8084 returned 422 and Cardassian returned 201 and stored `a?b`.
+Traces: R-001, D-011, S-01, S-02, S-03, S-04
+Status: open
+
+## L-047 Recover the first Ferengi and Federation request after a database restart
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Stop the first non-health request after a Postgres restart from returning 500 in Ferengi and Federation. L-027 covers only Federation and says Ferengi checks each connection on checkout, but Ferengi failed the same way.
+Why: A caller sees a server failure, and a second `--all-factions` run against still-running services fails at setup.
+Basis: SPECULATIVE
+Evidence: On 2026-12-05, after one restart and again after five with no `/health` call in between, `GET /logs` returned 500, 200, 200 on ports 8081 and 8082 and 200 every time on 8083 to 8086. The second of two consecutive `--all-factions` runs against the same services failed at SETUP on Ferengi with a 500.
+Traces: R-014, L-027, S-01, S-02, S-06
+Status: open
+
+## L-048 S-06 Vulcan service and all-faction verification
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: The Vulcan service on port 8086 implements the eight-route contract in Rust with axum, sqlx and serde, and `harness/verify.py --all-factions` runs the 12 black-box groups against all six services.
+Why: It is the last of the six faction services.
+Basis: ACTUAL
+Evidence: On 2026-12-05, with all six services freshly started against the stub, `--all-factions` exited 0 (`ok` lines: Ferengi 88, Federation 90, Cardassian 95, Klingon 100, Romulan 95, Vulcan 96) and `--check-infra` exited 0 (11) with the `BQ_DATASET_*` values from `.env.example`. A live Gemini create and escalation the same day, before a last readability refactor, moved record `117d3065-aa31-4ca3-9c9c-8b4fa1a7c3d5` to version 2.
+Traces: S-06, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active

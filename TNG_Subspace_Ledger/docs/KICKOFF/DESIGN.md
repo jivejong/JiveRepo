@@ -146,6 +146,23 @@ Traces: R-001, R-003, R-007, R-008, R-009, D-004, D-006 | constraint: six indepe
 Revisit when: `telemetry` must carry numbers that a double cannot hold.
 Status: active
 
+## D-011 Vulcan Field Rules for Observation Time, Sensor Variance and NUL Text
+
+Decision: The following extends `D-006`.
+
+- **Create:** `sector`, `logic_state`, `sensor_variance`, `observation_notes` and `observed_at` are required.
+- **Observation time:** `observed_at` follows the rule for Federation's `logged_at`: it must end in `Z` or `±hh:mm`, is returned in UTC, and its UTC time must fall in years 1 to 9999. Anything else is `422` from a caller and `502` from Gemini.
+- **Sensor variance:** `sensor_variance` is any finite number, negatives included, is accepted as a number or a numeric string, and is returned as a JSON number. Anything else is `422` from a caller and `502` from Gemini.
+- **NUL text:** As in Romulan, text containing a NUL character is `422` from a caller and `502` from Gemini.
+- **Runtime:** Vulcan's `runtime` is `rust/axum`.
+
+Options: Accept every RFC 3339 spelling of `observed_at` (differs from `logged_at`); require `sensor_variance` to be non-negative (the database accepts negatives); let NUL text reach Postgres (the request fails with `500`).
+Why: `SPEC.md` and `D-004` leave these open, and Postgres cannot store a NUL character in text.
+Basis: ACTUAL
+Traces: R-001, R-003, R-007, R-008, D-004, D-006 | constraint: six independent faction services, shared black-box verification harness
+Revisit when: an observation must carry a time outside years 1 to 9999.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE
