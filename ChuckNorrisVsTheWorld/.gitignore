@@ -12,3 +12,6 @@ obj/
 
 # Excluded from public repo (C9)
 docs/KICKOFF/BRAINSTORM.md
+
+# Source folder, not runtime data: overrides the parent repo's data/ rule
+!src/ChuckNorrisVsTheWorld/Data/
