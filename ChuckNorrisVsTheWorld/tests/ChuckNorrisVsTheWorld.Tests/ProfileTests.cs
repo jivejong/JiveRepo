@@ -46,6 +46,18 @@ public sealed class ProfileTests : IDisposable
     }
 
     [Fact]
+    public async Task R034_EmptyDatasetProfileStatsHaveZeroTotalAndNoFastestOrMethod()
+    {
+        await _store.InitializeAsync();
+
+        var empty = await _store.GetProfileStatsAsync();
+
+        Assert.Equal(0, empty.TotalDefeats);
+        Assert.Null(empty.Fastest);
+        Assert.Null(empty.MostFrequentMethod);
+    }
+
+    [Fact]
     public void R015_R016_R017_R018_R019_ProfileAssetsEnforceFixedInvariantsAndStartingSet()
     {
         var content = new ContentStore(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets")));
