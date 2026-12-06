@@ -18,10 +18,13 @@ from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from google.auth.exceptions import GoogleAuthError
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+import borg
 import store
+from bigquery_store import Warehouse
 from models import LogPatch, NewLog, Problem, SynthesizedEscalation, SynthesizedLog, VersionedRequest
 from synthesis import (
     CREATE_PROMPT,
@@ -43,7 +46,14 @@ CONNECT_TIMEOUT_SECONDS = 2
 # Short, so the pool stops backing off and the next request connects as soon as Postgres is back.
 RECONNECT_GIVE_UP_SECONDS = 1
 LARGEST_SERIAL = 2**31 - 1
-REQUIRED_VARIABLES = ("DATABASE_URL", "GEMINI_API_KEY")
+REQUIRED_VARIABLES = (
+    "DATABASE_URL",
+    "GEMINI_API_KEY",
+    "GCP_PROJECT_ID",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "BQ_DATASET_SILVER",
+    "BQ_DATASET_GOLD",
+)
 
 missing_variables = [name for name in REQUIRED_VARIABLES if not os.environ.get(name)]
 if missing_variables:
@@ -70,6 +80,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.state.pool = pool
+try:
+    app.state.warehouse = Warehouse(
+        os.environ["GCP_PROJECT_ID"], os.environ["BQ_DATASET_SILVER"], os.environ["BQ_DATASET_GOLD"]
+    )
+except (GoogleAuthError, OSError) as error:
+    sys.exit(f"GOOGLE_APPLICATION_CREDENTIALS: {error}")
+app.include_router(borg.router)
 
 
 @app.middleware("http")

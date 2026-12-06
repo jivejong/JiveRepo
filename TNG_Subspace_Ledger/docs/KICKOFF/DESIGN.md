@@ -163,6 +163,35 @@ Traces: R-001, R-003, R-007, R-008, D-004, D-006 | constraint: six independent f
 Revisit when: an observation must carry a time outside years 1 to 9999.
 Status: active
 
+## D-012 Assimilation, Dashboard and Console Rules
+
+Decision: The following extends `D-001`, `D-002` and `D-004`.
+
+- **Canonical severity:** One field per faction decides it.
+
+| Faction | Field | LOW | MEDIUM | HIGH | CRITICAL |
+|---|---|---|---|---|---|
+| Ferengi | `contract_state` | `EXECUTED` | `NEGOTIATING` | `DISPUTED` | `LIQUIDATED` |
+| Federation | `alert_condition` | `GREEN` | `YELLOW` | none | `RED` |
+| Cardassian | `clearance_level` | 1-3 | 4-6 | 7-8 | 9-10 |
+| Klingon | `threat_rating` | 1-3 | 4-6 | 7-8 | 9-10 |
+| Romulan | `cloak_state` | `ENGAGED` | none | `FLUCTUATING` | `DISENGAGED` |
+| Vulcan | `logic_state` | `OPTIMAL` | `ANOMALOUS` | `PARADOXICAL` | `ILLOGICAL` |
+
+- **Extraction:** One transaction locks the six faction tables and `bronze.audit_events` in `SHARE` mode, reads the changes and takes the new watermark while the lock is held. An id that was deleted and exists again is assimilated as the live row.
+- **Batches:** Concurrent triggers run one at a time, and an empty batch starts no BigQuery job but still advances the watermarks. A BigQuery failure is a `502` problem and leaves the watermarks unchanged.
+- **Dashboard:** `GET /borg/dashboard` returns `{unified_logs, counts_by_faction_severity, assimilation_overview, watermarks}`, with `unified_logs` unpaged and newest first.
+- **Startup:** Ferengi refuses to start without `GCP_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `BQ_DATASET_SILVER` and `BQ_DATASET_GOLD`.
+- **Console:** `console/index.html`, served at `GET /` on port `8081`.
+- **Verification:** `harness/verify.py --borg` needs all six services, and each run empties `unified_logs` in `BQ_DATASET_SILVER` and resets the watermarks.
+
+Options: Top Federation and Romulan out at `HIGH`; verify against separate test datasets; let Ferengi start without the BigQuery settings and answer `503` on the Borg routes; keep the dashboard to three keys and leave `assimilation_overview` unqueried; move a watermark to the newest row read without locking (a write that commits later with an earlier timestamp would be missed).
+Why: `SPEC.md`, `D-002` and `D-004` leave these open, and `PLAN.md` names a view that its listed response had no place for.
+Basis: ACTUAL
+Traces: R-011, R-012, R-013, DC-04, D-001, D-002, D-004 | constraint: BigQuery Always Free / no streaming inserts, single-file HTML/JS client
+Revisit when: The unified log is too large to send in one response, or a faction gains a state or field that should affect severity.
+Status: active
+
 ## Spikes
 
 ### SP-001 (SPEC SP-00) Verify local Windows toolchains, Gemini 3.1 Flash-Lite REST contract, and BigQuery free-tier Batch Load + MERGE

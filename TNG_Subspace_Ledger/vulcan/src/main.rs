@@ -141,8 +141,9 @@ fn router(state: AppState) -> Router {
             "/simulate/escalate/{id}",
             post(simulate::simulate_escalation),
         )
-        .layer(middleware::from_fn(allow_cross_origin))
         .layer(middleware::from_fn(trace_requests))
+        // Outermost, so its headers also reach the problem responses that tracing builds.
+        .layer(middleware::from_fn(allow_cross_origin))
         .with_state(state)
 }
 

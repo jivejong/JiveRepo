@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadrant Subspace Ledger</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1.5rem; max-width: 80rem; }
+  fieldset { margin-bottom: 0.75rem; }
+  textarea { display: block; width: 100%; box-sizing: border-box; font-family: monospace; }
+  table { border-collapse: collapse; margin-bottom: 0.75rem; }
+  th, td { border: 1px solid #bbb; padding: 0.2rem 0.5rem; text-align: left; vertical-align: top; }
+  pre { background: #f3f3f3; padding: 0.5rem; overflow: auto; max-height: 20rem; }
+  article { border-left: 0.4rem solid #2a7; padding: 0 0.75rem; margin-bottom: 1rem; }
+  article.problem { border-color: #c33; }
+  .scroll { overflow: auto; max-height: 24rem; }
+</style>
+</head>
+<body>
+<h1>Quadrant Subspace Ledger</h1>
+
+<h2>Operations console</h2>
+<p>
+  <label>Faction <select id="faction"></select></label>
+  <button id="refresh-logs">List logs</button>
+</p>
+<div id="logs" class="scroll"></div>
+
+<fieldset>
+  <legend>Create</legend>
+  <textarea id="create-body" rows="5"></textarea>
+  <button id="create">Create log</button>
+</fieldset>
+
+<fieldset>
+  <legend>Existing log</legend>
+  <label>id <input id="record-id" size="40"></label>
+  <label>version <input id="record-version" type="number" min="1" size="6"></label>
+  <textarea id="changes-body" rows="3"></textarea>
+  <button id="update">Update</button>
+  <button id="delete">Delete</button>
+  <button id="conflict">Simulate version conflict (two updates, one trace id)</button>
+</fieldset>
+
+<fieldset>
+  <legend>Synthesis (spends Gemini tokens)</legend>
+  <label><input type="checkbox" id="explain"> include query plan</label>
+  <button id="simulate-create">Simulate create</button>
+  <button id="escalate">Escalate existing log</button>
+</fieldset>
+
+<div id="results"></div>
+
+<h2>Analytics dashboard</h2>
+<p>
+  <button id="assimilate">Assimilate</button>
+  <button id="refresh-dashboard">Refresh dashboard</button>
+</p>
+<div id="assimilation"></div>
+<div id="dashboard"></div>
+
+<script>
+const BORG_PORT = 8081;
+const SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
+const FACTIONS = {
+  ferengi: {
+    port: 8081,
+    create: { sector: "Ferenginar", latinum_net: "1250.50", contract_state: "NEGOTIATING",
+              cargo_manifest: { commodity: "tube grubs", quantity: 40 }, summary: "Opening bid." },
+    changes: { contract_state: "DISPUTED", summary: "The buyer disputes the weight." },
+  },
+  federation: {
+    port: 8082,
+    create: { sector: "Sector 001", directive_code: "PRIME-1", alert_condition: "GREEN",
+              hail_payload: { vessel: "USS Enterprise", message: "Requesting orbit." },
+              logged_at: "2369-04-12T08:30:00Z" },
+    changes: { alert_condition: "RED" },
+  },
+  cardassian: {
+    port: 8083,
+    create: { sector: "Cardassia Prime", clearance_level: 7, operative_badge: "OB-4471",
+              audit_hash: "9f".repeat(32), interrogation_notes: "The subject denies contact." },
+    changes: { clearance_level: 9 },
+  },
+  klingon: {
+    port: 8084,
+    create: { sector: "Qo'noS", threat_rating: 7, house_name: "House of Martok",
+              honor_status: "GLORIOUS", battle_epoch: 12622780800 },
+    changes: { threat_rating: 10 },
+  },
+  romulan: {
+    port: 8085,
+    create: { sector: "Romulus", cloak_state: "ENGAGED", subspace_drift: "0.2500",
+              telemetry: { sensor: "tachyon grid", reading: 4.5 } },
+    changes: { cloak_state: "DISENGAGED" },
+  },
+  vulcan: {
+    port: 8086,
+    create: { sector: "Vulcan", logic_state: "OPTIMAL", sensor_variance: 0.5,
+              observation_notes: "As predicted.", observed_at: "2371-02-03T04:05:06Z" },
+    changes: { logic_state: "PARADOXICAL" },
+  },
+};
+
+const byId = (id) => document.getElementById(id);
+const selected = () => FACTIONS[byId("faction").value];
+const asJson = (value) => JSON.stringify(value, null, 2);
+
+// Content is always added as text, never as markup: records can hold anything a caller or Gemini wrote.
+function element(tag, ...children) {
+  const node = document.createElement(tag);
+  node.append(...children);
+  return node;
+}
+
+function table(headers, rows, emptyMessage) {
+  if (rows.length === 0) {
+    return element("p", emptyMessage);
+  }
+  const head = element("tr", ...headers.map((header) => element("th", header)));
+  const body = rows.map((cells) => element("tr", ...cells.map((cell) => element("td", cell ?? ""))));
+  return element("table", head, ...body);
+}
+
+async function call(port, method, path, { body, traceId: sentTraceId } = {}) {
+  const url = `http://${location.hostname}:${port}${path}`;
+  const request = `${method} ${url}`;
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (sentTraceId) headers["X-Trace-Id"] = sentTraceId;
+  try {
+    const response = await fetch(url, { method, headers, body });
+    const traceId = response.headers.get("X-Trace-Id");
+    return { request, status: response.status, traceId, body: await response.json() };
+  } catch (error) {
+    return { request, status: 0, body: { title: "No usable response", detail: String(error) } };
+  }
+}
+
+const succeeded = (reply) => reply.status >= 200 && reply.status < 300;
+
+function tokenCounts(node) {
+  if (!node.max_output_tokens) return "";
+  return `${node.prompt_tokens} in, ${node.completion_tokens} out, max ${node.max_output_tokens}`;
+}
+
+function traceView(trace) {
+  const summary = `${trace.faction} (${trace.runtime}), ${trace.total_duration_ms} ms, trace ${trace.trace_id}`;
+  const stages = trace.plan_nodes.map((node) => [node.node, node.duration_ms, tokenCounts(node), node.status]);
+  const view = element("div", element("p", summary), table(["stage", "ms", "tokens", "status"], stages));
+  const plan = trace.plan_nodes.find((node) => node.query_plan)?.query_plan;
+  if (plan) {
+    view.append(element("h4", "Query plan"), element("pre", asJson(plan)));
+  }
+  view.append(element("h4", `${trace.outcome.status} record`), element("pre", asJson(trace.outcome.record)));
+  return view;
+}
+
+function replyView(reply) {
+  const card = element("article", element("h3", `${reply.request} -> ${reply.status || "no response"}`));
+  card.append(element("p", `X-Trace-Id: ${reply.traceId ?? "none"}`));
+  if (!succeeded(reply)) {
+    card.classList.add("problem");
+    const rows = ["title", "status", "detail", "trace_id"].map((name) => [name, reply.body[name]]);
+    card.append(table(["problem", "value"], rows));
+  } else if (reply.body.plan_nodes) {
+    card.append(traceView(reply.body));
+  } else {
+    card.append(element("pre", asJson(reply.body)));
+  }
+  return card;
+}
+
+function showResults(...replies) {
+  byId("results").replaceChildren(...replies.map(replyView));
+}
+
+function selectButton(log) {
+  const button = element("button", "select");
+  button.addEventListener("click", () => {
+    byId("record-id").value = log.id;
+    byId("record-version").value = log.version;
+  });
+  return button;
+}
+
+async function refreshLogs() {
+  const reply = await call(selected().port, "GET", "/logs");
+  if (!succeeded(reply)) {
+    byId("logs").replaceChildren(replyView(reply));
+    return;
+  }
+  const rows = reply.body.map((log) => [selectButton(log), log.id, log.version, log.sector]);
+  byId("logs").replaceChildren(table(["", "id", "version", "sector"], rows, "No logs for this faction."));
+}
+
+const recordPath = () => `/logs/${encodeURIComponent(byId("record-id").value)}`;
+const recordVersion = () => Number(byId("record-version").value);
+const explainQuery = () => (byId("explain").checked ? "?explain=true" : "");
+
+function updateRecord(traceId) {
+  const body = JSON.stringify({ version: recordVersion(), ...JSON.parse(byId("changes-body").value) });
+  return call(selected().port, "PATCH", recordPath(), { body, traceId });
+}
+
+const OPERATIONS = {
+  create: async () => [await call(selected().port, "POST", "/logs", { body: byId("create-body").value })],
+  update: async () => [await updateRecord()],
+  delete: async () => {
+    const path = `${recordPath()}?version=${encodeURIComponent(byId("record-version").value)}`;
+    return [await call(selected().port, "DELETE", path)];
+  },
+  conflict: () => {
+    const sharedTraceId = crypto.randomUUID();
+    return Promise.all([updateRecord(sharedTraceId), updateRecord(sharedTraceId)]);
+  },
+  "simulate-create": async () => [await call(selected().port, "POST", `/simulate/create${explainQuery()}`)],
+  escalate: async () => {
+    const path = `/simulate/escalate/${encodeURIComponent(byId("record-id").value)}${explainQuery()}`;
+    return [await call(selected().port, "POST", path, { body: JSON.stringify({ version: recordVersion() }) })];
+  },
+};
+
+function severityCounts(counts) {
+  const factions = [...new Set(counts.map((count) => count.source_faction))];
+  const rows = factions.map((faction) => {
+    const own = counts.filter((count) => count.source_faction === faction);
+    const countOf = (level) => own.find((count) => count.canonical_severity === level)?.record_count ?? 0;
+    return [faction, ...SEVERITIES.map(countOf)];
+  });
+  return table(["faction", ...SEVERITIES], rows, "No assimilated records yet.");
+}
+
+function dashboardView(dashboard) {
+  const overview = dashboard.assimilation_overview.map((row) =>
+    [row.source_faction, row.record_count, row.latest_unified_timestamp]);
+  const watermarks = dashboard.watermarks.map((row) =>
+    [row.faction, row.last_extracted_at, row.rows_assimilated, row.last_batch_id ?? "never run"]);
+  const logs = dashboard.unified_logs.map((row) =>
+    [row.source_faction, row.source_id, row.sector, row.canonical_severity, row.unified_timestamp,
+     element("code", JSON.stringify(row.raw_attributes))]);
+  const columns = ["faction", "id", "sector", "severity", "unified timestamp", "attributes"];
+  const unified = element("div", table(columns, logs, "No assimilated records yet."));
+  unified.className = "scroll";
+  return [
+    element("h3", "Records by faction and severity"),
+    severityCounts(dashboard.counts_by_faction_severity),
+    element("h3", "Faction overview"),
+    table(["faction", "records", "latest unified timestamp"], overview, "No assimilated records yet."),
+    element("h3", "Assimilation watermarks"),
+    table(["faction", "extracted up to", "rows so far", "last batch"], watermarks, "No watermarks."),
+    element("h3", "Unified log"),
+    unified,
+  ];
+}
+
+async function refreshDashboard() {
+  const reply = await call(BORG_PORT, "GET", "/borg/dashboard");
+  byId("dashboard").replaceChildren(...(succeeded(reply) ? dashboardView(reply.body) : [replyView(reply)]));
+}
+
+async function assimilate() {
+  byId("assimilation").replaceChildren(element("p", "Assimilating..."));
+  byId("assimilation").replaceChildren(replyView(await call(BORG_PORT, "POST", "/borg/assimilate")));
+  await refreshDashboard();
+}
+
+function showFaction() {
+  byId("create-body").value = asJson(selected().create);
+  byId("changes-body").value = asJson(selected().changes);
+  byId("record-id").value = "";
+  byId("record-version").value = "";
+  byId("results").replaceChildren();
+  refreshLogs();
+}
+
+for (const name of Object.keys(FACTIONS)) {
+  byId("faction").append(new Option(`${name} (${FACTIONS[name].port})`, name));
+}
+for (const [id, operation] of Object.entries(OPERATIONS)) {
+  byId(id).addEventListener("click", async () => {
+    try {
+      showResults(...await operation());
+    } catch (error) {
+      // Only the changes box is parsed here; the services judge everything else.
+      const body = { title: "Changes are not valid JSON", detail: String(error) };
+      showResults({ request: "console", status: 0, body });
+    }
+    await refreshLogs();
+  });
+}
+byId("faction").addEventListener("change", showFaction);
+byId("refresh-logs").addEventListener("click", refreshLogs);
+byId("assimilate").addEventListener("click", assimilate);
+byId("refresh-dashboard").addEventListener("click", refreshDashboard);
+showFaction();
+refreshDashboard();
+</script>
+</body>
+</html>

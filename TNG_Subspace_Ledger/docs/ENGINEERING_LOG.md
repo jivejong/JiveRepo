@@ -135,7 +135,7 @@ Why: `D-004` requires the mapping to be computed deterministically in BigQuery S
 Basis: SPECULATIVE
 Evidence: `docs/KICKOFF/DESIGN.md` D-004 and `docs/KICKOFF/PLAN.md` S-07a name `canonical_severity`, and neither they nor `SPEC.md` DC-04 maps any field value to a level.
 Traces: D-004, R-011, DC-04, S-07a
-Status: open
+Status: accepted
 
 ## L-012 Accept the psycopg v3 packages (LGPL-3.0) as a license exception
 
@@ -579,4 +579,76 @@ Why: It is the last of the six faction services.
 Basis: ACTUAL
 Evidence: On 2026-12-05, with all six services freshly started against the stub, `--all-factions` exited 0 (`ok` lines: Ferengi 88, Federation 90, Cardassian 95, Klingon 100, Romulan 95, Vulcan 96) and `--check-infra` exited 0 (11) with the `BQ_DATASET_*` values from `.env.example`. A live Gemini create and escalation the same day, before a last readability refactor, moved record `117d3065-aa31-4ca3-9c9c-8b4fa1a7c3d5` to version 2.
 Traces: S-06, R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-008, R-009, R-010, R-014, R-015
+Status: active
+
+## L-049 Decide the assimilation, dashboard and verification rules
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: The worst state of each faction is `CRITICAL`, `--borg` erases the configured Silver table, Ferengi refuses to start without the BigQuery settings, and the dashboard gains `assimilation_overview`. Recorded as `DESIGN.md` D-012.
+Why: None of the sources of truth mapped any field to a severity, and they left the other three points open or inconsistent.
+Basis: ACTUAL
+Evidence: User chose the recommended option for all four questions on 2026-12-05.
+Traces: D-012, L-011, S-07a, R-011, R-012
+Status: active
+
+## L-050 Add the BigQuery client to the Ferengi requirements
+
+Date: 2026-12-05
+Stage: build
+Type: DECISION
+What: Added `google-cloud-bigquery` 3.47.0 to `ferengi/requirements.txt`, the version the project already pins in `requirements.txt`.
+Why: `D-001` puts the assimilation router inside the Ferengi service, which therefore needs the client.
+Basis: ACTUAL
+Evidence: `requirements.txt` and `ferengi/requirements.txt` both read `google-cloud-bigquery==3.47.0`.
+Traces: D-001, D-002, S-07a
+Status: active
+
+## L-051 Return a fourth key from the dashboard
+
+Date: 2026-12-05
+Stage: build
+Type: DEVIATION
+What: `GET /borg/dashboard` returns `assimilation_overview` besides the three keys `PLAN.md` S-07a lists.
+Why: `PLAN.md` also has the route query that view, and the listed response could not carry its result.
+Basis: ACTUAL
+Evidence: User chose "Add an overview key (Recommended)" on 2026-12-05.
+Traces: D-012, S-07a, R-012
+Status: active
+
+## L-052 Send CORS headers on Vulcan error responses
+
+Date: 2026-12-05
+Stage: build
+Type: CHANGE
+What: Made the CORS layer in `vulcan/src/main.rs` the outermost one, so Vulcan's problem responses carry `Access-Control-Allow-Origin`. Added a harness check of that header on all six services to `--borg`.
+Why: The trace layer rebuilt problem responses outside the CORS layer, so the console showed a failed fetch instead of the problem details `R-013` requires.
+Basis: ACTUAL
+Evidence: On 2026-12-05 a headless Chrome run against the console failed four Vulcan checks and the new header check failed on Vulcan only; after the change both passed.
+Traces: R-013, D-001, S-06, S-07a
+Status: active
+
+## L-053 Limit how deeply faction JSON fields may nest
+
+Date: 2026-12-05
+Stage: build
+Type: PROPOSAL
+What: Set one nesting limit for the JSON object fields of all factions and reject deeper input with `422`.
+Why: One Romulan record nested too deeply for BigQuery stops assimilation for every faction until it is deleted, and Ferengi answers `500` to a moderately nested manifest.
+Basis: SPECULATIVE
+Evidence: On 2026-12-05 `telemetry` nested 600 deep was created with 201 and then `POST /borg/assimilate` returned 502 until the record was deleted, while 450 deep assimilated. `POST /logs` on port 8081 with `cargo_manifest` nested 100 deep returned 500.
+Traces: R-001, R-011, D-012, S-01, S-05, S-07a
+Status: open
+
+## L-054 S-07a Borg assimilation, analytics API and operations console
+
+Date: 2026-12-05
+Stage: build
+Type: SLICE
+What: Port 8081 serves `POST /borg/assimilate`, `GET /borg/dashboard` and the single-file console, and `harness/verify.py --borg` checks assimilation, deletion, the dashboard and the console page.
+Why: It delivers on-demand analytics across the six factions and the operator interface.
+Basis: ACTUAL
+Evidence: On 2026-12-05, with all six services running, `--borg` exited 0 (111 `ok` lines), `--all-factions` exited 0 (564) and `--check-infra` exited 0 (11), with the `BQ_DATASET_*` values from `.env.example`. A headless Chrome run of the console against live Gemini the same day passed 42 checks, covering all six factions' create, update, conflict, delete and problem details.
+Traces: S-07a, R-011, R-012, R-013
 Status: active

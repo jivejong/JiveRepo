@@ -8,7 +8,8 @@ from google.api_core.exceptions import GoogleAPIError
 from google.auth.exceptions import GoogleAuthError
 from google.cloud import bigquery
 
-from faction_suite import PROFILES, run_suite
+from borg_suite import run_borg_suite
+from faction_suite import FACTION_PORTS, PROFILES, run_suite
 from probes import expect, query_postgres, run_compose
 
 BRONZE_TABLES_BY_REQUIREMENT = {
@@ -31,14 +32,6 @@ INSERT INTO bronze.audit_events (faction, entity_id, action, record_version, tra
 VALUES ('FERENGI', 'infra-check', 'DELETE', 1, 'infra-check', '{}');
 ROLLBACK;
 """
-FACTION_PORTS = {
-    "ferengi": 8081,
-    "federation": 8082,
-    "cardassian": 8083,
-    "klingon": 8084,
-    "romulan": 8085,
-    "vulcan": 8086,
-}
 REQUIRED_VARIABLES = ("GCP_PROJECT_ID", "GOOGLE_APPLICATION_CREDENTIALS", "BQ_DATASET_SILVER", "BQ_DATASET_GOLD")
 
 
@@ -55,10 +48,14 @@ def check_postgres() -> None:
     expect("R-006", "idx_audit_events_occurred" in indexes, "index idx_audit_events_occurred")
 
 
-def check_bigquery() -> None:
+def require_bigquery_variables() -> None:
     missing = [name for name in REQUIRED_VARIABLES if not os.environ.get(name)]
     if missing:
         sys.exit(f"environment variables not set: {', '.join(missing)}")
+
+
+def check_bigquery() -> None:
+    require_bigquery_variables()
     project = os.environ["GCP_PROJECT_ID"]
     silver = os.environ["BQ_DATASET_SILVER"]
     gold = os.environ["BQ_DATASET_GOLD"]
@@ -83,11 +80,16 @@ def main() -> None:
     mode.add_argument("--check-infra", action="store_true", help="verify Postgres and BigQuery objects")
     mode.add_argument("--faction", choices=sorted(PROFILES), help="run the black-box suite against a faction service")
     mode.add_argument("--all-factions", action="store_true", help="run the suite against all six services on 8081-8086")
+    mode.add_argument("--borg", action="store_true", help="verify assimilation, dashboard and console; empties Silver")
     parser.add_argument("--port", type=int, help="port of the faction service")
     arguments = parser.parse_args()
     if arguments.check_infra:
         check_postgres()
         check_bigquery()
+        return
+    if arguments.borg:
+        require_bigquery_variables()
+        run_borg_suite()
         return
     if arguments.all_factions:
         for faction, port in FACTION_PORTS.items():

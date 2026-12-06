@@ -279,6 +279,14 @@ PROFILES = {
         "escalated_values": {**FERENGI_ESCALATION, "latinum_net": "9800.25"},
     },
 }
+FACTION_PORTS = {
+    "ferengi": 8081,
+    "federation": 8082,
+    "cardassian": 8083,
+    "klingon": 8084,
+    "romulan": 8085,
+    "vulcan": 8086,
+}
 NODE_NAMES = ["1_LLM_SYNTHESIS", "2_TYPE_BOUNDARY", "3_DB_TRANSACTION", "4_BORG_ASSIMILATION"]
 PROBLEM_KEYS = {"type", "title", "status", "detail", "trace_id"}
 
