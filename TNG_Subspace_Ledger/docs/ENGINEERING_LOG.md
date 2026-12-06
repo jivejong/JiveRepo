@@ -878,3 +878,16 @@ Basis: ACTUAL
 Evidence: Python AST inspection and `harness/borg_suite.py:155-157` show `profile` is unused in `check_incremental_update`.
 Traces: L-054
 Status: open
+
+
+## L-073 Close out Quadrant Subspace Ledger (SPEC 0.3)
+
+Date: 2026-12-05
+Stage: close
+Type: CLOSE
+What: Closed out SPEC version 0.3 at Tier T1 with 8 of 8 findings from `docs/trim/TRIM-REPORT.md` applied (`T-001`–`T-006`, `TT-001`–`TT-002`) and updated `README.md`.
+Why: All approved trim findings are applied, verified green, and documented with baseline-vs-final measures.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`, `README.md`, and final suite at HEAD `83e3433` (`--check-infra` 11 `ok`, `--all-factions --borg` 653 `ok`, 0 failed, 189.33s).
+Traces: L-072
+Status: active
