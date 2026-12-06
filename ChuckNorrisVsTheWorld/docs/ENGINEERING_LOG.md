@@ -135,7 +135,7 @@ Why: The parent repo `.gitignore` line `data/` currently ignores `src/ChuckNorri
 Basis: SPECULATIVE
 Evidence: `git -C ChuckNorrisVsTheWorld status --ignored --short src/ChuckNorrisVsTheWorld/Data` returned `!! src/ChuckNorrisVsTheWorld/Data/` on 2026-12-05.
 Traces: S-003, S-004
-Status: open
+Status: accepted
 
 ## L-012 Gemini embedding client, batch-embedded ingest, and semantic cosine matching
 
@@ -232,3 +232,399 @@ Basis: ACTUAL
 Evidence: `dotnet test ChuckNorrisVsTheWorld\ChuckNorrisVsTheWorld.sln` passed 57/57 (`RebuildTests` + full suite); live `ChuckNorrisVsTheWorld.exe rebuild` in an isolated temp copy of `assets/` exited 0 and replaced `Lore.md` (6,823 bytes) and `profile.dynamic.json` with all 114 Reference IDs preserved.
 Traces: S-012, R-016, R-017, R-029, R-030, R-031
 Status: active
+
+## L-020 Track the Data source folder
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Added a negation rule to `ChuckNorrisVsTheWorld/.gitignore` and committed `Data/ContentStore.cs`, `Data/DefeatStore.cs` and `Data/IDefeatStore.cs` unchanged.
+Why: The parent repo `data/` ignore rule had kept the folder out of git, so a clean clone did not build.
+Basis: ACTUAL
+Evidence: Commit `0a99e4d`; L-011 accepted on the user instruction of 2026-12-05, "U-001 Commit data folder".
+Traces: L-009, L-010, L-011
+Status: active
+
+## L-021 Tests clear only their own SQLite pool
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Replaced `SqliteConnection.ClearAllPools()` with `SqliteConnection.ClearPool` for the class's own database in 8 test files.
+Why: Process-wide pool clearing while test classes ran in parallel matched an intermittent `ObjectDisposedException` seen on unchanged code.
+Basis: ACTUAL
+Evidence: Commit `b828cf9`, approved by the user on 2026-12-05 ("please make the fix"); 57 tests passed with 0 failures in 40 runs from fresh scratch copies (`docs/trim/TRIM-REPORT.md` section 13).
+Traces: L-009
+Status: active
+
+## L-022 Remove unrequested totals from two charts
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted the "Total: N" badge and its `TotalCount` property from `DefeatsOverTimeChart.razor` and `TimeToDefeatChart.razor` (T-006).
+Why: R-026 and R-027 ask only for per-year and per-bucket counts; the total belongs to the category chart (R-001).
+Basis: ACTUAL
+Evidence: Commit `a52773c`, 4 lines removed; 57 tests passed; rendered dashboard differs from before only by the two badges.
+Traces: R-026, R-027, L-018
+Status: active
+
+## L-023 Validator tests assert messages, not result fields
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: `RecordValidatorTests` now assert the error text instead of `ValidationResult.IsDominanceFailure` and `FailedField` (TT-002).
+Why: The tests asserted fields that production code never reads, which blocked deleting them (B10).
+Basis: ACTUAL
+Evidence: Commit `7f7e250`, 2 lines removed; 57 tests passed, every R-008 and R-009 input kept.
+Traces: R-008, R-009, L-013
+Status: active
+
+## L-024 Drop unused ValidationResult fields
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted `FailedField` and `IsDominanceFailure` from `ValidationResult` and the arguments that set them in `RecordValidator` (T-007).
+Why: Only tests read them, and R-008 and R-009 are met by the error text (B7).
+Basis: ACTUAL
+Evidence: Commit `c2cdebe`, 4 source lines removed; 57 tests passed.
+Traces: R-008, R-009, L-013
+Status: active
+
+## L-025 Remove unused imports from _Imports.razor
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted the `System.Net.Http`, `Microsoft.AspNetCore.Components.Forms` and `Microsoft.JSInterop` usings (T-008).
+Why: No component uses anything from them (B7).
+Basis: ACTUAL
+Evidence: Commit `74ab94b`, 3 lines removed; build and 57 tests pass.
+Traces: R-021, L-009
+Status: active
+
+## L-026 Remove guards for inputs callers cannot pass
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted the blank-name check in `JokeSourceClient.FindUsableJokeAsync` and the empty-list return in `GeminiClient.BatchEmbedAsync` (T-009).
+Why: The pipeline rejects blank names first, and an empty list already returns an empty result (B4).
+Basis: ACTUAL
+Evidence: Commit `260b29a`, 4 lines removed; 57 tests passed.
+Traces: R-004, R-022, L-012, L-017
+Status: active
+
+## L-027 Drop schema checks on pipeline-set fields
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted the `OpponentName`, `DefeatDate` and `ChallengeCount` checks from `RecordValidator.Validate`, with their three test rows (T-012, TT-007).
+Why: `SubmissionPipeline` sets or rejects those values before validating, so no path can fail them (B4); the user ruled on 2026-12-05 that R-008 covers the model-generated fields only.
+Basis: ACTUAL
+Evidence: Commit `7b79eb9`, 7 source lines removed and 3 orphan test rows; 54 tests passed (57 before).
+Traces: R-008, L-013
+Status: active
+
+## L-028 Inline single-implementation interfaces
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted `IGeminiClient`, `IJokeSourceClient`, `IDefeatStore` and `IRecordValidator`; callers, components and `Program.cs` use the concrete classes (T-001).
+Why: Each had one implementation and no test double, and DESIGN.md names only the classes (B2).
+Basis: ACTUAL
+Evidence: Commit `a5a5012`, about 62 source lines removed; 54 tests pass, rendered pages identical, `ingest` and `rebuild` still resolve from DI.
+Traces: R-005, R-007, R-008, R-022, L-009, L-012, L-013, L-017
+Status: active
+
+## L-029 Drop redundant file-exists checks in ContentStore
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed the four `File.Exists` checks and their custom `FileNotFoundException` from `ContentStore`; the null-JSON check stays (T-002).
+Why: The read call on the next line already throws `FileNotFoundException` naming the path (B4).
+Basis: ACTUAL
+Evidence: Commit `3275b87`, 12 lines removed; 54 tests pass; in a scratch copy `rebuild` with a missing asset prints `Could not find file '<path>'` and exits 1.
+Traces: R-015, R-018, R-020, L-013, L-015, L-016, L-019
+Status: active
+
+## L-030 Remove CancellationToken parameters nobody passes
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Dropped the optional `CancellationToken` from the `GeminiClient` methods, `JokeSourceClient.FindUsableJokeAsync` and `RebuildRunner.RunAsync`, and the arguments that forwarded it (T-003).
+Why: No caller supplies one, so it was always `default`; timeouts come from the `HttpClient` settings (B5).
+Basis: ACTUAL
+Evidence: Commit `bbdeaf2`, 6 source lines removed; 54 tests pass, including the R-022 timeout fallback.
+Traces: R-022, L-012, L-017, L-019
+Status: active
+
+## L-031 Inline IContentStore and make lore display synchronous
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted `IContentStore` and its DI alias, injected `ContentStore` into `Lore.razor`, and replaced the fake-async `GetDisplayLoreAsync` with `GetDisplayLore()` (T-005).
+Why: One implementation, one consumer and no asynchronous work (B2, B1); the call site in `LoreTests` was updated with the user's approval.
+Basis: ACTUAL
+Evidence: Commit `a84985c`, about 9 source lines removed; 54 tests pass and the rendered dashboard and lore pages are identical.
+Traces: R-020, L-016
+Status: active
+
+## L-032 Drop unused Count from the ingest result
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: `IngestRunner.RunAsync` now returns `(Inserted, Message)`; the unused `Count` element is gone (T-010).
+Why: Nothing reads it, and the count is already in the message text (B7).
+Basis: ACTUAL
+Evidence: Commit `4ac4544`, 3 lines changed; 54 tests pass.
+Traces: R-001, R-002, L-009
+Status: active
+
+## L-033 Drop the test that asserted an HTTP call count
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed `EmbeddingAndMatcherTests.R005_ExactMatchBypassesGeminiApi` (TT-001).
+Why: It asserted how many requests the stub received (B10); its observable outcome is already asserted by `SubmissionTests`.
+Basis: ACTUAL
+Evidence: Commit `dea52ac`, 13 test lines removed; 53 tests pass (54 before). The offline exact-match behavior has no R-ID and stays on the report as promotion candidate P-1.
+Traces: R-005, L-012
+Status: active
+
+## L-034 Drop the reflection check on OutcomeViewModel
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed the assertion that `OutcomeViewModel` has no `Source` property from `SubmissionTests` (TT-003).
+Why: It checks a type's shape through reflection, not behavior (B10), inside a test named for R-005.
+Basis: ACTUAL
+Evidence: Commit `e397880`, 1 test line removed; 53 tests pass.
+Traces: R-005, R-028, L-010
+Status: active
+
+## L-035 Drop the call-count assertion from the semantic match test
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed the stub call-count assertion from `R005_R006_SemanticCosineMatchesAtOrAboveThresholdAndMissesBelow` (TT-004).
+Why: The number of requests the stub saw is an internal detail (B10); outcome, record count and challenge count already separate a hit from a miss.
+Basis: ACTUAL
+Evidence: Commit `62fcac8`, 1 test line removed; 53 tests pass.
+Traces: R-005, R-006, L-012
+Status: active
+
+## L-036 Drop the duplicate submission test
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed `SubmissionTests.R004_ValidOpponentSubmissionReturnsOutcome` and renamed the exact-match theory `R004_R005_ExactNormalizedMatchReturnsExistingOutcomeWithoutInsert` (TT-005).
+Why: It seeded the same record and asserted the same outcome as the exact-match theory (B11).
+Basis: ACTUAL
+Evidence: Commit `a56b14a`, 11 test lines removed; 52 tests pass (53 before).
+Traces: R-004, R-005, L-010
+Status: active
+
+## L-037 Drop empty-dataset assertions from the profile stats test
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed the four empty-dataset assertions from `R012_R013_R014_GetProfileStatsReturnsTotalsFastestAndMostFrequentWithTieBreakers` (TT-006).
+Why: They protect empty-state values that no R-ID states (B11); the report lists them as promotion candidate P-2.
+Basis: ACTUAL
+Evidence: Commit `6c584d1`, 4 test lines removed; 52 tests pass.
+Traces: R-012, R-013, R-014, L-015
+Status: active
+
+## L-038 Share the SVG text and number helpers across the charts
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Replaced the `SvgText` and `Fmt` copies in the three chart components with `SvgMarkup.SvgText` and `SvgMarkup.FormatNumber` (TC-001).
+Why: The same markup builder was written three times and `Fmt` was an abbreviation (CL5, CL1).
+Basis: ACTUAL
+Evidence: Commit `bd8d169`, net +1 line (21 added, 20 removed); 52 tests pass; rendered pages identical except the explicit default text anchor and `.0` on 14 category chart labels and values.
+Traces: R-021, R-026, R-027, L-009, L-018
+Status: active
+
+## L-039 Share the dashboard refresh code in a base component
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Added `DashboardComponent`, which subscribes to `DashboardState.Changed`, reloads through `LoadAsync` and unsubscribes on dispose; the three charts and `ChuckProfile` inherit it (TC-002).
+Why: The same 12-line subscribe, refresh and dispose block was written four times (CL5).
+Basis: ACTUAL
+Evidence: Commit `46eb82b`, net 16 lines fewer (37 added, 53 removed); 52 tests pass; a throwaway renderer test (scratch folder, not committed) passed before and after: all four components update after a change and unsubscribe on dispose; rendered pages unchanged.
+Traces: R-011, R-021, R-026, R-027, L-014, L-015, L-018
+Status: active
+
+## L-040 Split the candidate record builder by source
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Split `SubmissionPipeline.BuildCandidateRecordAsync` into `EnrichJokeRecordAsync`, `GenerateRecordAsync` and a single `NewRecord` (TC-003).
+Why: Six uninitialized locals were filled by two tuple assignments inside a 42-line function (CL6, CL3).
+Basis: ACTUAL
+Evidence: Commit `b3b74d2`, 25 lines added and 20 removed; 52 tests pass, including the R-007, R-022 and R-028 tests.
+Traces: R-007, R-022, R-028, L-014, L-017
+Status: active
+
+## L-041 Keep the record column list in one place
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Replaced four copies of the 11-column SELECT list in `DefeatStore` with one `RecordColumns` constant next to `ReadRecord` (TC-004).
+Why: `ReadRecord` reads the columns by position, and the same list was written four times (CL5).
+Basis: ACTUAL
+Evidence: Commit `b82c462`, 12 lines removed and 12 added; 52 tests pass and all four queries are exercised.
+Traces: R-005, R-006, R-029, L-009
+Status: active
+
+## L-042 Split the ingest and rebuild commands out of Program.cs
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Moved the `ingest` and `rebuild` command bodies, unchanged, into `RunIngestAsync` and `RunRebuildAsync` local functions in `Program.cs` (TC-005).
+Why: One top-level body configured services, ran two commands and started the web host (CL2, CL3).
+Basis: ACTUAL
+Evidence: Commit `2716e45`, 18 lines added and 12 removed; 52 tests pass; output and exit codes of five CLI invocations and the rendered web pages are identical before and after (scratch copy).
+Traces: R-001, R-002, R-029, L-009, L-019
+Status: active
+
+## L-043 Remove test-only surface from DefeatStore
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted `DefeatStore.GetAllAsync` and made `InsertBatchAsync` take one embedding per record; tests read rows back with `FindByNormalizedNameAsync` and `GetCountAsync`, and a test-only extension supplies a dummy vector (T-004).
+Why: Only tests used the deleted method and the null-embeddings path (B7, B5); approved by the user as a Medium-risk finding on 2026-12-05.
+Basis: ACTUAL
+Evidence: Commit `838922f`, 17 production lines removed and about 25 test lines added; 52 tests pass with the same assertions.
+Traces: R-001, R-003, R-028, L-009
+Status: active
+
+## L-044 Support one launch folder in Program.cs
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Replaced the probing of two working directories with assets at `../../assets` and the default content root, which is the folder `dotnet run` uses (T-013).
+Why: The second location was undocumented (B5), and PLAN S-003 and S-012 use `dotnet run`.
+Basis: ACTUAL
+Evidence: Commit `633d31b`, 2 lines added and 8 removed; 52 tests pass; dashboard, lore page and five CLI invocations are identical when launched from the project folder (scratch copy). The user chose the project folder on 2026-12-05 after a measurement showed `dotnet run` runs there.
+Traces: R-015, R-020, L-009
+Status: active
+
+## L-045 PLAN interfaces removed: IGeminiClient, IJokeSourceClient, IDefeatStore, IRecordValidator
+
+Date: 2026-12-05
+Stage: trim
+Type: DEVIATION
+What: PLAN S-004 to S-010 name these four interfaces; the code now depends on the concrete classes (T-001).
+Why: Each had one implementation and no test double, and DESIGN.md names only the classes (B2).
+Basis: ACTUAL
+Evidence: Commit `dea52ac`; user instruction of 2026-12-05, "I approve all low risk".
+Traces: S-005, S-006, S-007, S-008, S-010, L-028
+Status: active
+
+## L-046 PLAN interface removed: IContentStore.GetDisplayLoreAsync
+
+Date: 2026-12-05
+Stage: trim
+Type: DEVIATION
+What: PLAN S-009 names `IContentStore.GetDisplayLoreAsync()`; the code has `ContentStore.GetDisplayLore()`, synchronous, with no interface (T-005).
+Why: One implementation, one consumer and no asynchronous work (B2, B1).
+Basis: ACTUAL
+Evidence: Commit `a56b14a`; user instruction of 2026-12-05, "I approve all low risk".
+Traces: S-009, R-020, L-031
+Status: active
+
+## L-047 PLAN ValidationResult fields removed
+
+Date: 2026-12-05
+Stage: trim
+Type: DEVIATION
+What: PLAN S-006 lists `ValidationResult(bool IsValid, string? FailedField, string? ErrorMessage, bool IsDominanceFailure)`; the record now has `IsValid` and `ErrorMessage` only (T-007).
+Why: Production code never read the two removed fields, and the error text already names the field and the dominance failure (B7).
+Basis: ACTUAL
+Evidence: Commit `7b79eb9`; `RecordValidatorTests` assert the error text (TT-002, commit `7f7e250`).
+Traces: S-006, R-008, R-009, L-024
+Status: active
+
+## L-048 Record validator checks only model-generated fields
+
+Date: 2026-12-05
+Stage: trim
+Type: DEVIATION
+What: PLAN S-006 and DESIGN Shape 6 have the validator check every DC-01 field; it no longer checks `OpponentName`, `DefeatDate` or `ChallengeCount` (T-012).
+Why: `SubmissionPipeline` rejects blank names and sets the date and the count itself, so no path can fail them (B4).
+Basis: ACTUAL
+Evidence: Commit `7b79eb9`; user ruling of 2026-12-05, "U-003 No , if the pipeline sets them".
+Traces: S-006, R-008, L-027
+Status: active
+
+## L-049 Test lines are 51.5% of source lines, above the 35% cap
+
+Date: 2026-12-05
+Stage: trim
+Type: DEVIATION
+What: Tests are 886 lines against 1,719 source lines (51.5%); the cap in B12 is 35%. The tests for Should requirements R-022 to R-031 (about 300 lines) are kept.
+Why: The user chose on 2026-12-05 to keep them and log a deviation ("U-002 Keep them and log deviation"), and PLAN done checks S-010 to S-012 mandate them.
+Basis: ACTUAL
+Evidence: `wc -l` over `src/**/*.cs, *.razor` and `tests/**/*.cs` at `633d31b`; baseline was 897 / 1,854 (48.4%). The ratio rose because source shrank by 135 lines and tests by 11.
+Traces: S-010, S-011, S-012, L-017, L-018, L-019
+Status: active
+
+## L-050 Update the vulnerable SQLite native package
+
+Date: 2026-12-05
+Stage: trim
+Type: PROPOSAL
+What: `dotnet test` warns NU1903 that `SQLitePCLRaw.lib.e_sqlite3` 2.1.11, pulled in by `Microsoft.Data.Sqlite` 10.0.0, has a known high severity vulnerability (GHSA-2m69-gcr7-jv3q); upgrade or pin it.
+Why: The repo is public and the package is a direct runtime dependency of the datastore.
+Basis: ACTUAL
+Evidence: Build warning NU1903 in `docs/trim/BASELINE.md` and on every `dotnet test` run.
+Traces: D-002, L-002
+Status: open
+
+## L-051 Make the Embedding column required
+
+Date: 2026-12-05
+Stage: trim
+Type: PROPOSAL
+What: Since T-004 every insert writes an embedding, so `Defeats.Embedding` could be `NOT NULL` and `GetAllEmbeddingsAsync` could drop `WHERE Embedding IS NOT NULL`. An existing database file would need a migration or a fresh ingest.
+Why: The nullable column and the filter now guard a state no code path produces (B4).
+Basis: ACTUAL
+Evidence: `DefeatStore.cs` line 25 (`Embedding BLOB NULL`) and line 265 (the filter); `InsertAsync` and `InsertBatchAsync` always set the value.
+Traces: L-043, D-002
+Status: open
+
+## L-052 Test a typed description on a new opponent
+
+Date: 2026-12-05
+Stage: trim
+Type: PROPOSAL
+What: Add a test that a description typed by the user is kept, not replaced by the generated one, when an opponent is not found (R-004, R-007).
+Why: No test submits a description on the miss path, so `NewRecord` choosing the typed description is unverified.
+Basis: ACTUAL
+Evidence: `grep -rn "new SubmissionInput(" tests` shows only name-only submissions; `SubmissionPipeline.NewRecord` prefers `input.Description`.
+Traces: R-004, R-007, L-040
+Status: open

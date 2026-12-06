@@ -407,3 +407,18 @@ User instruction 2026-12-05: "Yes, make the edits" and "Keep it", answering the 
 
 - Call-site test edits needed by T-001, T-004 and T-005 are approved. No assertion is removed or weakened by them.
 - T-002 keeps the null-JSON check; only the four File.Exists checks are removed.
+
+## 13. Noticed during U-001: intermittent test failure (2026-12-05)
+
+- On unchanged code, a test sometimes fails with ObjectDisposedException on SQLitePCL.sqlite3 (seen in JokeSourceTests R022_R023_R025 mode "error", inside DefeatStore.InitializeAsync).
+- Likely cause: all 8 test classes with a database call SqliteConnection.ClearAllPools() in Dispose, which is process-wide while xUnit runs classes in parallel.
+- Candidate fix (test-only, not a trim finding, needs approval): replace it with SqliteConnection.ClearPool for the own test database.
+- Measured in scratch copies: unfixed, 3 failures in about 72 runs; with the fix, 0 in 20. Too few runs to prove the fix.
+- Fix approved by the user 2026-12-05 ("please make the fix") and applied to 8 test files. Suite 57 passed; 0 failures in 40 runs from fresh scratch copies (two batches of 20).
+
+## 14. T-013 correction found at execute (2026-12-05)
+
+- Measured in a scratch copy: `dotnet run` (from the project folder, or `dotnet run --project src/ChuckNorrisVsTheWorld` from the repo root) runs the app in src/ChuckNorrisVsTheWorld, not the repo root. The built exe launched from the repo root runs in the repo root. The database file chucknorris.db lands in whichever folder is current.
+- PLAN.md S-003 and S-012 name `dotnet run -- ingest <csvPath>` and `dotnet run -- rebuild` as done checks, so the documented launch folder is the project folder. The U-004 choice of the repo root (made on incomplete information by the reviewer) would break those commands.
+- T-013 is therefore not applied until the user chooses: project folder, repo root as approved, or skip.
+- User decision 2026-12-05 (answer to the T-013 question): the project folder is the supported launch folder. T-013 is applied as: assets at ../../assets, default content root and wwwroot, no WebRootPath override.
