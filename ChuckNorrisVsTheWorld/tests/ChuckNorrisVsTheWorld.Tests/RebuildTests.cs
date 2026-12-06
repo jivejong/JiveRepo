@@ -48,7 +48,7 @@ public sealed class RebuildTests : IDisposable
     }
 
     [Fact]
-    public async Task R029_R030_R016_R017_ValidRebuildReplacesLoreAndDynamicProfilePreservingFixedInvariants()
+    public async Task R029_R030_R035_R016_R017_ValidRebuildReplacesLoreAndDynamicProfilePreservingFixedInvariants()
     {
         await _store.InitializeAsync();
         await _store.InsertBatchAsync([
