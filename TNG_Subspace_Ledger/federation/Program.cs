@@ -1,4 +1,3 @@
-using System.Text;
 using Federation;
 using Microsoft.AspNetCore.WebUtilities;
 using Npgsql;
@@ -26,12 +25,6 @@ if (!Uri.TryCreate(Environment.GetEnvironmentVariable("DATABASE_URL"), UriKind.A
 }
 
 var builder = WebApplication.CreateBuilder(args);
-// Any caller string is a valid X-Trace-Id, and Kestrel's default rejects header bytes that are not UTF-8.
-builder.WebHost.ConfigureKestrel(kestrel =>
-{
-    kestrel.RequestHeaderEncodingSelector = _ => Encoding.Latin1;
-    kestrel.ResponseHeaderEncodingSelector = _ => Encoding.Latin1;
-});
 builder.Services.AddCors();
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(ConnectionString(databaseUrl)));
 
