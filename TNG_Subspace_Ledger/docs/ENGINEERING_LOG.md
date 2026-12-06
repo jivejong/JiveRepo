@@ -737,3 +737,16 @@ Basis: ACTUAL
 Evidence: `python harness/verify.py --faction cardassian --port 8083` failed at `R-014` (`healthy as soon as Postgres is reachable again`) before the change and exited 0 twice consecutively (96 `ok` lines each) after rebuilding the container.
 Traces: R-014, D-013, S-07b
 Status: active
+
+
+## L-062 Raise Cardassian Hikari connection-timeout above 10s refill backoff
+
+Date: 2026-12-05
+Stage: build
+Type: CHANGE
+What: Increased `spring.datasource.hikari.connection-timeout` from `3000` to `12000` ms in `cardassian/src/main/resources/application.properties`.
+Why: During `--all-factions`, repeated Postgres stops left HikariCP's pool refill worker sleeping in backoff up to its 10-second cap, causing the first `GET /health` after Postgres recovered to time out at 3 seconds.
+Basis: ACTUAL
+Evidence: `python harness/verify.py --all-factions --borg` failed at Cardassian `R-014` (`healthy as soon as Postgres is reachable again`) before the change and exited 0 (681 `ok` lines; `--check-infra` 11 `ok` lines) after rebuilding `cardassian`.
+Traces: R-014, D-013, S-07b, L-061
+Status: active
