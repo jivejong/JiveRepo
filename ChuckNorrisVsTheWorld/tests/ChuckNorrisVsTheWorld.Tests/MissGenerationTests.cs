@@ -78,6 +78,24 @@ public sealed class MissGenerationTests : IDisposable
         Assert.Equal(1, (await reopened.GetCategoryCountsAsync()).Single(c => c.Category == "Technology").Count);
     }
 
+    [Fact]
+    public async Task R004_R007_MissKeepsTypedDescriptionInsteadOfGeneratedOne()
+    {
+        await _store.InitializeAsync();
+        var (pipeline, _, _) = CreatePipeline(new(
+            "Possessed financial workbook",
+            "Technology",
+            "Roundhouse Kick",
+            250,
+            "Chuck Norris roundhouse-kicked the haunted spreadsheet into plain text."));
+
+        var result = await pipeline.SubmitAsync(new SubmissionInput("A Haunted Spreadsheet", "  My own typed description  "));
+
+        Assert.Null(result.ErrorMessage);
+        var stored = await _store.FindByNormalizedNameAsync(DefeatRecord.NormalizeName("A Haunted Spreadsheet"));
+        Assert.Equal("My own typed description", stored!.OpponentDescription);
+    }
+
     [Theory]
     [InlineData("Magic", 100, "Chuck defeated it.", "Category", false)]
     [InlineData("Technology", 3500, "Chuck defeated it.", "TimeToDefeatMs", false)]
