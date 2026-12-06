@@ -1,3 +1,4 @@
+using ChuckNorrisVsTheWorld.Clients;
 using ChuckNorrisVsTheWorld.Data;
 using ChuckNorrisVsTheWorld.Domain;
 using ChuckNorrisVsTheWorld.Services;
@@ -71,6 +72,31 @@ public sealed class SubmissionTests : IDisposable
         Assert.NotNull(result.Outcome);
         Assert.Equal("Chuck Norris kicked the hurricane into a breeze.", result.Outcome.OutcomeSummary);
         Assert.Equal(1, await _store.GetCountAsync());
+    }
+
+    [Fact]
+    public async Task R033_ExactMatchWorksWhileHostedModelIsUnreachable()
+    {
+        await SeedHurricaneAsync(challengeCount: 2);
+        var offlineGemini = new GeminiClient(
+            new HttpClient(new StubHttpHandler(_ => throw new HttpRequestException("offline"))) { BaseAddress = new Uri(GeminiClient.BaseUrl) },
+            "test-key");
+        var content = new ContentStore(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets")));
+        var offlinePipeline = new SubmissionPipeline(
+            new Matcher(_store, offlineGemini),
+            _store,
+            StubHttpHandler.CreateEmptyJokeSourceClient(content),
+            offlineGemini,
+            new RecordValidator(content.LoadForbiddenWords()),
+            content,
+            new DashboardState());
+
+        var result = await offlinePipeline.SubmitAsync(new SubmissionInput("a category 5 hurricane"));
+
+        Assert.Null(result.ErrorMessage);
+        Assert.NotNull(result.Outcome);
+        Assert.Equal("Chuck Norris kicked the hurricane into a breeze.", result.Outcome.OutcomeSummary);
+        Assert.Equal(3, result.Outcome.ChallengeCount);
     }
 
     [Fact]
