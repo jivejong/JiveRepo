@@ -5,7 +5,6 @@
 <section class="card" aria-label="Time to Defeat Distribution">
     <div class="card-header">
         <h2>Time to Defeat (ms)</h2>
-        <span class="total-badge">Total: @TotalCount</span>
     </div>
 
     @if (Buckets.Count > 0)
@@ -48,7 +47,6 @@
 
 @code {
     private IReadOnlyList<BucketCount> Buckets { get; set; } = [];
-    private int TotalCount => Buckets.Sum(b => b.Count);
 
     protected override async Task OnInitializedAsync()
     {
