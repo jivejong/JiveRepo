@@ -18,7 +18,6 @@ string assetsDir = Directory.Exists("assets")
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRoot });
 builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
 builder.Services.AddSingleton(new ContentStore(assetsDir));
-builder.Services.AddSingleton<IContentStore>(sp => sp.GetRequiredService<ContentStore>());
 builder.Services.AddSingleton(sp =>
     new RecordValidator(sp.GetRequiredService<ContentStore>().LoadForbiddenWords()));
 builder.Services.AddSingleton(new DefeatStore($"Data Source={DefaultDbPath}"));

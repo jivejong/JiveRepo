@@ -1,5 +1,5 @@
 @page "/lore"
-@inject IContentStore ContentStore
+@inject ContentStore ContentStore
 
 <PageTitle>Lore — Chuck Norris vs. The World</PageTitle>
 
@@ -31,9 +31,8 @@
 @code {
     private string[] _lines = [];
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        string lore = await ContentStore.GetDisplayLoreAsync();
-        _lines = lore.Split('\n');
+        _lines = ContentStore.GetDisplayLore().Split('\n');
     }
 }

@@ -17,11 +17,11 @@ public sealed class LoreTests
     }
 
     [Fact]
-    public async Task R020_GetDisplayLoreAsyncReturnsRepoLoreWithoutReferenceTags()
+    public void R020_GetDisplayLoreReturnsRepoLoreWithoutReferenceTags()
     {
         var content = new ContentStore(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets")));
 
-        string lore = await content.GetDisplayLoreAsync();
+        string lore = content.GetDisplayLore();
 
         Assert.Contains("The Lore of Chuck Norris", lore);
         Assert.Contains("The dinosaurs gave him a bad look, with well-known results.", lore);

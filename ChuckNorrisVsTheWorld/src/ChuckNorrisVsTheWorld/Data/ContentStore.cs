@@ -4,12 +4,7 @@ using ChuckNorrisVsTheWorld.Domain;
 
 namespace ChuckNorrisVsTheWorld.Data;
 
-public interface IContentStore
-{
-    Task<string> GetDisplayLoreAsync();
-}
-
-public sealed class ContentStore(string assetsDirectory) : IContentStore
+public sealed class ContentStore(string assetsDirectory)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly JsonSerializerOptions WriteJsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -59,7 +54,7 @@ public sealed class ContentStore(string assetsDirectory) : IContentStore
         return File.ReadAllText(path);
     }
 
-    public async Task<string> GetDisplayLoreAsync() => StripReferenceTags(await Task.FromResult(LoadRawLoreMarkdown()));
+    public string GetDisplayLore() => StripReferenceTags(LoadRawLoreMarkdown());
 
     public static IReadOnlySet<string> ExtractReferenceIds(string markdown)
     {
