@@ -26,7 +26,7 @@ func (s *server) commitOnce(
 	// A rollback after a successful commit does nothing.
 	defer transaction.Rollback(ctx)
 	queries := db.New(transaction)
-	key := headerText(r, "Idempotency-Key")
+	key := r.Header.Get("Idempotency-Key")
 	if key != "" {
 		if err := queries.LockIdempotencyKey(ctx, faction+":"+key); err != nil {
 			return response{}, err
@@ -53,7 +53,7 @@ func (s *server) commitOnce(
 }
 
 func findReplay(ctx context.Context, queries *db.Queries, r *http.Request, body []byte) (response, bool, error) {
-	key := headerText(r, "Idempotency-Key")
+	key := r.Header.Get("Idempotency-Key")
 	if key == "" {
 		return response{}, false, nil
 	}
@@ -82,7 +82,7 @@ func saveOutcome(ctx context.Context, queries *db.Queries, r *http.Request, body
 	}
 	return queries.SaveOutcome(ctx, db.SaveOutcomeParams{
 		Faction:        faction,
-		IdempotencyKey: headerText(r, "Idempotency-Key"),
+		IdempotencyKey: r.Header.Get("Idempotency-Key"),
 		RequestHash:    hash,
 		StatusCode:     int32(result.status),
 		ResponseBody:   result.body,

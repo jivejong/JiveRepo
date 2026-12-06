@@ -69,6 +69,6 @@ func problemResponse(r *http.Request, failure error) (response, error) {
 		"title":    title,
 		"status":   known.status,
 		"detail":   known.detail,
-		"trace_id": headerText(r, "X-Trace-Id"),
+		"trace_id": r.Header.Get("X-Trace-Id"),
 	})
 }

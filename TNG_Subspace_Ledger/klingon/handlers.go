@@ -61,7 +61,7 @@ func (s *server) postLog(r *http.Request) (response, error) {
 		return response{}, err
 	}
 	return s.commitOnce(r, body, http.StatusCreated, func(transaction pgx.Tx) (any, error) {
-		return createLog(r.Context(), db.New(transaction), newLog, headerText(r, "X-Trace-Id"))
+		return createLog(r.Context(), db.New(transaction), newLog, r.Header.Get("X-Trace-Id"))
 	})
 }
 
@@ -80,7 +80,7 @@ func (s *server) patchLog(r *http.Request) (response, error) {
 	}
 	return s.commitOnce(r, body, http.StatusOK, func(transaction pgx.Tx) (any, error) {
 		return changeLog(
-			r.Context(), db.New(transaction), id, version, changes, "PATCH", headerText(r, "X-Trace-Id"))
+			r.Context(), db.New(transaction), id, version, changes, "PATCH", r.Header.Get("X-Trace-Id"))
 	})
 }
 
@@ -98,7 +98,7 @@ func (s *server) removeLog(r *http.Request) (response, error) {
 		return response{}, err
 	}
 	return s.commitOnce(r, body, http.StatusOK, func(transaction pgx.Tx) (any, error) {
-		traceID := headerText(r, "X-Trace-Id")
+		traceID := r.Header.Get("X-Trace-Id")
 		record, err := deleteLog(r.Context(), db.New(transaction), id, int32(version), traceID)
 		return map[string]any{
 			"status": "DELETED", "record_id": record.ID, "version": record.Version, "trace_id": traceID,

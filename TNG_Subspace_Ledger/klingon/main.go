@@ -105,13 +105,3 @@ func withCORS(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
-
-// headerText reads a header as Latin-1: its bytes need not be UTF-8, which JSON and Postgres require.
-func headerText(r *http.Request, name string) string {
-	raw := r.Header.Get(name)
-	runes := make([]rune, len(raw))
-	for index := range len(raw) {
-		runes[index] = rune(raw[index])
-	}
-	return string(runes)
-}

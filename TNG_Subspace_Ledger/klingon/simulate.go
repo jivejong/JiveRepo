@@ -48,7 +48,7 @@ func (s *server) simulateCreate(r *http.Request) (response, error) {
 	if err != nil {
 		return response{}, err
 	}
-	run := simulation{headerText(r, "X-Trace-Id"), startedAt, synthesized.metrics}
+	run := simulation{r.Header.Get("X-Trace-Id"), startedAt, synthesized.metrics}
 	return s.commitOnce(r, body, http.StatusCreated, func(transaction pgx.Tx) (any, error) {
 		persistingSince := time.Now()
 		var queryPlan jsontext.Value
@@ -103,7 +103,7 @@ func (s *server) simulateEscalation(r *http.Request) (response, error) {
 	if err != nil {
 		return response{}, err
 	}
-	run := simulation{headerText(r, "X-Trace-Id"), startedAt, synthesized.metrics}
+	run := simulation{r.Header.Get("X-Trace-Id"), startedAt, synthesized.metrics}
 	return s.commitOnce(r, request.body, http.StatusOK, func(transaction pgx.Tx) (any, error) {
 		persistingSince := time.Now()
 		var queryPlan jsontext.Value
