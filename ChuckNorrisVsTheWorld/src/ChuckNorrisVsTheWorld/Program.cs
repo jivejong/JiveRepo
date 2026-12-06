@@ -19,15 +19,15 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = ar
 builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
 builder.Services.AddSingleton(new ContentStore(assetsDir));
 builder.Services.AddSingleton<IContentStore>(sp => sp.GetRequiredService<ContentStore>());
-builder.Services.AddSingleton<IRecordValidator>(sp =>
+builder.Services.AddSingleton(sp =>
     new RecordValidator(sp.GetRequiredService<ContentStore>().LoadForbiddenWords()));
-builder.Services.AddSingleton<IDefeatStore>(_ => new DefeatStore($"Data Source={DefaultDbPath}"));
-builder.Services.AddHttpClient<IJokeSourceClient, JokeSourceClient>(client =>
+builder.Services.AddSingleton(new DefeatStore($"Data Source={DefaultDbPath}"));
+builder.Services.AddHttpClient<JokeSourceClient>(client =>
 {
     client.BaseAddress = new Uri(JokeSourceClient.BaseUrl);
     client.Timeout = TimeSpan.FromSeconds(3);
 });
-builder.Services.AddHttpClient<IGeminiClient, GeminiClient>(client =>
+builder.Services.AddHttpClient<GeminiClient>(client =>
 {
     client.BaseAddress = new Uri(GeminiClient.BaseUrl);
     client.Timeout = TimeSpan.FromSeconds(25);
@@ -85,7 +85,7 @@ if (args.Length > 0 && args[0].Equals("rebuild", StringComparison.OrdinalIgnoreC
     }
 }
 
-await app.Services.GetRequiredService<IDefeatStore>().InitializeAsync();
+await app.Services.GetRequiredService<DefeatStore>().InitializeAsync();
 
 app.UseStaticFiles();
 app.UseAntiforgery();

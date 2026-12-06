@@ -7,10 +7,10 @@ namespace ChuckNorrisVsTheWorld.Services;
 
 public sealed class SubmissionPipeline(
     Matcher matcher,
-    IDefeatStore store,
-    IJokeSourceClient jokeSource,
-    IGeminiClient gemini,
-    IRecordValidator validator,
+    DefeatStore store,
+    JokeSourceClient jokeSource,
+    GeminiClient gemini,
+    RecordValidator validator,
     ContentStore contentStore,
     DashboardState dashboardState)
 {

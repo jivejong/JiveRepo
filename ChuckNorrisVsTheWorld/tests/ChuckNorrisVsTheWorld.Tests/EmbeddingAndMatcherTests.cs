@@ -37,7 +37,7 @@ public sealed class EmbeddingAndMatcherTests : IDisposable
         await new IngestRunner(_store, gemini).RunAsync(_csvPath);
     }
 
-    private SubmissionPipeline CreatePipeline(Clients.IGeminiClient gemini)
+    private SubmissionPipeline CreatePipeline(Clients.GeminiClient gemini)
     {
         var content = new ContentStore(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets")));
         return new SubmissionPipeline(

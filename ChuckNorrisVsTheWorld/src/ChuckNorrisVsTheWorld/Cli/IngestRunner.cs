@@ -6,7 +6,7 @@ using CsvHelper;
 
 namespace ChuckNorrisVsTheWorld.Cli;
 
-public sealed class IngestRunner(IDefeatStore store, IGeminiClient gemini)
+public sealed class IngestRunner(DefeatStore store, GeminiClient gemini)
 {
     public async Task<(bool Inserted, int Count, string Message)> RunAsync(string csvPath)
     {

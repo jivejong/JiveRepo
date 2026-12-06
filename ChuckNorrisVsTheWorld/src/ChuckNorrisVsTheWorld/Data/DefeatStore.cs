@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ChuckNorrisVsTheWorld.Data;
 
-public sealed class DefeatStore(string connectionString) : IDefeatStore
+public sealed class DefeatStore(string connectionString)
 {
     public async Task InitializeAsync()
     {

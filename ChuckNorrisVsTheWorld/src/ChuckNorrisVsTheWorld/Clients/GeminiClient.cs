@@ -6,7 +6,7 @@ using ChuckNorrisVsTheWorld.Domain;
 
 namespace ChuckNorrisVsTheWorld.Clients;
 
-public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null) : IGeminiClient
+public sealed class GeminiClient(HttpClient httpClient, string? apiKey = null)
 {
     public const string BaseUrl = "https://generativelanguage.googleapis.com/v1beta/";
     private const string EmbeddingModel = "gemini-embedding-001";

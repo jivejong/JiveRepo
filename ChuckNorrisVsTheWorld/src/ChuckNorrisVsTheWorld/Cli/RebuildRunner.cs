@@ -6,9 +6,9 @@ using ChuckNorrisVsTheWorld.Services;
 namespace ChuckNorrisVsTheWorld.Cli;
 
 public sealed class RebuildRunner(
-    IDefeatStore store,
-    IGeminiClient gemini,
-    IRecordValidator validator,
+    DefeatStore store,
+    GeminiClient gemini,
+    RecordValidator validator,
     ContentStore contentStore)
 {
     public async Task<(bool Replaced, string Message)> RunAsync(CancellationToken cancellationToken = default)

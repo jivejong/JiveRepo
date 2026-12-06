@@ -6,7 +6,7 @@ using ChuckNorrisVsTheWorld.Data;
 
 namespace ChuckNorrisVsTheWorld.Clients;
 
-public sealed class JokeSourceClient : IJokeSourceClient
+public sealed class JokeSourceClient
 {
     public const string BaseUrl = "https://api.chucknorris.io/";
     private readonly HttpClient _httpClient;

@@ -3,7 +3,9 @@ using ChuckNorrisVsTheWorld.Domain;
 
 namespace ChuckNorrisVsTheWorld.Services;
 
-public sealed class RecordValidator : IRecordValidator
+public sealed record ValidationResult(bool IsValid, string? ErrorMessage = null);
+
+public sealed class RecordValidator
 {
     private readonly Regex? _forbiddenRegex;
 

@@ -4,7 +4,7 @@ using ChuckNorrisVsTheWorld.Domain;
 
 namespace ChuckNorrisVsTheWorld.Services;
 
-public sealed class Matcher(IDefeatStore store, IGeminiClient gemini)
+public sealed class Matcher(DefeatStore store, GeminiClient gemini)
 {
     public const float CosineThreshold = 0.68f;
 
