@@ -19,8 +19,6 @@ static class Wire
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        // The reference service accepts "version": "1".
-        NumberHandling = JsonNumberHandling.AllowReadingFromString,
         Converters = { new UtcTimestampConverter() },
     };
 
