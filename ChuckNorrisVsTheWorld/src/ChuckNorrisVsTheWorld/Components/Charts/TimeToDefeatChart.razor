@@ -21,7 +21,7 @@
 
         <svg viewBox="0 0 @svgWidth 188" class="category-svg" role="img" aria-label="Time to defeat histogram">
             <line x1="@chartLeft" y1="@(chartTop + chartHeight)" x2="@(chartLeft + chartWidth)" y2="@(chartTop + chartHeight)" class="svg-axis" />
-            <line x1="@Fmt(zeroX)" y1="@chartTop" x2="@Fmt(zeroX)" y2="@(chartTop + chartHeight)" class="svg-axis" stroke-dasharray="3 3" />
+            <line x1="@FormatNumber(zeroX)" y1="@chartTop" x2="@FormatNumber(zeroX)" y2="@(chartTop + chartHeight)" class="svg-axis" stroke-dasharray="3 3" />
             @for (int i = 0; i < Buckets.Count; i++)
             {
                 var item = Buckets[i];
@@ -32,10 +32,10 @@
                 string barClass = i == 0 ? "svg-bar svg-bar-negative" : "svg-bar";
                 <g>
                     <title>@item.Label ms: @item.Count</title>
-                    <rect x="@Fmt(x)" y="@chartTop" width="@Fmt(barWidth)" height="@chartHeight" rx="3" class="svg-track" />
+                    <rect x="@FormatNumber(x)" y="@chartTop" width="@FormatNumber(barWidth)" height="@chartHeight" rx="3" class="svg-track" />
                     @if (h > 0)
                     {
-                        <rect x="@Fmt(x)" y="@Fmt(y)" width="@Fmt(barWidth)" height="@Fmt(h)" rx="3" class="@barClass" />
+                        <rect x="@FormatNumber(x)" y="@FormatNumber(y)" width="@FormatNumber(barWidth)" height="@FormatNumber(h)" rx="3" class="@barClass" />
                     }
                     @SvgText(cx, chartTop - 6, "svg-value", item.Count)
                     @SvgText(cx, chartTop + chartHeight + 17, "svg-tick", item.Label)
@@ -63,9 +63,4 @@
     }
 
     public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
-
-    private static string Fmt(double v) => v.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
-
-    private static MarkupString SvgText(double x, double y, string cssClass, object value) =>
-        new($"<text x=\"{Fmt(x)}\" y=\"{Fmt(y)}\" text-anchor=\"middle\" class=\"{cssClass}\">{System.Net.WebUtility.HtmlEncode(value.ToString())}</text>");
 }

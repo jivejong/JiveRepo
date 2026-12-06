@@ -34,7 +34,7 @@
                 double y = chartTop + chartHeight - h;
                 <g>
                     <title>@item.Year: @item.Count</title>
-                    <rect x="@Fmt(x)" y="@Fmt(y)" width="@Fmt(barWidth)" height="@Fmt(h)" rx="2" class="svg-bar" />
+                    <rect x="@FormatNumber(x)" y="@FormatNumber(y)" width="@FormatNumber(barWidth)" height="@FormatNumber(h)" rx="2" class="svg-bar" />
                     @if (tickStep == 1 || i % tickStep == 0 || i == Years.Count - 1)
                     {
                         @SvgText(cx, chartTop + chartHeight + 16, "svg-tick", item.Year)
@@ -67,9 +67,4 @@
     }
 
     public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
-
-    private static string Fmt(double v) => v.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
-
-    private static MarkupString SvgText(double x, double y, string cssClass, object value) =>
-        new($"<text x=\"{Fmt(x)}\" y=\"{Fmt(y)}\" text-anchor=\"middle\" class=\"{cssClass}\">{System.Net.WebUtility.HtmlEncode(value.ToString())}</text>");
 }
