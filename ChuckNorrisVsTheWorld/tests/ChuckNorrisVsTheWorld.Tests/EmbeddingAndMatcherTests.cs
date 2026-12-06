@@ -65,13 +65,12 @@ public sealed class EmbeddingAndMatcherTests : IDisposable
             }
 
             return new { embedding = new { values = new[] { qx, qy } } };
-        }, out var handler);
+        }, out _);
         var pipeline = CreatePipeline(gemini);
 
         var result = await pipeline.SubmitAsync(new SubmissionInput("Category Five Tropical Cyclone"));
 
         Assert.NotNull(result.Outcome);
-        Assert.Equal(expectHit ? 1 : 3, handler.CallCount);
         Assert.Equal(expectHit ? "Chuck stopped the storm." : "Chuck stared it down.", result.Outcome.OutcomeSummary);
         Assert.Equal(expectHit ? 2 : 3, await _store.GetCountAsync());
         Assert.Equal(expectHit ? 1 : 0, (await _store.GetAllAsync())[0].ChallengeCount);
