@@ -31,10 +31,6 @@ A Spring Boot REST API modeling a full recruiting pipeline (ATS): sourcing, rank
 
 A Blazor Server app pairing real Chicago Police Department crime data with a seeded, fictional superhero roster in a synthetic "intervention" model. Deploy a hero to a neighborhood to see a deterministic, illustrative projected effect per real crime category, followed by an LLM-generated report per hero. C# only, .NET 10, EF Core over Postgres, Groq for structured-JSON report generation with a disclaimer injected by code rather than left to the model. The crime pull is bounded to a trailing 90-day window via Socrata's `$where` filter rather than the multi-million-row full table; the hero roster is a build-time snapshot from SuperheroAPI, with the ingestion script checked in and re-runnable rather than treated as a one-off. The UI marks the exact point where real data ends and the fictional scoring model begins with an explicit banner, not just a code comment. See the [project README](./SuperHeroOps/README.md).
 
-### [`/Websites/vintage_bbs`](./Websites/vintage_bbs)
-
-An interactive portfolio site presented as a late-1980s bulletin board system. The complete experience, including a modem handshake, C64-inspired boot sequence, keyboard and mouse navigation, puzzle gate, demoscene-style intro, synthesized audio, Pine-inspired contact screen, and in-page arcade, is built in plain HTML, CSS, and JavaScript without a framework, build step, or runtime dependency. Its deliberately compact architecture demonstrates choosing the smallest viable toolset for the experience rather than defaulting to a framework. See the [project README](./Websites/vintage_bbs/README.md).
-
 ### [`/Chord_Chart_Manager`](./Chord_Chart_Manager)
 
 A local, searchable chord-chart manager for live performance, combining a Python document-import pipeline with a React/Vite progressive web app, Express API, and PostgreSQL. It supports chart editing and transposition, setlists with gig-specific song settings and notes, and IndexedDB-backed offline work that syncs safely when a connection returns. Docker Compose runs the complete local application; cloud and Kubernetes deployment remain documented future work. See the [project README](./Chord_Chart_Manager/README.md).
@@ -68,6 +64,14 @@ A command-line Terraform static-analysis orchestrator and audit report generator
 ### [`/Data_Engineering`](./Data_Engineering)
 
 Databricks portfolio notebooks demonstrating production-relevant data engineering and LLM-orchestration patterns: medallion architecture (Bronze/Silver/Gold), strict deterministic-versus-LLM separation, resilient API design (backoff/jitter and concurrency caps), and retrieval pipelines. Each is wrapped in a pop-culture theme that is cosmetic to the underlying engineering: a full LLM-as-judge complaint-triage pipeline (Gringotts), a PDF-to-semantic-search RAG pipeline (Spinal Tap), an EAV-to-dimensional urban-triage scoring model with multi-agent synthesis (Wayne-Stark), a deterministic-pre-filter-then-LLM threat analysis with geospatial output (K.A.R.E.N.), and a dependency-free Zork rebuild as a state-machine counterpoint. See the [Data_Engineering README](./Data_Engineering/README.md).
+
+### [`/Websites`](./Websites)
+
+Three standalone static sites, each in its own folder with no build step or server, demonstrating the smallest viable toolset for each experience rather than defaulting to a framework. See the [Websites README](./Websites/README.md).
+
+- **[`vintage_bbs`](./Websites/vintage_bbs) (Buffer Overflow BBS):** an interactive portfolio presented as a late-1980s bulletin board system. The complete experience, including a modem handshake, C64-inspired boot sequence, keyboard and mouse navigation, puzzle gate, demoscene-style intro, synthesized audio, Pine-inspired contact screen, and in-page arcade, is built in plain HTML, CSS, and JavaScript. See the [site README](./Websites/vintage_bbs/README.md).
+- **[`phreak_lab`](./Websites/phreak_lab) (PHREAK-85):** a single-file simulation of a 1980s CRT broadcast and a 1970s analog central-office switch. A glitching Max Headroom-style host connects in-band phone-network signaling to modern prompt injection, beside working Blue (MF), Red (coin tone), and Silver (DTMF/AUTOVON) boxes with a live oscilloscope, all built on vanilla Canvas, Web Audio, and Web Speech with a Web Audio fallback voice for browsers that block speech. See the [site README](./Websites/phreak_lab/readme.md).
+- **[`rejection_letter`](./Websites/rejection_letter) (GhostedIn):** a satirical, fully client-side rejection-letter generator for job seekers with five flattery archetypes, copy-to-clipboard, and PNG export. It loads Tailwind CSS, html2canvas, confetti, and fonts from external CDNs. See the [site README](./Websites/rejection_letter/readme.md).
 
 ### [`/SQL_Fun`](./SQL_Fun)
 
