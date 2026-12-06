@@ -34,9 +34,8 @@ public sealed class RecordValidatorTests
     {
         var result = Validator.Validate(Sample(name, cat, date, method, ms, summary, count));
         Assert.False(result.IsValid);
-        Assert.False(result.IsDominanceFailure);
-        Assert.Equal(field, result.FailedField);
-        Assert.Contains(field, result.ErrorMessage);
+        Assert.DoesNotContain("Dominance check failed", result.ErrorMessage);
+        Assert.StartsWith($"{field}:", result.ErrorMessage);
     }
 
     [Theory]
@@ -51,8 +50,7 @@ public sealed class RecordValidatorTests
     {
         var result = Validator.Validate(Sample(method: method, summary: summary));
         Assert.False(result.IsValid);
-        Assert.True(result.IsDominanceFailure);
-        Assert.Contains("dominance", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Dominance check failed", result.ErrorMessage);
     }
 
     [Theory]
