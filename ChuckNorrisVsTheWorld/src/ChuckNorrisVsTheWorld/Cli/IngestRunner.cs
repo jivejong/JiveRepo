@@ -8,7 +8,7 @@ namespace ChuckNorrisVsTheWorld.Cli;
 
 public sealed class IngestRunner(DefeatStore store, GeminiClient gemini)
 {
-    public async Task<(bool Inserted, int Count, string Message)> RunAsync(string csvPath)
+    public async Task<(bool Inserted, string Message)> RunAsync(string csvPath)
     {
         if (!File.Exists(csvPath))
             throw new FileNotFoundException($"Seed CSV file not found: {csvPath}", csvPath);
@@ -16,7 +16,7 @@ public sealed class IngestRunner(DefeatStore store, GeminiClient gemini)
         await store.InitializeAsync();
         int existing = await store.GetCountAsync();
         if (existing > 0)
-            return (false, existing, $"Dataset is already seeded with {existing} records. No records were added.");
+            return (false, $"Dataset is already seeded with {existing} records. No records were added.");
 
         using var reader = new StreamReader(csvPath);
         using var csv = new CsvReader(reader, CultureInfo.InvariantCulture);
@@ -42,7 +42,7 @@ public sealed class IngestRunner(DefeatStore store, GeminiClient gemini)
         var embeddings = await gemini.BatchEmbedAsync(texts);
 
         await store.InsertBatchAsync(records, embeddings);
-        return (true, records.Length, $"Ingested {records.Length} seed records.");
+        return (true, $"Ingested {records.Length} seed records.");
     }
 
     private sealed record SeedRow(
