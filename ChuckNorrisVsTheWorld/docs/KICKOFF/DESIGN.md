@@ -75,6 +75,26 @@ Traces: R-008, R-009, R-025, R-027, R-028, R-031, DC-01, DC-04 | constraint: C3,
 Revisit when: Multi-word phrases in word lists require punctuation-aware tokenization beyond `\b`.
 Status: active
 
+### D-007 Gemini call timeout of 25 seconds
+
+Decision: Give the Gemini HttpClient a 25-second timeout (`Program.cs`); the joke-source client keeps its 3 seconds (D-004).
+Options: No explicit timeout (the .NET default of 100 s would break R-032 on one stalled call).
+Why: A single stalled call then fails inside R-032's 30 seconds. No document or log entry recorded this reason, so it is inferred from R-032.
+Basis: ACTUAL
+Traces: R-032, D-004 | constraint: C10
+Revisit when: A miss makes more than one slow Gemini call in a row, or R-032 changes.
+Status: active
+
+### D-008 Embedding batch size of 100
+
+Decision: Send ingest embeddings to `batchEmbedContents` in chunks of at most 100 texts (`GeminiClient.MaxBatchSize`).
+Options: One request for all ~1,000 seed rows.
+Why: Keeps each request small. The Gemini embeddings reference documents no maximum, so 100 is a conservative code constant, not a verified platform limit.
+Basis: ACTUAL
+Traces: R-001, D-004
+Revisit when: Ingest fails with a request-size error, or the API documents a limit.
+Status: active
+
 ## Spikes
 
 ### SP-001 Verify Gemini Flash Lite 3.1 & Embedding Model IDs, Demo Latency, and Match Threshold

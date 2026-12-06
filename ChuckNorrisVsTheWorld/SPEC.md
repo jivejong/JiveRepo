@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.2" project="chuck-norris-vs-the-world">
+<requirements_spec source="user_chat" version="0.3" project="chuck-norris-vs-the-world">
 <goal>
 <idea>A C# app that keeps a Chuck Norris profile, built from fixed lore plus changing defeat data, alongside an analytics dashboard; users submit new opponents and get back a defeat outcome.</idea>
 <problem>Jong needs a portfolio domain other than Northwind to show C#, data pipelines, RAG and AI engineering. The users are Jong running the app locally and portfolio reviewers who clone the public repo.</problem>
@@ -277,6 +277,31 @@
 </verification>
 </requirement>
 
+<requirement id="R-033" priority="should" source="derived: trim promotion P-1, D-003" status="active">
+<title>Exact match works without the hosted model</title>
+<statement>When a submission's normalized name equals an existing record's, the system SHOULD return that record's outcome even when the hosted model is unreachable.</statement>
+<verification>
+<criterion>Given a dataset including "A Category 5 Hurricane" and a hosted model that cannot be reached, when the user submits "a category 5 hurricane", then that record's OutcomeSummary is shown, its ChallengeCount rises by 1 and no error is shown.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-034" priority="should" source="derived: trim promotion P-2, PLAN S-008" status="active">
+<title>Empty-dataset profile stats</title>
+<statement>When the dataset holds no records, the profile SHOULD show total defeats as 0 and show "—" for fastest defeat and most frequent method.</statement>
+<verification>
+<criterion>Given an empty dataset, when the profile is shown, then total defeats reads 0, fastest defeat reads "—" and most frequent method reads "—".</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-035" priority="should" source="derived: trim promotion P-4, R-016, R-031" status="active">
+<title>Rebuild empty-narrative guard and signature-move order</title>
+<statement>The rebuild SHOULD write nothing when the new narrative is empty, and SHOULD NOT write Roundhouse Kick into the other signature moves, so that it stays first only once (R-016).</statement>
+<verification>
+<criterion>Given a rebuild that returns an empty narrative, when the rebuild runs, then it reports that the narrative was empty and the current narrative and profile sections are unchanged.</criterion>
+<criterion>Given a rebuild that returns "Roundhouse Kick" among the other signature moves, when the rebuild runs, then the stored other signature moves do not include it.</criterion>
+</verification>
+</requirement>
+
 </requirements>
 
 <data_contracts>
@@ -367,6 +392,7 @@
 <change_log>
 <entry version="0.1" date="2026-12-05" r_ids="R-001 to R-032">Initial spec from kickoff handoff v1; F-14 promoted to Must; R-032 derived from success and C10.</entry>
 <entry version="0.2" date="2026-12-05" r_ids="D-001 to D-004">Appended chosen technology constraints from design phase under D5 (.NET 10 Blazor Server + CLI, SQLite/CsvHelper, Gemini embeddings + Flash Lite 3.1 REST HttpClient).</entry>
+<entry version="0.3" date="2026-12-05" r_ids="R-033 to R-035">Promoted trim candidates P-1, P-2 and P-4 to Should requirements; the behavior is already built, no new code.</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-12-05">
 <check n="1" result="pass">F-01 to F-09 map to R-001 to R-021; F-14 (promoted) maps to R-003 and R-006.</check>
