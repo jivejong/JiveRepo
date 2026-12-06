@@ -130,3 +130,16 @@ Changes outside the findings, made on the user's instruction: U-001 tracked the 
 <check n="7" result="pass">README.md matches the code at HEAD and documents no non-goals or later items.</check>
 <summary>SPEC 0.2 closed out at T1. 24 of 25 trim findings applied, none blocked; T-011 left because it was not approved. Source fell from 1,854 to 1,719 lines and files from 29 to 27, with the suite green at 52 tests. Test lines are 51.5% of source against a 35% cap, because the user kept the Should-requirement tests (deviation L-049). R-032 and the R-011 re-render have no automated test; both were accepted. Open: three proposals (SQLite package vulnerability, nullable Embedding column, typed-description test), five promotion candidates, and PLAN and DESIGN text that no longer matches the code.</summary>
 </gate_report>
+
+## Follow-up addendum (2026-12-06)
+
+Written after the follow-up session. The sections above are unchanged and describe SPEC 0.2 at `74cbd6f`. SPEC is now 0.3 and the suite has 57 tests (52 before).
+
+- Proposals closed: L-050 accepted (`SQLitePCLRaw.lib.e_sqlite3` 3.53.3 pinned, `34b3639`, L-062); L-051 rejected (L-063); L-052 accepted (test added, `61c1fb2`, L-054).
+- Promotion candidates: P-1, P-2 and P-4 became R-033, R-034 and R-035 (`7a308b6`, L-056); P-3 and P-5 became DESIGN D-007 and D-008 (L-057, L-058).
+- Tests added: R-033 `SubmissionTests.R033_ExactMatchWorksWhileHostedModelIsUnreachable`; R-034 `ProfileTests.R034_EmptyDatasetProfileStatsHaveZeroTotalAndNoFastestOrMethod` (the "—" display is not rendered in a test); R-035 `RebuildTests.R035_RebuildAbortsWithoutWritingOnEmptyNarrative`; R-007's typed description `MissGenerationTests.R004_R007_MissKeepsTypedDescriptionInsteadOfGeneratedOne`.
+- Renamed: `RebuildTests.R029_R030_R016_R017_ValidRebuild...` is now `R029_R030_R035_R016_R017_ValidRebuild...`, so the two rows in the coverage table above carry the old name.
+- Doc notes: PLAN S-004 to S-010 and S-005 and DESIGN SP-001 carry dated implementation notes (`6e43037`); deviation L-055.
+- Test ratio: 960 test lines against 1,719 source lines (55.8%), up from the 51.5% in deviation L-049; the cap is 35%.
+- Smoke check, scratch copy of tracked files, dummy API key: build succeeded, `ingest` without an argument exits 1 with usage, `/` and `/lore` return 200, `/reference` and `/Reference.md` return 404, and `chucknorris.db` was created. No live Gemini call was made.
+- Still open: R-011 re-render and R-032 have no automated test; the SPEC J-entries assumption and the "blocks nothing" questions are unanswered.
