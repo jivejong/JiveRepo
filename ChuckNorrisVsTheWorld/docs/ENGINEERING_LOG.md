@@ -628,3 +628,15 @@ Basis: ACTUAL
 Evidence: `grep -rn "new SubmissionInput(" tests` shows only name-only submissions; `SubmissionPipeline.NewRecord` prefers `input.Description`.
 Traces: R-004, R-007, L-040
 Status: open
+
+## L-053 Close-out at SPEC 0.2
+
+Date: 2026-12-05
+Stage: close
+Type: CLOSE
+What: Closed out SPEC 0.2 at T1 with 24 of 25 trim findings applied and none blocked; T-011 was not approved.
+Why: The user asked to close out on 2026-12-05; the missing tests for R-032 and the R-011 re-render were accepted as gaps.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`, and the final suite result of 52 passed, 0 failed, 0 skipped.
+Traces: L-052
+Status: active
