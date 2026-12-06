@@ -7,15 +7,9 @@ using Microsoft.AspNetCore.DataProtection;
 
 const string DefaultDbPath = "chucknorris.db";
 
-string? webRoot = !Directory.Exists("wwwroot") && Directory.Exists(Path.Combine("src", "ChuckNorrisVsTheWorld", "wwwroot"))
-    ? Path.GetFullPath(Path.Combine("src", "ChuckNorrisVsTheWorld", "wwwroot"))
-    : null;
+string assetsDir = Path.GetFullPath(Path.Combine("..", "..", "assets"));
 
-string assetsDir = Directory.Exists("assets")
-    ? Path.GetFullPath("assets")
-    : Path.GetFullPath(Path.Combine("..", "..", "assets"));
-
-var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, WebRootPath = webRoot });
+var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
 builder.Services.AddSingleton(new ContentStore(assetsDir));
 builder.Services.AddSingleton(sp =>
