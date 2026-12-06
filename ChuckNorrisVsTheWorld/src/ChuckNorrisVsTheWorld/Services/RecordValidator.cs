@@ -49,10 +49,10 @@ public sealed class RecordValidator : IRecordValidator
         if (_forbiddenRegex is null || string.IsNullOrWhiteSpace(text)) return new ValidationResult(true);
         var match = _forbiddenRegex.Match(text);
         return match.Success
-            ? new ValidationResult(false, field, $"Dominance check failed: {field} contains forbidden word '{match.Value}'.", IsDominanceFailure: true)
+            ? new ValidationResult(false, $"Dominance check failed: {field} contains forbidden word '{match.Value}'.")
             : new ValidationResult(true);
     }
 
     private static ValidationResult SchemaFail(string field, string message) =>
-        new(false, field, $"{field}: {message}");
+        new(false, $"{field}: {message}");
 }
