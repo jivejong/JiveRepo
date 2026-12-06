@@ -119,28 +119,6 @@ impl TryFrom<String> for ObservedAt {
     }
 }
 
-/// A record version, accepted as 7 or "7" as the reference service does.
-#[derive(Deserialize)]
-#[serde(try_from = "Value")]
-pub struct Version(pub i32);
-
-impl TryFrom<Value> for Version {
-    type Error = &'static str;
-
-    fn try_from(value: Value) -> Result<Self, Self::Error> {
-        let number = match &value {
-            Value::Number(number) => number.as_i64(),
-            Value::String(text) => text.parse().ok(),
-            _ => None,
-        };
-        number
-            .and_then(|version| i32::try_from(version).ok())
-            .filter(|version| *version >= 1)
-            .map(Self)
-            .ok_or("needs a positive integer")
-    }
-}
-
 #[derive(Serialize, sqlx::FromRow)]
 pub struct LogRecord {
     pub id: Uuid,
@@ -205,8 +183,15 @@ pub fn parse_new_log(mut fields: Fields) -> Result<NewLog, String> {
     Ok(new_log)
 }
 
+fn require_version(fields: &mut Fields) -> Result<i32, String> {
+    let version: i32 = require(fields, "version")?;
+    (version >= 1)
+        .then_some(version)
+        .ok_or_else(|| "version: needs a positive integer".into())
+}
+
 pub fn parse_patch(mut fields: Fields) -> Result<(i32, LogChanges), String> {
-    let Version(version) = require(&mut fields, "version")?;
+    let version = require_version(&mut fields)?;
     let changes = LogChanges {
         logic_state: take(&mut fields, "logic_state")?,
         sensor_variance: take(&mut fields, "sensor_variance")?,
@@ -234,7 +219,7 @@ pub fn parse_escalation(mut fields: Fields) -> Result<LogChanges, String> {
 }
 
 pub fn parse_versioned(mut fields: Fields) -> Result<i32, String> {
-    let Version(version) = require(&mut fields, "version")?;
+    let version = require_version(&mut fields)?;
     refuse_leftovers(&fields)?;
     Ok(version)
 }

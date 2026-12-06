@@ -8,7 +8,7 @@ use axum::http::{HeaderMap, Method, Uri};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::models::{Problem, Version};
+use crate::models::Problem;
 
 pub struct Incoming {
     method: Method,
@@ -60,13 +60,10 @@ impl Incoming {
     }
 
     pub fn delete_version(&self) -> Result<i32, Problem> {
-        let text = self
-            .query_value("version")?
-            .map(Value::String)
-            .unwrap_or_default();
-        let Version(version) = Version::try_from(text)
-            .map_err(|_| Problem::invalid("delete needs ?version= as a positive integer"))?;
-        Ok(version)
+        self.query_value("version")?
+            .and_then(|text| text.parse::<i32>().ok())
+            .filter(|&version| version >= 1)
+            .ok_or_else(|| Problem::invalid("delete needs ?version= as a positive integer"))
     }
 
     pub fn explain(&self) -> Result<bool, Problem> {
