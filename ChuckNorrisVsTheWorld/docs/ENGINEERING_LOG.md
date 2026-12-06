@@ -771,7 +771,7 @@ Why: The test's name does not trace to R-035, so a reader looking for R-035 test
 Basis: ACTUAL
 Evidence: `RebuildTests.cs` asserts `Assert.Equal(["Quantum Stare"], dynamicProfile.OtherSignatureMoves)` after the stub returns "Roundhouse Kick" among the moves; not renamed because the follow-up rules forbid editing a test the item does not name.
 Traces: R-035, R-016, L-061
-Status: open
+Status: accepted
 
 ## L-065 Bring CLOSE-OUT up to date with SPEC 0.3
 
@@ -783,4 +783,28 @@ Why: A reader of CLOSE-OUT alone would believe five promotion candidates and thr
 Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md` "Open items" and "Requirement coverage" at `74cbd6f`; the user chose on 2026-12-05 to leave CLOSE-OUT as a dated record, so this is not applied.
 Traces: L-053, L-056
-Status: open
+Status: accepted
+
+## L-066 Name R-035 in the rebuild test that asserts the move order
+
+Date: 2026-12-06
+Stage: followup
+Type: CHANGE
+What: Renamed `RebuildTests.R029_R030_R016_R017_ValidRebuildReplacesLoreAndDynamicProfilePreservingFixedInvariants` to `R029_R030_R035_R016_R017_ValidRebuildReplacesLoreAndDynamicProfilePreservingFixedInvariants`. No assertion changed.
+Why: It is the only test that asserts Roundhouse Kick stays out of the other signature moves, which is R-035's second criterion (L-064).
+Basis: ACTUAL
+Evidence: Commit `c11dd53`, one line changed; 57 tests pass. User instruction of 2026-12-06, "Let's take care of the 3 open things", and "Set to accepted" for L-064.
+Traces: R-035, R-016, L-061, L-064
+Status: active
+
+## L-067 Add a follow-up addendum to CLOSE-OUT
+
+Date: 2026-12-06
+Stage: followup
+Type: CHANGE
+What: Appended a dated "Follow-up addendum" to `docs/CLOSE-OUT.md` that lists the closed proposals, R-033 to R-035, D-007 and D-008, the renamed test, the test ratio of 55.8% and a scratch smoke check. The text above it is unchanged.
+Why: CLOSE-OUT alone still showed three proposals and five promotion candidates as open (L-065).
+Basis: ACTUAL
+Evidence: Commit `004fa27`, 13 lines added, shown to the user as a diff before it was applied; ratio from 960 test lines over 1,719 source lines. Smoke check in a scratch copy of the tracked files with a dummy API key: build succeeded, `ingest` without an argument exited 1 with usage, `/` and `/lore` returned 200, `/reference` and `/Reference.md` returned 404, and `chucknorris.db` was created; no live Gemini call.
+Traces: L-053, L-056, L-062, L-063, L-065
+Status: active
