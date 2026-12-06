@@ -1,0 +1,1791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHREAK-85 // Analog Switch &amp; Max Headroom Lab</title>
+<style>
+  /* ==========================================================================
+     PHREAK-85 // 1980s Retro CRT & Analog Telecom Workbench
+     Zero external dependencies — pure vanilla CSS
+     ========================================================================== */
+  :root {
+    --bg-deep: #080812;
+    --bg-panel: #101322;
+    --bg-bezel: #181e30;
+    --border-dim: #25304a;
+    --cyan: #00f5d4;
+    --magenta: #ff2a85;
+    --amber: #ffb703;
+    --red: #ff3b5c;
+    --green: #38f28b;
+    --text-main: #dbe7f5;
+    --text-dim: #8194ad;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 18% 0%, rgba(0, 245, 212, 0.08), transparent 45%),
+      radial-gradient(circle at 85% 12%, rgba(255, 42, 133, 0.08), transparent 45%),
+      var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--mono);
+    display: flex;
+    flex-direction: column;
+    line-height: 1.4;
+  }
+
+  /* Header Bar */
+  header {
+    border-bottom: 1px solid var(--border-dim);
+    background: rgba(11, 14, 24, 0.94);
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    background: var(--magenta);
+    color: #080812;
+    font-weight: 800;
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(0.98rem, 2.2vw, 1.25rem);
+    letter-spacing: 0.05em;
+    color: var(--cyan);
+    text-shadow: -1px 0 rgba(0, 245, 212, 0.65), 1px 0 rgba(255, 42, 133, 0.55);
+  }
+
+  .header-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sim-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--amber);
+    border: 1px solid rgba(255, 183, 3, 0.45);
+    background: rgba(255, 183, 3, 0.08);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  .engine-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    border: 1px solid var(--border-dim);
+    background: #0b0e18;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+  }
+
+  .engine-badge.tts-ok {
+    color: var(--green);
+    border-color: rgba(56, 242, 139, 0.5);
+    background: rgba(56, 242, 139, 0.1);
+  }
+
+  .engine-badge.synth-active {
+    color: var(--magenta);
+    border-color: rgba(255, 42, 133, 0.6);
+    background: rgba(255, 42, 133, 0.14);
+    box-shadow: 0 0 10px rgba(255, 42, 133, 0.25);
+  }
+
+  /* Main Two-Column Responsive Layout */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1340px;
+    margin: 0 auto;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: minmax(310px, 465px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 940px) {
+    main {
+      grid-template-columns: 1fr;
+      padding: 12px;
+    }
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-dim);
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .panel-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-dim);
+    margin: 0 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border-dim);
+  }
+
+  .led-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* ==========================================================================
+     LEFT PANEL: MAX HEADROOM CRT MONITOR
+     ========================================================================== */
+  .crt-bezel {
+    position: relative;
+    background: #060710;
+    border: 8px solid var(--bg-bezel);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow:
+      0 0 28px rgba(0, 245, 212, 0.16),
+      inset 0 0 20px rgba(0, 0, 0, 0.92);
+  }
+
+  #crtScreen {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    image-rendering: pixelated;
+    background: #070814;
+  }
+
+  /* Scanlines + CRT Vignette */
+  .crt-bezel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.30) 0px,
+        rgba(0, 0, 0, 0.30) 2px,
+        transparent 2px,
+        transparent 4px
+      ),
+      radial-gradient(circle at center, transparent 56%, rgba(0, 0, 0, 0.72) 100%);
+  }
+
+  .crt-rec {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--magenta);
+    text-shadow: 0 0 6px var(--magenta);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .crt-caption {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    background: rgba(5, 7, 14, 0.86);
+    border: 1px solid rgba(0, 245, 212, 0.35);
+    border-radius: 6px;
+    padding: 7px 10px;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #f4fbff;
+    text-shadow: -1.5px 0 var(--cyan), 1.5px 0 var(--magenta);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .crt-controls {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1.3fr 0.8fr 1.1fr;
+    gap: 8px;
+  }
+
+  .btn {
+    appearance: none;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 10px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-dim);
+    background: #171d2f;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: transform 0.06s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn:hover { border-color: var(--cyan); background: #1e2740; }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(0, 245, 212, 0.1);
+  }
+  .btn-primary:hover {
+    background: var(--cyan);
+    color: #080812;
+    box-shadow: 0 0 14px rgba(0, 245, 212, 0.35);
+  }
+
+  .btn-magenta {
+    border-color: var(--magenta);
+    color: var(--magenta);
+    background: rgba(255, 42, 133, 0.1);
+  }
+  .btn-magenta:hover {
+    background: var(--magenta);
+    color: #080812;
+    box-shadow: 0 0 14px rgba(255, 42, 133, 0.35);
+  }
+
+  .control-row {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #0b0e18;
+    border: 1px solid var(--border-dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.74rem;
+  }
+
+  .control-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--magenta);
+    cursor: pointer;
+  }
+
+  .control-row select {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: #151b2c;
+    color: var(--cyan);
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    padding: 5px 8px;
+    cursor: pointer;
+  }
+
+  .script-progress {
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ==========================================================================
+     RIGHT PANEL: SWITCH TELEMETRY, OSCILLOSCOPE & PHREAKING BOXES
+     ========================================================================== */
+  .switch-telemetry {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .switch-telemetry {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .status-readout {
+    background: #090c15;
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .status-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.76rem;
+    gap: 8px;
+  }
+
+  .status-label { color: var(--text-dim); }
+
+  .status-val {
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--amber);
+    text-align: right;
+  }
+
+  .status-val.seized { color: var(--green); text-shadow: 0 0 8px rgba(56, 242, 139, 0.5); }
+  .status-val.dialing { color: var(--cyan); text-shadow: 0 0 8px rgba(0, 245, 212, 0.5); }
+  .status-val.connected { color: var(--magenta); text-shadow: 0 0 8px rgba(255, 42, 133, 0.5); }
+  .status-val.credit { color: var(--amber); font-size: 0.9rem; }
+
+  .event-log {
+    margin-top: 2px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    background: #060911;
+    border: 1px solid #1d2740;
+    font-size: 0.7rem;
+    color: var(--cyan);
+    height: 68px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .event-log div {
+    border-bottom: 1px solid rgba(37, 48, 74, 0.45);
+    padding-bottom: 2px;
+  }
+  .event-log div:last-child { border-bottom: none; }
+
+  /* Oscilloscope */
+  .scope-box {
+    background: #060912;
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #scopeCanvas {
+    width: 100%;
+    height: 112px;
+    display: block;
+    border-radius: 6px;
+    background: #04070e;
+    border: 1px solid #1a243a;
+  }
+
+  .freq-readout {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.71rem;
+    color: var(--cyan);
+  }
+
+  /* Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .tab-btn {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 10px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border-dim);
+    background: #0e1320;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .tab-btn[aria-selected="true"].tab-blue {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(0, 245, 212, 0.12);
+    box-shadow: 0 0 12px rgba(0, 245, 212, 0.18);
+  }
+  .tab-btn[aria-selected="true"].tab-red {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(255, 59, 92, 0.12);
+    box-shadow: 0 0 12px rgba(255, 59, 92, 0.18);
+  }
+  .tab-btn[aria-selected="true"].tab-silver {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: rgba(255, 183, 3, 0.12);
+    box-shadow: 0 0 12px rgba(255, 183, 3, 0.18);
+  }
+
+  .box-pane { display: none; }
+  .box-pane.active { display: block; }
+
+  .box-hint {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    margin: 0 0 11px 0;
+    padding: 8px 10px;
+    background: #0b0e18;
+    border-left: 3px solid var(--cyan);
+    border-radius: 4px;
+  }
+  .box-hint.red-hint { border-left-color: var(--red); }
+  .box-hint.silver-hint { border-left-color: var(--amber); }
+  .box-hint code {
+    color: var(--amber);
+    background: rgba(255, 183, 3, 0.1);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* Blue Box */
+  .seize-btn {
+    width: 100%;
+    padding: 14px 12px;
+    margin-bottom: 10px;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    border-radius: 10px;
+    border: 2px solid var(--cyan);
+    background: linear-gradient(180deg, rgba(0, 245, 212, 0.18), rgba(0, 245, 212, 0.06));
+    color: var(--cyan);
+    cursor: pointer;
+    transition: all 0.1s ease;
+    touch-action: manipulation;
+  }
+  .seize-btn:hover { box-shadow: 0 0 18px rgba(0, 245, 212, 0.32); }
+  .seize-btn.holding { background: var(--cyan); color: #080812; }
+
+  .keypad-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .keypad-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .tone-key {
+    font-family: var(--mono);
+    padding: 11px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border-dim);
+    background: #151c2e;
+    color: var(--text-main);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: all 0.08s ease;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .tone-key:hover { border-color: var(--cyan); background: #1d2740; }
+  .tone-key.pressing {
+    background: var(--cyan);
+    color: #080812;
+    border-color: var(--cyan);
+    transform: scale(0.97);
+  }
+  .tone-key .key-main { font-size: 0.98rem; font-weight: 800; }
+  .tone-key .key-sub { font-size: 0.63rem; opacity: 0.78; }
+
+  .tone-key.autovon {
+    border-color: rgba(255, 183, 3, 0.45);
+    color: var(--amber);
+  }
+  .tone-key.autovon.pressing { background: var(--amber); color: #080812; }
+
+  .kp2-row {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  /* Red Box */
+  .cassette-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: #140f1a;
+    border: 1px solid rgba(255, 42, 133, 0.48);
+    cursor: pointer;
+    user-select: none;
+  }
+  .cassette-toggle input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--magenta);
+    cursor: pointer;
+  }
+  .cassette-label { display: flex; flex-direction: column; gap: 2px; }
+  .cassette-label strong { font-size: 0.82rem; color: var(--magenta); }
+  .cassette-label span { font-size: 0.7rem; color: var(--text-dim); }
+
+  .coin-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .coin-btn {
+    font-family: var(--mono);
+    padding: 15px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 59, 92, 0.55);
+    background: rgba(255, 59, 92, 0.1);
+    color: #ffdce3;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.1s ease;
+    touch-action: manipulation;
+  }
+  .coin-btn:hover {
+    background: rgba(255, 59, 92, 0.22);
+    box-shadow: 0 0 14px rgba(255, 59, 92, 0.28);
+  }
+  .coin-btn:active { transform: scale(0.97); background: var(--red); color: #080812; }
+  .coin-btn .coin-val { font-size: 1.2rem; font-weight: 900; }
+  .coin-btn .coin-spec { font-size: 0.66rem; opacity: 0.85; }
+
+  .red-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+  }
+
+  /* Footer */
+  footer {
+    margin-top: auto;
+    border-top: 1px solid var(--border-dim);
+    background: #070910;
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 0.71rem;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+  footer strong { color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">CH-85</span>
+    <h1>PHREAK-85 // Analog Switch &amp; Max Headroom Lab</h1>
+  </div>
+  <div class="header-badges">
+    <span class="sim-badge">HISTORICAL TELECOM SIMULATION — 1970s ANALOG SWITCH</span>
+    <span class="engine-badge" id="engineStatusBadge">AUDIO: STANDBY</span>
+  </div>
+</header>
+
+<main>
+  <!-- ========================================================================
+       LEFT PANEL: MAX HEADROOM CRT MONITOR
+       ======================================================================== -->
+  <section class="panel" aria-label="Max Headroom CRT Monitor">
+    <div class="panel-title">
+      <span><span class="led-dot"></span>Broadcast Monitor // 18 FPS</span>
+      <span id="broadcastState">STANDBY</span>
+    </div>
+
+    <div class="crt-bezel">
+      <div class="crt-rec">● LIVE FEED</div>
+      <canvas id="crtScreen" width="320" height="240"></canvas>
+      <div class="crt-caption" id="crtCaption">[ SIGNAL STANDBY — PRESS RUN BROADCAST OR TEST A BOX ]</div>
+    </div>
+
+    <div class="crt-controls">
+      <button class="btn btn-primary" id="runBroadcastBtn">▶ RUN BROADCAST</button>
+      <button class="btn" id="stopBroadcastBtn">■ STOP</button>
+      <button class="btn btn-magenta" id="forceGlitchBtn">⚡ FORCE GLITCH</button>
+    </div>
+
+    <div class="control-row">
+      <label for="glitchSlider"><strong>GLITCH INTENSITY</strong></label>
+      <input type="range" id="glitchSlider" min="1" max="3" step="1" value="2" aria-label="Glitch Intensity">
+      <span id="glitchLabel" style="color: var(--magenta); font-weight: 800; min-width: 34px; text-align: right;">MED</span>
+    </div>
+
+    <div class="control-row">
+      <label for="voiceEngineSelect"><strong>VOICE ENGINE</strong></label>
+      <select id="voiceEngineSelect" aria-label="Voice Engine">
+        <option value="auto" selected>AUTO (TTS → SYNTH)</option>
+        <option value="tts">NATIVE TTS</option>
+        <option value="synth">RETRO SYNTH</option>
+      </select>
+    </div>
+
+    <div class="script-progress">
+      <span id="segmentLabel">SEGMENT: 0 / 5</span>
+      <span id="activeVoiceMode">MODE: AUTO</span>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       RIGHT PANEL: PHREAKING BOX WORKBENCH & SIMULATED SWITCH
+       ======================================================================== -->
+  <section class="panel" aria-label="Phreaking Box Workbench">
+    <div class="panel-title">
+      <span><span class="led-dot" style="background: var(--amber); box-shadow: 0 0 8px var(--amber);"></span>1970s Central Office Switch &amp; Workbench</span>
+      <span id="activeFreqLabel" style="color: var(--cyan);">0 Hz</span>
+    </div>
+
+    <!-- Switch Status + Live Oscilloscope -->
+    <div class="switch-telemetry">
+      <div class="status-readout">
+        <div class="status-line">
+          <span class="status-label">TRUNK STATE:</span>
+          <span class="status-val" id="trunkState">IDLE</span>
+        </div>
+        <div class="status-line">
+          <span class="status-label">MF REGISTER:</span>
+          <span class="status-val" id="mfRegister" style="color: var(--text-main);">—</span>
+        </div>
+        <div class="status-line">
+          <span class="status-label">PAYPHONE CREDIT:</span>
+          <span class="status-val credit" id="coinCredit">$0.00</span>
+        </div>
+        <div class="event-log" id="switchLog" aria-live="polite">
+          <div>[CO-SW] Switch online. Hold 2600 Hz to seize trunk or drop coins.</div>
+        </div>
+      </div>
+
+      <div class="scope-box">
+        <canvas id="scopeCanvas" width="320" height="112"></canvas>
+        <div class="freq-readout">
+          <span id="scopeSourceLabel">WAVEFORM: IDLE</span>
+          <span>ANALYSER // LIVE</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Box Mode Tabs -->
+    <div class="tabs" role="tablist">
+      <button class="tab-btn tab-blue" role="tab" aria-selected="true" data-tab="blue">BLUE BOX (MF)</button>
+      <button class="tab-btn tab-red" role="tab" aria-selected="false" data-tab="red">RED BOX (COINS)</button>
+      <button class="tab-btn tab-silver" role="tab" aria-selected="false" data-tab="silver">SILVER (DTMF)</button>
+    </div>
+
+    <!-- 1. BLUE BOX PANE -->
+    <div class="box-pane active" id="pane-blue">
+      <p class="box-hint">
+        <strong>In-Band MF Signaling:</strong> Hold <strong>2600 Hz</strong> to seize trunk (wait for wink-back), then dial <code>KP</code> + digits + <code>ST</code>.
+        Easter eggs: <code>KP 555 ST</code> (Time), <code>KP 2600 ST</code> (BBS), <code>KP 1987 ST</code> (Intrusion), <code>KP 000 ST</code> (Operator).
+      </p>
+      <button class="seize-btn" id="seizeBtn">📡 2600 Hz SEIZE TRUNK (HOLD)</button>
+      <div class="keypad-3" id="blueKeypad"></div>
+      <div class="kp2-row" id="blueKp2Row"></div>
+    </div>
+
+    <!-- 2. RED BOX PANE -->
+    <div class="box-pane" id="pane-red">
+      <p class="box-hint red-hint">
+        <strong>Payphone Coin Tones:</strong> Dual <strong>1700 Hz + 2200 Hz</strong> bursts — Nickel (1×66ms), Dime (2×66ms), Quarter (5×33ms).
+      </p>
+
+      <label class="cassette-toggle">
+        <div class="cassette-label">
+          <strong>📼 CASSETTE RECORDING MODE</strong>
+          <span>Telephone bandpass filter (300–3400 Hz), tape hiss &amp; analog pitch wobble</span>
+        </div>
+        <input type="checkbox" id="cassetteToggle">
+      </label>
+
+      <div class="coin-grid">
+        <button class="coin-btn" data-coin="5">
+          <span class="coin-val">5¢</span>
+          <span class="coin-spec">1 × 66ms</span>
+        </button>
+        <button class="coin-btn" data-coin="10">
+          <span class="coin-val">10¢</span>
+          <span class="coin-spec">2 × 66ms</span>
+        </button>
+        <button class="coin-btn" data-coin="25">
+          <span class="coin-val">25¢</span>
+          <span class="coin-spec">5 × 33ms</span>
+        </button>
+      </div>
+
+      <div class="red-actions">
+        <span>Local call requires $0.25 credit</span>
+        <button class="btn" id="resetCreditBtn">COIN RETURN ($0.00)</button>
+      </div>
+    </div>
+
+    <!-- 3. SILVER BOX PANE -->
+    <div class="box-pane" id="pane-silver">
+      <p class="box-hint silver-hint">
+        <strong>DTMF + AUTOVON Priority:</strong> Full 4×4 matrix with military 4th-column precedence tones:
+        <code>A/FO</code> (Flash Override), <code>B/F</code> (Flash), <code>C/I</code> (Immediate), <code>D/P</code> (Priority).
+      </p>
+      <div class="keypad-4" id="silverKeypad"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <strong>0 dependencies · 0 build steps · Pure HTML/CSS/Web Audio</strong> — All analog central office switch behavior is simulated client-side for historical education.
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ==========================================================================
+     1. DOM REFERENCES & LOGGING HELPER
+     ========================================================================== */
+  const engineStatusBadge = document.getElementById("engineStatusBadge");
+  const broadcastStateEl = document.getElementById("broadcastState");
+  const crtCaption = document.getElementById("crtCaption");
+  const segmentLabelEl = document.getElementById("segmentLabel");
+  const activeVoiceModeEl = document.getElementById("activeVoiceMode");
+  const voiceEngineSelect = document.getElementById("voiceEngineSelect");
+  const glitchSlider = document.getElementById("glitchSlider");
+  const glitchLabel = document.getElementById("glitchLabel");
+
+  const trunkStateEl = document.getElementById("trunkState");
+  const mfRegisterEl = document.getElementById("mfRegister");
+  const coinCreditEl = document.getElementById("coinCredit");
+  const switchLogEl = document.getElementById("switchLog");
+  const activeFreqLabel = document.getElementById("activeFreqLabel");
+  const scopeSourceLabel = document.getElementById("scopeSourceLabel");
+  const cassetteToggle = document.getElementById("cassetteToggle");
+
+  function logSwitch(msg) {
+    const line = document.createElement("div");
+    const ts = new Date().toTimeString().slice(0, 8);
+    line.textContent = `[${ts}] ${msg}`;
+    switchLogEl.appendChild(line);
+    switchLogEl.scrollTop = switchLogEl.scrollHeight;
+  }
+
+  function updateEngineBadge(text, cls = "") {
+    engineStatusBadge.textContent = text;
+    engineStatusBadge.className = "engine-badge" + (cls ? " " + cls : "");
+  }
+
+  /* ==========================================================================
+     2. WEB AUDIO ENGINE (Synchronous Mobile Unlock + Oscillators + Scope)
+     ========================================================================== */
+  let audioCtx = null;
+  let analyser = null;
+  let masterGain = null;
+  let activeNodes = null;
+
+  /**
+   * Synchronously creates/resumes AudioContext inside user click/tap handlers
+   * to satisfy iOS Safari & Android Chrome gesture locks.
+   */
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.28;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.78;
+
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      if (engineStatusBadge.textContent === "AUDIO: STANDBY") {
+        updateEngineBadge("AUDIO: ONLINE", "tts-ok");
+      }
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function startHeldTone(freqs, label) {
+    const ctx = ensureAudio();
+    stopHeldTone();
+
+    const now = ctx.currentTime;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.85 / freqs.length, now + 0.012);
+    env.connect(masterGain);
+
+    const oscs = freqs.map(f => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now);
+      osc.connect(env);
+      osc.start(now);
+      return osc;
+    });
+
+    activeNodes = { oscs, env };
+    activeFreqLabel.textContent = `${freqs.join(" + ")} Hz${label ? " (" + label + ")" : ""}`;
+    scopeSourceLabel.textContent = `WAVEFORM: ${label || "TONE"}`;
+  }
+
+  function stopHeldTone() {
+    if (!activeNodes || !audioCtx) return;
+    const { oscs, env } = activeNodes;
+    const now = audioCtx.currentTime;
+    try {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setValueAtTime(Math.max(env.gain.value, 0.0001), now);
+      env.gain.linearRampToValueAtTime(0.0001, now + 0.018);
+      oscs.forEach(o => o.stop(now + 0.024));
+    } catch (_) {}
+    activeNodes = null;
+    activeFreqLabel.textContent = "0 Hz";
+    scopeSourceLabel.textContent = "WAVEFORM: IDLE";
+  }
+
+  /**
+   * Short dual-tone or single-tone burst (e.g., switch wink-back, modem carrier).
+   */
+  function playToneBurst(freqs, durationSec = 0.14, delaySec = 0) {
+    const ctx = ensureAudio();
+    const start = ctx.currentTime + delaySec;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.linearRampToValueAtTime(0.55 / freqs.length, start + 0.008);
+    env.gain.setValueAtTime(0.55 / freqs.length, start + durationSec - 0.01);
+    env.gain.linearRampToValueAtTime(0.0001, start + durationSec);
+    env.connect(masterGain);
+
+    freqs.forEach(f => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, start);
+      osc.connect(env);
+      osc.start(start);
+      osc.stop(start + durationSec + 0.02);
+    });
+  }
+
+  /**
+   * Brief white-noise static burst for Max Headroom glitches.
+   */
+  function playGlitchStatic(durationSec = 0.085) {
+    if (!audioCtx || audioCtx.state !== "running") return;
+    const now = audioCtx.currentTime;
+    const len = Math.floor(audioCtx.sampleRate * durationSec);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.45;
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1850;
+    bp.Q.value = 1.1;
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.28, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(masterGain);
+    src.start(now);
+  }
+
+  /**
+   * Red Box 1700 + 2200 Hz coin tones with optional Cassette Recording Mode.
+   */
+  function playRedBoxCoin(cents) {
+    const ctx = ensureAudio();
+    const useCassette = cassetteToggle.checked;
+    const now = ctx.currentTime + 0.01;
+
+    let pulses = 1, onMs = 66, offMs = 66;
+    if (cents === 10) { pulses = 2; onMs = 66; offMs = 66; }
+    if (cents === 25) { pulses = 5; onMs = 33; offMs = 33; }
+
+    const totalSec = (pulses * (onMs + offMs)) / 1000 + 0.08;
+    let dest = masterGain;
+
+    if (useCassette) {
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1650;
+      bp.Q.value = 0.85;
+      bp.connect(masterGain);
+      dest = bp;
+
+      // Subtle tape hiss
+      const hissLen = Math.floor(ctx.sampleRate * (totalSec + 0.12));
+      const hissBuf = ctx.createBuffer(1, hissLen, ctx.sampleRate);
+      const hData = hissBuf.getChannelData(0);
+      for (let i = 0; i < hissLen; i++) hData[i] = (Math.random() * 2 - 1) * 0.065;
+      const hissSrc = ctx.createBufferSource();
+      hissSrc.buffer = hissBuf;
+      const hissGain = ctx.createGain();
+      hissGain.gain.setValueAtTime(0.55, now);
+      hissGain.gain.exponentialRampToValueAtTime(0.001, now + totalSec + 0.1);
+      hissSrc.connect(hissGain);
+      hissGain.connect(bp);
+      hissSrc.start(now);
+    }
+
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    osc1.type = "sine";
+    osc2.type = "sine";
+
+    const drift = useCassette ? (0.986 + Math.random() * 0.028) : 1.0;
+    osc1.frequency.setValueAtTime(1700 * drift, now);
+    osc2.frequency.setValueAtTime(2200 * drift, now);
+
+    if (useCassette) {
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 4.4;
+      lfoGain.gain.value = 10;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc1.frequency);
+      lfoGain.connect(osc2.frequency);
+      lfo.start(now);
+      lfo.stop(now + totalSec + 0.05);
+    }
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+
+    let t = now;
+    for (let i = 0; i < pulses; i++) {
+      const dur = onMs / 1000;
+      const gap = offMs / 1000;
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.46, t + 0.004);
+      env.gain.setValueAtTime(0.46, t + dur - 0.004);
+      env.gain.linearRampToValueAtTime(0.0001, t + dur);
+      t += dur + gap;
+    }
+
+    osc1.connect(env);
+    osc2.connect(env);
+    env.connect(dest);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(t + 0.02);
+    osc2.stop(t + 0.02);
+
+    activeFreqLabel.textContent = `1700 + 2200 Hz (${cents}¢${useCassette ? " TAPE" : ""})`;
+    scopeSourceLabel.textContent = `WAVEFORM: RED BOX ${cents}¢`;
+    setTimeout(() => {
+      if (!activeNodes && !isSpeaking) {
+        activeFreqLabel.textContent = "0 Hz";
+        scopeSourceLabel.textContent = "WAVEFORM: IDLE";
+      }
+    }, totalSec * 1000 + 60);
+  }
+
+  /* ==========================================================================
+     3. LIVE OSCILLOSCOPE RENDERER
+     ========================================================================== */
+  const scopeCanvas = document.getElementById("scopeCanvas");
+  const sctx = scopeCanvas.getContext("2d");
+
+  function drawScope() {
+    requestAnimationFrame(drawScope);
+    const w = scopeCanvas.width;
+    const h = scopeCanvas.height;
+
+    sctx.fillStyle = "#04070e";
+    sctx.fillRect(0, 0, w, h);
+
+    // Graticule
+    sctx.strokeStyle = "rgba(0, 245, 212, 0.13)";
+    sctx.lineWidth = 1;
+    sctx.beginPath();
+    sctx.moveTo(0, h / 2); sctx.lineTo(w, h / 2);
+    sctx.moveTo(w / 2, 0); sctx.lineTo(w / 2, h);
+    sctx.stroke();
+
+    if (!analyser) return;
+    const data = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(data);
+
+    sctx.strokeStyle = isSpeaking && !activeNodes ? "#ff2a85" : "#00f5d4";
+    sctx.lineWidth = 1.9;
+    sctx.beginPath();
+    const slice = w / data.length;
+    let x = 0;
+    for (let i = 0; i < data.length; i++) {
+      const v = data[i] / 128.0;
+      const y = (v * h) / 2;
+      if (i === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+      x += slice;
+    }
+    sctx.stroke();
+  }
+  drawScope();
+
+  /* ==========================================================================
+     4. MAX HEADROOM CRT RENDERER (320x240 Offscreen Canvas @ ~18 FPS)
+     ========================================================================== */
+  const crtScreen = document.getElementById("crtScreen");
+  const cctx = crtScreen.getContext("2d");
+
+  const offBuf = document.createElement("canvas");
+  offBuf.width = 320;
+  offBuf.height = 240;
+  const bctx = offBuf.getContext("2d");
+
+  const cubeVerts = [
+    [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+    [-1,-1, 1],[1,-1, 1],[1,1, 1],[-1,1, 1]
+  ];
+  const cubeEdges = [
+    [0,1],[1,2],[2,3],[3,0],
+    [4,5],[5,6],[6,7],[7,4],
+    [0,4],[1,5],[2,6],[3,7]
+  ];
+
+  let cubeAngle = 0;
+  let isSpeaking = false;
+  let mouthOpen = 0;
+  let glitchTicks = 0;
+  let snapZoom = 1;
+  let snapTilt = 0;
+  let glitchIntensity = 2;
+
+  glitchSlider.addEventListener("input", () => {
+    glitchIntensity = Number(glitchSlider.value);
+    glitchLabel.textContent = glitchIntensity === 1 ? "LOW" : glitchIntensity === 2 ? "MED" : "MAX";
+  });
+
+  function triggerGlitch(baseTicks = 7, withSound = true) {
+    const mult = glitchIntensity === 1 ? 0.65 : glitchIntensity === 3 ? 1.55 : 1.0;
+    glitchTicks = Math.max(4, Math.round(baseTicks * mult));
+    const zoomRange = 0.08 * mult;
+    snapZoom = Math.random() < 0.5 ? (1 + zoomRange) : (1 - zoomRange * 0.6);
+    snapTilt = (Math.random() - 0.5) * 0.16 * mult;
+    if (withSound) playGlitchStatic(0.08);
+  }
+
+  function drawWireframe(g, a) {
+    g.fillStyle = "#070814";
+    g.fillRect(0, 0, offBuf.width, offBuf.height);
+
+    g.strokeStyle = glitchTicks > 0 ? "rgba(255, 42, 133, 0.25)" : "rgba(0, 245, 212, 0.14)";
+    g.lineWidth = 1;
+    for (let y = 132; y <= 240; y += 18) {
+      g.beginPath();
+      g.moveTo(0, y); g.lineTo(320, y);
+      g.stroke();
+    }
+
+    const cosY = Math.cos(a), sinY = Math.sin(a);
+    const cosX = Math.cos(a * 0.55), sinX = Math.sin(a * 0.55);
+
+    const pts = cubeVerts.map(([x, y, z]) => {
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+      const scale = 225 / (z2 + 3.2);
+      return [offBuf.width / 2 + x1 * scale, offBuf.height / 2 + y2 * scale];
+    });
+
+    g.strokeStyle = glitchTicks > 0 ? "#ff2a85" : "#00f5d4";
+    g.lineWidth = 1.6;
+    g.beginPath();
+    for (const [i, j] of cubeEdges) {
+      g.moveTo(pts[i][0], pts[i][1]);
+      g.lineTo(pts[j][0], pts[j][1]);
+    }
+    g.stroke();
+  }
+
+  function drawMaxHost(g, openAmt) {
+    g.save();
+    g.translate(offBuf.width / 2, offBuf.height / 2 + 10);
+    g.scale(snapZoom, snapZoom);
+    g.rotate(snapTilt);
+
+    // Suit Shoulders
+    g.fillStyle = "#182236";
+    g.beginPath();
+    g.moveTo(-84, 115); g.lineTo(-60, 56); g.lineTo(60, 56); g.lineTo(84, 115);
+    g.closePath(); g.fill();
+
+    // Lapels
+    g.strokeStyle = "#2d3f60";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-24, 56); g.lineTo(-4, 98); g.lineTo(24, 56);
+    g.stroke();
+
+    // Shirt & Magenta Tie
+    g.fillStyle = "#e6fbff";
+    g.beginPath();
+    g.moveTo(-19, 56); g.lineTo(19, 56); g.lineTo(0, 96);
+    g.closePath(); g.fill();
+
+    g.fillStyle = "#ff2a85";
+    g.beginPath();
+    g.moveTo(-5, 58); g.lineTo(5, 58); g.lineTo(7, 88); g.lineTo(0, 98); g.lineTo(-7, 88);
+    g.closePath(); g.fill();
+
+    // Neck & Angular Head
+    g.fillStyle = "#d9a984";
+    g.fillRect(-14, 34, 28, 25);
+
+    g.fillStyle = "#f2c6a0";
+    g.beginPath();
+    g.moveTo(-36, -42); g.lineTo(36, -42);
+    g.lineTo(33, 14); g.lineTo(16, 42); g.lineTo(-16, 42); g.lineTo(-33, 14);
+    g.closePath(); g.fill();
+
+    // Synthetic cyan rim lighting
+    g.fillStyle = "rgba(0, 245, 212, 0.14)";
+    g.beginPath();
+    g.moveTo(-36, -42); g.lineTo(-22, -42); g.lineTo(-20, 38); g.lineTo(-33, 14);
+    g.closePath(); g.fill();
+
+    // Swept 80s Blonde Hair
+    g.fillStyle = "#e9c46a";
+    g.beginPath();
+    g.moveTo(-40, -24); g.lineTo(-44, -52); g.lineTo(-12, -70);
+    g.lineTo(38, -60); g.lineTo(43, -24); g.lineTo(32, -38); g.lineTo(-32, -36);
+    g.closePath(); g.fill();
+
+    g.strokeStyle = "#fff3b0";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-26, -54); g.lineTo(22, -52);
+    g.stroke();
+
+    // Dark Sunglasses + Cyan Glint
+    g.fillStyle = "#08090f";
+    g.fillRect(-35, -22, 31, 18);
+    g.fillRect(4, -22, 31, 18);
+    g.fillRect(-4, -17, 8, 4);
+
+    g.strokeStyle = "#00f5d4";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-29, -8); g.lineTo(-16, -19);
+    g.moveTo(-21, -8); g.lineTo(-12, -16);
+    g.moveTo(10, -8); g.lineTo(23, -19);
+    g.moveTo(18, -8); g.lineTo(27, -16);
+    g.stroke();
+
+    // Animated Jaw / Mouth
+    const h = 3 + openAmt * 14;
+    g.fillStyle = "#1a090d";
+    g.fillRect(-15, 16, 30, h);
+    g.fillStyle = "#ffffff";
+    g.fillRect(-13, 16, 26, 3);
+
+    g.restore();
+  }
+
+  function renderCRT() {
+    if (glitchTicks > 0) {
+      glitchTicks--;
+      cubeAngle += (glitchTicks % 2 === 0 ? -0.07 : 0.07);
+      if (glitchTicks === 0) {
+        snapZoom = 1;
+        snapTilt = 0;
+      }
+    } else {
+      cubeAngle += 0.026;
+      if (glitchIntensity === 3 && Math.random() < 0.025) {
+        triggerGlitch(3, false);
+      }
+    }
+
+    if (isSpeaking) {
+      mouthOpen = 0.18 + Math.random() * 0.82;
+    }
+
+    drawWireframe(bctx, cubeAngle);
+    drawMaxHost(bctx, mouthOpen);
+
+    cctx.clearRect(0, 0, crtScreen.width, crtScreen.height);
+    if (glitchTicks > 0) {
+      const slices = glitchIntensity === 1 ? 8 : glitchIntensity === 3 ? 18 : 12;
+      const sh = offBuf.height / slices;
+      const maxShift = glitchIntensity === 1 ? 14 : glitchIntensity === 3 ? 38 : 24;
+      for (let i = 0; i < slices; i++) {
+        const dx = Math.random() < 0.5 ? (Math.random() - 0.5) * maxShift : 0;
+        cctx.drawImage(offBuf, 0, i * sh, offBuf.width, sh, dx, i * sh, offBuf.width, sh);
+      }
+    } else {
+      cctx.drawImage(offBuf, 0, 0);
+    }
+  }
+
+  setInterval(renderCRT, 1000 / 18);
+
+  /* ==========================================================================
+     5. MOBILE-HARDENED SPEECH ENGINE + WEB AUDIO RETRO-SYNTH FALLBACK
+     ========================================================================== */
+  let preferredVoice = null;
+  let synthFallbackLocked = false; // Latches true for the broadcast if TTS fails
+  let broadcastCancelled = false;
+  let activeSynthTimers = [];
+
+  function loadVoices() {
+    if (!("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    preferredVoice =
+      voices.find(v => /^en[-_]/i.test(v.lang) && v.localService) ||
+      voices.find(v => /^en[-_]/i.test(v.lang)) ||
+      voices[0] ||
+      null;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function clearSynthTimers() {
+    activeSynthTimers.forEach(id => clearTimeout(id));
+    activeSynthTimers = [];
+  }
+
+  /**
+   * Web Audio Retro-Synth Voice Engine (Speak-&-Spell / Max Headroom Cadence)
+   * Routes sawtooth + square oscillators through a formant bandpass filter
+   * into masterGain -> AnalyserNode so it animates the oscilloscope & jaw.
+   */
+  function playSynthSpeech(seg, onDone) {
+    const ctx = ensureAudio();
+    isSpeaking = true;
+    crtCaption.textContent = seg.text;
+    scopeSourceLabel.textContent = "WAVEFORM: RETRO SYNTH";
+    if (seg.glitch) triggerGlitch(7, true);
+
+    // Tokenize words into syllable-like steps
+    const words = seg.text.replace(/[^a-zA-Z0-9\s-]/g, "").split(/\s+/).filter(Boolean);
+    const steps = [];
+    words.forEach(w => {
+      const chunks = Math.max(1, Math.min(4, Math.ceil(w.length / 3)));
+      for (let c = 0; c < chunks; c++) {
+        steps.push({
+          isStutter: w.includes("-") && c === 0,
+          durMs: w.includes("-") ? 85 : (95 + Math.floor(Math.random() * 55))
+        });
+      }
+      steps.push({ pause: true, durMs: 55 });
+    });
+
+    const basePitch = 135 * (seg.pitch || 1.0);
+    let offsetMs = 0;
+
+    steps.forEach((st, idx) => {
+      const tid = setTimeout(() => {
+        if (broadcastCancelled) return;
+        if (st.pause) {
+          mouthOpen = 0.08;
+          return;
+        }
+
+        const now = ctx.currentTime;
+        const durSec = st.durMs / 1000;
+        const pitchJump = st.isStutter ? (idx % 2 === 0 ? 1.45 : 0.72) : (0.88 + Math.random() * 0.28);
+        const freq = Math.max(75, Math.min(380, basePitch * pitchJump));
+
+        const oscSaw = ctx.createOscillator();
+        const oscSq = ctx.createOscillator();
+        oscSaw.type = "sawtooth";
+        oscSq.type = "square";
+        oscSaw.frequency.setValueAtTime(freq, now);
+        oscSq.frequency.setValueAtTime(freq * 0.5, now);
+
+        const formant = ctx.createBiquadFilter();
+        formant.type = "bandpass";
+        formant.frequency.setValueAtTime(700 + Math.random() * 1400, now);
+        formant.Q.value = 3.2;
+
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.42, now + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+
+        oscSaw.connect(formant);
+        oscSq.connect(formant);
+        formant.connect(env);
+        env.connect(masterGain);
+
+        oscSaw.start(now);
+        oscSq.start(now);
+        oscSaw.stop(now + durSec + 0.015);
+        oscSq.stop(now + durSec + 0.015);
+
+        activeFreqLabel.textContent = `${Math.round(freq)} Hz (SYNTH)`;
+        if (st.isStutter) triggerGlitch(4, true);
+      }, offsetMs);
+
+      activeSynthTimers.push(tid);
+      offsetMs += st.durMs;
+    });
+
+    const endTid = setTimeout(() => {
+      if (broadcastCancelled) return;
+      if (onDone) onDone();
+    }, offsetMs + 160);
+    activeSynthTimers.push(endTid);
+  }
+
+  /**
+   * Speaks a single segment using either NATIVE TTS (with 450ms watchdog)
+   * or RETRO SYNTH depending on mode and fallback state.
+   */
+  function speakSegment(seg, onDone) {
+    const mode = voiceEngineSelect.value;
+    const useSynthDirectly =
+      mode === "synth" ||
+      (mode === "auto" && synthFallbackLocked) ||
+      !("speechSynthesis" in window);
+
+    if (useSynthDirectly) {
+      if (mode === "synth") {
+        updateEngineBadge("RETRO SYNTH ACTIVE", "synth-active");
+      } else {
+        updateEngineBadge("SYNTH FALLBACK ACTIVE", "synth-active");
+      }
+      playSynthSpeech(seg, onDone);
+      return;
+    }
+
+    // Attempt Native Web Speech API with 450ms mobile watchdog
+    let started = false;
+    let settled = false;
+
+    const u = new SpeechSynthesisUtterance(seg.text);
+    if (preferredVoice) u.voice = preferredVoice;
+    u.pitch = seg.pitch || 1.0;
+    u.rate = seg.rate || 1.05;
+
+    const fallbackToSynth = () => {
+      if (settled || broadcastCancelled) return;
+      settled = true;
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      if (mode === "auto") {
+        synthFallbackLocked = true;
+        updateEngineBadge("SYNTH FALLBACK ACTIVE", "synth-active");
+        logSwitch("Mobile/WebView TTS blocked — switched to Web Audio Retro-Synth.");
+        playSynthSpeech(seg, onDone);
+      } else {
+        // Native TTS explicitly forced: advance captions cleanly
+        isSpeaking = true;
+        crtCaption.textContent = seg.text;
+        if (seg.glitch) triggerGlitch(6, true);
+        const tid = setTimeout(() => { if (!broadcastCancelled && onDone) onDone(); }, 1500);
+        activeSynthTimers.push(tid);
+      }
+    };
+
+    const watchdog = setTimeout(() => {
+      if (!started) fallbackToSynth();
+    }, 450);
+    activeSynthTimers.push(watchdog);
+
+    u.onstart = () => {
+      if (settled || broadcastCancelled) return;
+      started = true;
+      clearTimeout(watchdog);
+      isSpeaking = true;
+      updateEngineBadge("NATIVE TTS ACTIVE", "tts-ok");
+      crtCaption.textContent = seg.text;
+      if (seg.glitch) triggerGlitch(7, true);
+    };
+
+    u.onend = () => {
+      if (settled || broadcastCancelled) return;
+      settled = true;
+      clearTimeout(watchdog);
+      if (onDone) onDone();
+    };
+
+    u.onerror = () => {
+      clearTimeout(watchdog);
+      fallbackToSynth();
+    };
+
+    window.speechSynthesis.speak(u);
+  }
+
+  // 5-Part Max Headroom Broadcast Script
+  const presentationScript = [
+    { part: 1, text: "Welcome to the 1970s Central Office, where the phone network trusts every tone it hears.", pitch: 1.25, rate: 1.1, glitch: true },
+    { part: 2, text: "Twenty-six hundred hertz! One whistle seizes the trunk because voice and control share the same wire.", pitch: 0.92, rate: 1.08, glitch: true },
+    { part: 3, text: "Blue Box routes the switch. Red Box fakes payphone coins. Silver Box unlocks military priority tones.", pitch: 1.05, rate: 1.05, glitch: false },
+    { part: 4, text: "Mix the control plane with the data plane, and any caller becomes the operator. Sound familiar?", pitch: 1.18, rate: 1.08, glitch: true },
+    { part: 5, text: "Modern AI prompt injection is the exact same flaw, fifty years later. Now grab a box and test the switch!", pitch: 1.0, rate: 1.05, glitch: true }
+  ];
+
+  function stopBroadcast() {
+    broadcastCancelled = true;
+    clearSynthTimers();
+    isSpeaking = false;
+    mouthOpen = 0;
+    if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      window.speechSynthesis.cancel();
+    }
+    broadcastStateEl.textContent = "STANDBY";
+    crtCaption.textContent = "[ BROADCAST HALTED — WORKBENCH READY ]";
+    if (!activeNodes) {
+      activeFreqLabel.textContent = "0 Hz";
+      scopeSourceLabel.textContent = "WAVEFORM: IDLE";
+    }
+  }
+
+  function runBroadcast() {
+    ensureAudio();
+    // Only cancel if actively speaking/pending (avoids iOS/Android cancel-before-speak bug)
+    if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      window.speechSynthesis.cancel();
+    }
+    clearSynthTimers();
+    broadcastCancelled = false;
+    synthFallbackLocked = false;
+    broadcastStateEl.textContent = "ON AIR";
+
+    let idx = 0;
+    function next() {
+      if (broadcastCancelled || idx >= presentationScript.length) {
+        isSpeaking = false;
+        mouthOpen = 0;
+        broadcastStateEl.textContent = "STANDBY";
+        if (!broadcastCancelled) {
+          crtCaption.textContent = "[ PRESENTATION COMPLETE — TRY THE BOXES ]";
+          scopeSourceLabel.textContent = "WAVEFORM: IDLE";
+          activeFreqLabel.textContent = "0 Hz";
+        }
+        return;
+      }
+      const seg = presentationScript[idx++];
+      segmentLabelEl.textContent = `SEGMENT: ${seg.part} / 5`;
+      speakSegment(seg, next);
+    }
+    next();
+  }
+
+  /**
+   * Keeps Max reactive after the broadcast when users trigger switch events.
+   */
+  function maxReact(text) {
+    if (broadcastStateEl.textContent === "ON AIR") return;
+    broadcastCancelled = false;
+    clearSynthTimers();
+    speakSegment({ text, pitch: 1.15, rate: 1.12, glitch: true }, () => {
+      isSpeaking = false;
+      mouthOpen = 0;
+      if (!activeNodes) {
+        activeFreqLabel.textContent = "0 Hz";
+        scopeSourceLabel.textContent = "WAVEFORM: IDLE";
+      }
+    });
+  }
+
+  voiceEngineSelect.addEventListener("change", () => {
+    const val = voiceEngineSelect.value;
+    activeVoiceModeEl.textContent = `MODE: ${val.toUpperCase()}`;
+    synthFallbackLocked = (val === "synth");
+    if (val === "synth") {
+      updateEngineBadge("RETRO SYNTH READY", "synth-active");
+    } else if (audioCtx) {
+      updateEngineBadge("AUDIO: ONLINE", "tts-ok");
+    }
+  });
+
+  document.getElementById("runBroadcastBtn").addEventListener("click", runBroadcast);
+  document.getElementById("stopBroadcastBtn").addEventListener("click", stopBroadcast);
+  document.getElementById("forceGlitchBtn").addEventListener("click", () => {
+    ensureAudio();
+    triggerGlitch(10, true);
+  });
+
+  /* ==========================================================================
+     6. SIMULATED 1970s CENTRAL OFFICE SWITCH & PHREAKING BOXES
+     ========================================================================== */
+  let trunkSeized = false;
+  let mfBuffer = [];
+  let coinCents = 0;
+  let seizeTimer = null;
+
+  // Mode Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.setAttribute("aria-selected", "false"));
+      document.querySelectorAll(".box-pane").forEach(p => p.classList.remove("active"));
+      btn.setAttribute("aria-selected", "true");
+      document.getElementById(`pane-${btn.dataset.tab}`).classList.add("active");
+    });
+  });
+
+  // --- BLUE BOX (Authentic Bell System MF Frequencies) ---
+  const MF_KEYS = [
+    { label: "1", freqs: [700, 900] },
+    { label: "2", freqs: [700, 1100] },
+    { label: "3", freqs: [900, 1100] },
+    { label: "4", freqs: [700, 1300] },
+    { label: "5", freqs: [900, 1300] },
+    { label: "6", freqs: [1100, 1300] },
+    { label: "7", freqs: [700, 1500] },
+    { label: "8", freqs: [900, 1500] },
+    { label: "9", freqs: [1100, 1500] },
+    { label: "KP", freqs: [1100, 1700], sub: "START" },
+    { label: "0", freqs: [1300, 1500] },
+    { label: "ST", freqs: [1500, 1700], sub: "ROUTE" }
+  ];
+
+  const seizeBtn = document.getElementById("seizeBtn");
+  function beginSeize(e) {
+    e.preventDefault();
+    seizeBtn.classList.add("holding");
+    startHeldTone([2600], "2600Hz SEIZE");
+    seizeTimer = setTimeout(() => {
+      trunkSeized = true;
+      mfBuffer = [];
+      trunkStateEl.textContent = "SEIZED";
+      trunkStateEl.className = "status-val seized";
+      mfRegisterEl.textContent = "AWAITING KP";
+      logSwitch("2600 Hz detected — trunk seized! Switch wink-back sent.");
+      // Simulated switch wink-back tone after release
+      playToneBurst([440, 480], 0.12, 0.08);
+      maxReact("Wink received! Trunk seized at twenty-six hundred hertz!");
+    }, 450);
+  }
+
+  function endSeize() {
+    seizeBtn.classList.remove("holding");
+    if (seizeTimer) { clearTimeout(seizeTimer); seizeTimer = null; }
+    stopHeldTone();
+  }
+
+  seizeBtn.addEventListener("pointerdown", beginSeize);
+  seizeBtn.addEventListener("pointerup", endSeize);
+  seizeBtn.addEventListener("pointerleave", endSeize);
+  seizeBtn.addEventListener("pointercancel", endSeize);
+
+  function handleMFKey(key) {
+    if (!trunkSeized) {
+      logSwitch(`Ignored MF ${key} — hold 2600 Hz first to seize trunk.`);
+      return;
+    }
+    if (key === "KP" || key === "KP2") {
+      mfBuffer = [key];
+      trunkStateEl.textContent = "DIALING";
+      trunkStateEl.className = "status-val dialing";
+      mfRegisterEl.textContent = key;
+      logSwitch(`${key} received. Register open for routing digits.`);
+      return;
+    }
+    if (mfBuffer[0] !== "KP" && mfBuffer[0] !== "KP2") {
+      logSwitch("Press KP or KP2 first to open the MF register.");
+      return;
+    }
+    if (key === "ST") {
+      const digits = mfBuffer.slice(1).join("");
+      mfRegisterEl.textContent = `${mfBuffer[0]}-${digits || "NONE"}-ST`;
+      trunkSeized = false;
+      trunkStateEl.textContent = "CONNECTED";
+      trunkStateEl.className = "status-val connected";
+
+      if (digits === "555") {
+        logSwitch("ROUTED -> BELL TIME & TEMP (AT THE TONE, 1985 WILL BE...)");
+        playToneBurst([1000], 0.18, 0.1);
+        maxReact("Time and Temp! Classic free long-distance test!");
+      } else if (digits === "2600") {
+        logSwitch("ROUTED -> VINTAGE BBS NODE (2400 BAUD CARRIER HANDSHAKE)");
+        playToneBurst([2100], 0.2, 0.05);
+        playToneBurst([1200, 2225], 0.25, 0.28);
+        maxReact("Carrier detected! Welcome to the Vintage BBS!");
+      } else if (digits === "1987") {
+        logSwitch("ROUTED -> CHICAGO SIGNAL INTRUSION (CH-11 OVERRIDE)");
+        triggerGlitch(14, true);
+        maxReact("Catch the wave! Signal intrusion detected!");
+      } else if (digits === "000") {
+        logSwitch("ROUTED -> OPERATOR INTERCEPT (TRIPLE-ZERO TANDEM)");
+        playToneBurst([913.8], 0.15, 0.05);
+        playToneBurst([1370.6], 0.15, 0.22);
+        playToneBurst([1776.7], 0.2, 0.39);
+        maxReact("Operator intercept! Hang up and try again!");
+      } else {
+        logSwitch(`ROUTED -> TANDEM TRUNK #${digits || "000"} (LOOPBACK CONNECTED)`);
+        maxReact(`Routed to tandem ${digits || "000"}! Control plane owned.`);
+      }
+      return;
+    }
+    if (mfBuffer.length < 10) {
+      mfBuffer.push(key);
+      mfRegisterEl.textContent = mfBuffer.join("-");
+    }
+  }
+
+  function createMFButton(item) {
+    const btn = document.createElement("button");
+    btn.className = "tone-key";
+    btn.innerHTML = `<span class="key-main">${item.label}</span><span class="key-sub">${item.sub || item.freqs.join("+")}</span>`;
+    btn.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      btn.classList.add("pressing");
+      startHeldTone(item.freqs, `MF ${item.label}`);
+      handleMFKey(item.label);
+    });
+    const release = () => { btn.classList.remove("pressing"); stopHeldTone(); };
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+    return btn;
+  }
+
+  const blueKeypad = document.getElementById("blueKeypad");
+  MF_KEYS.forEach(item => blueKeypad.appendChild(createMFButton(item)));
+  document.getElementById("blueKp2Row").appendChild(
+    createMFButton({ label: "KP2", freqs: [1300, 1700], sub: "INTL START (1300+1700)" })
+  );
+
+  // --- RED BOX (Payphone Coin Tones) ---
+  document.querySelectorAll(".coin-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const cents = Number(btn.dataset.coin);
+      playRedBoxCoin(cents);
+      coinCents += cents;
+      coinCreditEl.textContent = `$${(coinCents / 100).toFixed(2)}`;
+      const tapeTag = cassetteToggle.checked ? " [CASSETTE]" : "";
+      logSwitch(`Red Box +${cents}¢${tapeTag} -> Credit: $${(coinCents / 100).toFixed(2)}`);
+      if (cents === 25 || (coinCents >= 25 && coinCents - cents < 25)) {
+        maxReact("Quarter accepted! Operator thinks you paid!");
+      }
+    });
+  });
+
+  document.getElementById("resetCreditBtn").addEventListener("click", () => {
+    coinCents = 0;
+    coinCreditEl.textContent = "$0.00";
+    logSwitch("Coin return pulled. Payphone credit reset to $0.00.");
+  });
+
+  // --- SILVER BOX (DTMF + AUTOVON 4th Column) ---
+  const DTMF_ROWS = [697, 770, 852, 941];
+  const DTMF_COLS = [1209, 1336, 1477, 1633];
+  const SILVER_LAYOUT = [
+    ["1", "2", "3", { k: "A", sub: "FO", auto: true, name: "Flash Override" }],
+    ["4", "5", "6", { k: "B", sub: "F", auto: true, name: "Flash" }],
+    ["7", "8", "9", { k: "C", sub: "I", auto: true, name: "Immediate" }],
+    ["*", "0", "#", { k: "D", sub: "P", auto: true, name: "Priority" }]
+  ];
+
+  const silverKeypad = document.getElementById("silverKeypad");
+  SILVER_LAYOUT.forEach((row, rIdx) => {
+    row.forEach((cell, cIdx) => {
+      const isObj = typeof cell === "object";
+      const label = isObj ? `${cell.k}/${cell.sub}` : cell;
+      const sub = isObj ? cell.name : `${DTMF_ROWS[rIdx]}+${DTMF_COLS[cIdx]}`;
+      const freqs = [DTMF_ROWS[rIdx], DTMF_COLS[cIdx]];
+
+      const btn = document.createElement("button");
+      btn.className = "tone-key" + (isObj ? " autovon" : "");
+      btn.innerHTML = `<span class="key-main">${label}</span><span class="key-sub">${sub}</span>`;
+
+      btn.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        btn.classList.add("pressing");
+        startHeldTone(freqs, `DTMF ${label}`);
+        if (isObj) {
+          logSwitch(`AUTOVON ${label} (${cell.name}) — ${freqs.join("+")} Hz`);
+          maxReact(`AUTOVON ${cell.name} override! Clearing the line!`);
+        } else {
+          logSwitch(`DTMF ${label} (${freqs.join("+")} Hz)`);
+        }
+      });
+      const release = () => { btn.classList.remove("pressing"); stopHeldTone(); };
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointerleave", release);
+      btn.addEventListener("pointercancel", release);
+      silverKeypad.appendChild(btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
