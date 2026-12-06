@@ -3,7 +3,7 @@
 > **0 dependencies · 0 build steps · 1 single HTML file**  
 > An interactive 1980s CRT broadcast and simulated 1970s analog central office switch built entirely with vanilla HTML, CSS, Canvas, Web Audio, and Web Speech.
 
-*Historical Telecom Simulation — All central office switch behavior, trunk signaling, and coin tones are simulated 100% client-side for educational and nostalgic purposes. Modern public telephone networks moved to out-of-band signaling (SS7/SIP) decades ago.*
+_Historical Telecom Simulation — All central office switch behavior, trunk signaling, and coin tones are simulated 100% client-side for educational and nostalgic purposes. Modern public telephone networks moved to out-of-band signaling (SS7/SIP) decades ago._
 
 ---
 
@@ -19,6 +19,7 @@
 ## Features
 
 ### 1. Max Headroom CRT Monitor (18 FPS)
+
 - **3D Wireframe Backdrop:** Perspective-projected rotating wireframe cube and horizon grid rendered on a `320×240` offscreen `<canvas>`.
 - **Authentic Video Glitching:** Horizontal slice-tearing, temporal frame-stutters, camera snap-zooms, CSS CRT scanlines, and Web Audio bandpass-filtered static bursts with a live **Glitch Intensity** slider (`LOW` / `MED` / `MAX`).
 - **5-Part Broadcast Presentation:** Connects `2600 Hz` in-band signaling to modern AI prompt injection, with synchronized retro closed captions.
@@ -26,6 +27,7 @@
 - **Reactive Host:** After the broadcast ends, Max glitches back in to react when you seize a trunk, route an Easter egg, or drop a virtual quarter.
 
 ### 2. Simulated 1970s Central Office Switch & Workbench
+
 - **Live Oscilloscope:** Real-time `AnalyserNode` waveform display reacting to every oscillator, coin burst, and synth-voice syllable.
 - **Blue Box (In-Band MF Signaling):**
   - Hold **2600 Hz** to seize the simulated trunk and trigger a switch wink-back.
@@ -48,23 +50,23 @@
 No `npm install`, no bundler, no server required.
 
 1. Download or clone the repository.
-2. Open `phreak85.html` directly in any modern desktop or mobile browser.
+2. Open `phreak_lab_.html` directly in any modern desktop or mobile browser.
 3. Tap **▶ RUN BROADCAST** (or jump straight into the **Blue**, **Red**, or **Silver** box tabs).
 
-*(To deploy on GitHub Pages, simply rename `phreak85.html` to `index.html` or point your Pages branch directly to the folder.)*
+_(To deploy on GitHub Pages, simply rename `phreak_lab.html` to `index.html` or point your Pages branch directly to the folder.)_
 
 ---
 
 ## Browser-Native APIs Used
 
-| Capability | Native API |
-| :--- | :--- |
+| Capability                                                | Native API                                                                                |
+| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | Tone synthesis, tape hiss, bandpass filters & synth voice | Web Audio API (`OscillatorNode`, `BiquadFilterNode`, `GainNode`, `AudioBufferSourceNode`) |
-| Live waveform oscilloscope | Web Audio `AnalyserNode` + 2D `<canvas>` |
-| 18 FPS CRT host, wireframe cube & slice tearing | Offscreen 2D `<canvas>` + `drawImage` strip blitting |
-| Broadcast narration | Web Speech API (`window.speechSynthesis`) with automatic Web Audio fallback |
-| Scanlines, CRT vignette & responsive layout | Pure CSS Grid, Flexbox & `repeating-linear-gradient` |
+| Live waveform oscilloscope                                | Web Audio `AnalyserNode` + 2D `<canvas>`                                                  |
+| 18 FPS CRT host, wireframe cube & slice tearing           | Offscreen 2D `<canvas>` + `drawImage` strip blitting                                      |
+| Broadcast narration                                       | Web Speech API (`window.speechSynthesis`) with automatic Web Audio fallback               |
+| Scanlines, CRT vignette & responsive layout               | Pure CSS Grid, Flexbox & `repeating-linear-gradient`                                      |
 
 ---
 
-*Part of **The Jive Repo** — exploring enterprise architecture and engineering discipline through unapologetically nerdy side projects.*
+_Part of **The Jive Repo** — exploring enterprise architecture and engineering discipline through unapologetically nerdy side projects._
