@@ -664,3 +664,75 @@ Basis: ACTUAL
 Evidence: `Matcher.cs` line 9 (`public const float CosineThreshold = 0.68f;`); PLAN S-005 carries a dated note, commit `6e43037`; user instruction of 2026-12-05, "All as recommended" for C1.
 Traces: S-005, R-005, L-007, L-012
 Status: active
+
+## L-056 SPEC 0.3 adds R-033 to R-035
+
+Date: 2026-12-05
+Stage: followup
+Type: PLAN_CHANGE
+What: SPEC goes from 0.2 to 0.3 with three Should requirements promoted from trim candidates: R-033 (exact match works without the hosted model), R-034 (empty-dataset profile stats) and R-035 (rebuild empty-narrative guard and signature-move order). No existing R-ID changed, and PLAN gets no new slice.
+Why: The behavior was built under S-004, S-008 and S-012 with no R-ID, and the trim had dropped its tests (TT-001, TT-006).
+Basis: ACTUAL
+Evidence: Commit `7a308b6` (SPEC change_log entry 0.3); user instruction of 2026-12-05, "All as recommended" for P-1, P-2 and P-4. The "SPEC version: 0.2" headers in DESIGN, PLAN, this log and CLOSE-OUT are left as written, by the user's choice of 2026-12-05.
+Traces: R-033, R-034, R-035, S-004, S-008, S-012
+Status: active
+
+## L-057 Record the 25 s Gemini timeout as DESIGN D-007
+
+Date: 2026-12-05
+Stage: followup
+Type: DECISION
+What: DESIGN D-007 documents the 25-second timeout on the Gemini HttpClient in `Program.cs`, next to the 3 seconds of the joke source (D-004).
+Why: The value served R-032 but was in no design document (P-3). No earlier document gives the reason, so D-007 says it is inferred from R-032.
+Basis: ACTUAL
+Evidence: Commit `7a308b6`; `Program.cs` sets `client.Timeout = TimeSpan.FromSeconds(25)` for `GeminiClient`; user instruction of 2026-12-05, "All as recommended" for P-3.
+Traces: D-007, D-004, R-032
+Status: active
+
+## L-058 Record the embedding batch size of 100 as DESIGN D-008
+
+Date: 2026-12-05
+Stage: followup
+Type: DECISION
+What: DESIGN D-008 documents that ingest sends embeddings in chunks of at most 100 texts (`GeminiClient.MaxBatchSize`).
+Why: The value was recorded nowhere (P-5). The Gemini embeddings reference documents no maximum per call, so D-008 calls 100 a conservative choice, not a platform limit.
+Basis: ACTUAL
+Evidence: Commit `7a308b6`; `GeminiClient.cs` sets `MaxBatchSize = 100`; a read of the Gemini embeddings reference on 2026-12-05 found no stated limit (the guide's batch-embedding section was not read); user instruction of 2026-12-05, "All as recommended" for P-5.
+Traces: D-008, D-004, R-001
+Status: active
+
+## L-059 Test that an exact match works while the hosted model is unreachable
+
+Date: 2026-12-06
+Stage: followup
+Type: CHANGE
+What: Added `SubmissionTests.R033_ExactMatchWorksWhileHostedModelIsUnreachable`; its Gemini stub throws on every request, and an exact normalized name still returns its outcome with ChallengeCount raised by 1.
+Why: R-033 had no test since TT-001 dropped the call-count test, and this one asserts the outcome, not the call count (B10).
+Basis: ACTUAL
+Evidence: Commit `7779ac9`, about 26 test lines added; 54 tests pass, and in a scratch copy where `Matcher` embedded before the exact lookup the test failed.
+Traces: R-033, R-005, L-033, L-056
+Status: active
+
+## L-060 Test the empty-dataset profile stats
+
+Date: 2026-12-06
+Stage: followup
+Type: CHANGE
+What: Added `ProfileTests.R034_EmptyDatasetProfileStatsHaveZeroTotalAndNoFastestOrMethod`, which asserts total 0 and no fastest defeat or method on an empty database.
+Why: R-034 had no test since TT-006 dropped these assertions. The "—" shown for the null values comes from `ChuckProfile.razor` and is not rendered in a test, by the user's choice of 2026-12-05.
+Basis: ACTUAL
+Evidence: Commit `58489a9`, 11 test lines added; 55 tests pass, and in a scratch copy where the empty method was `""` the test failed.
+Traces: R-034, R-012, R-013, R-014, L-037, L-056
+Status: active
+
+## L-061 Test that rebuild aborts on an empty narrative
+
+Date: 2026-12-06
+Stage: followup
+Type: CHANGE
+What: Added `RebuildTests.R035_RebuildAbortsWithoutWritingOnEmptyNarrative` (empty and whitespace-only), which asserts the message names the empty narrative and both asset files are unchanged. The other half of R-035, no Roundhouse Kick among the other signature moves, is already asserted by `RebuildTests.R029_R030_R016_R017_ValidRebuildReplacesLoreAndDynamicProfilePreservingFixedInvariants`.
+Why: R-035 had no test for the empty-narrative guard in `RebuildRunner`.
+Basis: ACTUAL
+Evidence: Commit `ac26d20`, 18 test lines added; 57 tests pass, and in a scratch copy with the guard deleted both rows failed.
+Traces: R-035, R-031, R-016, L-056
+Status: active
