@@ -750,3 +750,131 @@ Basis: ACTUAL
 Evidence: `python harness/verify.py --all-factions --borg` failed at Cardassian `R-014` (`healthy as soon as Postgres is reachable again`) before the change and exited 0 (681 `ok` lines; `--check-infra` 11 `ok` lines) after rebuilding `cardassian`.
 Traces: R-014, D-013, S-07b, L-061
 Status: active
+
+
+## L-063 Trim T-001: remove completed SP-00 spike
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Deleted `spike/preflight.py` and `spike/requirements.txt` (187 lines) per approved finding `T-001`.
+Why: `SP-00` was already completed and recorded in `DESIGN.md` `SP-001` and `L-008`, no active requirement calls for a shipped pre-flight CLI, and `spike/requirements.txt` duplicated root `requirements.txt` (`B1`, `B7`).
+Basis: ACTUAL
+Evidence: Commit `f31ec69` removed 187 lines; `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (681 `ok`) exited 0 (`692` passed, `0` failed).
+Traces: T-001, L-008, SP-001
+Status: active
+
+
+## L-064 Trim T-004: remove Latin-1 header transcoding in Klingon
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed `headerText` from `klingon/main.go` and replaced its call sites across `klingon/*.go` with `r.Header.Get` (10 lines removed) per approved finding `T-004`.
+Why: No requirement, design decision, or test calls for transcoding non-UTF-8 `obs-text` header bytes as Latin-1 (`B1`, `T1`).
+Basis: ACTUAL
+Evidence: Commit `2516ade` removed 10 lines; after rebuilding `klingon`, `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (681 `ok`) exited 0 (`692` passed, `0` failed).
+Traces: T-004, R-009, L-039
+Status: active
+
+
+## L-065 Trim T-005: remove Latin-1 Kestrel header encoding in Federation
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed the `ConfigureKestrel` Latin-1 header encoding override and unused `using System.Text;` from `federation/Program.cs` (7 lines removed) per approved finding `T-005`.
+Why: No requirement, design decision, or test calls for non-UTF-8 `obs-text` header bytes (`B1`, `T1`).
+Basis: ACTUAL
+Evidence: Commit `8f8bca0` removed 7 lines; after rebuilding `federation`, `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (681 `ok`) exited 0 (`692` passed, `0` failed).
+Traces: T-005, R-009, L-028
+Status: active
+
+
+## L-066 Trim T-006: remove string-to-number coercion in Federation
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed `JsonNumberHandling.AllowReadingFromString` and its comment from `Wire.Json` in `federation/Models.cs` (2 lines removed) per approved finding `T-006`.
+Why: No requirement, design decision (`D-007`), or test expects string-encoded integers for Federation's `version` field (`B1`).
+Basis: ACTUAL
+Evidence: Commit `3232783` removed 2 lines; after rebuilding `federation`, `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (681 `ok`) exited 0 (`692` passed, `0` failed).
+Traces: T-006, R-003, R-008, L-028
+Status: active
+
+
+## L-067 Trim T-002: simplify version parsing in Vulcan
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed the custom `Version` newtype and `TryFrom<Value>` string-to-integer JSON coercion in `vulcan/src/models.rs` and parsed `?version=` directly in `vulcan/src/incoming.rs` (18 net lines removed) per approved finding `T-002`.
+Why: No requirement, design decision (`D-006`, `D-011`), or test expects string-encoded integers for JSON `version` (`B1`).
+Basis: ACTUAL
+Evidence: Commit `bd6984a` removed 18 net lines; after rebuilding `vulcan`, `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (681 `ok`) exited 0 (`692` passed, `0` failed).
+Traces: T-002, R-003, R-004, R-008, L-048
+Status: active
+
+
+## L-068 Trim T-003: remove string-to-integer coercion in Klingon
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed the custom `wholeNumber` type, `UnmarshalJSON`, and unused `"strconv"` import in `klingon/wire.go`, using `*int64` directly (17 net lines removed) per approved finding `T-003`.
+Why: No requirement, design decision (`D-009`), or test expects string-encoded integers for Klingon JSON fields (`B1`).
+Basis: ACTUAL
+Evidence: Commit `a509e1e` removed 17 net lines; after rebuilding `klingon`, `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (681 `ok`) exited 0 (`692` passed, `0` failed).
+Traces: T-003, R-001, R-003, R-008, L-039
+Status: active
+
+
+## L-069 Trim TT-001: drop R-015 should-item test group at T1
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed `r015_diagnostics` and its `TEST_GROUPS` entry from `harness/faction_suite.py` (20 lines removed) per approved finding `TT-001`.
+Why: Tier T1 limits automated tests to acceptance criteria of Must items, and `R-015` is priority `should` in `SPEC.md`.
+Basis: ACTUAL
+Evidence: Commit `0a0ec4d` removed 20 lines; `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (657 `ok`) exited 0 (`668` passed, `0` failed).
+Traces: TT-001, R-015, L-021
+Status: active
+
+
+## L-070 Trim TT-002: drop 150-deep nesting failure-mode test at T1
+
+Date: 2026-12-05
+Stage: trim
+Type: CHANGE
+What: Removed `check_deeply_nested_attributes`, its call in `run_borg_suite`, and unused `import json` from `harness/borg_suite.py` (11 lines removed) per approved finding `TT-002`.
+Why: Tested an unstated 150-level nesting failure mode outside `R-012` Must acceptance criteria with no active requirement or decision (`T1` tier rule, `B7`).
+Basis: ACTUAL
+Evidence: Commit `5007618` removed 11 lines; `python harness/verify.py --check-infra` (11 `ok`) and `--all-factions --borg` (653 `ok`) exited 0 (`664` passed, `0` failed).
+Traces: TT-002, R-012, L-053, L-054
+Status: active
+
+## L-071 Update harness/faction_suite.py docstring count after TT-001
+
+Date: 2026-12-05
+Stage: trim
+Type: PROPOSAL
+What: Update line 1 of `harness/faction_suite.py` from "The 12 black-box test groups" to 11 after `TT-001` removed `r015_diagnostics`.
+Why: The module docstring now disagrees with `TEST_GROUPS`, which holds 11 groups.
+Basis: ACTUAL
+Evidence: `harness/faction_suite.py:1` states 12 groups while `TEST_GROUPS` lists 11 functions after commit `0a0ec4d`.
+Traces: TT-001, L-069
+Status: open
+
+## L-072 Remove unused loop variable profile in harness/borg_suite.py
+
+Date: 2026-12-05
+Stage: trim
+Type: PROPOSAL
+What: Change `for faction, profile in PROFILES.items():` to `for faction in PROFILES:` at `harness/borg_suite.py:155`.
+Why: `profile` is never read inside `check_incremental_update` (`B7`).
+Basis: ACTUAL
+Evidence: Python AST inspection and `harness/borg_suite.py:155-157` show `profile` is unused in `check_incremental_update`.
+Traces: L-054
+Status: open
