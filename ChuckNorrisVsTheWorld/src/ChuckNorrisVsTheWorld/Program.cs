@@ -41,8 +41,22 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
 
 if (args.Length > 0 && args[0].Equals("ingest", StringComparison.OrdinalIgnoreCase))
+    return await RunIngestAsync(app, args);
+
+if (args.Length > 0 && args[0].Equals("rebuild", StringComparison.OrdinalIgnoreCase))
+    return await RunRebuildAsync(app);
+
+await app.Services.GetRequiredService<DefeatStore>().InitializeAsync();
+
+app.UseStaticFiles();
+app.UseAntiforgery();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+await app.RunAsync();
+return 0;
+
+static async Task<int> RunIngestAsync(WebApplication app, string[] arguments)
 {
-    if (args.Length < 2 || string.IsNullOrWhiteSpace(args[1]))
+    if (arguments.Length < 2 || string.IsNullOrWhiteSpace(arguments[1]))
     {
         Console.Error.WriteLine("Usage: ingest <csvPath>");
         return 1;
@@ -51,18 +65,18 @@ if (args.Length > 0 && args[0].Equals("ingest", StringComparison.OrdinalIgnoreCa
     try
     {
         var runner = app.Services.GetRequiredService<IngestRunner>();
-        var result = await runner.RunAsync(args[1]);
+        var result = await runner.RunAsync(arguments[1]);
         Console.WriteLine(result.Message);
         return 0;
     }
     catch (Exception ex)
     {
-        Console.Error.WriteLine($"Ingest failed for '{args[1]}': {ex.Message}");
+        Console.Error.WriteLine($"Ingest failed for '{arguments[1]}': {ex.Message}");
         return 1;
     }
 }
 
-if (args.Length > 0 && args[0].Equals("rebuild", StringComparison.OrdinalIgnoreCase))
+static async Task<int> RunRebuildAsync(WebApplication app)
 {
     try
     {
@@ -83,11 +97,3 @@ if (args.Length > 0 && args[0].Equals("rebuild", StringComparison.OrdinalIgnoreC
         return 1;
     }
 }
-
-await app.Services.GetRequiredService<DefeatStore>().InitializeAsync();
-
-app.UseStaticFiles();
-app.UseAntiforgery();
-app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
-await app.RunAsync();
-return 0;
