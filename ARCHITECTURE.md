@@ -405,7 +405,7 @@ a person's own judgment rather than a state machine's transition table.
 ### The failure mode this repository is built to resist
 
 Every prompt across `healthy-ai/`, `thinking/`, `code-dojo/`, `dev-workflow/`, `clean-code/`, `training/`,
-`writing/`, `job-search/`, `geeky/`, and `health/`—ten independently designed families, 130 prompts, and
+`writing/`, `job-search/`, `geeky/`, `health/`, and `methodologies/`—eleven independently designed families, 142 prompts, and
 23 fidelity checklists—fights one named failure mode: **the AI
 quietly doing the cognitive work the human was supposed to do.** The instruction-tuned gravity of a
 modern LLM pulls toward resolving, converging, and answering. Left unconstrained, that gravity is not
@@ -439,7 +439,7 @@ be maximally helpful:
   enforces between the rule-based baseline and the LLM triage result: a claim that hasn't been checked
   against something that cannot be talked out of its answer is provisional, not proven.
 
-Four further families extend the same idea in different directions:
+Five further families extend the same idea in different directions:
 
 - **Stage-gated files and anti-bloat contracts.** `clean-code/` sequences a full build into five
   file-backed stages assembled from a single `kernel.md` (Kickoff, Requirements interview/reconciliation,
@@ -466,6 +466,13 @@ Four further families extend the same idea in different directions:
   gate with an explicit stop, fabrication bans on anything verifiable, and a mandatory "what you didn't
   want to hear" section in every output format. They are the interaction-level counterpart of a
   code-owned guardrail.
+- **Rules in the prompt, history in a ledger you keep.** `methodologies/` wraps deterministic delivery
+  rules (WIP limits and Little's Law for Kanban, carry-forward constraints for Agile, signed baselines and the
+  critical path for Waterfall) in a by-the-book auditor persona, Jeff Albertson by default or Leslie Knope, who
+  enforces the same canon with identical strictness. The state is an XML ledger the user maintains and pastes
+  back in, so a later prompt cites exact dates and IDs from the record instead of a stateless model's memory
+  of one meeting. When the ledger cannot answer a status question, the deep-work shield says so rather than
+  inventing a status, and the critique is aimed at the artifact, the process, and the math, never the person.
 
 ### Substrate awareness: the constraint has to survive the model underneath it
 
