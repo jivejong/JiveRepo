@@ -603,7 +603,7 @@ Why: The repo is public and the package is a direct runtime dependency of the da
 Basis: ACTUAL
 Evidence: Build warning NU1903 in `docs/trim/BASELINE.md` and on every `dotnet test` run.
 Traces: D-002, L-002
-Status: open
+Status: accepted
 
 ## L-051 Make the Embedding column required
 
@@ -615,7 +615,7 @@ Why: The nullable column and the filter now guard a state no code path produces 
 Basis: ACTUAL
 Evidence: `DefeatStore.cs` line 25 (`Embedding BLOB NULL`) and line 265 (the filter); `InsertAsync` and `InsertBatchAsync` always set the value.
 Traces: L-043, D-002
-Status: open
+Status: rejected
 
 ## L-052 Test a typed description on a new opponent
 
@@ -627,7 +627,7 @@ Why: No test submits a description on the miss path, so `NewRecord` choosing the
 Basis: ACTUAL
 Evidence: `grep -rn "new SubmissionInput(" tests` shows only name-only submissions; `SubmissionPipeline.NewRecord` prefers `input.Description`.
 Traces: R-004, R-007, L-040
-Status: open
+Status: accepted
 
 ## L-053 Close-out at SPEC 0.2
 
@@ -736,3 +736,51 @@ Basis: ACTUAL
 Evidence: Commit `ac26d20`, 18 test lines added; 57 tests pass, and in a scratch copy with the guard deleted both rows failed.
 Traces: R-035, R-031, R-016, L-056
 Status: active
+
+## L-062 Pin SQLitePCLRaw.lib.e_sqlite3 at 3.53.3
+
+Date: 2026-12-06
+Stage: followup
+Type: CHANGE
+What: Added a direct reference to `SQLitePCLRaw.lib.e_sqlite3` 3.53.3 in `ChuckNorrisVsTheWorld.csproj`, so the native SQLite is 3.53.3 instead of the transitive 2.1.11. `Microsoft.Data.Sqlite` stays at 10.0.0.
+Why: NU1903 flagged 2.1.11 on every build for GHSA-2m69-gcr7-jv3q (CVE-2025-6965, fixed in SQLite 3.50.2), and a direct reference was the smallest fix (L-050).
+Basis: ACTUAL
+Evidence: Commit `34b3639`, one line added; 57 tests pass, no NU1903 warning, `dotnet list package --vulnerable --include-transitive` reports none, and a scratch probe loaded SQLite 3.53.3. User approval of 2026-12-06 for the new package (B8); the app was not launched and no live Gemini ingest was run.
+Traces: D-002, L-002, L-050
+Status: active
+
+## L-063 Reject making the Embedding column required
+
+Date: 2026-12-06
+Stage: followup
+Type: DECISION
+What: L-051 is rejected; `Defeats.Embedding` stays `BLOB NULL` and `GetAllEmbeddingsAsync` keeps its `WHERE Embedding IS NOT NULL` filter.
+Why: `CREATE TABLE IF NOT EXISTS` would not change an existing database, and dropping the filter would throw on any old row with a NULL embedding. T1 has no migration system, and the change gains nothing observable.
+Basis: ACTUAL
+Evidence: `DefeatStore.cs` `InitializeAsync` and `GetAllEmbeddingsAsync`; user instruction of 2026-12-05, "Reject" for A2. No database exists in the launch folder, and the git-ignored root `chucknorris.db` was not opened.
+Traces: L-043, L-051, D-002
+Status: active
+
+## L-064 Name R-035 in the test that covers its second criterion
+
+Date: 2026-12-06
+Stage: followup
+Type: PROPOSAL
+What: Rename `RebuildTests.R029_R030_R016_R017_ValidRebuildReplacesLoreAndDynamicProfilePreservingFixedInvariants` to include R-035, since it is the only test that asserts Roundhouse Kick is kept out of the other signature moves.
+Why: The test's name does not trace to R-035, so a reader looking for R-035 tests finds only the empty-narrative one (L-061).
+Basis: ACTUAL
+Evidence: `RebuildTests.cs` asserts `Assert.Equal(["Quantum Stare"], dynamicProfile.OtherSignatureMoves)` after the stub returns "Roundhouse Kick" among the moves; not renamed because the follow-up rules forbid editing a test the item does not name.
+Traces: R-035, R-016, L-061
+Status: open
+
+## L-065 Bring CLOSE-OUT up to date with SPEC 0.3
+
+Date: 2026-12-06
+Stage: followup
+Type: PROPOSAL
+What: Update `docs/CLOSE-OUT.md` (open items, coverage table, test count) or add an addendum, since it still lists L-050 to L-052 and P-1 to P-5 as open, shows 52 tests and has no rows for R-033 to R-035.
+Why: A reader of CLOSE-OUT alone would believe five promotion candidates and three proposals are still open.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md` "Open items" and "Requirement coverage" at `74cbd6f`; the user chose on 2026-12-05 to leave CLOSE-OUT as a dated record, so this is not applied.
+Traces: L-053, L-056
+Status: open
