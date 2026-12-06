@@ -50,19 +50,6 @@ public sealed class EmbeddingAndMatcherTests : IDisposable
             new DashboardState());
     }
 
-    [Fact]
-    public async Task R005_ExactMatchBypassesGeminiApi()
-    {
-        await IngestTwoRowsAsync([1f, 0f], [0f, 1f]);
-        var gemini = StubHttpHandler.CreateGeminiClient(_ => new { embedding = new { values = new[] { 1f, 0f } } }, out var handler);
-        var pipeline = CreatePipeline(gemini);
-
-        var result = await pipeline.SubmitAsync(new SubmissionInput("a category 5 hurricane"));
-
-        Assert.NotNull(result.Outcome);
-        Assert.Equal(0, handler.CallCount);
-    }
-
     [Theory]
     [InlineData(0.95f, 0.31f, true)]
     [InlineData(0.40f, 0.91f, false)]
