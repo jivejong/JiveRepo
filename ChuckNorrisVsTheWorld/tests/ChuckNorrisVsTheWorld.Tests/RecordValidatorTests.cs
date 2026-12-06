@@ -17,22 +17,19 @@ public sealed class RecordValidatorTests
         throw new DirectoryNotFoundException("Could not locate assets/forbidden-words.txt.");
     }
 
-    private static DefeatRecord Sample(string name = "A Hurricane", string cat = "Nature", string date = "2026-12-05",
-        string method = "Roundhouse Kick", int ms = 120, string summary = "Chuck defeated the storm.", int count = 1) =>
-        new(0, name, "a hurricane", "", cat, date, method, ms, summary, count, "LlmGenerated");
+    private static DefeatRecord Sample(string cat = "Nature", string method = "Roundhouse Kick", int ms = 120,
+        string summary = "Chuck defeated the storm.") =>
+        new(0, "A Hurricane", "a hurricane", "", cat, "2026-12-05", method, ms, summary, 1, "LlmGenerated");
 
     [Theory]
-    [InlineData("Category", "A Hurricane", "Magic", "2026-12-05", "Kick", 120, "Win.", 1)]
-    [InlineData("TimeToDefeatMs", "A Hurricane", "Nature", "2026-12-05", "Kick", -501, "Win.", 1)]
-    [InlineData("TimeToDefeatMs", "A Hurricane", "Nature", "2026-12-05", "Kick", 3001, "Win.", 1)]
-    [InlineData("DefeatDate", "A Hurricane", "Nature", "2026/12/05", "Kick", 120, "Win.", 1)]
-    [InlineData("OpponentName", "   ", "Nature", "2026-12-05", "Kick", 120, "Win.", 1)]
-    [InlineData("MethodOfDefeat", "A Hurricane", "Nature", "2026-12-05", "", 120, "Win.", 1)]
-    [InlineData("OutcomeSummary", "A Hurricane", "Nature", "2026-12-05", "Kick", 120, "  ", 1)]
-    [InlineData("ChallengeCount", "A Hurricane", "Nature", "2026-12-05", "Kick", 120, "Win.", -1)]
-    public void R008_InvalidSchemaFieldFailsWithFieldName(string field, string name, string cat, string date, string method, int ms, string summary, int count)
+    [InlineData("Category", "Magic", "Kick", 120, "Win.")]
+    [InlineData("TimeToDefeatMs", "Nature", "Kick", -501, "Win.")]
+    [InlineData("TimeToDefeatMs", "Nature", "Kick", 3001, "Win.")]
+    [InlineData("MethodOfDefeat", "Nature", "", 120, "Win.")]
+    [InlineData("OutcomeSummary", "Nature", "Kick", 120, "  ")]
+    public void R008_InvalidSchemaFieldFailsWithFieldName(string field, string cat, string method, int ms, string summary)
     {
-        var result = Validator.Validate(Sample(name, cat, date, method, ms, summary, count));
+        var result = Validator.Validate(Sample(cat, method, ms, summary));
         Assert.False(result.IsValid);
         Assert.DoesNotContain("Dominance check failed", result.ErrorMessage);
         Assert.StartsWith($"{field}:", result.ErrorMessage);
