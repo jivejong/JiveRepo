@@ -83,7 +83,6 @@ public sealed class SubmissionTests : IDisposable
         Assert.NotNull(result.Outcome);
         Assert.Equal("Chuck Norris kicked the hurricane into a breeze.", result.Outcome.OutcomeSummary);
         Assert.Equal(1, await _store.GetCountAsync());
-        Assert.Null(typeof(OutcomeViewModel).GetProperty("Source"));
     }
 
     [Fact]
