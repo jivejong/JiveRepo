@@ -1,8 +1,86 @@
 # Quadrant Subspace Ledger
 
-A Star Trek: The Next Generation themed log system shared by six faction services—Ferengi (Python/FastAPI/psycopg3, port `8081`), Federation (C# .NET 11/Npgsql/Dapper, port `8082`), Cardassian (Java 25/Spring Boot/JdbcClient, port `8083`), Klingon (Go/`net/http`/pgx/sqlc, port `8084`), Romulan (Node.js 24/TypeScript/Fastify/Zod/pg, port `8085`), and Vulcan (Rust/axum/sqlx/serde, port `8086`)—all implementing the same eight-route transactional HTTP contract over PostgreSQL, direct HTTPS Gemini 3.1 Flash-Lite synthesis, on-demand BigQuery batch assimilation, and a zero-build single-file operations console and analytics dashboard served from port `8081`.
+A Star Trek: The Next Generation themed polyglot backend and analytics system. Six independent faction services—written in Python, C#, Java, Go, TypeScript, and Rust—implement the exact same eight-route transactional HTTP contract over PostgreSQL, direct HTTPS AI payload synthesis with Gemini 3.1 Flash-Lite, on-demand medallion ELT into Google BigQuery, and a zero-build single-file operations console and cross-faction analytics dashboard.
 
-See [SPEC.md](SPEC.md) for the requirements.
+See [SPEC.md](SPEC.md) for the locked requirements and data contracts.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Console["Operations Console & Dashboard<br/>(console/index.html on :8081)"]
+    subgraph Factions["Six Polyglot Faction Services (localhost:8081-8086)"]
+        F1["Ferengi :8081<br/>Python / FastAPI / psycopg3<br/>+ Borg Router & Console"]
+        F2["Federation :8082<br/>C# .NET 11 / Dapper"]
+        F3["Cardassian :8083<br/>Java 25 / Spring Boot / JdbcClient"]
+        F4["Klingon :8084<br/>Go / net/http / pgx / sqlc"]
+        F5["Romulan :8085<br/>Node 24 / TS / Fastify / pg"]
+        F6["Vulcan :8086<br/>Rust / axum / sqlx"]
+    end
+    Gemini["Gemini 3.1 Flash-Lite<br/>Direct HTTPS REST (no SDK)"]
+    PG[("PostgreSQL 17 (Bronze)<br/>6 faction tables + idempotency_keys<br/>+ audit_events + borg_watermarks")]
+    BQ[("Google BigQuery (Silver & Gold)<br/>staging_batch -> MERGE -> unified_logs<br/>Gold Views (24h query cache)")]
+
+    Console -->|CORS HTTP + X-Trace-Id| Factions
+    Factions -->|POST /simulate/*| Gemini
+    Factions -->|Explicit SQL txns, pool 5-10| PG
+    F1 -->|POST /borg/assimilate<br/>Batch Load + MERGE| BQ
+    F1 -->|GET /borg/dashboard<br/>Cached Gold Views| BQ
+```
+
+## What the Pipeline Does
+
+1. **Operational Bronze CRUD & Concurrency Control (`8081`–`8086` -> PostgreSQL `bronze`):**
+   - Each faction service validates incoming payloads strictly at its language boundary, rejecting unknown fields, immutable-field edits, null patch fields, and precision overflows with RFC 9457 Problem Details (`application/problem+json`, `422`).
+   - Updates (`PATCH /logs/{id}`) and hard deletes (`DELETE /logs/{id}?version={n}`) enforce optimistic locking atomically via `WHERE id = $1 AND version = $2`, returning `404` when absent and `409` on stale versions.
+   - Optional `Idempotency-Key` headers acquire a transaction-scoped PostgreSQL advisory lock (`pg_advisory_xact_lock`), hash the canonical request (`METHOD|PATH|QUERY|CANONICAL_JSON_BODY`) with SHA-256, replay saved outcomes without repeating work or synthesis, and reject key reuse with a different payload (`422`).
+   - Every committed `CREATE`, `PATCH`, `ESCALATE`, or `DELETE` atomically writes an immutable row to `bronze.audit_events` inside the same database transaction; rejected mutations write zero audit rows.
+
+2. **AI Payload Synthesis & Uniform Execution Traces (`POST /simulate/*` -> Gemini REST):**
+   - `/simulate/create` and `/simulate/escalate/{id}` call Gemini 3.1 Flash-Lite directly over HTTPS REST (no LLM SDK) with `thinkingLevel: "minimal"`, a strict `responseJsonSchema`, and a hard `maxOutputTokens: 512` ceiling.
+   - Escalations pre-check record existence (`404`) and version (`409`) before calling Gemini so doomed requests spend zero tokens. Upstream outages, timeouts, `429`/`503`, `finishReason: "MAX_TOKENS"`, or schema violations fail fast (`502`/`503`) with zero database writes.
+   - Every simulated response returns a standardized four-stage execution trace (`1_LLM_SYNTHESIS` with prompt/completion/max token counts, `2_TYPE_BOUNDARY`, `3_DB_TRANSACTION`, `4_BORG_ASSIMILATION`) echoing `X-Trace-Id`. Passing `?explain=true` attaches non-mutating `EXPLAIN (FORMAT JSON)` planner metrics to `3_DB_TRANSACTION.query_plan`.
+
+3. **On-Demand Medallion Assimilation (`POST /borg/assimilate` -> BigQuery Silver):**
+   - Triggered explicitly by an operator (serialized via an async lock), the Borg router on port `8081` opens one PostgreSQL transaction that locks all six faction tables and `bronze.audit_events` in `SHARE` mode to capture a consistent watermark timestamp without missing in-flight commits.
+   - It extracts incremental upserts (`updated_at > last_extracted_at`) across all six faction tables plus `'DELETE'` tombstones (`occurred_at > last_extracted_at`) from `bronze.audit_events` (if an identifier was deleted and re-created, the live row wins).
+   - Non-empty batches are uploaded via a single free BigQuery NDJSON `WRITE_TRUNCATE` Batch Load job into `subspace_silver.staging_batch` (no metered streaming inserts), followed by one GoogleSQL `MERGE` into `subspace_silver.unified_logs` that deletes matched tombstones, upserts active records, and computes `canonical_severity` (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`) and `unified_timestamp` deterministically in SQL.
+   - `bronze.borg_watermarks` advances only after BigQuery succeeds; BigQuery errors return `502` and leave watermarks unchanged for safe retry.
+
+4. **Analytics Dashboard & Operations Console (`GET /borg/dashboard`, `GET /` on `8081`):**
+   - `GET /borg/dashboard` queries `subspace_silver.unified_logs` and two Gold SQL views (`subspace_gold.faction_severity_summary` and `subspace_gold.assimilation_overview`) with BigQuery 24-hour query caching enabled, combined with live `bronze.borg_watermarks`.
+   - `console/index.html` is a zero-build single-file browser client that triggers CRUD, synthesis (with optional `?explain=true`), two-request concurrent version-conflict simulations sharing one `X-Trace-Id`, and assimilation while rendering live traces, RFC 9457 problems, and cross-faction analytics.
+
+## Tech Stack
+
+| Faction | Port | Runtime & Framework | Database Layer | Validation | Native PostgreSQL Idioms Exercised |
+| --- | --- | --- | --- | --- | --- |
+| **Ferengi** (+ Borg & Console) | `8081` | Python 3.14, FastAPI, Uvicorn | `psycopg` v3 async + `psycopg-pool` | Pydantic v2 | `SERIAL` PK, exact `NUMERIC(14,2)` (`Decimal`), `JSONB` manifest |
+| **Federation** | `8082` | C# .NET 11, Minimal APIs | `Npgsql` + `Dapper` | `System.Text.Json` + custom validators | `UUID` PK, `TIMESTAMPTZ` (`DateTimeOffset`), `JSONB` hail payload |
+| **Cardassian** | `8083` | Java 25, Spring Boot 4.2 | HikariCP + `JdbcClient` | Jackson + Bean Validation | `BIGINT IDENTITY` PK & version, `INT` range `1–10`, `CHAR(64)` SHA-256 `audit_hash` |
+| **Klingon** | `8084` | Go 1.27, stdlib `net/http` | `pgx/v5` pool + `sqlc` | `encoding/json/v2` strict decode | Caller/service `TEXT` PK (`KLG-{uuid}`), `BIGINT` Unix `battle_epoch`, `INT` `1–10` |
+| **Romulan** | `8085` | Node.js 24, TypeScript 7, Fastify 5 | `pg.Pool` | Zod 4 + safe-integer JSON reviver | `UUID` PK, string-safe `NUMERIC(10,4)` drift, `JSONB` telemetry |
+| **Vulcan** | `8086` | Rust (2024), `axum` 0.8 | `sqlx` 0.9 (runtime-checked, no build DB) | `serde` / `serde_json` (`float_roundtrip`) | Custom PG `ENUM` (`bronze.logic_status`), `DOUBLE PRECISION` (`f64`), `UUID` PK |
+
+**Shared infrastructure:**
+- **Bronze store:** PostgreSQL 17 (`assets/postgres_ddl.sql`), connection pools capped at `5–10` per service.
+- **Silver/Gold warehouse:** Google BigQuery (`warehouse/create_bigquery_objects.py`), Always Free Batch Load + GoogleSQL `MERGE` + 24h cached Gold SQL views.
+- **Synthesis:** Direct HTTPS REST to `gemini-3.1-flash-lite` (`v1beta` `generateContent`).
+- **Delivery:** Six multi-stage Dockerfiles running as non-root users (`nobody`, `app`, `node`), orchestrated by `docker-compose.yml` with loopback-only port publishing and bash `/dev/tcp` healthchecks.
+- **Verification:** Shared Python black-box contract harness (`harness/verify.py`) with a local HTTP Gemini stub (`harness/gemini_stub.py`).
+
+## Engineering Skills & Patterns Represented
+
+- **Polyglot API & wire-contract parity:** Six languages implementing one identical HTTP, timestamp (`UTC Z`), error (`RFC 9457`), and execution-trace contract verified by a single shared black-box suite.
+- **Explicit SQL without heavy ORMs:** Hand-written parameterized SQL and explicit transaction boundaries across six distinct database drivers (`psycopg3`, `Dapper`, `JdbcClient`, `pgx`/`sqlc`, `pg`, `sqlx`).
+- **Optimistic concurrency control:** Atomic compare-and-increment updates and version-checked hard deletes (`WHERE id = $1 AND version = $2`) tested under concurrent conflicting writes.
+- **Transactional idempotency:** Request canonicalization, SHA-256 payload fingerprinting, and `pg_advisory_xact_lock` serialization committing the mutation and idempotency record atomically.
+- **Immutable audit logging & CDC tombstones:** Atomic `bronze.audit_events` writes powering both auditability and downstream warehouse delete propagation.
+- **Cost-bounded, fail-fast LLM integration:** Direct HTTPS REST calls without third-party SDKs, strict JSON schema output, `maxOutputTokens` enforcement, token-usage telemetry, and pre-LLM conflict short-circuiting.
+- **Non-mutating query diagnostics:** Opt-in `?explain=true` executing `EXPLAIN (FORMAT JSON)` without altering persisted rows or sequences.
+- **Free-tier medallion ELT:** Lock-consistent incremental watermarks, `WRITE_TRUNCATE` NDJSON batch staging, deterministic SQL-side canonical normalization inside `MERGE`, and 24-hour cached Gold views.
+- **Observability & error hygiene:** Caller-propagated `X-Trace-Id` across success and error responses, uniform RFC 9457 Problem Details, and database-outage readiness recovery.
+- **Container security & contract testing:** Multi-stage non-root images, runtime read-only credential mounts, loopback-only binding, and deterministic black-box testing via a local external-I/O stub.
 
 ## Prerequisites
 
