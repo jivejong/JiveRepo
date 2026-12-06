@@ -1,6 +1,5 @@
+@inherits DashboardComponent
 @inject DefeatStore DefeatStore
-@inject DashboardState DashboardState
-@implements IDisposable
 
 <section class="card" aria-label="Time to Defeat Distribution">
     <div class="card-header">
@@ -48,19 +47,8 @@
 @code {
     private IReadOnlyList<BucketCount> Buckets { get; set; } = [];
 
-    protected override async Task OnInitializedAsync()
-    {
-        DashboardState.Changed += HandleDashboardChanged;
-        Buckets = await DefeatStore.GetTimeToDefeatBucketsAsync();
-    }
-
-    private void HandleDashboardChanged() => _ = InvokeAsync(RefreshAsync);
-
-    private async Task RefreshAsync()
+    protected override async Task LoadAsync()
     {
         Buckets = await DefeatStore.GetTimeToDefeatBucketsAsync();
-        StateHasChanged();
     }
-
-    public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
 }

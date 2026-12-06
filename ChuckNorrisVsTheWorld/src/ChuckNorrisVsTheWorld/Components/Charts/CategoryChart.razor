@@ -1,6 +1,5 @@
+@inherits DashboardComponent
 @inject DefeatStore DefeatStore
-@inject DashboardState DashboardState
-@implements IDisposable
 
 <section class="card" aria-label="Category Breakdown">
     <div class="card-header">
@@ -38,19 +37,8 @@
     private IReadOnlyList<CategoryCount> Counts { get; set; } = [];
     private int TotalCount => Counts.Sum(c => c.Count);
 
-    protected override async Task OnInitializedAsync()
-    {
-        DashboardState.Changed += HandleDashboardChanged;
-        Counts = await DefeatStore.GetCategoryCountsAsync();
-    }
-
-    private void HandleDashboardChanged() => _ = InvokeAsync(RefreshAsync);
-
-    private async Task RefreshAsync()
+    protected override async Task LoadAsync()
     {
         Counts = await DefeatStore.GetCategoryCountsAsync();
-        StateHasChanged();
     }
-
-    public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
 }

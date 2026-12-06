@@ -1,6 +1,5 @@
+@inherits DashboardComponent
 @inject DefeatStore DefeatStore
-@inject DashboardState DashboardState
-@implements IDisposable
 
 <section class="card" aria-label="Defeats Over Time">
     <div class="card-header">
@@ -52,19 +51,8 @@
 @code {
     private IReadOnlyList<YearCount> Years { get; set; } = [];
 
-    protected override async Task OnInitializedAsync()
-    {
-        DashboardState.Changed += HandleDashboardChanged;
-        Years = await DefeatStore.GetDefeatsByYearAsync();
-    }
-
-    private void HandleDashboardChanged() => _ = InvokeAsync(RefreshAsync);
-
-    private async Task RefreshAsync()
+    protected override async Task LoadAsync()
     {
         Years = await DefeatStore.GetDefeatsByYearAsync();
-        StateHasChanged();
     }
-
-    public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
 }

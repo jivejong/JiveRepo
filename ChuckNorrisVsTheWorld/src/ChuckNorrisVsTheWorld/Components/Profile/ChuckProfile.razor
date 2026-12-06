@@ -1,7 +1,6 @@
+@inherits DashboardComponent
 @inject ContentStore ContentStore
 @inject DefeatStore DefeatStore
-@inject DashboardState DashboardState
-@implements IDisposable
 
 <section class="card" aria-label="Chuck Norris Profile">
     <div class="card-header">
@@ -87,21 +86,14 @@
     private DynamicProfile? _dynamic;
     private ProfileStats _stats = new(0, null, null);
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         _fixed = ContentStore.LoadFixedProfile();
         _dynamic = ContentStore.LoadDynamicProfile();
-        DashboardState.Changed += HandleDashboardChanged;
-        _stats = await DefeatStore.GetProfileStatsAsync();
     }
 
-    private void HandleDashboardChanged() => _ = InvokeAsync(RefreshAsync);
-
-    private async Task RefreshAsync()
+    protected override async Task LoadAsync()
     {
         _stats = await DefeatStore.GetProfileStatsAsync();
-        StateHasChanged();
     }
-
-    public void Dispose() => DashboardState.Changed -= HandleDashboardChanged;
 }
