@@ -43,18 +43,6 @@ public sealed class SubmissionTests : IDisposable
         ]);
     }
 
-    [Fact]
-    public async Task R004_ValidOpponentSubmissionReturnsOutcome()
-    {
-        await SeedHurricaneAsync();
-
-        var result = await _pipeline.SubmitAsync(new SubmissionInput("A Category 5 Hurricane", "Storm"));
-
-        Assert.Null(result.ErrorMessage);
-        Assert.NotNull(result.Outcome);
-        Assert.Equal("Chuck Norris kicked the hurricane into a breeze.", result.Outcome.OutcomeSummary);
-    }
-
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -74,7 +62,7 @@ public sealed class SubmissionTests : IDisposable
     [Theory]
     [InlineData("A Category 5 Hurricane")]
     [InlineData("  a   category 5   hurricane  ")]
-    public async Task R005_ExactNormalizedMatchReturnsExistingOutcomeWithoutInsert(string submittedName)
+    public async Task R004_R005_ExactNormalizedMatchReturnsExistingOutcomeWithoutInsert(string submittedName)
     {
         await SeedHurricaneAsync();
 
