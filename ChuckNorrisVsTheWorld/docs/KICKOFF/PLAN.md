@@ -19,6 +19,7 @@ Notes:
 - Appetite check: 5 `S` (2.5) + 7 `M` (7.0) = 9.5 sessions (~19–28.5 hours at 2–3 hours/session), within the 30-hour Phase 1 MVP appetite; Must-only slices (`S-001`, `S-003`–`S-009`) total 6.5 sessions (~13–19.5 hours).
 - Review checkpoints (per working constraint): Build Phase 1 Spikes (`S-001`–`S-002`), Build Phase 2 MVP Musts (`S-003`–`S-009`), Build Phase 3 Shoulds (`S-010`–`S-012`).
 - Existing repo assets (`assets/Reference.md`, `assets/Lore.md`) are used directly; starter files for `assets/profile.fixed.json`, `assets/profile.dynamic.json`, `assets/forbidden-words.txt`, `assets/blocked-words.txt`, and a fixture CSV enable automated tests and local runs until Jong drops in final authored content.
+- Implementation note (2026-12-05): the trim removed the interfaces that S-004 to S-010 name (`IGeminiClient`, `IJokeSourceClient`, `IDefeatStore`, `IRecordValidator`, `IContentStore`), made `GetDisplayLore` synchronous, and dropped `FailedField` and `IsDominanceFailure` from `ValidationResult`. The validator now checks only the model-generated fields, not every DC-01 field. The slice text below is unchanged; see L-045 to L-048.
 
 ## S-001 Spike SP-001: verify Gemini Flash Lite 3.1 + embedding model IDs, <30s latency, and cosine threshold
 
@@ -54,6 +55,8 @@ Builds: Typed `GeminiClient` embedding calls (`embedContent` for single query, `
 Touches: `GeminiClient`, `IngestRunner`, `Matcher`, `DefeatStore`.
 Interfaces: `IGeminiClient.EmbedAsync(string text)` and `BatchEmbedAsync(IReadOnlyList<string> texts)` (D-004, D-003); `IDefeatStore.GetAllEmbeddingsAsync()` returning `(int Id, float[] Vector)` (D-002, D-003, D-006); cosine threshold from config initialized from SP-001 (R-005).
 Not in this slice: `generateContent` miss generation (`S-007`), local ONNX embeddings (Rejected in DESIGN.md).
+
+Implementation note (2026-12-05): the cosine threshold is the constant `Matcher.CosineThreshold` (0.68, from SP-001), not a config value; see L-055.
 
 ## S-006 Record validator: DC-01 schema check and whole-word dominance check
 
