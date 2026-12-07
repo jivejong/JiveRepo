@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'Pet Me 2X';
+  src: url('../../fonts/petme2x/PetMe2X.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="vic20"] {
+  --screen-bg: #ffffff;
+  --screen-fg: #2e2c9b;
+  --border-bg: #70a4b2;
+  --cursor-color: #2e2c9b;
+  --font: 'Pet Me 2X', ui-monospace, monospace;
+}
+
+[data-skin="vic20"] #bezel { background: var(--border-bg); padding: 20px; }
+[data-skin="vic20"] #screen { background: var(--screen-bg); border: 0; }

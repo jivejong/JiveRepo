@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'PxPlus IBM BIOS';
+  src: url('../../fonts/pxplus-ibm-bios/PxPlus_IBM_BIOS.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="adam"] {
+  --screen-bg: #1b1b6e;
+  --screen-fg: #f0f0f0;
+  --border-bg: #111144;
+  --cursor-color: #f0f0f0;
+  --font: 'PxPlus IBM BIOS', ui-monospace, monospace;
+}
+
+[data-skin="adam"] #bezel { background: var(--border-bg); padding: 18px; }
+[data-skin="adam"] #screen { background: var(--screen-bg); border: 0; }

@@ -1,0 +1,3 @@
+Amiga Fonts (rewtnull/amigafonts)
+Source: https://github.com/rewtnull/amigafonts
+License: GNU General Public License with Font Exception (GPL-FE).

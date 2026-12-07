@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'ChiKareGo';
+  src: url('../../fonts/chikarego2/ChiKareGo.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="mac1984"] {
+  --screen-bg: #f7f7f5;
+  --screen-fg: #111111;
+  --border-bg: #d9d4c7;
+  --cursor-color: #111111;
+  --font: 'ChiKareGo', system-ui, sans-serif;
+}
+
+[data-skin="mac1984"] #bezel { background: var(--border-bg); padding: 16px; }
+[data-skin="mac1984"] #screen { background: var(--screen-bg); border: 2px solid #111111; border-radius: 4px; }

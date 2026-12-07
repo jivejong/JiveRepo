@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'Print Char 21';
+  src: url('../../fonts/printchar21/PrintChar21.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="apple2e"] {
+  --screen-bg: #0a120a;
+  --screen-fg: #33ff33;
+  --border-bg: #c8c2b0;
+  --cursor-color: #33ff33;
+  --font: 'Print Char 21', ui-monospace, monospace;
+}
+
+[data-skin="apple2e"] #bezel { background: var(--border-bg); padding: 18px; }
+[data-skin="apple2e"] #screen { background: var(--screen-bg); border: 3px solid #2b2922; border-radius: 6px; }

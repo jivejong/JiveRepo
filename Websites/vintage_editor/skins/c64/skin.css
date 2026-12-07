@@ -1,0 +1,23 @@
+@font-face {
+  font-family: 'Pet Me 64';
+  src: url('../../fonts/petme64/PetMe64.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="c64"] {
+  --screen-bg: #2e2c9b;
+  --screen-fg: #706deb;
+  --border-bg: #706deb;
+  --cursor-color: #706deb;
+  --font: 'Pet Me 64', ui-monospace, monospace;
+}
+
+[data-skin="c64"] #bezel {
+  background: var(--border-bg);
+  padding: 20px;
+}
+
+[data-skin="c64"] #screen {
+  background: var(--screen-bg);
+  border: 0;
+}

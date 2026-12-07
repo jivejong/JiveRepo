@@ -1,0 +1,21 @@
+@media print {
+  body > *:not(#print) { display: none !important; }
+  html, body {
+    height: auto;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  #print {
+    display: block !important;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11pt;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-transform: none;
+  }
+}

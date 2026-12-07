@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'Atari Standard';
+  src: url('../../fonts/atari-classic/EightBit Atari-Standard.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="atari400"] {
+  --screen-bg: #1f4b8e;
+  --screen-fg: #c8dfff;
+  --border-bg: #112b52;
+  --cursor-color: #c8dfff;
+  --font: 'Atari Standard', ui-monospace, monospace;
+}
+
+[data-skin="atari400"] #bezel { background: var(--border-bg); padding: 20px; }
+[data-skin="atari400"] #screen { background: var(--screen-bg); border: 0; }

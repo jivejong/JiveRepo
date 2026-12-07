@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'Bedstead';
+  src: url('../../fonts/bedstead/bedstead.otf') format('opentype');
+  font-display: swap;
+}
+
+[data-skin="bbcmicro"] {
+  --screen-bg: #000000;
+  --screen-fg: #ffffff;
+  --border-bg: #000000;
+  --cursor-color: #ffffff;
+  --font: 'Bedstead', ui-monospace, monospace;
+}
+
+[data-skin="bbcmicro"] #bezel { background: var(--border-bg); padding: 18px; }
+[data-skin="bbcmicro"] #screen { background: var(--screen-bg); border: 1px solid #333333; }

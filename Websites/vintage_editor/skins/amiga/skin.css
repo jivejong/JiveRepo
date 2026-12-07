@@ -1,0 +1,16 @@
+@font-face {
+  font-family: 'Topaz A500';
+  src: url('../../fonts/amiga-topaz/Topaz_a500_v1.0.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="amiga"] {
+  --screen-bg: #0055aa;
+  --screen-fg: #ffffff;
+  --border-bg: #ffffff;
+  --cursor-color: #ff8800;
+  --font: 'Topaz A500', ui-monospace, monospace;
+}
+
+[data-skin="amiga"] #bezel { background: var(--border-bg); padding: 14px; }
+[data-skin="amiga"] #screen { background: var(--screen-bg); border: 2px solid #000000; }

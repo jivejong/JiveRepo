@@ -1,0 +1,25 @@
+@font-face {
+  font-family: 'PxPlus IBM MDA';
+  src: url('../../fonts/pxplus-ibm-mda/PxPlus_IBM_MDA.ttf') format('truetype');
+  font-display: swap;
+}
+
+[data-skin="ibm5150"] {
+  --screen-bg: #050a05;
+  --screen-fg: #09cc50;
+  --border-bg: #2b2922;
+  --cursor-color: #09cc50;
+  --font: 'PxPlus IBM MDA', ui-monospace, monospace;
+}
+
+[data-skin="ibm5150"] #bezel {
+  background: var(--border-bg);
+  padding: 16px;
+}
+
+[data-skin="ibm5150"] #screen {
+  background: var(--screen-bg);
+  border: 3px solid #161511;
+  border-radius: 6px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.75);
+}
