@@ -249,3 +249,16 @@ Basis: ACTUAL
 Evidence: node --test passed (7/7 tests); docs/CHECKS.md has no fail; user reported "all pass" on 2026-12-06.
 Traces: S-005, D-007, D-008, R-047, R-048
 Status: active
+
+
+## L-021 Close-out at SPEC 0.3
+
+Date: 2026-12-06
+Stage: close
+Type: CLOSE
+What: Closed out Retro Notepad at SPEC version 0.3; findings were waived at review close-out (0 applied of 14 reported in TRIM-REPORT.md).
+Why: User issued CLOSE OUT after reviewing docs/trim/TRIM-REPORT.md.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, docs/trim/TRIM-REPORT.md, node --test passed (7/7 tests, 157.7 ms), and user CLOSE OUT instruction on 2026-12-06.
+Traces: L-020
+Status: active
