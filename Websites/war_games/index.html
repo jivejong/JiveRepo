@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JOSHUA-83</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <section id="theater">
+      <div id="defcon" role="status"></div>
+      <svg id="map" viewBox="0 0 1000 400" role="img" aria-label="Strategic theater map">
+        <path id="coast"/>
+        <path id="ussr-border"/>
+        <g id="cities"></g>
+        <g id="tracks"></g>
+      </svg>
+    </section>
+    <pre id="terminal" role="log"></pre>
+    <form id="prompt">
+      <label for="command">&gt;</label>
+      <input id="command" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
+    </form>
+    <pre id="drawer" hidden></pre>
+    <script type="module" src="shell/main.js"></script>
+  </body>
+</html>

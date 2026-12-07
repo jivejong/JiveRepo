@@ -1,0 +1,2 @@
+# No build outputs, dependencies, or local secrets in this project.
+# The repository root .gitignore already covers .env and OS files.

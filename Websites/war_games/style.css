@@ -1,0 +1,101 @@
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100vh;
+  margin: 0;
+  padding: 1rem;
+  background: #020a02;
+  color: #33ff66;
+  font: 1rem/1.4 monospace;
+}
+
+#theater {
+  display: none;
+}
+
+.phase2 #theater {
+  display: block;
+}
+
+.launched #theater {
+  background: #33ff66;
+  color: #020a02;
+}
+
+#map {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  fill: none;
+  stroke: currentColor;
+}
+
+#coast,
+#ussr-border {
+  opacity: 0.5;
+}
+
+#ussr-border {
+  stroke-dasharray: 4 3;
+}
+
+#cities {
+  fill: currentColor;
+  stroke: none;
+}
+
+#tracks {
+  stroke-width: 2.5;
+}
+
+.bomber {
+  stroke-dasharray: 8 6;
+}
+
+.incoming {
+  stroke: #ffb000;
+}
+
+/* Amber washes out against the solid green of a launched theater. */
+.launched .incoming {
+  stroke: #8a3b00;
+}
+
+#terminal {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+/* Floats over the page so that opening it does not shrink the terminal. */
+#drawer {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  max-height: calc(100vh - 4rem);
+  overflow: auto;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid;
+  background: #020a02;
+  font-size: 0.75rem;
+}
+
+#prompt {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#command {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: uppercase;
+}
