@@ -129,9 +129,6 @@ def _parse_response(response: object) -> SnippetBatch:
     raw_text = getattr(response, "text", None)
     if isinstance(raw_text, str) and raw_text.strip():
         return SnippetBatch.model_validate_json(raw_text)
-    parsed = getattr(response, "parsed", None)
-    if parsed is not None:
-        return SnippetBatch.model_validate(parsed)
     raise ValueError("empty response from Gemini structured output")
 
 
