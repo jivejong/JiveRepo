@@ -158,7 +158,6 @@ def build_run_outcome(outcome_name: str, cfg: RunConfig) -> dict:
     audited = list(dict.fromkeys(c["language"] for c in cards))
     cleared_tier = st.session_state.highest_tier_cleared
     presenter = get_tier_info(max(1, cleared_tier)).presenter if cfg.mode == "polyglot" else None
-    roast = st.session_state.last_roast or st.session_state.current_batch.get("presenter_roast", "")
     return {
         "mode": cfg.mode,
         "selected_language": cfg.selected_language,
@@ -169,7 +168,7 @@ def build_run_outcome(outcome_name: str, cfg: RunConfig) -> dict:
         "accuracy_pct": accuracy,
         "rpm": rpm,
         "presenter_name": presenter,
-        "presenter_roast": roast,
+        "presenter_roast": st.session_state.last_roast,
         "strikes": st.session_state.all_strikes,
     }
 
@@ -182,9 +181,11 @@ def handle_round_complete(event: dict, cfg: RunConfig, tier: int) -> None:
     st.session_state.peak_speed = highest_speed(
         st.session_state.peak_speed, event.get("peak_speed", "Slow")
     )
-    st.session_state.last_roast = st.session_state.current_batch.get("presenter_roast", "")
 
     outcome_name = event.get("outcome", "game_over")
+    # The award goes to the last cleared tier, so failing a later tier must keep that tier's roast.
+    if outcome_name != "game_over" or st.session_state.highest_tier_cleared == 0:
+        st.session_state.last_roast = st.session_state.current_batch["presenter_roast"]
     if outcome_name == "tier_cleared":
         st.session_state.highest_tier_cleared = tier
         st.session_state.current_tier = tier + 1
