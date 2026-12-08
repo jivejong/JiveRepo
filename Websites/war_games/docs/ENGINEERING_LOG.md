@@ -664,3 +664,15 @@ Basis: ACTUAL
 Evidence: commit 7550ea8 (+3/-3 lines in core/wopr.js); node --test -> 25 passed, 0 failed.
 Traces: R-007, R-008, L-037, L-040
 Status: active
+
+## L-056 Close-out: JOSHUA-83
+
+Date: 2026-12-07
+Stage: close
+Type: CLOSE
+What: Closed out JOSHUA-83 at SPEC v0.4 (Tier T1) with 8 of 8 findings from docs/trim/TRIM-REPORT.md applied and README.md generated.
+Why: All Must requirements (R-001 to R-010) and the 130 KB payload constraint pass at Tier T1 depth, and all approved trim changes are committed and logged.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; README.md; node --test at af21c5a -> 25 passed, 0 failed, 0 skipped.
+Traces: L-055
+Status: active
