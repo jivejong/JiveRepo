@@ -25,8 +25,9 @@ export function flush() {
 }
 
 export function clearScreen() {
+  clearInterval(timer);
+  timer = null;
   queue = '';
-  flush();
   paper.data = '';
 }
 
