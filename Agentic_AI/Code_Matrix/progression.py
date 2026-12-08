@@ -9,38 +9,6 @@ SPEED_CONFIG = {
 }
 
 
-def speed_for_cleared(mode: str, cleared_count: int) -> str:
-    if mode == "polyglot":
-        if cleared_count < 3:
-            return "Slow"
-        if cleared_count < 6:
-            return "Medium"
-        return "Fast"
-    if mode == "single":
-        if cleared_count < 5:
-            return "Slow"
-        if cleared_count < 10:
-            return "Medium"
-        if cleared_count < 15:
-            return "Fast"
-        return "Overdrive"
-    raise ValueError(f"mode {mode!r}: expected 'polyglot' or 'single'")
-
-
-def advance_polyglot_tier(
-    current_tier: int,
-    tier_cleared_cards: int,
-    strikes_count: int,
-) -> str:
-    if strikes_count >= 3:
-        return "game_over"
-    if tier_cleared_cards < 9:
-        return "active"
-    if current_tier >= 5:
-        return "victory"
-    return "tier_cleared"
-
-
 def should_accept_refill(request_id: int, last_request_id: int) -> bool:
     return request_id > last_request_id
 
