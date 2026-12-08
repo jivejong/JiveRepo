@@ -246,6 +246,19 @@
     justify-content: center;
   }
 
+  /* Phones: the picture is too short to hold a caption, so place it underneath */
+  @media (max-width: 480px) {
+    .crt-caption {
+      position: relative;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      margin: 6px;
+      min-height: 96px;
+      font-size: 0.76rem;
+    }
+  }
+
   .crt-controls {
     margin-top: 12px;
     display: grid;
@@ -691,7 +704,7 @@
     </div>
 
     <div class="script-progress">
-      <span id="segmentLabel">SEGMENT: 0 / 5</span>
+      <span id="segmentLabel">SEGMENT: 0 / 19</span>
       <span id="activeVoiceMode">MODE: AUTO</span>
     </div>
   </section>
@@ -1306,6 +1319,7 @@
   let synthFallbackLocked = false; // Latches true for the broadcast if TTS fails
   let broadcastCancelled = false;
   let activeSynthTimers = [];
+  let speechRun = 0; // Bumped on every halt so callbacks from older narration are ignored
 
   function loadVoices() {
     if (!("speechSynthesis" in window)) return;
@@ -1325,6 +1339,18 @@
   function clearSynthTimers() {
     activeSynthTimers.forEach(id => clearTimeout(id));
     activeSynthTimers = [];
+  }
+
+  /** Silences whatever is narrating before a stop, restart or new reaction. */
+  function haltSpeech() {
+    speechRun++;
+    clearSynthTimers();
+    isSpeaking = false;
+    mouthOpen = 0;
+    // Only cancel if actively speaking/pending (avoids iOS/Android cancel-before-speak bug)
+    if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      window.speechSynthesis.cancel();
+    }
   }
 
   /**
@@ -1435,6 +1461,8 @@
     // Attempt Native Web Speech API with 450ms mobile watchdog
     let started = false;
     let settled = false;
+    const run = speechRun;
+    const isStale = () => broadcastCancelled || run !== speechRun;
 
     const u = new SpeechSynthesisUtterance(seg.text);
     if (preferredVoice) u.voice = preferredVoice;
@@ -1442,7 +1470,7 @@
     u.rate = seg.rate || 1.05;
 
     const fallbackToSynth = () => {
-      if (settled || broadcastCancelled) return;
+      if (settled || isStale()) return;
       settled = true;
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();
@@ -1457,7 +1485,7 @@
         isSpeaking = true;
         crtCaption.textContent = seg.text;
         if (seg.glitch) triggerGlitch(6, true);
-        const tid = setTimeout(() => { if (!broadcastCancelled && onDone) onDone(); }, 1500);
+        const tid = setTimeout(() => { if (!isStale() && onDone) onDone(); }, 1500);
         activeSynthTimers.push(tid);
       }
     };
@@ -1468,7 +1496,7 @@
     activeSynthTimers.push(watchdog);
 
     u.onstart = () => {
-      if (settled || broadcastCancelled) return;
+      if (settled || isStale()) return;
       started = true;
       clearTimeout(watchdog);
       isSpeaking = true;
@@ -1478,7 +1506,7 @@
     };
 
     u.onend = () => {
-      if (settled || broadcastCancelled) return;
+      if (settled || isStale()) return;
       settled = true;
       clearTimeout(watchdog);
       if (onDone) onDone();
@@ -1492,23 +1520,33 @@
     window.speechSynthesis.speak(u);
   }
 
-  // 5-Part Max Headroom Broadcast Script
+  // Max Headroom Broadcast Script: a chronological history of phone phreaking.
+  // Keep each line short so it fits the caption box and native TTS finishes it.
   const presentationScript = [
-    { part: 1, text: "Welcome to the 1970s Central Office, where the phone network trusts every tone it hears.", pitch: 1.25, rate: 1.1, glitch: true },
-    { part: 2, text: "Twenty-six hundred hertz! One whistle seizes the trunk because voice and control share the same wire.", pitch: 0.92, rate: 1.08, glitch: true },
-    { part: 3, text: "Blue Box routes the switch. Red Box fakes payphone coins. Silver Box unlocks military priority tones.", pitch: 1.05, rate: 1.05, glitch: false },
-    { part: 4, text: "Mix the control plane with the data plane, and any caller becomes the operator. Sound familiar?", pitch: 1.18, rate: 1.08, glitch: true },
-    { part: 5, text: "Modern AI prompt injection is the exact same flaw, fifty years later. Now grab a box and test the switch!", pitch: 1.0, rate: 1.05, glitch: true }
+    { tag: "INTRO", text: "Welcome to the Central Office, where the phone network trusts every ttone it hears!", pitch: 1.25, rate: 1.1, glitch: true },
+    { tag: "THE FLAW", text: "Ma Bell's long-distance machines talked in tones, on the same line as your voice. See the problem?", pitch: 1.05, rate: 1.05, glitch: false },
+    { tag: "1954", text: "1954: Bell's own technical journal explains how a single tone can supervise long-distance lines.", pitch: 1.0, rate: 1.05, glitch: false },
+    { tag: "1957", text: "1957: Joe Engressia, a blind kid with perfect pitch, finds that his whistle can cut off a phone call!", pitch: 1.18, rate: 1.08, glitch: true },
+    { tag: "1960", text: "1960: that same journal prints the routing tones. Ma Bell, you published the keys!", pitch: 0.92, rate: 1.08, glitch: true },
+    { tag: "FIRST BOX", text: "Washington State student Ralph Barclay reads it and builds the first known blue box. Painted blue!", pitch: 1.05, rate: 1.05, glitch: false },
+    { tag: "GREENSTAR", text: "1964 to 1970: Bell's secret Greenstar program scans over 30 million calls, hunting for blue boxes.", pitch: 0.9, rate: 1.0, glitch: true },
+    { tag: "CAPTAIN CRUNCH", text: "A Cap'n Crunch cereal toy whistles at 2600 hertz. John Draper takes the name Captain Crunch!", pitch: 1.2, rate: 1.08, glitch: true },
+    { tag: "YIPL / TAP", text: "1971: Yippie Abbie Hoffman and Al Bell launch a phone phreak newsletter, later renamed TAP.", pitch: 1.05, rate: 1.05, glitch: false },
+    { tag: "ESQUIRE", text: "That October, Esquire prints Secrets of the Little Blue Box. The underground goes mainstream!", pitch: 1.15, rate: 1.08, glitch: true },
+    { tag: "TWO STEVES", text: "Steve Wozniak and Steve Jobs read it, then build and sell blue boxes. Jobs later said: no box, no Apple.", pitch: 1.0, rate: 1.05, glitch: false },
+    { tag: "BUSTED", text: "1972: the law catches up. Draper is arrested for wire fraud and ends up on probation.", pitch: 0.9, rate: 1.02, glitch: true },
+    { tag: "RED BOX", text: "Payphones reported your coins as beeps. A Red Box fakes the beeps, and the phone company hears money!", pitch: 1.12, rate: 1.08, glitch: false },
+    { tag: "SILVER BOX", text: "A Silver Box adds a fourth keypad column: the priority tones of the military's AUTOVON network.", pitch: 1.0, rate: 1.05, glitch: false },
+    { tag: "THE FIX", text: "1976: Madison and Chicago get a separate channel for signaling. Control starts leaving the voice line!", pitch: 1.05, rate: 1.05, glitch: true },
+    { tag: "2600 QUARTERLY", text: "1984: a new hacker magazine takes its name from the tone itself. 2600, The Hacker Quarterly!", pitch: 1.18, rate: 1.08, glitch: false },
+    { tag: "LAST KERCHUNK", text: "2006: Wawina, Minnesota retires the last 2600 hertz trunk in the lower 48. Goodbye, kerchunk!", pitch: 0.95, rate: 1.02, glitch: true },
+    { tag: "THE LESSON", text: "Mix the control plane with the data plane, and any caller becomes the operator. Sound familiar?", pitch: 1.18, rate: 1.08, glitch: true },
+    { tag: "TODAY", text: "Modern AI prompt injection is the same kind of flaw, fifty years later. Now grab a box and test the switch!", pitch: 1.0, rate: 1.05, glitch: true }
   ];
 
   function stopBroadcast() {
     broadcastCancelled = true;
-    clearSynthTimers();
-    isSpeaking = false;
-    mouthOpen = 0;
-    if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-      window.speechSynthesis.cancel();
-    }
+    haltSpeech();
     broadcastStateEl.textContent = "STANDBY";
     crtCaption.textContent = "[ BROADCAST HALTED — WORKBENCH READY ]";
     if (!activeNodes) {
@@ -1519,11 +1557,7 @@
 
   function runBroadcast() {
     ensureAudio();
-    // Only cancel if actively speaking/pending (avoids iOS/Android cancel-before-speak bug)
-    if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-      window.speechSynthesis.cancel();
-    }
-    clearSynthTimers();
+    haltSpeech();
     broadcastCancelled = false;
     synthFallbackLocked = false;
     broadcastStateEl.textContent = "ON AIR";
@@ -1542,7 +1576,7 @@
         return;
       }
       const seg = presentationScript[idx++];
-      segmentLabelEl.textContent = `SEGMENT: ${seg.part} / 5`;
+      segmentLabelEl.textContent = `SEGMENT: ${idx} / ${presentationScript.length} · ${seg.tag}`;
       speakSegment(seg, next);
     }
     next();
@@ -1554,7 +1588,7 @@
   function maxReact(text) {
     if (broadcastStateEl.textContent === "ON AIR") return;
     broadcastCancelled = false;
-    clearSynthTimers();
+    haltSpeech();
     speakSegment({ text, pitch: 1.15, rate: 1.12, glitch: true }, () => {
       isSpeaking = false;
       mouthOpen = 0;

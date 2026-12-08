@@ -22,7 +22,7 @@ _Historical Telecom Simulation — All central office switch behavior, trunk sig
 
 - **3D Wireframe Backdrop:** Perspective-projected rotating wireframe cube and horizon grid rendered on a `320×240` offscreen `<canvas>`.
 - **Authentic Video Glitching:** Horizontal slice-tearing, temporal frame-stutters, camera snap-zooms, CSS CRT scanlines, and Web Audio bandpass-filtered static bursts with a live **Glitch Intensity** slider (`LOW` / `MED` / `MAX`).
-- **5-Part Broadcast Presentation:** Connects `2600 Hz` in-band signaling to modern AI prompt injection, with synchronized retro closed captions.
+- **19-Segment History Broadcast:** A chronological tour of phone phreaking from the 1954 signaling paper to the 2006 retirement of the Wawina trunk, ending on modern AI prompt injection, with synchronized retro closed captions and a segment tag on the monitor panel.
 - **Mobile-Hardened Speech + Retro-Synth Fallback:** Uses native `window.speechSynthesis` with a 450ms watchdog timer. If a mobile browser or in-app WebView (like LinkedIn or Reddit) blocks TTS, it automatically switches to a pure Web Audio Speak-&-Spell / retro-synth voice routed straight through the live oscilloscope.
 - **Reactive Host:** After the broadcast ends, Max glitches back in to react when you seize a trunk, route an Easter egg, or drop a virtual quarter.
 
@@ -54,6 +54,16 @@ No `npm install`, no bundler, no server required.
 3. Tap **▶ RUN BROADCAST** (or jump straight into the **Blue**, **Red**, or **Silver** box tabs).
 
 _(To deploy on GitHub Pages, simply rename `phreak_lab.html` to `index.html` or point your Pages branch directly to the folder.)_
+
+---
+
+## Broadcast History Sources
+
+- Phil Lapsley, [_Exploding the Phone_](https://groveatlantic.com/book/exploding-the-phone/)
+- [Phreaking Out Ma Bell](https://spectrum.ieee.org/tech-history/cyberspace/phreaking-out-ma-bell), IEEE Spectrum (Ralph Barclay)
+- [Blue box](https://en.wikipedia.org/wiki/Blue_box) and [Joybubbles](https://en.wikipedia.org/wiki/Joybubbles), Wikipedia
+- [Common Channel Interoffice Signaling: An Overview](https://bitsavers.mirrorservice.org/magazines/Bell_System_Technical_Journal/BSTJ_V57N02_197802.pdf), BSTJ, February 1978
+- [Wawina, MN telephone sounds](http://telephoneworld.org/telephone-sounds/wawina-mn-telephone-sounds/), Telephone World
 
 ---
 
