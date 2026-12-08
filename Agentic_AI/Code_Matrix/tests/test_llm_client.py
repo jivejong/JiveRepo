@@ -100,6 +100,18 @@ def test_r008_transient_failure_recovers_on_single_retry(monkeypatch) -> None:
     assert tel.batches_generated == 1
 
 
+def test_r008_code_sent_as_a_list_of_lines_keeps_its_indentation(monkeypatch) -> None:
+    payload = _make_batch_dict()
+    for snippet in payload["snippets"]:
+        snippet["code"] = ["def total(a, b):", "    result = a + b", "    return result"]
+    fake_cls, _ = _fake_client_factory([SimpleNamespace(text=json.dumps(payload))])
+    monkeypatch.setattr(llm_client.genai, "Client", fake_cls)
+
+    batch, tel = llm_client.generate_batch("Python", 1, "Gavin Belson", "fake-key")
+    assert tel.fallback_mode is False
+    assert batch.snippets[0].code == "def total(a, b):\n    result = a + b\n    return result"
+
+
 def test_r009_missing_api_key_falls_back_with_zero_tokens(monkeypatch) -> None:
     fake_cls, calls = _fake_client_factory([])
     monkeypatch.setattr(llm_client.genai, "Client", fake_cls)

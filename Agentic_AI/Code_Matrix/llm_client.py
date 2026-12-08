@@ -1,9 +1,10 @@
 from dataclasses import dataclass
 import hmac
+from typing import Annotated
 
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, WithJsonSchema, model_validator
 
 from catalog import load_fallback_batch
 
@@ -14,10 +15,18 @@ OUTPUT_COST_PER_MILLION_USD = 0.30
 ALLOWED_DEFECT_CATEGORIES = frozenset({"runtime", "security", "syntax", "logic"})
 MAX_ATTEMPTS = 2
 
+# The model is asked for a list of lines because a response schema can limit a list's length but
+# not a string's line count. The fallback bank already stores joined strings.
+SnippetCode = Annotated[
+    str,
+    BeforeValidator(lambda code: "\n".join(code) if isinstance(code, list) else code),
+    WithJsonSchema({"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 5}),
+]
+
 
 class SnippetItem(BaseModel):
     language: str = Field(min_length=1)
-    code: str = Field(min_length=1)
+    code: SnippetCode = Field(min_length=1)
     is_valid: bool
     bug_line: int
     defect_category: str = Field(min_length=1)
@@ -106,7 +115,7 @@ def build_batch_prompt(language: str, tier: int, presenter_name: str | None) -> 
     )
     return (
         f"Generate exactly 10 self-contained {language} code snippets for Tier {tier} code-review triage. "
-        "Each snippet must have 3 to 5 non-empty lines with standard indentation. "
+        "Each snippet must have 3 to 5 non-empty lines with standard indentation, sent as one string per line. "
         "Make 5 snippets valid (is_valid=true, bug_line=0, defect_category='none') and 5 snippets defective "
         "(is_valid=false, bug_line=1..line_count) with one unambiguous runtime, security, syntax, or logic defect. "
         "Never use style, formatting, comment, or missing-import nitpicks. "
