@@ -6,6 +6,7 @@ import { play } from './play.js';
 test('R-001 an accessible object or direction gets its world response', () => {
   assert.match(play('look').printed, /DAVID'S BEDROOM/);
   assert.match(play('GO WEST', 'EXAMINE MANUAL').printed, /IMSAI 8080 user manual/);
+  assert.match(play('GO WEST', 'LOOK AT THE MANUAL').printed, /IMSAI 8080 user manual/);
 });
 
 test('R-001 rejected commands explain why and leave the world unchanged', () => {
