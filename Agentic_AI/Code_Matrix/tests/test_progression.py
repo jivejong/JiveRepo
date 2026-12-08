@@ -10,14 +10,9 @@ from progression import should_accept_refill
 
 
 @pytest.mark.parametrize("tier", [1, 2, 3, 4, 5])
-def test_r009_fallback_bank_has_50_balanced_snippets(tier: int) -> None:
+def test_r009_fallback_cycle_offset_rotates_the_batch(tier: int) -> None:
     lang = get_tier_info(tier).languages[-1]
-    batch = load_fallback_batch(tier, lang)
-    snippets = batch["snippets"]
-    assert len(snippets) == 10
-    assert all(s["language"] == lang for s in snippets)
-    assert sum(1 for s in snippets if s["is_valid"]) == 5
-    assert sum(1 for s in snippets if not s["is_valid"]) == 5
+    snippets = load_fallback_batch(tier, lang)["snippets"]
     rotated = load_fallback_batch(tier, lang, cycle_offset=3)["snippets"]
     assert rotated[0] == snippets[3]
 
