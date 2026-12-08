@@ -160,3 +160,28 @@ Basis: ACTUAL
 Evidence: docs/KICKOFF/PLAN.md and its Gate report dated 2026-12-08, with all nine checks passing, fixed, or n/a.
 Traces: R-001 to R-039, SP-001, S-001 to S-015
 Status: active
+
+
+## L-014 Region map spike completed
+
+Date: 2026-12-08
+Stage: build
+Type: SPIKE
+What: Mapped hotspots, widgets, and art-fix patches for all ten 2560x1600 scenes in js/regions.js with the /?regions viewer.
+Why: All scenes need verified percent coordinates before room interactions and patches are built.
+Basis: ACTUAL
+Evidence: User approved SP-001 screenshots on 2026-12-08 ("next"); headless Chrome 1280x800 check (capture_regions.py) verified all 10 scenes and required IDs with 0 errors.
+Traces: R-026, R-031, R-033, R-035, R-037, D-002, D-009, SP-001
+Status: active
+
+## L-015 Walking skeleton completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Built foyer navigation, generic room views, HUD back button and six-frame timeline, in-memory state, content suspects list, and Projection Room scrubber confirmation.
+Why: Establishes the stage, router, state, HUD, and first end-to-end keyframe award path.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s001.mjs) passed all 7 S-001 done checks and the SP-001 /?regions regression check with 0 errors.
+Traces: R-005, R-016, R-026, R-027, D-001, D-002, D-003, D-004, D-007, D-011, D-012, S-001
+Status: active

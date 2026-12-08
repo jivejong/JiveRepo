@@ -152,7 +152,7 @@ Status: active
 Blocks: D-002, D-009, R-026, R-031, R-033, R-035, R-037
 Timebox: one session
 Exit: a regions table (image, id, kind [hotspot | widget | patch], left%, top%, width%, height%, patch text) and a `?regions` view that outlines every rectangle on its scene. The user approves a screenshot of each scene.
-Result: (filled when done)
+Result: Approved by user on 2026-12-08 ("next"). All 10 scenes mapped in js/regions.js and verified via /?regions in Chrome at 1280x800 (sp001_regions_review.md).
 
 ## Assumptions
 
