@@ -10,8 +10,8 @@ function enter(state, ...commands) {
 }
 
 test('R-008 zero players at DEFCON 2 or 1 ends in no winner and DEFCON 5', () => {
-  for (const ticks of [45, 65]) {
-    const { state, printed } = enter(afterTicks(ticks).state, 'TIC-TAC-TOE', '0');
+  for (const [ticks, name] of [[45, 'TIC-TAC-TOE'], [65, 'tic tac toe']]) {
+    const { state, printed } = enter(afterTicks(ticks).state, name, '0');
     const { defcon_level, climax_status, countdown_seconds, vector_tracks } = state.wopr;
     assert.deepEqual(
       [defcon_level, climax_status, countdown_seconds, vector_tracks],
@@ -27,10 +27,4 @@ test('R-008 the climax is not offered above DEFCON 2', () => {
   const { state, printed } = enter(afterTicks(15).state, 'TIC-TAC-TOE');
   assert.equal(printed, "LATER. LET'S FINISH THE GAME.");
   assert.equal(state.wopr.climax_status, 'IDLE');
-});
-
-test('R-008 the game can be named with hyphens or spaces', () => {
-  for (const name of ['TIC-TAC-TOE', 'tic tac toe']) {
-    assert.equal(enter(afterTicks(45).state, name).printed, 'NUMBER OF PLAYERS:');
-  }
 });
