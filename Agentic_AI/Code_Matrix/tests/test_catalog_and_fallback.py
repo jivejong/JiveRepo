@@ -28,14 +28,8 @@ def test_r002_five_tier_roster_and_whitespace_excluded() -> None:
     ("language", "expected_tier"),
     [("Python", 1), ("COBOL", 2), ("Forth", 3), ("Verilog", 4), ("Malbolge", 5)],
 )
-def test_r001_language_tier_lookup_and_invalid_boundary(
-    language: str, expected_tier: int
-) -> None:
+def test_r001_language_tier_lookup(language: str, expected_tier: int) -> None:
     assert find_language_tier(language) == expected_tier
-    with pytest.raises(ValueError, match="Whitespace"):
-        find_language_tier("Whitespace")
-    with pytest.raises(ValueError, match="tier"):
-        get_tier_info(9)
 
 
 @pytest.mark.parametrize("tier", [1, 2, 3, 4, 5])

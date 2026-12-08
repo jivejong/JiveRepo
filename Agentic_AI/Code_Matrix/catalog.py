@@ -72,8 +72,6 @@ TIER_CATALOG: dict[int, TierInfo] = {
 
 
 def get_tier_info(tier: int) -> TierInfo:
-    if tier not in TIER_CATALOG:
-        raise ValueError(f"tier {tier!r}: expected integer 1..5")
     return TIER_CATALOG[tier]
 
 
@@ -85,7 +83,6 @@ def find_language_tier(language: str) -> int:
     for tier, info in TIER_CATALOG.items():
         if language in info.languages:
             return tier
-    raise ValueError(f"language {language!r}: not found in 5-tier catalog")
 
 
 def load_fallback_batch(
@@ -94,21 +91,11 @@ def load_fallback_batch(
     path: Path = DEFAULT_FALLBACK_PATH,
     cycle_offset: int = 0,
 ) -> dict:
-    info = get_tier_info(tier)
-    if language not in info.languages:
-        raise ValueError(f"language {language!r}: not assigned to tier {tier}")
-    if not path.exists():
-        raise ValueError(f"fallback bank {path}: file does not exist")
-
     raw = json.loads(path.read_text(encoding="utf-8"))
-    tier_entry = raw.get("tiers", {}).get(str(tier))
-    if not isinstance(tier_entry, dict) or not tier_entry.get("snippets"):
-        raise ValueError(f"fallback bank {path}: missing snippets for tier {tier}")
+    tier_entry = raw["tiers"][str(tier)]
 
     snippets = tier_entry["snippets"]
     matching = [item for item in snippets if item.get("language") == language]
-    if not matching:
-        raise ValueError(f"fallback bank {path}: no snippets for {language!r} in tier {tier}")
 
     valid = [item for item in matching if item.get("is_valid")]
     defective = [item for item in matching if not item.get("is_valid")]

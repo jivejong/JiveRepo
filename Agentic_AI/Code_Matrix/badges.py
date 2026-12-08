@@ -9,8 +9,6 @@ FOOTER_SECONDARY = "github.com/jivejong/jiverepo"
 
 
 def encode_badge_data_uri(path: Path) -> str:
-    if not path.exists():
-        raise ValueError(f"badge asset {path}: file does not exist")
     encoded = base64.b64encode(path.read_bytes()).decode("ascii")
     return f"data:image/png;base64,{encoded}"
 
