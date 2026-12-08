@@ -13,7 +13,7 @@ def encode_badge_data_uri(path: Path) -> str:
     return f"data:image/png;base64,{encoded}"
 
 
-def _build_mode_details(outcome: dict, assets_dir: Path) -> tuple[Path, str, str, dict | None]:
+def _build_mode_details(outcome: dict) -> tuple[Path, str, str, dict | None]:
     if outcome.get("mode") == "polyglot":
         cleared = int(outcome.get("highest_tier_cleared", 0))
         badge_tier = max(1, min(5, cleared))
@@ -29,25 +29,21 @@ def _build_mode_details(outcome: dict, assets_dir: Path) -> tuple[Path, str, str
             "tier_title": info.title,
             "roast": str(outcome.get("presenter_roast", "")),
         }
-        return (assets_dir / f"tier_{badge_tier}.png", title, subtitle, award)
+        return (DEFAULT_BADGES_DIR / f"tier_{badge_tier}.png", title, subtitle, award)
 
     audited = outcome.get("audited_languages") or ["Code"]
     primary_lang = str(outcome.get("selected_language") or audited[0])
     peak_speed = str(outcome.get("peak_speed", "Slow"))
     return (
-        assets_dir / "tier_single.png",
+        DEFAULT_BADGES_DIR / "tier_single.png",
         f"SINGLE-STACK AUDIT: {primary_lang.upper()}",
         f"PEAK SPEED: {peak_speed.upper()}",
         None,
     )
 
 
-def build_badge_payload(
-    outcome: dict,
-    telemetry: dict,
-    assets_dir: Path = DEFAULT_BADGES_DIR,
-) -> dict:
-    badge_path, title, subtitle, award = _build_mode_details(outcome, assets_dir)
+def build_badge_payload(outcome: dict, telemetry: dict) -> dict:
+    badge_path, title, subtitle, award = _build_mode_details(outcome)
     languages = list(outcome.get("audited_languages") or [])
     accuracy = outcome.get("accuracy_pct", 0.0)
     rpm = outcome.get("rpm", 0.0)

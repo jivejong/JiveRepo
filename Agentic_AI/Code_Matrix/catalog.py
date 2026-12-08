@@ -85,13 +85,8 @@ def find_language_tier(language: str) -> int:
             return tier
 
 
-def load_fallback_batch(
-    tier: int,
-    language: str,
-    path: Path = DEFAULT_FALLBACK_PATH,
-    cycle_offset: int = 0,
-) -> dict:
-    raw = json.loads(path.read_text(encoding="utf-8"))
+def load_fallback_batch(tier: int, language: str, cycle_offset: int = 0) -> dict:
+    raw = json.loads(DEFAULT_FALLBACK_PATH.read_text(encoding="utf-8"))
     tier_entry = raw["tiers"][str(tier)]
 
     snippets = tier_entry["snippets"]
