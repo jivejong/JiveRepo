@@ -220,3 +220,375 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-07; `python -m pytest agentic_ai/code_matrix/tests -v` (58 passed) and `SnippetBatch.model_validate` across all 34 languages verified 340 unique snippets.
 Traces: D-005, L-005, L-017, R-005, R-006, R-009
 Status: active
+
+## L-019 Trim T-001: remove the SP-001 spike harness
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Deleted `spike_component.py` and `spike_component/index.html`.
+Why: The app never loaded them and SP-001 is closed (B1, B7).
+Basis: ACTUAL
+Evidence: Commit d12a7bf, 202 source lines removed; `python -m pytest tests -q` 58 passed.
+Traces: R-008, R-011, SP-001, L-008
+Status: active
+
+## L-020 Trim T-002: remove unused Python progression rules
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Deleted `speed_for_cleared` and `advance_polyglot_tier` from `progression.py` with their two tests (TT-001, TT-002).
+Why: Only tests called them; the game runs these rules in `arcade_component/index.html` (B7).
+Basis: ACTUAL
+Evidence: Commit ec59693, 32 source and 30 test lines removed; `python -m pytest tests -q` 45 passed; user accepted manual checks for R-005 and R-006 on 2026-12-07.
+Traces: R-005, R-006, L-011
+Status: active
+
+## L-021 Trim T-003: drop component fields nothing reads
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the arcade `language` arg, the badge `mode` arg, and the emitted `highest_tier_cleared`, `cleared_count` and `remaining` fields.
+Why: Neither side of the component bridge read them (B7).
+Basis: ACTUAL
+Evidence: Commit c0d5d95, 12 source lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-005, R-006, R-010, L-010, L-011, L-014
+Status: active
+
+## L-022 Trim T-005: remove the unused token split from telemetry
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed `BatchTelemetry.input_tokens` and `output_tokens`.
+Why: They were written but never read (B7); cost is computed from the same counts.
+Basis: ACTUAL
+Evidence: Commit 709475b, 6 source lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-012, L-012
+Status: active
+
+## L-023 Trim T-007: remove the GEMINI_MODEL override
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the `GEMINI_MODEL` secret, the `model` parameter of `generate_batch`, and the `default` parameter of `_read_secret`; this drops the override in `docs/KICKOFF/PLAN.md` Notes.
+Why: The model has one value and the constraint swaps it by editing `llm_client.py` (B5).
+Basis: ACTUAL
+Evidence: Commit 6840667, net 2 source lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-008, L-012
+Status: active
+
+## L-024 Trim T-004: drop guards on internal catalog and asset data
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the tier, language, file and bank-shape checks in `catalog.py` and the asset check in `badges.py`, with the assertions that tested them (TT-004).
+Why: Only project code and project files reach these functions (B4).
+Basis: ACTUAL
+Evidence: Commit 92af418, net 15 source and 6 test lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-001, R-009, R-010, L-010, L-014
+Status: active
+
+## L-025 Trim T-008: remove the `.parsed` response fallback
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the `response.parsed` branch from `_parse_response`.
+Why: google-genai derives it from the same text, and an empty response is already retried (B4).
+Basis: ACTUAL
+Evidence: Commit 95cdddf, 3 source lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-008, L-012
+Status: active
+
+## L-026 Trim T-006: drop arcade defaults for args the host always sends
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the argument fallbacks and the duplicate speed table in `arcade_component/index.html`.
+Why: `app.py` passes every argument, so the fallbacks could not apply (B4).
+Basis: ACTUAL
+Evidence: Commit b38cfde, net 6 source lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-003, R-006, L-010
+Status: active
+
+## L-027 Trim T-009: fail loudly on a bad MAX_BATCHES_PER_SESSION
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: A non-integer cap now raises `ValueError` instead of becoming 10; the redundant `max(0, ...)` clamp is gone and a negative cap still blocks live batches.
+Why: T1 requires bad external input to be reported, not replaced.
+Basis: ACTUAL
+Evidence: Commit b0a8b46, net 4 source lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-013, D-006, L-013
+Status: active
+
+## L-028 Trim T-010: inline path parameters nobody sets
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed `load_fallback_batch(path=)` and `build_badge_payload(assets_dir=)`; both use the module constant.
+Why: No caller passed either parameter (B5).
+Basis: ACTUAL
+Evidence: Commit 5e590d1, net 9 source lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-009, R-010, L-010, L-014
+Status: active
+
+## L-029 Trim T-011: drop repeated strips of the API key
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the repeated `.strip()` checks on `api_key`; the `configured_code` strip in `is_access_granted` was left in place.
+Why: The key arrives stripped or None (B4); a kept R-013 test passes a whitespace-only access code.
+Basis: ACTUAL
+Evidence: Commit 40355a6, 4 source lines simplified; `python -m pytest tests -q` 45 passed; `tests/test_access_and_quota.py:15`.
+Traces: R-013, L-012, L-013
+Status: active
+
+## L-030 Trim T-012: drop defaults on dicts the app builds itself
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Badge, run-outcome and post-mortem code index their keys directly instead of supplying fallbacks.
+Why: `build_run_outcome` and the arcade strike log always set those keys (B4).
+Basis: ACTUAL
+Evidence: Commit 3180fa8, net 1 source line removed; `python -m pytest tests -q` 45 passed.
+Traces: R-010, R-012, L-014, L-016
+Status: active
+
+## L-031 Trim TT-003: drop duplicated fallback bank assertions
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the batch size, language and balance assertions from `tests/test_progression.py` and renamed the test for its rotation check.
+Why: `tests/test_catalog_and_fallback.py` already makes them for every language (B11).
+Basis: ACTUAL
+Evidence: Commit 6cd4171, net 5 test lines removed; `python -m pytest tests -q` 45 passed.
+Traces: R-009, L-011
+Status: active
+
+## L-032 Trim TT-007: drop the refill comparison test
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed `test_r008_refill_request_deduplication`.
+Why: It asserted a single `>` comparison, and no R-008 criterion covers refill deduplication (B10).
+Basis: ACTUAL
+Evidence: Commit 9da6a8d, 7 test lines removed; `python -m pytest tests -q` 44 passed.
+Traces: R-008, L-011
+Status: active
+
+## L-033 Trim TT-008: drop assertions on absent dictionary keys
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the footer-key and portrait-key assertions from the badge rules test and renamed it.
+Why: They checked key names in an internal dict, not the rendered badge (B10).
+Basis: ACTUAL
+Evidence: Commit 8adf670, net 2 test lines removed; `python -m pytest tests -q` 44 passed.
+Traces: R-010, L-014
+Status: active
+
+## L-034 Trim TT-009: assert the cost as a literal value
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: The telemetry test expects a literal USD value instead of calling `estimate_cost_usd`.
+Why: The assertion computed its expectation with the code under test and could not fail (B10).
+Basis: ACTUAL
+Evidence: Commit b6a42b2, 1 test line changed; `python -m pytest tests -q` 44 passed.
+Traces: R-012, L-012
+Status: active
+
+## L-035 Trim TC-001: split the playing screen function
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Moved the batch mode banner and arcade event handling out of `render_playing_screen`.
+Why: One 46-line function did three jobs (CL2, CL3).
+Basis: ACTUAL
+Evidence: Commit c6bf4a2, 22 lines added and 15 removed; `python -m pytest tests -q` 44 passed.
+Traces: R-004, R-008, R-009, L-010
+Status: active
+
+## L-036 Trim TC-002: catch Exception plainly
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Replaced `except (ValidationError, ValueError, Exception)` with `except Exception` and dropped the unused import.
+Why: The tuple looked selective but caught everything (CL6).
+Basis: ACTUAL
+Evidence: Commit a4a2cda, 2 source lines changed; `python -m pytest tests -q` 44 passed.
+Traces: R-008, L-012
+Status: active
+
+## L-037 Trim TC-003: return explicitly after st.rerun
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Added `return` after the tier-cleared and access-unlock reruns.
+Why: Control flow depended on knowing that `st.rerun()` raises (CL6).
+Basis: ACTUAL
+Evidence: Commit 7cfbbed, 2 source lines added; `python -m pytest tests -q` 44 passed.
+Traces: R-005, R-013, L-011, L-013
+Status: active
+
+## L-038 Proposal: take the award quote from the awarded tier
+
+Date: 2026-12-07
+Stage: trim
+Type: PROPOSAL
+What: After clearing Tier 1 and failing Tier 2, the award names the Tier 1 presenter but quotes the Tier 2 batch roast; quote the awarded tier instead.
+Why: The quote is attributed to the wrong presenter.
+Basis: ACTUAL
+Evidence: `app.py:185` stores the current batch roast and `app.py:160` picks the presenter of the highest cleared tier.
+Traces: R-010
+Status: accepted
+
+## L-039 Proposal: fix the example secrets file
+
+Date: 2026-12-07
+Stage: trim
+Type: PROPOSAL
+What: Remove the doubled `=` in `.streamlit/secrets.toml.example`.
+Why: A copy of the file does not parse as TOML, and `_read_secret` ignores the error.
+Basis: ACTUAL
+Evidence: `.streamlit/secrets.toml.example` line 1 reads `GEMINI_API_KEY = = "YOUR-GEMINI-API-KEY"`.
+Traces: R-009, R-013
+Status: accepted
+
+## L-040 Proposal: add a dependency manifest
+
+Date: 2026-12-07
+Stage: trim
+Type: PROPOSAL
+What: Add `requirements.txt` listing streamlit, google-genai and pydantic.
+Why: Streamlit Community Cloud needs it to install the runtime dependencies.
+Basis: ACTUAL
+Evidence: The project has no `requirements.txt` or `pyproject.toml`; SPEC.md constraint names Streamlit Community Cloud.
+Traces: R-008, R-009
+Status: accepted
+
+## L-041 Proposal: update the token price constants
+
+Date: 2026-12-07
+Stage: trim
+Type: PROPOSAL
+What: Check Google's price page and update the input and output rates in `llm_client.py`.
+Why: Third-party listings give $0.25 and $1.50 per 1M tokens against the coded $0.075 and $0.30, which would understate the displayed cost.
+Basis: SPECULATIVE
+Evidence: `llm_client.py:12-13`; web search on 2026-12-07, not confirmed against Google's own page.
+Traces: R-012, D-006
+Status: open
+
+## L-042 Proposal: reject a negative batch cap
+
+Date: 2026-12-07
+Stage: trim
+Type: PROPOSAL
+What: Report a negative `MAX_BATCHES_PER_SESSION` as an error.
+Why: It is accepted silently and behaves as zero.
+Basis: ACTUAL
+Evidence: Setting the value to `-1` and starting a run shows "Fallback Mode (Session batch cap reached)".
+Traces: R-013, L-027
+Status: open
+
+## L-043 Proposal: remove the remaining internal fallback defaults
+
+Date: 2026-12-07
+Stage: trim
+Type: PROPOSAL
+What: Remove defaults on internal data that lay outside the approved findings.
+Why: They are the same pattern as T-004, T-006 and T-012 (B4).
+Basis: ACTUAL
+Evidence: `app.py:178` and `app.py:187`, `badges.py:51`, `catalog.py:107`, `arcade_component/index.html:378`.
+Traces: R-010, L-030
+Status: open
+
+## L-044 Proposal: rename DEFAULT_MODEL
+
+Date: 2026-12-07
+Stage: trim
+Type: PROPOSAL
+What: Rename `DEFAULT_MODEL` to `MODEL`.
+Why: Nothing can override it since T-007, so "default" misleads (CL1).
+Basis: ACTUAL
+Evidence: `llm_client.py:10` and `llm_client.py:178`.
+Traces: R-008, L-023
+Status: open
+
+## L-045 Quote the awarded tier on the presenter award
+
+Date: 2026-12-07
+Stage: build
+Type: CHANGE
+What: A game over after a cleared tier now keeps that tier's roast for the award and badge (accepts L-038).
+Why: The quote was attributed to the wrong presenter; user instruction "L-038 fix" on 2026-12-07.
+Basis: ACTUAL
+Evidence: `test_r010_award_quotes_the_roast_of_the_awarded_tier` failed before the change and passes after; `python -m pytest tests -q` 46 passed.
+Traces: R-010, L-038
+Status: active
+
+## L-046 Fix the example secrets file
+
+Date: 2026-12-07
+Stage: build
+Type: CHANGE
+What: The user removed the doubled `=` from `.streamlit/secrets.toml.example` (accepts L-039).
+Why: A copy of the file did not parse; user message "L-039 I fixed" on 2026-12-07.
+Basis: ACTUAL
+Evidence: `toml.load` parses the file and returns the key `GEMINI_API_KEY`.
+Traces: R-009, L-039
+Status: active
+
+## L-047 Add requirements.txt with pinned versions
+
+Date: 2026-12-07
+Stage: build
+Type: CHANGE
+What: Added `requirements.txt` pinning streamlit 1.55.0, google-genai 1.70.0 and pydantic 2.12.5 (accepts L-040).
+Why: User instruction on 2026-12-07; unpinned names resolved to google-genai 3.8.0, a major version the app was not tested on.
+Basis: ACTUAL
+Evidence: `pip install --dry-run --python-version 3.11 -r requirements.txt` resolves all three pins.
+Traces: R-008, R-009, L-040
+Status: active
+
+## L-048 Limit snippet length in the Gemini response schema
+
+Date: 2026-12-07
+Stage: build
+Type: CHANGE
+What: The response schema asks for `code` as a list of 3 to 5 strings, which `llm_client.py` joins into the DC-02 string before validation.
+Why: Live batches were rejected for 2-line snippets; user chose the 3-5 line limit on 2026-12-07.
+Basis: ACTUAL
+Evidence: `test_r008_code_sent_as_a_list_of_lines_keeps_its_indentation` passes; 6 of 6 live batches stayed live (one needed the retry for a defect category).
+Traces: R-008, D-004, DC-02
+Status: active
+
+## L-049 Proposal: limit defect categories in the response schema
+
+Date: 2026-12-07
+Stage: build
+Type: PROPOSAL
+What: Constrain `defect_category` to the four allowed values plus `none` in the response schema.
+Why: A live attempt returned `race_condition` and cost a retry.
+Basis: ACTUAL
+Evidence: Live Verilog batch on 2026-12-07 failed validation on `defect_category 'race_condition'`.
+Traces: R-008, L-048
+Status: open
