@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELIZA // Through the Eras</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-era="boomer">
+  <div class="app-shell">
+    <!-- Top Control Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="status-dot"></span>
+        <h1>ELIZA<span class="subtitle">.sys</span></h1>
+      </div>
+
+      <div class="controls">
+        <label for="era-select" class="sr-only">Select Era</label>
+        <select id="era-select" aria-label="Select Era Persona">
+          <option value="boomer">1966 // Boomer Analyst</option>
+          <option value="genx">1994 // Gen X Slacker</option>
+          <option value="millennial">2014 // Millennial Burnout</option>
+          <option value="genz">2026 // Gen Z Brainrot</option>
+        </select>
+
+        <button id="reset-btn" type="button" title="Clear session memory">Reset</button>
+        <button id="inspector-toggle" type="button" aria-expanded="true">Inspector</button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <!-- Chat Terminal -->
+      <section class="terminal-pane" aria-label="Conversation">
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
+
+        <form id="chat-form" class="input-bar" autocomplete="off">
+          <span class="prompt-glyph" aria-hidden="true">&gt;</span>
+          <input
+            id="user-input"
+            type="text"
+            placeholder="Tell ELIZA what's on your mind..."
+            required
+          />
+          <button type="submit">Send</button>
+        </form>
+      </section>
+
+      <!-- Live State Machine Inspector -->
+      <aside id="inspector-pane" class="inspector-pane" aria-label="Engine Telemetry">
+        <div class="inspector-header">
+          <h2>UNDER THE HOOD</h2>
+          <span id="turn-badge" class="badge">TURN 0</span>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-card">
+            <span class="label">STRATEGY</span>
+            <strong id="trace-source">Awaiting input</strong>
+          </div>
+          <div class="telemetry-card">
+            <span class="label">TRIGGER KEYWORD</span>
+            <strong id="trace-keyword">—</strong>
+          </div>
+          <div class="telemetry-card">
+            <span class="label">RULE WEIGHT</span>
+            <strong id="trace-weight">0</strong>
+          </div>
+          <div class="telemetry-card">
+            <span class="label">MEMORY STACK</span>
+            <strong id="trace-memory">0 items</strong>
+          </div>
+        </div>
+
+        <div class="telemetry-section">
+          <h3>CLAUSE &amp; REFLECTION TRACE</h3>
+          <pre id="trace-captured" class="code-box">No capture groups yet.</pre>
+        </div>
+
+        <div class="telemetry-section">
+          <h3>SESSION THEME COUNTERS</h3>
+          <div id="trace-topics" class="pill-list">
+            <span class="pill muted">None tracked</span>
+          </div>
+        </div>
+
+        <div class="telemetry-section">
+          <h3>EXTRACTED ENTITIES</h3>
+          <div id="trace-entities" class="pill-list">
+            <span class="pill muted">None detected</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
