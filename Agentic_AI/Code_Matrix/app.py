@@ -84,15 +84,11 @@ def _read_secret(key: str) -> str | None:
 
 
 def get_runtime_secrets() -> dict:
-    raw_cap = _read_secret("MAX_BATCHES_PER_SESSION")
-    try:
-        max_batches = int(raw_cap) if raw_cap is not None else DEFAULT_MAX_BATCHES_PER_SESSION
-    except ValueError:
-        max_batches = DEFAULT_MAX_BATCHES_PER_SESSION
+    max_batches = int(_read_secret("MAX_BATCHES_PER_SESSION") or DEFAULT_MAX_BATCHES_PER_SESSION)
     return {
         "api_key": _read_secret("GEMINI_API_KEY"),
         "access_code": _read_secret("ACCESS_CODE"),
-        "max_batches_per_session": max(0, max_batches),
+        "max_batches_per_session": max_batches,
     }
 
 
