@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VIRTUAL KEYACCORDION // MK-84</title>
+<style>
+  :root {
+    --bg: #0f1015;
+    --chassis: #1b1d26;
+    --panel: #252834;
+    --border: #383c4e;
+    --accent: #ff3b5c;
+    --accent-glow: rgba(255, 59, 92, 0.45);
+    --cyan: #00e5ff;
+    --cyan-glow: rgba(0, 229, 255, 0.35);
+    --amber: #ffb300;
+    --text: #eef0f6;
+    --muted: #8b91a8;
+    --key-white: #f2f4f8;
+    --key-black: #14161d;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  /* Top Control Deck */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--chassis);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    letter-spacing: 2px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+
+  .setlist {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .patch-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.08s ease;
+  }
+
+  .patch-btn span {
+    color: var(--amber);
+    margin-right: 4px;
+    font-family: monospace;
+  }
+
+  .patch-btn.active {
+    background: rgba(255, 59, 92, 0.16);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn:hover { border-color: var(--cyan); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); }
+  .btn.stage-on { background: var(--cyan); color: #081018; border-color: var(--cyan); }
+
+  /* Telemetry & Scope Bar */
+  .telemetry {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1.2fr;
+    gap: 10px;
+    background: var(--chassis);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    align-items: center;
+  }
+
+  .readouts {
+    display: flex;
+    gap: 16px;
+    font-family: monospace;
+    font-size: 0.82rem;
+  }
+
+  .readout-item label {
+    display: block;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .readout-item strong {
+    color: var(--cyan);
+    font-size: 0.92rem;
+  }
+
+  canvas#scope {
+    width: 100%;
+    height: 44px;
+    background: #0a0b0e;
+    border-radius: 6px;
+    border: 1px solid #262936;
+  }
+
+  .mod-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-family: monospace;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    background: #0a0b0e;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #2b2f3e;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 50%;
+    background: var(--cyan);
+    transition: width 0.04s linear;
+  }
+
+  /* Main Performance Surface */
+  .deck {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr 1.25fr;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .module {
+    background: var(--chassis);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .module-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  /* Stradella Matrix */
+  .stradella-grid {
+    flex: 1;
+    display: grid;
+    grid-template-rows: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .stradella-row {
+    display: grid;
+    grid-template-columns: 54px repeat(5, 1fr);
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .row-label {
+    display: flex;
+    align-items: center;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .s-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.05s, background 0.05s;
+  }
+
+  .s-btn .chord-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .s-btn .key-hint {
+    font-size: 0.66rem;
+    font-family: monospace;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .s-btn.bass { border-bottom: 3px solid var(--amber); }
+  .s-btn.active {
+    background: var(--accent);
+    border-color: #ff7a90;
+    transform: translateY(1px);
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+  .s-btn.active .key-hint { color: #fff; }
+
+  /* Touchpad Ribbon / Strumplate */
+  .touchpad {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(circle at center, #1c2230 0%, #0d0f14 100%);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: crosshair;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .strum-strings {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    padding: 8px 0;
+  }
+
+  .string-line {
+    height: 1px;
+    background: rgba(0, 229, 255, 0.14);
+    transition: background 0.08s, box-shadow 0.08s;
+  }
+
+  .string-line.plucked {
+    height: 2px;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+  }
+
+  .puck {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--cyan);
+    background: rgba(0, 229, 255, 0.25);
+    box-shadow: 0 0 15px var(--cyan-glow);
+    transform: translate(-50%, -50%);
+    left: 50%;
+    top: 50%;
+    pointer-events: none;
+  }
+
+  .pad-overlay {
+    position: relative;
+    z-index: 2;
+    padding: 10px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Right-Hand Piano Keyboard */
+  .piano-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    background: #0c0d11;
+    border-radius: 8px;
+    padding: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .white-keys {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+    height: 100%;
+  }
+
+  .w-key {
+    flex: 1;
+    background: var(--key-white);
+    color: #181a20;
+    border-radius: 0 0 7px 7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.05s, transform 0.05s;
+  }
+
+  .w-key .note-lbl { font-size: 0.85rem; }
+  .w-key .key-lbl { font-size: 0.68rem; font-family: monospace; color: #666c80; margin-top: 2px; }
+
+  .w-key.active {
+    background: var(--cyan);
+    color: #041218;
+    transform: translateY(2px);
+    box-shadow: 0 0 16px var(--cyan-glow);
+  }
+
+  .b-key {
+    position: absolute;
+    top: 8px;
+    width: 9.5%;
+    height: 58%;
+    background: var(--key-black);
+    border: 1px solid #343848;
+    border-radius: 0 0 6px 6px;
+    color: #cfd4e6;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 8px;
+    font-size: 0.7rem;
+    font-family: monospace;
+    z-index: 3;
+    cursor: pointer;
+  }
+
+  .b-key.active {
+    background: var(--accent);
+    border-color: #ff8aa0;
+    color: #fff;
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+
+  /* Footer Hotkey Legend */
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--chassis);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .footer kbd {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--text);
+    font-family: monospace;
+  }
+
+  /* Audio Unlock Overlay */
+  #start-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 11, 16, 0.9);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+    gap: 16px;
+    text-align: center;
+  }
+
+  #start-overlay h2 {
+    margin: 0;
+    letter-spacing: 3px;
+    font-size: 1.6rem;
+  }
+
+  #start-overlay p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 460px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 980px) {
+    .deck { grid-template-columns: 1fr; overflow-y: auto; }
+    .telemetry { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="start-overlay">
+  <h2>VIRTUAL KEYACCORDION <span class="badge">MK-84</span></h2>
+  <p>Hybrid Stradella Accordion, 80s Retro Keytar &amp; Omnichord Strumplate.<br>Grab your Bluetooth keyboard, click below to power on the Web Audio synth engine.</p>
+  <button class="btn primary" id="power-btn" style="padding: 12px 26px; font-size: 0.95rem;">POWER ON SYNTH ENGINE</button>
+</div>
+
+<div class="app" id="drop-zone">
+  <!-- Top Bar -->
+  <header class="header">
+    <div class="brand">
+      <h1>KEYACCORDION</h1>
+      <span class="badge">ZERO-DEP AUDIO</span>
+    </div>
+
+    <div class="setlist" id="setlist-bar"></div>
+
+    <div class="actions">
+      <input type="file" id="voice-loader" accept=".json,audio/*" hidden />
+      <button class="btn" id="load-btn" title="Load .JSON synth patch or .WAV/.MP3 audio sample">Load Voice (.json / audio)</button>
+      <button class="btn" id="export-btn" title="Export active synth patch as JSON">Export Patch</button>
+      <button class="btn" id="stage-btn" title="Fullscreen + Keyboard & Wake Lock">Stage Mode</button>
+    </div>
+  </header>
+
+  <!-- Telemetry & Oscilloscope -->
+  <section class="telemetry">
+    <div class="readouts">
+      <div class="readout-item">
+        <label>Active Chord</label>
+        <strong id="chord-display">C MAJ</strong>
+      </div>
+      <div class="readout-item">
+        <label>5ths Shift</label>
+        <strong id="fifths-display">0 (F–A)</strong>
+      </div>
+      <div class="readout-item">
+        <label>Lead Octave</label>
+        <strong id="oct-display">0 (F4)</strong>
+      </div>
+      <div class="readout-item">
+        <label>Pad Mode [TAB]</label>
+        <strong id="pad-mode-display">STRUMPLATE</strong>
+      </div>
+    </div>
+
+    <canvas id="scope" width="320" height="44"></canvas>
+
+    <div class="mod-bars">
+      <div class="bar-row">
+        <span style="width:62px;">BELLOWS</span>
+        <div class="bar-track"><div class="bar-fill" id="bellows-bar" style="width: 35%; background: var(--amber);"></div></div>
+      </div>
+      <div class="bar-row">
+        <span style="width:62px;">PITCH/FLT</span>
+        <div class="bar-track"><div class="bar-fill" id="mod-bar" style="width: 50%;"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Instrument Deck -->
+  <main class="deck">
+    <!-- Left Hand: Stradella Bass & Chords -->
+    <section class="module">
+      <div class="module-header">
+        <span>Left Hand // Stradella Matrix</span>
+        <span>[← / →] Shift 5ths</span>
+      </div>
+      <div class="stradella-grid" id="stradella-grid"></div>
+    </section>
+
+    <!-- Center / Thumb: 2D Touchpad Surface -->
+    <section class="module">
+      <div class="module-header">
+        <span>Touchpad // X-Y Controller</span>
+        <span id="pad-sub">Glide or 2-Finger Scroll</span>
+      </div>
+      <div class="touchpad" id="touchpad">
+        <div class="pad-overlay">
+          <span id="pad-tl">STRUM HIGH</span>
+          <span id="pad-tr">15 STRINGS</span>
+        </div>
+        <div class="strum-strings" id="strum-strings"></div>
+        <div class="puck" id="puck"></div>
+        <div class="pad-overlay">
+          <span id="pad-bl">STRUM LOW</span>
+          <span id="pad-br">[TAB] SWITCH</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Hand: Lead Synth Keyboard -->
+    <section class="module">
+      <div class="module-header">
+        <span>Right Hand // Lead Synth</span>
+        <span>[- / =] Octave</span>
+      </div>
+      <div class="piano-wrap" id="piano-wrap">
+        <div class="white-keys" id="white-keys"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer Hotkeys -->
+  <footer class="footer">
+    <span><kbd>1</kbd>–<kbd>5</kbd> Bass &nbsp;|&nbsp; <kbd>Q</kbd>–<kbd>T</kbd> Maj &nbsp;|&nbsp; <kbd>A</kbd>–<kbd>G</kbd> Min &nbsp;|&nbsp; <kbd>Z</kbd>–<kbd>B</kbd> 7th</span>
+    <span><kbd>Space</kbd> Bellows Swell &nbsp;|&nbsp; <kbd>Shift</kbd> Musette Vibrato &nbsp;|&nbsp; <kbd>Tab</kbd> Strum / Pitch Ribbon</span>
+    <span><kbd>6</kbd>–<kbd>0</kbd> Setlist Voices &nbsp;|&nbsp; <kbd>Esc</kbd> Panic</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. FACTORY RETRO PATCHES & VOICE BANK
+  // =========================================================================
+  const FACTORY_PATCHES = [
+    {
+      name: 'Musette Reed',
+      slotKey: 'Digit6',
+      slotNum: '6',
+      type: 'synth',
+      osc1: { wave: 'sawtooth', detune: -14, oct: 0 },
+      osc2: { wave: 'sawtooth', detune: 14, oct: 0 },
+      subLevel: 0.25,
+      filter: { cutoff: 2400, q: 3.2, env: 1400 },
+      env: { a: 0.025, d: 0.15, s: 0.85, r: 0.18 },
+      delayMix: 0.15
+    },
+    {
+      name: 'Juno Brass',
+      slotKey: 'Digit7',
+      slotNum: '7',
+      type: 'synth',
+      osc1: { wave: 'sawtooth', detune: -8, oct: 0 },
+      osc2: { wave: 'square', detune: 9, oct: 0 },
+      subLevel: 0.35,
+      filter: { cutoff: 950, q: 5.5, env: 2900 },
+      env: { a: 0.045, d: 0.28, s: 0.65, r: 0.32 },
+      delayMix: 0.22
+    },
+    {
+      name: 'Keytar Lead',
+      slotKey: 'Digit8',
+      slotNum: '8',
+      type: 'synth',
+      osc1: { wave: 'sawtooth', detune: -5, oct: 0 },
+      osc2: { wave: 'sawtooth', detune: 6, oct: 1 },
+      subLevel: 0.4,
+      filter: { cutoff: 1800, q: 6.8, env: 2200 },
+      env: { a: 0.01, d: 0.2, s: 0.8, r: 0.25 },
+      delayMix: 0.35
+    },
+    {
+      name: 'DX E-Piano',
+      slotKey: 'Digit9',
+      slotNum: '9',
+      type: 'synth',
+      osc1: { wave: 'triangle', detune: -3, oct: 0 },
+      osc2: { wave: 'sine', detune: 4, oct: 2 },
+      subLevel: 0.1,
+      filter: { cutoff: 3200, q: 1.5, env: 1800 },
+      env: { a: 0.008, d: 0.65, s: 0.25, r: 0.45 },
+      delayMix: 0.28
+    },
+    {
+      name: 'Custom Slot',
+      slotKey: 'Digit0',
+      slotNum: '0',
+      type: 'synth',
+      osc1: { wave: 'square', detune: -11, oct: 0 },
+      osc2: { wave: 'triangle', detune: 11, oct: -1 },
+      subLevel: 0.3,
+      filter: { cutoff: 1500, q: 4.5, env: 2000 },
+      env: { a: 0.02, d: 0.3, s: 0.7, r: 0.4 },
+      delayMix: 0.3
+    }
+  ];
+
+  // =========================================================================
+  // 2. WEB AUDIO POLYPHONIC SYNTH & SAMPLE ENGINE
+  // =========================================================================
+  class KeyaccordionEngine {
+    constructor() {
+      this.ctx = null;
+      this.patches = JSON.parse(JSON.stringify(FACTORY_PATCHES));
+      this.activePatchIndex = 0;
+      this.activeVoices = new Map(); // id -> { stop() }
+      this.leadVoices = new Set();   // voices affected by pitch bend
+      this.pitchBendSemis = 0;       // -2 to +2
+      this.filterOffset = 0;         // -1200 to +3000 Hz
+      this.bellowsOpen = false;
+      this.vibratoOn = false;
+    }
+
+    init() {
+      if (this.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+
+      // Master Bus & Limiter
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.72;
+
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -10;
+      this.compressor.ratio.value = 6;
+
+      // Global Bellows/Expression Filter
+      this.bellowsFilter = this.ctx.createBiquadFilter();
+      this.bellowsFilter.type = 'lowpass';
+      this.bellowsFilter.frequency.value = 4200;
+      this.bellowsFilter.Q.value = 1.4;
+
+      // 80s Stereo Delay
+      this.delayNode = this.ctx.createDelay(1.0);
+      this.delayNode.delayTime.value = 0.28;
+      this.delayFeedback = this.ctx.createGain();
+      this.delayFeedback.gain.value = 0.34;
+      this.delayWet = this.ctx.createGain();
+      this.delayWet.gain.value = 0.2;
+
+      this.delayNode.connect(this.delayFeedback);
+      this.delayFeedback.connect(this.delayNode);
+      this.delayNode.connect(this.delayWet);
+
+      // Oscilloscope Analyser
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 512;
+
+      // Routing
+      this.bellowsFilter.connect(this.compressor);
+      this.bellowsFilter.connect(this.delayNode);
+      this.delayWet.connect(this.compressor);
+      this.compressor.connect(this.masterGain);
+      this.masterGain.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      // Global Vibrato LFO
+      this.lfo = this.ctx.createOscillator();
+      this.lfo.frequency.value = 5.6;
+      this.lfoGain = this.ctx.createGain();
+      this.lfoGain.gain.value = 0; // cents
+      this.lfo.connect(this.lfoGain);
+      this.lfo.start();
+    }
+
+    midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    getCurrentPatch() {
+      return this.patches[this.activePatchIndex];
+    }
+
+    selectPatch(index) {
+      if (index < 0 || index >= this.patches.length) return;
+      this.activePatchIndex = index;
+      const p = this.getCurrentPatch();
+      if (this.delayWet && this.ctx) {
+        this.delayWet.gain.setTargetAtTime(p.delayMix ?? 0.2, this.ctx.currentTime, 0.05);
+      }
+    }
+
+    setBellows(isOpen) {
+      this.bellowsOpen = isOpen;
+      if (!this.ctx) return;
+      const targetFreq = isOpen ? 9500 : 3800;
+      const targetGain = isOpen ? 0.92 : 0.72;
+      this.bellowsFilter.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.08);
+      this.masterGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.08);
+    }
+
+    setVibrato(isOn) {
+      this.vibratoOn = isOn;
+      if (!this.ctx) return;
+      this.lfoGain.gain.setTargetAtTime(isOn ? 28 : 0, this.ctx.currentTime, 0.06);
+    }
+
+    setPitchBend(semis) {
+      this.pitchBendSemis = semis;
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      for (const v of this.leadVoices) {
+        v.updatePitch(semis, now);
+      }
+    }
+
+    setFilterMod(normY) {
+      // normY: -1 (bottom) to +1 (top)
+      this.filterOffset = normY * 2600;
+      if (!this.ctx) return;
+      const base = this.bellowsOpen ? 9000 : 3800;
+      const freq = Math.max(220, Math.min(14000, base + this.filterOffset));
+      this.bellowsFilter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.04);
+    }
+
+    noteOn(id, midiNotes, options = {}) {
+      if (!this.ctx) this.init();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.activeVoices.has(id)) this.noteOff(id);
+
+      const notes = Array.isArray(midiNotes) ? midiNotes : [midiNotes];
+      const patch = options.forceSynth ? FACTORY_PATCHES[3] : this.getCurrentPatch();
+      const gainScale = (options.gain ?? 0.32) / Math.sqrt(notes.length);
+      const isLead = Boolean(options.isLead);
+      const now = this.ctx.currentTime;
+
+      const subVoices = notes.map(midi => {
+        if (patch.type === 'sample' && patch.audioBuffer) {
+          return this._spawnSampleVoice(midi, patch, gainScale, isLead, now);
+        }
+        return this._spawnSynthVoice(midi, patch, gainScale, isLead, now);
+      });
+
+      const groupHandle = {
+        stop: () => {
+          subVoices.forEach(v => v.stop());
+        }
+      };
+
+      if (!options.oneShot) {
+        this.activeVoices.set(id, groupHandle);
+      } else {
+        setTimeout(() => groupHandle.stop(), options.durationMs || 420);
+      }
+    }
+
+    noteOff(id) {
+      const handle = this.activeVoices.get(id);
+      if (handle) {
+        handle.stop();
+        this.activeVoices.delete(id);
+      }
+    }
+
+    panic() {
+      for (const [, handle] of this.activeVoices) {
+        handle.stop();
+      }
+      this.activeVoices.clear();
+      this.leadVoices.clear();
+      this.setPitchBend(0);
+    }
+
+    _spawnSynthVoice(midi, patch, gainScale, isLead, now) {
+      const ctx = this.ctx;
+      const env = patch.env;
+
+      const vca = ctx.createGain();
+      vca.gain.setValueAtTime(0.0001, now);
+      vca.gain.linearRampToValueAtTime(gainScale, now + env.a);
+      vca.gain.exponentialRampToValueAtTime(Math.max(0.001, gainScale * env.s), now + env.a + env.d);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.Q.value = patch.filter.q;
+      const baseCut = patch.filter.cutoff;
+      filter.frequency.setValueAtTime(baseCut, now);
+      filter.frequency.linearRampToValueAtTime(Math.min(16000, baseCut + patch.filter.env), now + env.a);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(120, baseCut), now + env.a + env.d);
+
+      filter.connect(vca);
+      vca.connect(this.bellowsFilter);
+
+      const oscs = [];
+      const specs = [
+        { wave: patch.osc1.wave, detune: patch.osc1.detune, oct: patch.osc1.oct || 0, level: 0.55 },
+        { wave: patch.osc2.wave, detune: patch.osc2.detune, oct: patch.osc2.oct || 0, level: 0.45 }
+      ];
+      if (patch.subLevel > 0) {
+        specs.push({ wave: 'sine', detune: 0, oct: -1, level: patch.subLevel });
+      }
+
+      specs.forEach(s => {
+        const osc = ctx.createOscillator();
+        const oGain = ctx.createGain();
+        osc.type = s.wave;
+        const noteFreq = this.midiToFreq(midi + s.oct * 12);
+        osc.frequency.setValueAtTime(noteFreq, now);
+        osc.detune.setValueAtTime(s.detune, now);
+        if (isLead) this.lfoGain.connect(osc.detune);
+
+        oGain.gain.value = s.level;
+        osc.connect(oGain);
+        oGain.connect(filter);
+        osc.start(now);
+        oscs.push({ osc, baseMidi: midi + s.oct * 12 });
+      });
+
+      const voiceObj = {
+        updatePitch: (bendSemis, t) => {
+          oscs.forEach(item => {
+            const f = this.midiToFreq(item.baseMidi + bendSemis);
+            item.osc.frequency.setTargetAtTime(f, t, 0.015);
+          });
+        },
+        stop: () => {
+          const t = ctx.currentTime;
+          vca.gain.cancelScheduledValues(t);
+          vca.gain.setValueAtTime(Math.max(0.0001, vca.gain.value), t);
+          vca.gain.exponentialRampToValueAtTime(0.0001, t + env.r);
+          this.leadVoices.delete(voiceObj);
+          setTimeout(() => {
+            oscs.forEach(item => {
+              try { item.osc.stop(); item.osc.disconnect(); } catch (_) {}
+            });
+            vca.disconnect();
+            filter.disconnect();
+          }, (env.r + 0.06) * 1000);
+        }
+      };
+
+      if (isLead) {
+        if (this.pitchBendSemis !== 0) voiceObj.updatePitch(this.pitchBendSemis, now);
+        this.leadVoices.add(voiceObj);
+      }
+
+      return voiceObj;
+    }
+
+    _spawnSampleVoice(midi, patch, gainScale, isLead, now) {
+      const ctx = this.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = patch.audioBuffer;
+      const rootMidi = patch.rootMidi || 60; // Default C4
+      src.playbackRate.setValueAtTime(Math.pow(2, (midi - rootMidi) / 12), now);
+
+      const vca = ctx.createGain();
+      vca.gain.setValueAtTime(0.0001, now);
+      vca.gain.linearRampToValueAtTime(gainScale * 1.6, now + 0.015);
+
+      src.connect(vca);
+      vca.connect(this.bellowsFilter);
+      src.start(now);
+
+      const voiceObj = {
+        updatePitch: (bendSemis, t) => {
+          const rate = Math.pow(2, (midi + bendSemis - rootMidi) / 12);
+          src.playbackRate.setTargetAtTime(rate, t, 0.015);
+        },
+        stop: () => {
+          const t = ctx.currentTime;
+          vca.gain.cancelScheduledValues(t);
+          vca.gain.setValueAtTime(Math.max(0.0001, vca.gain.value), t);
+          vca.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+          this.leadVoices.delete(voiceObj);
+          setTimeout(() => {
+            try { src.stop(); src.disconnect(); } catch (_) {}
+            vca.disconnect();
+          }, 300);
+        }
+      };
+
+      if (isLead) {
+        if (this.pitchBendSemis !== 0) voiceObj.updatePitch(this.pitchBendSemis, now);
+        this.leadVoices.add(voiceObj);
+      }
+      return voiceObj;
+    }
+  }
+
+  // =========================================================================
+  // 3. MUSICAL LAYOUTS (STRADELLA CIRCLE OF FIFTHS + RIGHT-HAND PIANO)
+  // =========================================================================
+  const FIFTHS_RING = [
+    { name: 'Bb', bass: 46 }, // Bb2
+    { name: 'F',  bass: 41 }, // F2
+    { name: 'C',  bass: 36 }, // C2
+    { name: 'G',  bass: 43 }, // G2
+    { name: 'D',  bass: 38 }, // D2
+    { name: 'A',  bass: 45 }, // A2
+    { name: 'E',  bass: 40 }, // E2
+    { name: 'B',  bass: 47 }  // B2
+  ];
+
+  const STRADELLA_ROWS = [
+    { type: 'bass', label: 'Bass',  keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], hints: ['1','2','3','4','5'] },
+    { type: 'maj',  label: 'Major', keys: ['KeyQ',   'KeyW',   'KeyE',   'KeyR',   'KeyT'],   hints: ['Q','W','E','R','T'] },
+    { type: 'min',  label: 'Minor', keys: ['KeyA',   'KeyS',   'KeyD',   'KeyF',   'KeyG'],   hints: ['A','S','D','F','G'] },
+    { type: 'dom7', label: '7th',   keys: ['KeyZ',   'KeyX',   'KeyC',   'KeyV',   'KeyB'],   hints: ['Z','X','C','V','B'] }
+  ];
+
+  const RIGHT_WHITE_KEYS = [
+    { code: 'KeyH',      note: 'F',  semi: 5,  hint: 'H' },
+    { code: 'KeyJ',      note: 'G',  semi: 7,  hint: 'J' },
+    { code: 'KeyK',      note: 'A',  semi: 9,  hint: 'K' },
+    { code: 'KeyL',      note: 'B',  semi: 11, hint: 'L' },
+    { code: 'Semicolon', note: 'C',  semi: 12, hint: ';' },
+    { code: 'Quote',     note: 'D',  semi: 14, hint: "'" },
+    { code: 'Enter',     note: 'E',  semi: 16, hint: '↵' }
+  ];
+
+  const RIGHT_BLACK_KEYS = [
+    { code: 'KeyU',         note: 'F#', semi: 6,  hint: 'U', leftPct: 10.2 },
+    { code: 'KeyI',         note: 'G#', semi: 8,  hint: 'I', leftPct: 24.4 },
+    { code: 'KeyO',         note: 'A#', semi: 10, hint: 'O', leftPct: 38.6 },
+    { code: 'BracketLeft',  note: 'C#', semi: 13, hint: '[', leftPct: 67.2 },
+    { code: 'BracketRight', note: 'D#', semi: 15, hint: ']', leftPct: 81.4 }
+  ];
+
+  // =========================================================================
+  // 4. APPLICATION STATE & UI CONTROLLER
+  // =========================================================================
+  const synth = new KeyaccordionEngine();
+  const state = {
+    fifthsOffset: 1, // Starts on F, C, G, D, A
+    leadOctave: 0,   // Base F4 (MIDI 65)
+    padMode: 'STRUM', // 'STRUM' | 'RIBBON'
+    activeChord: { name: 'C MAJ', notes: [60, 64, 67] },
+    lastStrumString: -1,
+    keyMap: new Map() // event.code -> { triggerDown, triggerUp, el }
+  };
+
+  function getStradellaNotes(rootObj, type) {
+    const r = rootObj.bass;
+    if (type === 'bass') return [r];
+    const cRoot = r + 12; // Mid-register chord voicing
+    if (type === 'maj')  return [cRoot, cRoot + 4, cRoot + 7];
+    if (type === 'min')  return [cRoot, cRoot + 3, cRoot + 7];
+    if (type === 'dom7') return [cRoot, cRoot + 4, cRoot + 10]; // Authentic accordion 7th (no 5th)
+    return [cRoot];
+  }
+
+  // Build Setlist Buttons
+  const setlistBar = document.getElementById('setlist-bar');
+  function renderSetlist() {
+    setlistBar.innerHTML = '';
+    synth.patches.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'patch-btn' + (idx === synth.activePatchIndex ? ' active' : '');
+      btn.innerHTML = `<span>${p.slotNum}</span>${p.name}`;
+      btn.onclick = () => {
+        synth.selectPatch(idx);
+        renderSetlist();
+      };
+      setlistBar.appendChild(btn);
+    });
+  }
+
+  // Build Stradella Grid
+  const stradellaGrid = document.getElementById('stradella-grid');
+  function renderStradella() {
+    stradellaGrid.innerHTML = '';
+    // Clear old Stradella key bindings
+    for (const [k, v] of state.keyMap) {
+      if (v.zone === 'stradella') state.keyMap.delete(k);
+    }
+
+    STRADELLA_ROWS.forEach(row => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'stradella-row';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'row-label';
+      lbl.textContent = row.label;
+      rowEl.appendChild(lbl);
+
+      for (let col = 0; col < 5; col++) {
+        const rootObj = FIFTHS_RING[state.fifthsOffset + col];
+        const code = row.keys[col];
+        const suffix = row.type === 'bass' ? '' : row.type === 'maj' ? 'M' : row.type === 'min' ? 'm' : '7';
+        const displayName = `${rootObj.name}${suffix}`;
+        const notes = getStradellaNotes(rootObj, row.type);
+
+        const btn = document.createElement('div');
+        btn.className = `s-btn ${row.type}`;
+        btn.innerHTML = `<span class="chord-name">${displayName}</span><span class="key-hint">${row.hints[col]}</span>`;
+
+        const down = () => {
+          btn.classList.add('active');
+          synth.noteOn(code, notes, { gain: row.type === 'bass' ? 0.45 : 0.28, isLead: false });
+          if (row.type !== 'bass') {
+            state.activeChord = { name: displayName, notes };
+            document.getElementById('chord-display').textContent = displayName;
+          }
+        };
+        const up = () => {
+          btn.classList.remove('active');
+          synth.noteOff(code);
+        };
+
+        btn.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointerleave', up);
+
+        rowEl.appendChild(btn);
+        state.keyMap.set(code, { zone: 'stradella', down, up, el: btn });
+      }
+      stradellaGrid.appendChild(rowEl);
+    });
+
+    const first = FIFTHS_RING[state.fifthsOffset].name;
+    const last = FIFTHS_RING[state.fifthsOffset + 4].name;
+    document.getElementById('fifths-display').textContent = `${state.fifthsOffset - 1} (${first}–${last})`;
+  }
+
+  // Build Right-Hand Piano
+  const pianoWrap = document.getElementById('piano-wrap');
+  const whiteKeysEl = document.getElementById('white-keys');
+  function renderPiano() {
+    whiteKeysEl.innerHTML = '';
+    pianoWrap.querySelectorAll('.b-key').forEach(el => el.remove());
+
+    const bindKey = (item, el) => {
+      const down = () => {
+        el.classList.add('active');
+        const midi = 60 + item.semi + (state.leadOctave * 12);
+        synth.noteOn(item.code, midi, { gain: 0.36, isLead: true });
+      };
+      const up = () => {
+        el.classList.remove('active');
+        synth.noteOff(item.code);
+      };
+      el.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointerleave', up);
+      state.keyMap.set(item.code, { zone: 'piano', down, up, el });
+    };
+
+    RIGHT_WHITE_KEYS.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'w-key';
+      el.innerHTML = `<span class="note-lbl">${item.note}</span><span class="key-lbl">${item.hint}</span>`;
+      whiteKeysEl.appendChild(el);
+      bindKey(item, el);
+    });
+
+    RIGHT_BLACK_KEYS.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'b-key';
+      el.style.left = `${item.leftPct}%`;
+      el.innerHTML = `<span>${item.note}</span><span style="opacity:0.65">${item.hint}</span>`;
+      pianoWrap.appendChild(el);
+      bindKey(item, el);
+    });
+  }
+
+  // =========================================================================
+  // 5. TOUCHPAD CONTROLLER (OMNICHORD STRUMPLATE + KEYTAR RIBBON)
+  // =========================================================================
+  const touchpad = document.getElementById('touchpad');
+  const strumStringsEl = document.getElementById('strum-strings');
+  const puck = document.getElementById('puck');
+  const modBar = document.getElementById('mod-bar');
+  const STRING_COUNT = 15;
+  const stringEls = [];
+
+  for (let i = 0; i < STRING_COUNT; i++) {
+    const line = document.createElement('div');
+    line.className = 'string-line';
+    strumStringsEl.appendChild(line);
+    stringEls.push(line);
+  }
+
+  function triggerStrumString(idx) {
+    if (idx < 0 || idx >= STRING_COUNT || idx === state.lastStrumString) return;
+    state.lastStrumString = idx;
+
+    // Build 3-octave harp array from active chord
+    const baseNotes = state.activeChord.notes;
+    const harpNotes = [];
+    for (let oct = 0; oct < 5; oct++) {
+      baseNotes.forEach(n => harpNotes.push(n + (oct - 1) * 12));
+    }
+    const midi = harpNotes[idx % harpNotes.length];
+    synth.noteOn(`strum_${idx}_${Date.now()}`, midi, {
+      oneShot: true,
+      durationMs: 520,
+      gain: 0.24,
+      forceSynth: true
+    });
+
+    const line = stringEls[idx];
+    line.classList.add('plucked');
+    setTimeout(() => line.classList.remove('plucked'), 160);
+  }
+
+  function handlePadXY(normX, normY) {
+    // normX, normY in [0, 1]
+    puck.style.left = `${normX * 100}%`;
+    puck.style.top = `${normY * 100}%`;
+
+    if (state.padMode === 'STRUM') {
+      const invertedY = 1 - normY; // bottom = low string, top = high string
+      const idx = Math.min(STRING_COUNT - 1, Math.max(0, Math.floor(invertedY * STRING_COUNT)));
+      triggerStrumString(idx);
+      modBar.style.width = `${invertedY * 100}%`;
+    } else {
+      // RIBBON MODE: X = Pitch Bend (+/- 2 semis with center deadzone), Y = Filter
+      let centeredX = (normX - 0.5) * 2; // -1 to +1
+      if (Math.abs(centeredX) < 0.06) centeredX = 0; // Center deadzone
+      const bendSemis = centeredX * 2;
+      const centeredY = (0.5 - normY) * 2; // +1 top, -1 bottom
+
+      synth.setPitchBend(bendSemis);
+      synth.setFilterMod(centeredY);
+      modBar.style.width = `${50 + centeredX * 50}%`;
+    }
+  }
+
+  function resetPad() {
+    state.lastStrumString = -1;
+    if (state.padMode === 'RIBBON') {
+      puck.style.left = '50%';
+      synth.setPitchBend(0);
+      modBar.style.width = '50%';
+    }
+  }
+
+  let padDragging = false;
+  touchpad.addEventListener('pointerdown', e => {
+    padDragging = true;
+    touchpad.setPointerCapture(e.pointerId);
+    const rect = touchpad.getBoundingClientRect();
+    handlePadXY(
+      Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+      Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+    );
+  });
+
+  touchpad.addEventListener('pointermove', e => {
+    if (!padDragging) return;
+    const rect = touchpad.getBoundingClientRect();
+    handlePadXY(
+      Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+      Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+    );
+  });
+
+  touchpad.addEventListener('pointerup', () => { padDragging = false; resetPad(); });
+  touchpad.addEventListener('pointercancel', () => { padDragging = false; resetPad(); });
+
+  // Two-finger touchpad glide (WheelEvent)
+  let wheelVirtualX = 0.5;
+  let wheelVirtualY = 0.5;
+  let wheelResetTimer = null;
+  touchpad.addEventListener('wheel', e => {
+    e.preventDefault();
+    wheelVirtualX = Math.min(1, Math.max(0, wheelVirtualX + e.deltaX * 0.0025));
+    wheelVirtualY = Math.min(1, Math.max(0, wheelVirtualY + e.deltaY * 0.0025));
+    handlePadXY(wheelVirtualX, wheelVirtualY);
+
+    clearTimeout(wheelResetTimer);
+    wheelResetTimer = setTimeout(() => {
+      wheelVirtualX = 0.5;
+      resetPad();
+    }, 180);
+  }, { passive: false });
+
+  function togglePadMode() {
+    state.padMode = state.padMode === 'STRUM' ? 'RIBBON' : 'STRUM';
+    document.getElementById('pad-mode-display').textContent =
+      state.padMode === 'STRUM' ? 'STRUMPLATE' : 'PITCH RIBBON';
+    document.getElementById('pad-tl').textContent = state.padMode === 'STRUM' ? 'STRUM HIGH' : 'FILTER OPEN';
+    document.getElementById('pad-bl').textContent = state.padMode === 'STRUM' ? 'STRUM LOW' : 'BEND ← 0 → +2';
+    strumStringsEl.style.opacity = state.padMode === 'STRUM' ? '1' : '0.2';
+    resetPad();
+  }
+
+  // =========================================================================
+  // 6. PHYSICAL KEYBOARD LISTENER (event.code)
+  // =========================================================================
+  window.addEventListener('keydown', e => {
+    if (e.repeat) return;
+
+    // Prevent browser defaults for performance keys
+    if (['Space', 'Tab', 'ArrowLeft', 'ArrowRight', 'Quote', 'Slash'].includes(e.code)) {
+      e.preventDefault();
+    }
+
+    // Performance Modifiers
+    if (e.code === 'Space') {
+      synth.setBellows(true);
+      document.getElementById('bellows-bar').style.width = '100%';
+      return;
+    }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      synth.setVibrato(true);
+      return;
+    }
+    if (e.code === 'Tab') {
+      togglePadMode();
+      return;
+    }
+    if (e.code === 'Escape') {
+      synth.panic();
+      return;
+    }
+
+    // Setlist Voice Switching (6 - 0)
+    const slotIdx = synth.patches.findIndex(p => p.slotKey === e.code);
+    if (slotIdx !== -1) {
+      synth.selectPatch(slotIdx);
+      renderSetlist();
+      return;
+    }
+
+    // Circle of Fifths Shift (Left/Right Arrows)
+    if (e.code === 'ArrowLeft' && state.fifthsOffset > 0) {
+      state.fifthsOffset--;
+      renderStradella();
+      return;
+    }
+    if (e.code === 'ArrowRight' && state.fifthsOffset < FIFTHS_RING.length - 5) {
+      state.fifthsOffset++;
+      renderStradella();
+      return;
+    }
+
+    // Lead Octave Shift (- / =)
+    if (e.code === 'Minus' && state.leadOctave > -2) {
+      state.leadOctave--;
+      document.getElementById('oct-display').textContent = `${state.leadOctave} (F${4 + state.leadOctave})`;
+      return;
+    }
+    if (e.code === 'Equal' && state.leadOctave < 2) {
+      state.leadOctave++;
+      document.getElementById('oct-display').textContent = `+${state.leadOctave} (F${4 + state.leadOctave})`;
+      return;
+    }
+
+    // Note / Chord Triggers
+    const binding = state.keyMap.get(e.code);
+    if (binding) binding.down();
+  });
+
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      synth.setBellows(false);
+      document.getElementById('bellows-bar').style.width = '35%';
+      return;
+    }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      synth.setVibrato(false);
+      return;
+    }
+    const binding = state.keyMap.get(e.code);
+    if (binding) binding.up();
+  });
+
+  window.addEventListener('blur', () => synth.panic());
+
+  // =========================================================================
+  // 7. VOICE LOADER (.JSON PATCHES & .WAV/.MP3 AUDIO SAMPLES)
+  // =========================================================================
+  const voiceLoader = document.getElementById('voice-loader');
+  document.getElementById('load-btn').onclick = () => voiceLoader.click();
+
+  async function handleVoiceFile(file) {
+    if (!file) return;
+    synth.init();
+    const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, 14);
+
+    if (file.name.endsWith('.json')) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data.osc1 || !data.filter || !data.env) throw new Error('Invalid patch schema');
+        synth.patches[4] = {
+          ...data,
+          name: data.name || cleanName,
+          slotKey: 'Digit0',
+          slotNum: '0',
+          type: 'synth'
+        };
+        synth.selectPatch(4);
+        renderSetlist();
+      } catch (err) {
+        alert('Could not load JSON patch: ' + err.message);
+      }
+    } else if (file.type.startsWith('audio/')) {
+      try {
+        const arrayBuf = await file.arrayBuffer();
+        const audioBuffer = await synth.ctx.decodeAudioData(arrayBuf);
+        synth.patches[4] = {
+          name: cleanName,
+          slotKey: 'Digit0',
+          slotNum: '0',
+          type: 'sample',
+          audioBuffer,
+          rootMidi: 60, // C4
+          delayMix: 0.2
+        };
+        synth.selectPatch(4);
+        renderSetlist();
+      } catch (err) {
+        alert('Could not decode audio file: ' + err.message);
+      }
+    }
+  }
+
+  voiceLoader.addEventListener('change', e => handleVoiceFile(e.target.files[0]));
+
+  // Drag-and-drop voice files anywhere on window
+  const dropZone = document.getElementById('drop-zone');
+  dropZone.addEventListener('dragover', e => e.preventDefault());
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer.files.length) handleVoiceFile(e.dataTransfer.files[0]);
+  });
+
+  // Export current patch as JSON
+  document.getElementById('export-btn').onclick = () => {
+    const p = synth.getCurrentPatch();
+    if (p.type === 'sample') {
+      alert('Audio sample buffers cannot be exported as JSON synth patches.');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${p.name.toLowerCase().replace(/\s+/g, '-')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // =========================================================================
+  // 8. STAGE MODE (FULLSCREEN + KEYBOARD LOCK + WAKE LOCK) & OSCILLOSCOPE
+  // =========================================================================
+  const stageBtn = document.getElementById('stage-btn');
+  let wakeLock = null;
+
+  stageBtn.onclick = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        if (navigator.keyboard && navigator.keyboard.lock) {
+          await navigator.keyboard.lock(['Tab', 'Escape', 'Space']);
+        }
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+        stageBtn.classList.add('stage-on');
+        stageBtn.textContent = 'Exit Stage';
+      } else {
+        await document.exitFullscreen();
+        if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+        stageBtn.classList.remove('stage-on');
+        stageBtn.textContent = 'Stage Mode';
+      }
+    } catch (_) {}
+  };
+
+  // Oscilloscope loop
+  const scopeCanvas = document.getElementById('scope');
+  const scopeCtx = scopeCanvas.getContext('2d');
+  function drawScope() {
+    requestAnimationFrame(drawScope);
+    const w = scopeCanvas.width;
+    const h = scopeCanvas.height;
+    scopeCtx.fillStyle = '#0a0b0e';
+    scopeCtx.fillRect(0, 0, w, h);
+
+    scopeCtx.lineWidth = 2;
+    scopeCtx.strokeStyle = '#00e5ff';
+    scopeCtx.beginPath();
+
+    if (!synth.analyser) {
+      scopeCtx.moveTo(0, h / 2);
+      scopeCtx.lineTo(w, h / 2);
+      scopeCtx.stroke();
+      return;
+    }
+
+    const bufLen = synth.analyser.frequencyBinCount;
+    const data = new Uint8Array(bufLen);
+    synth.analyser.getByteTimeDomainData(data);
+
+    const slice = w / bufLen;
+    let x = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const v = data[i] / 128.0;
+      const y = (v * h) / 2;
+      if (i === 0) scopeCtx.moveTo(x, y);
+      else scopeCtx.lineTo(x, y);
+      x += slice;
+    }
+    scopeCtx.stroke();
+  }
+
+  // Power On & Initial Render
+  renderSetlist();
+  renderStradella();
+  renderPiano();
+  drawScope();
+
+  document.getElementById('power-btn').onclick = () => {
+    synth.init();
+    document.getElementById('start-overlay').style.display = 'none';
+  };
+})();
+</script>
+</body>
+</html>
