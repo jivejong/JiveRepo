@@ -568,3 +568,99 @@ Basis: ACTUAL
 Evidence: user instruction 2026-12-07 "make the incoming missiles a different color"; test `R-006 accepted targets launch missile, bomber, and retaliation tracks`.
 Traces: R-006, S-007, L-034, L-044
 Status: active
+
+## L-048 Trim T-001: remove single-value lexicon parameter from parse
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the single-value lexicon parameter from parse, matchVerb, and resolveNoun in core/parser.js (T-001), importing lexicon directly from core/world.js.
+Why: B5 forbids parameters for values that have only one value; core/world.js has zero imports, so direct import adds no cycle.
+Basis: ACTUAL
+Evidence: commit 193afe0 (+15/-14 lines across 3 files); node --test -> 32 passed, 0 failed.
+Traces: R-001, L-020
+Status: active
+
+## L-049 Trim TT-001: drop R-011 Should-requirement tests at Tier T1
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Deleted tests/snapshot.test.js (20 lines, 2 tests for Should requirement R-011) under TT-001.
+Why: Tier T1 tests Must acceptance criteria only, and SPEC.md constraint line 123 restricts node --test to R-001 through R-010.
+Basis: ACTUAL
+Evidence: commit 0724075 (-20 test lines); node --test -> 30 passed, 0 failed.
+Traces: R-011, L-043
+Status: active
+
+## L-050 Trim TT-002: replace internal parse() unit test with observable step() check
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Deleted tests/parser.test.js (31 lines) and added an observable LOOK AT THE MANUAL check in tests/world.test.js (TT-002).
+Why: B10 forbids tests asserting internal module structures; R-001 and L-046 are now verified solely through observable step() behavior.
+Basis: ACTUAL
+Evidence: commit de2f819 (-30 net test lines); node --test -> 29 passed, 0 failed.
+Traces: R-001, L-020, L-046
+Status: active
+
+## L-051 Trim TT-003: drop climax failure-mode tests beyond Tier T1 depth
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed two climax failure-mode tests from tests/climax.test.js (11 lines) under TT-003.
+Why: Tier T1 tests Must acceptance criteria only rather than failure modes.
+Basis: ACTUAL
+Evidence: commit a6bb1f0 (-11 test lines); node --test -> 27 passed, 0 failed.
+Traces: R-007, R-008, L-038
+Status: active
+
+## L-052 Trim TT-004: drop fixed-item failure-mode test beyond Tier T1 depth
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Removed the fixed-item refusal test from tests/world.test.js (6 lines) under TT-004.
+Why: Tier T1 tests Must acceptance criteria only; R-003 criteria cover taking portable items and gated exits, not fixed-item failure modes.
+Basis: ACTUAL
+Evidence: commit a9bae43 (-6 test lines); node --test -> 26 passed, 0 failed.
+Traces: R-003, L-020
+Status: active
+
+## L-053 Trim TT-005: fold hyphen/space climax variation into R-008 table-driven test
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Folded 'tic tac toe' into the existing R-008 table-driven test in tests/climax.test.js and removed the separate variation test (TT-005).
+Why: B11 requires covering variations of one rule in a single table-driven test.
+Basis: ACTUAL
+Evidence: commit c4f3990 (-6 net test lines); node --test -> 25 passed, 0 failed.
+Traces: R-008, L-041
+Status: active
+
+## L-054 Trim TC-001: stop interval directly in clearScreen
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Replaced the indirect flush() call in clearScreen (shell/teletype.js) with direct clearInterval(timer); timer = null; (TC-001).
+Why: CL6 prefers plain constructs over relying on reveal(0)'s timer-clearing side effect.
+Basis: ACTUAL
+Evidence: commit 8a133f2 (+2/-1 lines in shell/teletype.js); node --test -> 25 passed, 0 failed.
+Traces: R-010, L-029
+Status: active
+
+## L-055 Trim TC-002: rename runOver to rejectAfterEnd
+
+Date: 2026-12-07
+Stage: trim
+Type: CHANGE
+What: Renamed private handler runOver to rejectAfterEnd in core/wopr.js (TC-002).
+Why: CL1 requires names that plainly state what the function does without ambiguity.
+Basis: ACTUAL
+Evidence: commit 7550ea8 (+3/-3 lines in core/wopr.js); node --test -> 25 passed, 0 failed.
+Traces: R-007, R-008, L-037, L-040
+Status: active
