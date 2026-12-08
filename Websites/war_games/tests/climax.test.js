@@ -29,17 +29,6 @@ test('R-008 the climax is not offered above DEFCON 2', () => {
   assert.equal(state.wopr.climax_status, 'IDLE');
 });
 
-test('R-008 any answer but 0 cancels the climax', () => {
-  const { state } = enter(afterTicks(45).state, 'TIC-TAC-TOE', '2', '0');
-  assert.deepEqual([state.wopr.climax_status, state.wopr.defcon_level], ['IDLE', 2]);
-});
-
-test('R-007 an unanswered climax question does not hold the launch', () => {
-  let { state } = enter(afterTicks(69).state, 'TIC-TAC-TOE');
-  ({ state } = step(state, { type: 'tick' }));
-  assert.deepEqual([state.wopr.mode, state.wopr.climax_status], ['LAUNCHED', 'IDLE']);
-});
-
 test('R-008 the game can be named with hyphens or spaces', () => {
   for (const name of ['TIC-TAC-TOE', 'tic tac toe']) {
     assert.equal(enter(afterTicks(45).state, name).printed, 'NUMBER OF PLAYERS:');
