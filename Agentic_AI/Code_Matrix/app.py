@@ -190,6 +190,7 @@ def handle_round_complete(event: dict, cfg: RunConfig, tier: int) -> None:
         st.session_state.current_tier = tier + 1
         st.session_state.screen = "tier_briefing"
         st.rerun()
+        return
 
     if outcome_name == "victory":
         st.session_state.highest_tier_cleared = 5
@@ -251,6 +252,7 @@ def render_access_gate_screen(configured_code: str) -> None:
             st.session_state.access_code = code_input.strip()
             st.session_state.demo_only = False
             st.rerun()
+            return
         st.error("Invalid access code.")
     if col_demo.button("Play Offline Demo"):
         st.session_state.demo_only = True
