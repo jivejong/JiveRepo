@@ -58,8 +58,6 @@ class SnippetBatch(BaseModel):
 @dataclass(frozen=True)
 class BatchTelemetry:
     llm_tokens: int
-    input_tokens: int
-    output_tokens: int
     estimated_cost_usd: float
     batches_generated: int
     fallback_mode: bool
@@ -150,8 +148,6 @@ def _fallback_result(
     batch = SnippetBatch.model_validate(raw)
     telemetry = BatchTelemetry(
         llm_tokens=total_tokens,
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
         estimated_cost_usd=estimate_cost_usd(input_tokens, output_tokens),
         batches_generated=0,
         fallback_mode=True,
@@ -191,8 +187,6 @@ def generate_batch(
             batch = _parse_response(response)
             telemetry = BatchTelemetry(
                 llm_tokens=total_all,
-                input_tokens=total_in,
-                output_tokens=total_out,
                 estimated_cost_usd=estimate_cost_usd(total_in, total_out),
                 batches_generated=1,
                 fallback_mode=False,
