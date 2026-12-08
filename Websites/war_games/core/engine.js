@@ -1,5 +1,5 @@
 import { parse } from './parser.js';
-import { act, lexicon, rooms } from './world.js';
+import { act, rooms } from './world.js';
 import { converse, GAME_CATALOG, tick } from './wopr.js';
 
 const BAUD_RATES = [300, 1200, 2400, 9600];
@@ -44,7 +44,7 @@ export function step(state, event) {
     const { wopr, lines, cue } = tick(state.wopr);
     return { state: { ...state, wopr }, out: outputItems(lines, cue) };
   }
-  const frame = parse(event.text, lexicon);
+  const frame = parse(event.text);
   const system = systemCommand(state, frame.normalized_tokens);
   if (system) return system;
   // Past the logon, WOPR's own prompts replace the Phase 1 grammar.

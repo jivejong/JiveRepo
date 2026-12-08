@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parse } from '../core/parser.js';
-import { lexicon } from '../core/world.js';
 
 // [input, status, verb, direct object, preposition, indirect object]
 const cases = [
@@ -19,7 +18,7 @@ const cases = [
 
 test('R-001 commands parse into verb, noun, and preposition slots', () => {
   for (const [input, ...expected] of cases) {
-    const frame = parse(input, lexicon);
+    const frame = parse(input);
     const actual = [
       frame.resolution_status,
       frame.verb_id,

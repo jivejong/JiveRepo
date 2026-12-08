@@ -1,12 +1,14 @@
+import { lexicon } from './world.js';
+
 const ARTICLES = ['THE', 'A', 'AN'];
 
-export function parse(text, lexicon) {
+export function parse(text) {
   const tokens = text.toUpperCase().split(/\s+/).filter((word) => word && !ARTICLES.includes(word));
-  const [verb, objectWords] = matchVerb(tokens, lexicon);
+  const [verb, objectWords] = matchVerb(tokens);
   const split = objectWords.findIndex((word) => lexicon.prepositions.includes(word));
   const directWords = split < 0 ? objectWords : objectWords.slice(0, split);
-  const direct = resolveNoun(directWords, lexicon);
-  const indirect = split < 0 ? null : resolveNoun(objectWords.slice(split + 1), lexicon);
+  const direct = resolveNoun(directWords);
+  const indirect = split < 0 ? null : resolveNoun(objectWords.slice(split + 1));
   const unknownNoun = (directWords.length > 0 && !direct) || (split >= 0 && !indirect);
 
   let status = 'VALID';
@@ -24,16 +26,16 @@ export function parse(text, lexicon) {
   };
 }
 
-function matchVerb(tokens, { verbs, directions }) {
+function matchVerb(tokens) {
   // A bare direction ("N") is GO with that direction as its object.
-  if (directions[tokens[0]]) return ['GO', tokens];
+  if (lexicon.directions[tokens[0]]) return ['GO', tokens];
   const pair = tokens.slice(0, 2).join(' ');
-  if (verbs[pair]) return [verbs[pair], tokens.slice(2)];
-  return [verbs[tokens[0]] ?? null, tokens.slice(1)];
+  if (lexicon.verbs[pair]) return [lexicon.verbs[pair], tokens.slice(2)];
+  return [lexicon.verbs[tokens[0]] ?? null, tokens.slice(1)];
 }
 
-function resolveNoun(words, { nouns, directions }) {
+function resolveNoun(words) {
   const phrase = words.join(' ');
   if (/^\d+$/.test(phrase)) return phrase;
-  return nouns[phrase] ?? directions[phrase] ?? null;
+  return lexicon.nouns[phrase] ?? lexicon.directions[phrase] ?? null;
 }
