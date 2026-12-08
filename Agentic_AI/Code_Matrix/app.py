@@ -155,7 +155,7 @@ def start_new_run(mode: str, selected_language: str) -> None:
 def build_run_outcome(outcome_name: str, cfg: RunConfig) -> dict:
     cards = st.session_state.all_cards
     accuracy, rpm = compute_post_mortem_metrics(cards, st.session_state.total_elapsed_ms)
-    audited = list(dict.fromkeys(c.get("language", cfg.selected_language) for c in cards))
+    audited = list(dict.fromkeys(c["language"] for c in cards))
     cleared_tier = st.session_state.highest_tier_cleared
     presenter = get_tier_info(max(1, cleared_tier)).presenter if cfg.mode == "polyglot" else None
     roast = st.session_state.last_roast or st.session_state.current_batch.get("presenter_roast", "")
@@ -165,7 +165,7 @@ def build_run_outcome(outcome_name: str, cfg: RunConfig) -> dict:
         "outcome": outcome_name,
         "highest_tier_cleared": cleared_tier,
         "peak_speed": st.session_state.peak_speed,
-        "audited_languages": audited or [cfg.selected_language],
+        "audited_languages": audited,
         "accuracy_pct": accuracy,
         "rpm": rpm,
         "presenter_name": presenter,

@@ -35,12 +35,12 @@ def build_post_mortem_rows(strikes: list[dict]) -> list[dict]:
     for strike in strikes:
         rows.append(
             {
-                "Language": str(strike.get("language", "")),
-                "Code Snippet": str(strike.get("code", "")),
-                "Your Decision": str(strike.get("player_decision", "")).upper(),
-                "Ground Truth": "VALID" if strike.get("is_valid") else "DEFECTIVE",
-                "Defect Category": str(strike.get("defect_category", "none")),
-                "Explanation": str(strike.get("explanation", "")),
+                "Language": str(strike["language"]),
+                "Code Snippet": str(strike["code"]),
+                "Your Decision": str(strike["player_decision"]).upper(),
+                "Ground Truth": "VALID" if strike["is_valid"] else "DEFECTIVE",
+                "Defect Category": str(strike["defect_category"]),
+                "Explanation": str(strike["explanation"]),
             }
         )
     return rows

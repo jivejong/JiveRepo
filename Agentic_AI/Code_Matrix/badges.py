@@ -14,8 +14,8 @@ def encode_badge_data_uri(path: Path) -> str:
 
 
 def _build_mode_details(outcome: dict) -> tuple[Path, str, str, dict | None]:
-    if outcome.get("mode") == "polyglot":
-        cleared = int(outcome.get("highest_tier_cleared", 0))
+    if outcome["mode"] == "polyglot":
+        cleared = int(outcome["highest_tier_cleared"])
         badge_tier = max(1, min(5, cleared))
         info = get_tier_info(badge_tier)
         title = f"TIER {badge_tier}: {info.title.upper()}"
@@ -27,13 +27,12 @@ def _build_mode_details(outcome: dict) -> tuple[Path, str, str, dict | None]:
         award = {
             "presenter_name": info.presenter,
             "tier_title": info.title,
-            "roast": str(outcome.get("presenter_roast", "")),
+            "roast": str(outcome["presenter_roast"]),
         }
         return (DEFAULT_BADGES_DIR / f"tier_{badge_tier}.png", title, subtitle, award)
 
-    audited = outcome.get("audited_languages") or ["Code"]
-    primary_lang = str(outcome.get("selected_language") or audited[0])
-    peak_speed = str(outcome.get("peak_speed", "Slow"))
+    primary_lang = str(outcome["selected_language"])
+    peak_speed = str(outcome["peak_speed"])
     return (
         DEFAULT_BADGES_DIR / "tier_single.png",
         f"SINGLE-STACK AUDIT: {primary_lang.upper()}",
@@ -44,11 +43,11 @@ def _build_mode_details(outcome: dict) -> tuple[Path, str, str, dict | None]:
 
 def build_badge_payload(outcome: dict, telemetry: dict) -> dict:
     badge_path, title, subtitle, award = _build_mode_details(outcome)
-    languages = list(outcome.get("audited_languages") or [])
-    accuracy = outcome.get("accuracy_pct", 0.0)
-    rpm = outcome.get("rpm", 0.0)
-    tokens = int(telemetry.get("llm_tokens", 0))
-    quote = str(outcome.get("presenter_roast", ""))
+    languages = list(outcome["audited_languages"])
+    accuracy = outcome["accuracy_pct"]
+    rpm = outcome["rpm"]
+    tokens = int(telemetry["llm_tokens"])
+    quote = str(outcome["presenter_roast"])
     stack_label = ", ".join(languages) if languages else "N/A"
     share_text = (
         f"Code_Matrix Audit: {title} ({subtitle}) | "
