@@ -162,7 +162,6 @@ def generate_batch(
     presenter_name: str | None,
     api_key: str | None,
     *,
-    model: str = DEFAULT_MODEL,
     cycle_offset: int = 0,
 ) -> tuple[SnippetBatch, BatchTelemetry]:
     if not api_key or not api_key.strip():
@@ -179,7 +178,7 @@ def generate_batch(
 
     for _ in range(MAX_ATTEMPTS):
         try:
-            response = client.models.generate_content(model=model, contents=prompt, config=config)
+            response = client.models.generate_content(model=DEFAULT_MODEL, contents=prompt, config=config)
             in_tok, out_tok, all_tok = _extract_usage(response)
             total_in += in_tok
             total_out += out_tok

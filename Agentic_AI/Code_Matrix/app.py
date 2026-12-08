@@ -17,7 +17,6 @@ from catalog import (
 )
 from llm_client import (
     DEFAULT_MAX_BATCHES_PER_SESSION,
-    DEFAULT_MODEL,
     generate_batch,
     is_access_granted,
     resolve_live_api_key,
@@ -72,8 +71,8 @@ def init_session_state() -> None:
             st.session_state[key] = value
 
 
-def _read_secret(key: str, default: str | None = None) -> str | None:
-    env_val = os.environ.get(key, default)
+def _read_secret(key: str) -> str | None:
+    env_val = os.environ.get(key)
     try:
         val = st.secrets.get(key, env_val)
     except Exception:
@@ -92,7 +91,6 @@ def get_runtime_secrets() -> dict:
         max_batches = DEFAULT_MAX_BATCHES_PER_SESSION
     return {
         "api_key": _read_secret("GEMINI_API_KEY"),
-        "model": _read_secret("GEMINI_MODEL", DEFAULT_MODEL) or DEFAULT_MODEL,
         "access_code": _read_secret("ACCESS_CODE"),
         "max_batches_per_session": max(0, max_batches),
     }
@@ -111,7 +109,7 @@ def fetch_session_batch(tier: int, language: str, mode: str, cycle_offset: int =
     )
     presenter = get_tier_info(tier).presenter if mode == "polyglot" else None
     batch, delta = generate_batch(
-        language, tier, presenter, effective_key, model=secrets["model"], cycle_offset=cycle_offset
+        language, tier, presenter, effective_key, cycle_offset=cycle_offset
     )
     tel["llm_tokens"] += delta.llm_tokens
     tel["estimated_cost_usd"] = round(tel["estimated_cost_usd"] + delta.estimated_cost_usd, 6)
