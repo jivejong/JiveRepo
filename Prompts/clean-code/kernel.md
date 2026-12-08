@@ -1,4 +1,4 @@
-<kernel version="1.4">
+<kernel version="1.5">
 <!-- Canonical shared definitions. Stage prompts embed verbatim copies of the blocks they use, tagged kernel="block@version". Edit here first, then re-copy and bump the version. -->
 
 <tiers kernel="tiers@1">
@@ -256,5 +256,25 @@ Lines: {estimated lines changed}
 <sections tier="T1">Purpose (one paragraph), prerequisites, setup or install, verified usage example, and configuration (only if any exists).</sections>
 <sections tier="T2">All T1 sections, plus how to run tests and any explicit operational limits or constraints from SPEC.md.</sections>
 </project_readme>
+
+<followup_item kernel="followup_item@1">
+<description>One entry in docs/followup/FOLLOWUP-PLAN.md. The follow-up review writes it and the follow-up execute stage reads it. Every field is required. FU is a post-close-out open item from docs/CLOSE-OUT.md.</description>
+<item_format>
+
+### FU-001 {title}
+
+Source: {CLOSE-OUT.md Open items reference, e.g. L-046, D-009, or SPEC.md:137}
+Type: {PROPOSAL, PROMOTE, DOC_DRIFT, or QUESTION}
+Disposition: {hygiene, spec, doc, cleanup, small_fix, or route_to_2a}
+What: {one sentence describing the open item}
+Current state: {file:lines or log entry verified at HEAD; note if already satisfied}
+Recommended action: {reject, close, promote to SPEC, fix doc, cleanup, implement small_fix, answer, or route to 2a}
+Proposed SPEC change: {exact R-ID / DC-xx / open_questions edit and Given/When/Then criterion, or none}
+Target files: {exact paths that would change, or none}
+Risk: {Low, Medium, or High}: {reason}
+Lines: {estimated lines changed, or 0}
+</item_format>
+<rule>Order items by disposition: hygiene, spec, doc, cleanup, small_fix, then route_to_2a. Within a group, order lowest risk first.</rule>
+</followup_item>
 
 </kernel>
