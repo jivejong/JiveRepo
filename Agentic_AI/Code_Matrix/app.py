@@ -258,10 +258,7 @@ def render_access_gate_screen(configured_code: str) -> None:
         st.rerun()
 
 
-def render_playing_screen() -> None:
-    cfg: RunConfig = st.session_state.run_config
-    batch = st.session_state.current_batch
-    tier = st.session_state.current_tier
+def _render_batch_mode_banner() -> None:
     tel = st.session_state.telemetry
     reason = st.session_state.fallback_reason
     if tel["fallback_mode"]:
@@ -279,6 +276,27 @@ def render_playing_screen() -> None:
             f"Live Gemini Batch Mode — {tel['llm_tokens']} tokens | "
             f"${tel['estimated_cost_usd']:.4f} | {tel['batches_generated']} batches"
         )
+
+
+def handle_arcade_event(event: object, cfg: RunConfig, tier: int) -> None:
+    if not isinstance(event, dict) or event.get("batch_id") != st.session_state.batch_id:
+        return
+    if event.get("event") == "need_batch":
+        req_id = int(event.get("request_id", 0))
+        if should_accept_refill(req_id, st.session_state.last_refill_request_id):
+            refill = fetch_session_batch(tier, cfg.selected_language, cfg.mode, cycle_offset=req_id)
+            st.session_state.last_refill_request_id = req_id
+            st.session_state.next_batch = {"batch_id": req_id, "snippets": refill["snippets"]}
+            st.rerun()
+    elif event.get("event") == "round_complete":
+        handle_round_complete(event, cfg, tier)
+
+
+def render_playing_screen() -> None:
+    cfg: RunConfig = st.session_state.run_config
+    batch = st.session_state.current_batch
+    tier = st.session_state.current_tier
+    _render_batch_mode_banner()
     st.caption("Controls: Left / A = REJECT/BUG | Right / D = LGTM/PROD | Down / S = Fast-Drop | Drag or Touch Swipe (>40px)")
 
     event = _arcade_component(
@@ -291,18 +309,7 @@ def render_playing_screen() -> None:
         next_batch=st.session_state.next_batch,
         key="code_matrix_arcade",
     )
-
-    if not isinstance(event, dict) or event.get("batch_id") != st.session_state.batch_id:
-        return
-    if event.get("event") == "need_batch":
-        req_id = int(event.get("request_id", 0))
-        if should_accept_refill(req_id, st.session_state.last_refill_request_id):
-            refill = fetch_session_batch(tier, cfg.selected_language, cfg.mode, cycle_offset=req_id)
-            st.session_state.last_refill_request_id = req_id
-            st.session_state.next_batch = {"batch_id": req_id, "snippets": refill["snippets"]}
-            st.rerun()
-    elif event.get("event") == "round_complete":
-        handle_round_complete(event, cfg, tier)
+    handle_arcade_event(event, cfg, tier)
 
 
 def inject_crt_theme() -> None:
