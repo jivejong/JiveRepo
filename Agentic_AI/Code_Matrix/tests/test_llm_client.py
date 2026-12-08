@@ -57,7 +57,7 @@ def test_r008_valid_batch_and_r012_token_cost_telemetry(monkeypatch) -> None:
     assert tel.fallback_mode is False
     assert tel.batches_generated == 1
     assert tel.llm_tokens == 1500
-    assert tel.estimated_cost_usd == llm_client.estimate_cost_usd(1000, 500)
+    assert tel.estimated_cost_usd == 0.000225
 
 
 @pytest.mark.parametrize(
