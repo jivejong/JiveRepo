@@ -3,7 +3,7 @@ import hmac
 
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from catalog import load_fallback_batch
 
@@ -188,7 +188,7 @@ def generate_batch(
                 fallback_mode=False,
             )
             return (batch, telemetry)
-        except (ValidationError, ValueError, Exception) as exc:
+        except Exception as exc:
             last_error = type(exc).__name__
 
     return _fallback_result(
