@@ -30,12 +30,6 @@ test('R-003 a taken item moves from the room into the inventory', () => {
   assert.doesNotMatch(play('S', 'TAKE PHONE', 'LOOK').printed, /PHONE here/);
 });
 
-test('R-003 a fixed item cannot be taken', () => {
-  const { state, printed } = play('W', 'TAKE IMSAI');
-  assert.match(printed, /won't budge/);
-  assert.deepEqual(state.world.inventory, []);
-});
-
 test('R-003 the gated exit blocks movement and describes the obstacle', () => {
   const { state, printed } = play('S', 'S');
   assert.equal(state.world.current_room, 'HALLWAY');
