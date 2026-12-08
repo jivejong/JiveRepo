@@ -36,8 +36,8 @@
       mode: "polyglot",
       tier: 1,
       snippets: [],
-      speedMap: { Slow: 36, Medium: 54, Fast: 86, Overdrive: 122 },
-      fastMultiplier: 4,
+      speedMap: {},
+      fastMultiplier: 1,
       fastDrop: false,
       cardCursor: 0,
       clearedCount: 0,
@@ -115,22 +115,16 @@
     }
 
     function startRound(args) {
-      const cfg = args.speed_config || {};
-      state.batchId = Number(args.batch_id || 0);
-      state.mode = args.mode || "polyglot";
-      state.tier = Number(args.tier || 1);
-      state.snippets = Array.isArray(args.snippets) ? [...args.snippets] : [];
-      state.speedMap = {
-        Slow: Number(cfg.Slow || cfg.pixels_per_sec || 36),
-        Medium: Number(cfg.Medium || 54),
-        Fast: Number(cfg.Fast || 86),
-        Overdrive: Number(cfg.Overdrive || 122),
-      };
-      state.fastMultiplier = Number(cfg.fast_drop_multiplier || 4);
+      state.batchId = args.batch_id;
+      state.mode = args.mode;
+      state.tier = args.tier;
+      state.snippets = [...args.snippets];
+      state.speedMap = args.speed_config;
+      state.fastMultiplier = args.speed_config.fast_drop_multiplier;
       state.fastDrop = false;
       state.cardCursor = 0;
       state.clearedCount = 0;
-      state.strikesCount = Number(args.initial_strikes_count || 0);
+      state.strikesCount = args.initial_strikes_count;
       state.peakSpeed = "Slow";
       state.refillRequestId = 0;
       state.lastRefillBatchId = 0;
@@ -296,7 +290,7 @@
       if (!state.runEnded && state.activeCard) {
         const speedLabel = currentSpeedLabel();
         updatePeakSpeed(speedLabel);
-        const basePx = state.speedMap[speedLabel] || 36;
+        const basePx = state.speedMap[speedLabel];
         const mult = state.fastDrop ? state.fastMultiplier : 1;
         state.activeCard.y += basePx * mult * dtSec;
         if (state.activeCard.y + state.activeCard.h >= BASELINE_Y) {
