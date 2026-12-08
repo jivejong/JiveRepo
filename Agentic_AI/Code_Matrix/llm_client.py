@@ -93,9 +93,9 @@ def resolve_live_api_key(
         return (None, "access_gate_locked")
     if batches_generated >= max_batches:
         return (None, "batch_cap_reached")
-    if not api_key or not api_key.strip():
+    if not api_key:
         return (None, "no_api_key")
-    return (api_key.strip(), None)
+    return (api_key, None)
 
 
 def build_batch_prompt(language: str, tier: int, presenter_name: str | None) -> str:
@@ -161,10 +161,10 @@ def generate_batch(
     *,
     cycle_offset: int = 0,
 ) -> tuple[SnippetBatch, BatchTelemetry]:
-    if not api_key or not api_key.strip():
+    if not api_key:
         return _fallback_result(tier, language, cycle_offset, "no_api_key")
 
-    client = genai.Client(api_key=api_key.strip())
+    client = genai.Client(api_key=api_key)
     prompt = build_batch_prompt(language, tier, presenter_name)
     config = types.GenerateContentConfig(
         response_mime_type="application/json",
