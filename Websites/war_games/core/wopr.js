@@ -74,8 +74,8 @@ const modes = {
   TARGETS_SECONDARY: chooseSecondaryTargets,
   ESCALATION: gameInProgress,
   COUNTDOWN: gameInProgress,
-  LAUNCHED: runOver,
-  RESOLVED: runOver,
+  LAUNCHED: rejectAfterEnd,
+  RESOLVED: rejectAfterEnd,
 };
 
 export function converse(wopr, text) {
@@ -91,7 +91,7 @@ function refuse(wopr, ...lines) {
   return { wopr, status: 'UNKNOWN_NOUN', lines };
 }
 
-function runOver(wopr) {
+function rejectAfterEnd(wopr) {
   return refuse(wopr, 'NO FURTHER INPUT ACCEPTED. TYPE REBOOT.');
 }
 
