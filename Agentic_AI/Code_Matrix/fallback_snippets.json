@@ -1,0 +1,2749 @@
+{
+  "tiers": {
+    "1": {
+      "presenter_roast": "Consider the elephant: it never approves an off-by-one loop to production.",
+      "snippets": [
+        {
+          "language": "Python",
+          "code": "def active_emails(users):\n    return [\n        u[\"email\"].strip().lower()\n        for u in users if u.get(\"active\")\n    ]",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Safely filters active users and normalizes each email address."
+        },
+        {
+          "language": "Python",
+          "code": "def has_adjacent_duplicate(nums):\n    for i in range(len(nums)):\n        if nums[i] == nums[i + 1]:\n            return True\n    return False",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Indexing nums[i + 1] at the last element raises an IndexError."
+        },
+        {
+          "language": "Python",
+          "code": "def clamp_score(value, low=0, high=100):\n    if value < low:\n        return low\n    return min(value, high)",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps numeric score cleanly within [low, high]."
+        },
+        {
+          "language": "Python",
+          "code": "def append_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "logic",
+          "explanation": "Mutable default list tags=[] shares state across separate function calls."
+        },
+        {
+          "language": "Python",
+          "code": "def invert_unique(mapping):\n    return {\n        value: key\n        for key, value in mapping.items()\n    }",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Builds a clean inverted dictionary from key-value pairs."
+        },
+        {
+          "language": "Python",
+          "code": "def safe_average(numbers):\n    return sum(numbers) / len(numbers)\nprint(safe_average([]))",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Calling safe_average([]) divides by len([]) == 0 and raises ZeroDivisionError."
+        },
+        {
+          "language": "Python",
+          "code": "def parse_port(raw):\n    if not raw.isdigit():\n        return None\n    port = int(raw)\n    return port if 1 <= port <= 65535 else None",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Validates digits and TCP port bounds before returning an integer."
+        },
+        {
+          "language": "Python",
+          "code": "def build_query(user_name):\n    sql = f\"SELECT * FROM users WHERE name = '{user_name}'\"\n    return cursor.execute(sql)",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "String-interpolating user_name into SQL introduces a SQL injection vulnerability."
+        },
+        {
+          "language": "Python",
+          "code": "def first_matching(items, target):\n    for idx, item in enumerate(items):\n        if item == target:\n            return idx\n    return -1",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the first matching index or -1 when absent."
+        },
+        {
+          "language": "Python",
+          "code": "def read_first_line(path):\n    handle = open(path, \"r\")\n    return handle.readline().strip()\n    handle.close()",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "logic",
+          "explanation": "Unreachable handle.close() after return leaks the open file descriptor."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "export function totalCents(prices: number[]): number {\n  if (prices.length === 0) return 0;\n  return prices.reduce((sum, price) => sum + price, 0);\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Handles empty arrays cleanly and sums numeric prices."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "function firstUpper(): string {\n  const list: string[] = [];\n  return list[0].toUpperCase();\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Calling toUpperCase() on list[0] when list is empty throws a TypeError."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "export function clamp(val: number, min: number, max: number): number {\n  if (val < min) return min;\n  return val > max ? max : val;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Bounds val within [min, max] without mutation."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "function parseJsonSafe(raw: string): unknown {\n  const data = JSON.parse(raw);\n  if (!raw) return null;\n  return data;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Calls JSON.parse(raw) before checking whether raw is empty."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "export function uniqueStrings(items: string[]): string[] {\n  return Array.from(new Set(items));\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Deduplicates string arrays while preserving insertion order."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "function isSameUser(a: { id: number }, b: { id: number }): boolean {\n  if (a.id = b.id) return true;\n  return false;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Assignment operator = mutates a.id instead of comparing with ===."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "export function pickFirst<T>(items: readonly T[]): T | undefined {\n  return items.length > 0 ? items[0] : undefined;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Safely returns the first element or undefined when empty."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "function renderBanner(msg: string, el: HTMLElement): void {\n  el.innerHTML = `<p>${msg}</p>`;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Assigning unsanitized msg to innerHTML creates a cross-site scripting risk."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "export async function fetchOk(url: string): Promise<boolean> {\n  const res = await fetch(url);\n  return res.ok;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Awaits fetch response and returns its boolean ok status."
+        },
+        {
+          "language": "TypeScript/JS",
+          "code": "function sumUntil(limit: number): number {\n  let i = 0;\n  while (i < limit) { console.log(i); }\n  return i;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "logic",
+          "explanation": "Loop counter i is never incremented inside the while loop."
+        },
+        {
+          "language": "Node",
+          "code": "function parsePayload(raw) {\n  try { return JSON.parse(raw); }\n  catch { return null; }\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Parses JSON safely and returns null on malformed input."
+        },
+        {
+          "language": "Node",
+          "code": "const fs = require(\"fs\");\nfunction readConfig() {\n  return JSON.parse(fs.readFileSync(null, \"utf8\"));\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Passing null as the path to fs.readFileSync throws a TypeError."
+        },
+        {
+          "language": "Node",
+          "code": "const path = require(\"path\");\nfunction safeJoin(root, name) {\n  return path.join(root, path.basename(name));\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Strips directory segments via path.basename before joining paths."
+        },
+        {
+          "language": "Node",
+          "code": "const { exec } = require(\"child_process\");\nfunction pingHost(host) {\n  exec(`ping -c 1 ${host}`);\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "security",
+          "explanation": "Interpolating untrusted host into exec() enables OS command injection."
+        },
+        {
+          "language": "Node",
+          "code": "function portFromEnv(env) {\n  const parsed = Number.parseInt(env.PORT || \"3000\", 10);\n  return Number.isNaN(parsed) ? 3000 : parsed;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Parses PORT with base 10 and falls back to 3000 when NaN."
+        },
+        {
+          "language": "Node",
+          "code": "function sendStatus(res, ok) {\n  if (ok) res.json({ status: \"ok\" });\n  res.status(500).json({ status: \"err\" });\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Missing return after res.json sends headers twice and throws ERR_HTTP_HEADERS_SENT."
+        },
+        {
+          "language": "Node",
+          "code": "const crypto = require(\"crypto\");\nfunction sha256Hex(text) {\n  return crypto.createHash(\"sha256\").update(text).digest(\"hex\");\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Computes a SHA-256 hex digest cleanly using Node crypto."
+        },
+        {
+          "language": "Node",
+          "code": "function isValidToken(a, b) {\n  if (!a || !b) return false;\n  return a.length === b.length && a == b;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "security",
+          "explanation": "Direct == comparison leaks token prefixes via timing instead of timingSafeEqual."
+        },
+        {
+          "language": "Node",
+          "code": "async function sleep(ms) {\n  await new Promise((resolve) => setTimeout(resolve, ms));\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns a Promise that resolves after ms milliseconds."
+        },
+        {
+          "language": "Node",
+          "code": "function readEnvPort() {\n  const p = process.env.PORT;\n  return p.trim().toLowerCase();\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Calling trim() when process.env.PORT is undefined throws a TypeError."
+        },
+        {
+          "language": "React",
+          "code": "function StatusBadge({ label }) {\n  const text = label || \"OK\";\n  return <span>{text}</span>;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Provides a default label and renders valid JSX cleanly."
+        },
+        {
+          "language": "React",
+          "code": "function ItemCount({ items }) {\n  if (!items) return <div>{items.length}</div>;\n  return <div>{items.length}</div>;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Reading items.length inside the !items branch throws a TypeError."
+        },
+        {
+          "language": "React",
+          "code": "function UserList({ users }) {\n  return (\n    <ul>{users.map((u) => <li key={u.id}>{u.name}</li>)}</ul>\n  );\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Renders list items with stable unique u.id keys."
+        },
+        {
+          "language": "React",
+          "code": "function Counter() {\n  const [count, setCount] = React.useState(0);\n  setCount(count + 1);\n  return <span>{count}</span>;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Calling setCount unconditionally during render triggers an infinite re-render loop."
+        },
+        {
+          "language": "React",
+          "code": "function ConditionalAlert({ error }) {\n  if (!error) return null;\n  return <div role=\"alert\">{error}</div>;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns null cleanly when error is absent and renders alert text otherwise."
+        },
+        {
+          "language": "React",
+          "code": "function SafeGreeting({ bioHtml }) {\n  return <div dangerouslySetInnerHTML={{ __html: bioHtml }} />;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Injecting raw bioHtml with dangerouslySetInnerHTML creates an XSS vulnerability."
+        },
+        {
+          "language": "React",
+          "code": "function ToggleButton({ active, onToggle }) {\n  return (\n    <button type=\"button\" onClick={onToggle}>{active ? \"ON\" : \"OFF\"}</button>\n  );\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Uses explicit button type and toggles label based on active prop."
+        },
+        {
+          "language": "React",
+          "code": "function Profile({ show, name }) {\n  if (!show) return null;\n  const [note] = React.useState(name);\n  return <p>{note}</p>;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Calling useState after an early return violates React's Rules of Hooks."
+        },
+        {
+          "language": "React",
+          "code": "function PriceTag({ cents }) {\n  const dollars = (cents / 100).toFixed(2);\n  return <span>${dollars}</span>;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Formats integer cents to fixed two-decimal currency text."
+        },
+        {
+          "language": "React",
+          "code": "function MutateList({ items }) {\n  items.push(\"extra\");\n  return <div>{items.length}</div>;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Mutating props array items directly during render corrupts parent state."
+        },
+        {
+          "language": "Go",
+          "code": "func clampPort(port int) int {\n    if port < 1 { return 8080 }\n    return port\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Falls back to port 8080 when port is non-positive and returns valid ports unchanged."
+        },
+        {
+          "language": "Go",
+          "code": "func firstByte() byte {\n    var empty []byte\n    return empty[0]\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Indexing empty[0] on a nil slice causes an index out of range panic."
+        },
+        {
+          "language": "Go",
+          "code": "func contains(nums []int, target int) bool {\n    for _, n := range nums { if n == target { return true } }\n    return false\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Scans slice safely and returns whether target is present."
+        },
+        {
+          "language": "Go",
+          "code": "func writeMap(key string, val int) {\n    var counts map[string]int\n    counts[key] = val\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Writing to a nil map panics at runtime without make()."
+        },
+        {
+          "language": "Go",
+          "code": "func divideOrZero(a, b int) int {\n    if b == 0 { return 0 }\n    return a / b\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards against integer division by zero before dividing."
+        },
+        {
+          "language": "Go",
+          "code": "func readUserName(u *User) string {\n    name := u.Name\n    if u == nil { return \"\" }\n    return name\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dereferences u.Name before checking whether pointer u is nil."
+        },
+        {
+          "language": "Go",
+          "code": "func nonEmpty(items []string) []string {\n    out := make([]string, 0, len(items))\n    for _, s := range items { if s != \"\" { out = append(out, s) } }\n    return out\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Preallocates slice capacity and collects non-empty strings safely."
+        },
+        {
+          "language": "Go",
+          "code": "func countdown(n int) {\n    for i := n; i >= 0; i++ {\n        fmt.Println(i)\n    }\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Incrementing i++ instead of i-- causes a runaway loop."
+        },
+        {
+          "language": "Go",
+          "code": "func maxInt(a, b int) int {\n    if a > b { return a }\n    return b\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the larger of two integers cleanly."
+        },
+        {
+          "language": "Go",
+          "code": "func lastRune(items []string) string {\n    idx := len(items)\n    return items[idx]\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Indexing items[len(items)] exceeds slice bounds and panics."
+        },
+        {
+          "language": "Rust",
+          "code": "fn clamp_zero(val: i32) -> i32 {\n    if val < 0 { return 0; }\n    val\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps negative values to zero and returns non-negative values."
+        },
+        {
+          "language": "Rust",
+          "code": "fn last_score(scores: &[i32]) -> i32 {\n    let idx = scores.len();\n    scores[idx]\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Indexing scores[scores.len()] is out of bounds and panics at runtime."
+        },
+        {
+          "language": "Rust",
+          "code": "fn safe_first(items: &[i32]) -> Option<i32> {\n    items.first().copied()\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns Option<i32> safely without panicking on empty slices."
+        },
+        {
+          "language": "Rust",
+          "code": "fn unwrap_empty() -> i32 {\n    let maybe: Option<i32> = None;\n    maybe.unwrap()\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Calling unwrap() on None panics immediately at runtime."
+        },
+        {
+          "language": "Rust",
+          "code": "fn sum_slice(nums: &[i32]) -> i32 {\n    nums.iter().sum()\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Sums slice elements via iterator without indexing errors."
+        },
+        {
+          "language": "Rust",
+          "code": "fn divide_checked(a: i32, b: i32) -> i32 {\n    a / 0\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dividing by literal zero triggers a runtime panic."
+        },
+        {
+          "language": "Rust",
+          "code": "fn is_valid_port(port: u16) -> bool {\n    port > 0\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Checks u16 port is non-zero (upper bound 65535 is enforced by u16)."
+        },
+        {
+          "language": "Rust",
+          "code": "fn move_after_use(s: String) -> usize {\n    let moved = s;\n    s.len() + moved.len()\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Uses moved value s after ownership transferred to moved (borrow-checker error)."
+        },
+        {
+          "language": "Rust",
+          "code": "fn count_positive(nums: &[i32]) -> usize {\n    nums.iter().filter(|&&n| n > 0).count()\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Counts strictly positive elements immutably via iterator filter."
+        },
+        {
+          "language": "Rust",
+          "code": "fn assign_immutable() -> i32 {\n    let x = 5;\n    x = 10;\n    x\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Reassigning immutable binding x without mut fails compilation."
+        },
+        {
+          "language": "Java",
+          "code": "boolean isAdult(int age) {\n    if (age < 0) return false;\n    return age >= 18;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Rejects negative ages and returns true for ages 18 and older."
+        },
+        {
+          "language": "Java",
+          "code": "int readLength(String text) {\n    if (text == null) return text.length();\n    return text.length();\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Calling text.length() inside the null check throws a NullPointerException."
+        },
+        {
+          "language": "Java",
+          "code": "int clampScore(int score) {\n    if (score < 0) return 0;\n    return Math.min(score, 100);\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Bounds score cleanly between 0 and 100."
+        },
+        {
+          "language": "Java",
+          "code": "boolean sameText(String a, String b) {\n    return a == b;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Compares String references with == instead of Objects.equals or .equals()."
+        },
+        {
+          "language": "Java",
+          "code": "int safeDivide(int a, int b) {\n    if (b == 0) return 0;\n    return a / b;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Prevents ArithmeticException by checking divisor b == 0 first."
+        },
+        {
+          "language": "Java",
+          "code": "int lastElement(int[] arr) {\n    return arr[arr.length];\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Indexing arr[arr.length] throws ArrayIndexOutOfBoundsException."
+        },
+        {
+          "language": "Java",
+          "code": "String trimOrEmpty(String s) {\n    return s == null ? \"\" : s.trim();\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards null String before calling trim()."
+        },
+        {
+          "language": "Java",
+          "code": "String buildUserSql(String id) {\n    return \"SELECT * FROM users WHERE id = '\" + id + \"'\";\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Concatenating untrusted id into SQL enables SQL injection."
+        },
+        {
+          "language": "Java",
+          "code": "int sumList(List<Integer> nums) {\n    int total = 0;\n    for (int n : nums) total += n;\n    return total;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Sums list elements with enhanced for-loop cleanly."
+        },
+        {
+          "language": "Java",
+          "code": "void loopForever(int n) {\n    while (n > 0) {\n        System.out.println(n);\n    }\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Variable n is never decremented inside the while loop."
+        },
+        {
+          "language": "C#",
+          "code": "int SafeCount(int[]? items) {\n    if (items == null) return 0;\n    return items.Length;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards against null arrays before reading items.Length."
+        },
+        {
+          "language": "C#",
+          "code": "string ReadUserName(User? user) {\n    if (user == null) return user.Name;\n    return user.Name;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dereferencing user.Name inside the null branch throws a NullReferenceException."
+        },
+        {
+          "language": "C#",
+          "code": "int ClampPercent(int value) {\n    if (value < 0) return 0;\n    return value > 100 ? 100 : value;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps percentage cleanly within 0..100."
+        },
+        {
+          "language": "C#",
+          "code": "int LastItem(int[] items) {\n    return items[items.Length];\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Accessing items[items.Length] throws IndexOutOfRangeException."
+        },
+        {
+          "language": "C#",
+          "code": "decimal SafeDivide(decimal num, decimal den) {\n    if (den == 0m) return 0m;\n    return num / den;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards against decimal division by zero."
+        },
+        {
+          "language": "C#",
+          "code": "string GetRoleQuery(string role) {\n    return $\"SELECT * FROM roles WHERE name = '{role}'\";\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Interpolating role directly into SQL introduces SQL injection."
+        },
+        {
+          "language": "C#",
+          "code": "bool HasItems(List<string>? list) {\n    return list != null && list.Count > 0;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Safely checks for non-null and non-empty list."
+        },
+        {
+          "language": "C#",
+          "code": "int DivideZero(int x) {\n    int zero = 0;\n    return x / zero;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing integer x by zero throws DivideByZeroException."
+        },
+        {
+          "language": "C#",
+          "code": "string NormalizeEmail(string email) {\n    return email.Trim().ToLowerInvariant();\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Trims whitespace and lowercases email with invariant culture."
+        },
+        {
+          "language": "C#",
+          "code": "void CountDown(int n) {\n    while (n > 0) {\n        Console.WriteLine(n);\n    }\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loop condition n > 0 never terminates because n is unchanged."
+        },
+        {
+          "language": "C++",
+          "code": "int maxValue(int a, int b) {\n    if (a > b) return a;\n    return b;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the larger of the two integer arguments cleanly."
+        },
+        {
+          "language": "C++",
+          "code": "int readSecond(const std::vector<int>& items) {\n    std::vector<int> pair = {10, 20};\n    return pair.at(2);\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Calling pair.at(2) on a 2-element vector throws std::out_of_range."
+        },
+        {
+          "language": "C++",
+          "code": "int safeDivide(int a, int b) {\n    if (b == 0) return 0;\n    return a / b;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Prevents undefined behavior by guarding divisor b == 0."
+        },
+        {
+          "language": "C++",
+          "code": "int* danglingPtr() {\n    int local = 42;\n    return &local;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Returning address of stack-allocated local variable yields a dangling pointer."
+        },
+        {
+          "language": "C++",
+          "code": "int sumVector(const std::vector<int>& nums) {\n    int total = 0;\n    for (int n : nums) total += n;\n    return total;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Iterates vector by const reference and sums elements safely."
+        },
+        {
+          "language": "C++",
+          "code": "void copyUnsafe(const char* src) {\n    char buf[8];\n    std::strcpy(buf, src);\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "security",
+          "explanation": "Unbounded strcpy into an 8-byte stack buffer causes a buffer overflow."
+        },
+        {
+          "language": "C++",
+          "code": "bool inRange(int x, int lo, int hi) {\n    return x >= lo && x <= hi;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Checks inclusive interval bounds without side effects."
+        },
+        {
+          "language": "C++",
+          "code": "int derefNull(int* ptr) {\n    int val = *ptr;\n    if (ptr == nullptr) return 0;\n    return val;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dereferences ptr before checking whether ptr is nullptr."
+        },
+        {
+          "language": "C++",
+          "code": "size_t nonEmptyCount(const std::vector<std::string>& list) {\n    size_t n = 0;\n    for (const auto& s : list) if (!s.empty()) ++n;\n    return n;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Counts non-empty strings without unnecessary copies."
+        },
+        {
+          "language": "C++",
+          "code": "int leakMemory() {\n    int* buf = new int[100];\n    return 0;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Heap allocation with new[] is never freed via delete[]."
+        },
+        {
+          "language": "SQL",
+          "code": "SELECT id, email\nFROM users\nWHERE deleted_at IS NULL;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Correctly filters non-deleted rows using IS NULL."
+        },
+        {
+          "language": "SQL",
+          "code": "SELECT id, email\nFROM users\nWHERE deleted_at = NULL;",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "logic",
+          "explanation": "Comparing with = NULL always evaluates to UNKNOWN instead of using IS NULL."
+        },
+        {
+          "language": "SQL",
+          "code": "SELECT user_id, COUNT(*) AS order_count\nFROM orders\nGROUP BY user_id\nHAVING COUNT(*) > 5;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Aggregates order counts per user and filters groups cleanly via HAVING."
+        },
+        {
+          "language": "SQL",
+          "code": "SELECT user_id, COUNT(*)\nFROM orders\nWHERE COUNT(*) > 5\nGROUP BY user_id;",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Aggregate COUNT(*) cannot appear in a WHERE clause instead of HAVING."
+        },
+        {
+          "language": "SQL",
+          "code": "UPDATE accounts\nSET balance = balance - 50\nWHERE id = 42 AND balance >= 50;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Updates account balance atomically while enforcing non-negative balance guard."
+        },
+        {
+          "language": "SQL",
+          "code": "DELETE FROM sessions\nWHERE id > 0\n   OR id <= 0;",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "logic",
+          "explanation": "Always-true WHERE condition deletes every row in the sessions table."
+        },
+        {
+          "language": "SQL",
+          "code": "SELECT u.id, o.total\nFROM users u\nINNER JOIN orders o ON o.user_id = u.id;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Joins users and orders explicitly on the foreign key."
+        },
+        {
+          "language": "SQL",
+          "code": "SELECT id, total\nFROM orders\nWHERE created_at BETWEEN '2026-12-31' AND '2026-01-01';",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "logic",
+          "explanation": "Reversed BETWEEN bounds (high before low) always match zero rows."
+        },
+        {
+          "language": "SQL",
+          "code": "INSERT INTO audit_log\n  (actor, action)\nVALUES ('system', 'login');",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Inserts explicit column values matching the column list."
+        },
+        {
+          "language": "SQL",
+          "code": "SELECT user_id,\n       email,\n       COUNT(*)\nFROM users;",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Selects non-aggregated columns alongside COUNT(*) without GROUP BY."
+        }
+      ]
+    },
+    "2": {
+      "presenter_roast": "Yeah, if you could go ahead and check pointers before dereferencing them, that'd be great.",
+      "snippets": [
+        {
+          "language": "Perl",
+          "code": "sub double_even {\n    my ($n) = @_;\n    return ($n % 2 == 0) ? $n * 2 : $n;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Doubles even integers and returns odd integers unchanged."
+        },
+        {
+          "language": "Perl",
+          "code": "sub split_ratio {\n    my ($total) = @_;\n    my $count = 0;\n    return $total / $count;\n}",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "runtime",
+          "explanation": "Dividing $total by zero $count dies with an illegal division by zero error."
+        },
+        {
+          "language": "Perl",
+          "code": "sub trim_text {\n    my ($text) = @_;\n    $text =~ s/^\\s+|\\s+$//g;\n    return $text;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Strips leading and trailing whitespace from $text cleanly."
+        },
+        {
+          "language": "Perl",
+          "code": "sub read_all {\n    open(my $fh, '<', '/nonexistent/missing.txt') or 1;\n    return <$fh>;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Suppressing open failure with 'or 1' reads from an unopened filehandle."
+        },
+        {
+          "language": "Perl",
+          "code": "sub max_pair {\n    my ($a, $b) = @_;\n    return ($a > $b) ? $a : $b;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the larger of two numeric arguments."
+        },
+        {
+          "language": "Perl",
+          "code": "sub check_admin {\n    my ($role) = @_;\n    return 1 if $role = 'admin';\n    return 0;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "logic",
+          "explanation": "Assigning $role = 'admin' instead of eq always evaluates true."
+        },
+        {
+          "language": "Perl",
+          "code": "sub sum_list {\n    my $sum = 0;\n    $sum += $_ for @_;\n    return $sum;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Accumulates all passed list values cleanly."
+        },
+        {
+          "language": "Perl",
+          "code": "sub run_lookup {\n    my ($host) = @_;\n    return `nslookup $host`;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "security",
+          "explanation": "Interpolating $host into backticks enables shell command injection."
+        },
+        {
+          "language": "Perl",
+          "code": "sub non_empty {\n    my @items = grep { defined && length } @_;\n    return @items;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Filters defined non-empty strings safely."
+        },
+        {
+          "language": "Perl",
+          "code": "sub bad_deref {\n    my $ref = undef;\n    return $ref->{name};\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dereferencing undef as a hashref under strict refs fails or returns invalid data."
+        },
+        {
+          "language": "PHP",
+          "code": "function escape_label(string $label): string {\n    $trimmed = trim($label);\n    return htmlspecialchars($trimmed, ENT_QUOTES, 'UTF-8');\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Trims input and escapes HTML special characters safely with UTF-8."
+        },
+        {
+          "language": "PHP",
+          "code": "function div_ten(int $n): float {\n    $den = 0;\n    return $n / $den;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing by zero throws a DivisionByZeroError at runtime."
+        },
+        {
+          "language": "PHP",
+          "code": "function clamp_int(int $v, int $min, int $max): int {\n    if ($v < $min) return $min;\n    return min($v, $max);\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Bounds integer cleanly within [$min, $max]."
+        },
+        {
+          "language": "PHP",
+          "code": "function find_user(PDO $pdo, string $name): array {\n    $stmt = $pdo->query(\"SELECT * FROM users WHERE name = '$name'\");\n    return $stmt->fetchAll();\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Interpolating $name into PDO::query introduces SQL injection."
+        },
+        {
+          "language": "PHP",
+          "code": "function safe_first(array $items): mixed {\n    if (count($items) === 0) return null;\n    return $items[0];\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns null on empty arrays before indexing offset 0."
+        },
+        {
+          "language": "PHP",
+          "code": "function is_zero(string $input): bool {\n    return $input == 0;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loose == comparison in PHP can coerce non-numeric strings unexpectedly."
+        },
+        {
+          "language": "PHP",
+          "code": "function sum_positive(array $nums): int {\n    $valid = array_filter($nums, fn($n) => $n > 0);\n    return array_sum($valid);\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Filters positive values and returns their sum."
+        },
+        {
+          "language": "PHP",
+          "code": "function read_name(?object $user): string {\n    return $user->name;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Reading $user->name when $user is null throws a fatal Error."
+        },
+        {
+          "language": "PHP",
+          "code": "function normalize_code(string $code): string {\n    return strtoupper(trim($code));\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Normalizes code string by trimming and uppercasing."
+        },
+        {
+          "language": "PHP",
+          "code": "function count_up(int $n): void {\n    while ($n > 0) {\n        echo $n;\n    }\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loop variable $n is never decremented, causing an infinite loop."
+        },
+        {
+          "language": "Ruby",
+          "code": "def first_or_empty(items)\n  return \"\" if items.empty?\n  items[0].to_s\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns an empty string when empty or converts the first item safely."
+        },
+        {
+          "language": "Ruby",
+          "code": "def last_tag(tags)\n  idx = tags.length\n  tags.fetch(idx)\nend",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Array#fetch at tags.length is out of bounds and raises IndexError."
+        },
+        {
+          "language": "Ruby",
+          "code": "def safe_divide(a, b)\n  return 0 if b.zero?\n  a / b\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Checks b.zero? before dividing to avoid ZeroDivisionError."
+        },
+        {
+          "language": "Ruby",
+          "code": "def read_port(env)\n  env.fetch(\"MISSING_PORT\")\nend",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Hash#fetch without a default raises KeyError when the key is absent."
+        },
+        {
+          "language": "Ruby",
+          "code": "def active_names(users)\n  users.select { |u| u[:active] }.map { |u| u[:name] }\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Selects active user hashes and extracts their names."
+        },
+        {
+          "language": "Ruby",
+          "code": "def eval_math(expr)\n  eval(expr)\nend",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Passing untrusted expr to eval allows arbitrary Ruby code execution."
+        },
+        {
+          "language": "Ruby",
+          "code": "def clamp_score(score)\n  score.clamp(0, 100)\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Uses Ruby's built-in Comparable#clamp within 0..100."
+        },
+        {
+          "language": "Ruby",
+          "code": "def greet(name)\n  if name = \"admin\"\n    \"Welcome admin\"\n  end\nend",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Uses assignment = instead of == in the conditional."
+        },
+        {
+          "language": "Ruby",
+          "code": "def sum_even(nums)\n  nums.select(&:even?).sum\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Sums even numbers concisely via Symbol#to_proc."
+        },
+        {
+          "language": "Ruby",
+          "code": "def parse_count(raw)\n  raw.strip.to_i\nend\nparse_count(nil)",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "runtime",
+          "explanation": "Calling strip on nil raises NoMethodError."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 LET X = 5\n20 WHILE X > 0\n30 LET X = X - 1\n40 WEND",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Decrements X each iteration so the WHILE loop terminates cleanly."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 LET X = 5\n20 WHILE X > 0\n30 PRINT X\n40 WEND",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "X is never decremented inside the WHILE loop, creating an infinite loop."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 FOR I = 1 TO 5\n20 PRINT I * I\n30 NEXT I\n40 END",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Prints squares from 1 to 5 and exits cleanly."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 LET A = 10\n20 LET B = 0\n30 PRINT A / B\n40 END",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing A by zero B causes a Division by Zero runtime error."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 DIM ARR(5)\n20 ARR(3) = 42\n30 PRINT ARR(3)\n40 END",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Allocates 5-element array and reads a valid index."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 DIM ARR(3)\n20 ARR(10) = 99\n30 PRINT ARR(10)\n40 END",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Writing index 10 into a 3-element array raises Subscript Out of Range."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 LET SCORE = 85\n20 IF SCORE >= 60 THEN PRINT \"PASS\"\n30 END",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Evaluates passing score threshold and prints PASS."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 FOR I = 1 TO 5\n20 PRINT I\n30 NEXT J\n40 END",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "NEXT J mismatches the FOR I loop variable."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 LET TOTAL = 0\n20 FOR I = 1 TO 4\n30 TOTAL = TOTAL + I\n40 NEXT I",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Accumulates the sum 1+2+3+4 cleanly."
+        },
+        {
+          "language": "BASIC",
+          "code": "10 IF 1 = 1 THEN\n20 PRINT \"OK\"\n30 END",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Block IF is missing its closing END IF statement."
+        },
+        {
+          "language": "Pascal",
+          "code": "function MaxInt(a, b: Integer): Integer;\nbegin\n  if a > b then MaxInt := a else MaxInt := b;\nend;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the larger of the two integer arguments."
+        },
+        {
+          "language": "Pascal",
+          "code": "function BadDiv(a: Integer): Integer;\nbegin\n  BadDiv := a div 0;\nend;",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Integer division by zero raises a runtime division-by-zero error."
+        },
+        {
+          "language": "Pascal",
+          "code": "function ClampZero(x: Integer): Integer;\nbegin\n  if x < 0 then ClampZero := 0 else ClampZero := x;\nend;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps negative integers to zero cleanly."
+        },
+        {
+          "language": "Pascal",
+          "code": "var arr: array[1..3] of Integer;\nbegin\n  arr[4] := 10;\nend.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Indexing arr[4] exceeds the declared 1..3 array range."
+        },
+        {
+          "language": "Pascal",
+          "code": "function IsEven(n: Integer): Boolean;\nbegin\n  IsEven := (n mod 2) = 0;\nend;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Checks integer parity using mod 2 equality."
+        },
+        {
+          "language": "Pascal",
+          "code": "var p: ^Integer;\nbegin\n  p := nil;\n  Writeln(p^);\nend.",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "runtime",
+          "explanation": "Dereferencing nil pointer p^ causes an access violation."
+        },
+        {
+          "language": "Pascal",
+          "code": "function SumTwo(a, b: Integer): Integer;\nbegin\n  SumTwo := a + b;\nend;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Adds two integers and assigns the function result."
+        },
+        {
+          "language": "Pascal",
+          "code": "var x: Integer;\nbegin\n  x = 5;\nend.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Uses = instead of := for Pascal variable assignment."
+        },
+        {
+          "language": "Pascal",
+          "code": "function AbsVal(n: Integer): Integer;\nbegin\n  if n < 0 then AbsVal := -n else AbsVal := n;\nend;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Computes absolute value without modifying caller state."
+        },
+        {
+          "language": "Pascal",
+          "code": "var x: Integer;\nbegin\n  x := 5;\n  while x > 0 do Writeln(x);\nend.",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "logic",
+          "explanation": "Loop variable x is never decremented inside the while loop."
+        },
+        {
+          "language": "COBOL",
+          "code": "MOVE 4 TO DIVISOR.\nMOVE 100 TO TOTAL.\nCOMPUTE QUOT = TOTAL / DIVISOR.\nDISPLAY QUOT.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Divides TOTAL by non-zero DIVISOR and displays the quotient."
+        },
+        {
+          "language": "COBOL",
+          "code": "MOVE 0 TO DIVISOR.\nMOVE 100 TO TOTAL.\nCOMPUTE QUOT = TOTAL / DIVISOR.\nDISPLAY QUOT.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing TOTAL by zero DIVISOR without ON SIZE ERROR causes a runtime abend."
+        },
+        {
+          "language": "COBOL",
+          "code": "IF WS-AGE >= 18\n    DISPLAY 'ADULT'\nELSE\n    DISPLAY 'MINOR'\nEND-IF.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Properly terminates conditional branch with END-IF."
+        },
+        {
+          "language": "COBOL",
+          "code": "IF WS-COUNT > 0\n    DISPLAY 'POSITIVE'\nDISPLAY 'DONE'.",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Block IF lacks END-IF or period terminator before next statement."
+        },
+        {
+          "language": "COBOL",
+          "code": "ADD 1 TO WS-COUNTER.\nIF WS-COUNTER > 10\n    MOVE 0 TO WS-COUNTER\nEND-IF.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Increments counter and resets it cleanly above 10."
+        },
+        {
+          "language": "COBOL",
+          "code": "01 WS-ARR OCCURS 3 TIMES PIC 99.\nMOVE 5 TO WS-IDX.\nDISPLAY WS-ARR(WS-IDX).",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Subscript WS-IDX = 5 exceeds OCCURS 3 TIMES table bounds."
+        },
+        {
+          "language": "COBOL",
+          "code": "PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 5\n    DISPLAY WS-I\nEND-PERFORM.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Iterates WS-I from 1 to 5 and closes with END-PERFORM."
+        },
+        {
+          "language": "COBOL",
+          "code": "MOVE 1 TO WS-I.\nPERFORM UNTIL WS-I > 5\n    DISPLAY WS-I\nEND-PERFORM.",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loop never increments WS-I, so UNTIL WS-I > 5 runs forever."
+        },
+        {
+          "language": "COBOL",
+          "code": "MOVE 10 TO WS-A.\nMOVE 20 TO WS-B.\nCOMPUTE WS-SUM = WS-A + WS-B.\nDISPLAY WS-SUM.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Initializes both fields and displays their computed sum."
+        },
+        {
+          "language": "COBOL",
+          "code": "01 WS-NUM PIC 999 VALUE 999.\nADD 1 TO WS-NUM.\nDISPLAY WS-NUM.",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Adding 1 to PIC 999 value 999 overflows silently without ON SIZE ERROR."
+        },
+        {
+          "language": "Fortran",
+          "code": "integer function square_val(n)\n  integer, intent(in) :: n\n  square_val = n * n\nend function square_val",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Computes and returns the square of an integer input."
+        },
+        {
+          "language": "Fortran",
+          "code": "integer function bad_div(n)\n  integer, intent(in) :: n\n  bad_div = n / 0\nend function bad_div",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing integer n by literal zero triggers an arithmetic fault."
+        },
+        {
+          "language": "Fortran",
+          "code": "integer function max_two(a, b)\n  integer, intent(in) :: a, b\n  max_two = max(a, b)\nend function max_two",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Uses Fortran intrinsic max() on two intent(in) integers."
+        },
+        {
+          "language": "Fortran",
+          "code": "program oob\n  integer :: arr(3)\n  arr(4) = 10\nend program oob",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Assigning arr(4) exceeds the 1..3 array bounds."
+        },
+        {
+          "language": "Fortran",
+          "code": "logical function is_even(n)\n  integer, intent(in) :: n\n  is_even = (mod(n, 2) == 0)\nend function is_even",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Checks integer parity cleanly using mod intrinsic."
+        },
+        {
+          "language": "Fortran",
+          "code": "integer function inf_loop(n)\n  integer, intent(in) :: n\n  do while (n > 0); print *, n; end do\n  inf_loop = n\nend function inf_loop",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "logic",
+          "explanation": "Loop condition n > 0 never terminates because intent(in) n cannot change."
+        },
+        {
+          "language": "Fortran",
+          "code": "integer function clamp_pos(n)\n  integer, intent(in) :: n\n  if (n < 0) then; clamp_pos = 0; else; clamp_pos = n; end if\nend function clamp_pos",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps negative inputs to zero cleanly."
+        },
+        {
+          "language": "Fortran",
+          "code": "subroutine bad_write(x)\n  integer, intent(in) :: x\n  x = x + 1\nend subroutine bad_write",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Modifies dummy argument declared intent(in)."
+        },
+        {
+          "language": "Fortran",
+          "code": "real function half_val(x)\n  real, intent(in) :: x\n  half_val = x / 2.0\nend function half_val",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Divides real input by 2.0 without integer truncation."
+        },
+        {
+          "language": "Fortran",
+          "code": "program bad_if\n  integer :: x = 5\n  if (x > 0) print *, x\nend if\nend program bad_if",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "syntax",
+          "explanation": "Stray end if follows a single-line if statement."
+        },
+        {
+          "language": "C",
+          "code": "int clamp_non_negative(int value) {\n    if (value < 0) return 0;\n    return value;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps negative integers to zero without overflow or side effects."
+        },
+        {
+          "language": "C",
+          "code": "size_t safe_len(const char *text) {\n    size_t n = strlen(text);\n    if (text == NULL) return 0;\n    return n;\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Calls strlen(text) and dereferences text before checking whether it is NULL."
+        },
+        {
+          "language": "C",
+          "code": "int safe_divide(int a, int b) {\n    if (b == 0) return 0;\n    return a / b;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards divisor b == 0 before integer division."
+        },
+        {
+          "language": "C",
+          "code": "void copy_name(const char *input) {\n    char buf[8];\n    strcpy(buf, input);\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "security",
+          "explanation": "Unbounded strcpy into an 8-byte stack buffer causes a stack buffer overflow."
+        },
+        {
+          "language": "C",
+          "code": "int sum_array(const int *arr, size_t len) {\n    int sum = 0;\n    for (size_t i = 0; i < len; ++i) sum += arr[i];\n    return sum;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Sums len elements safely without out-of-bounds access."
+        },
+        {
+          "language": "C",
+          "code": "int *make_local(void) {\n    int val = 7;\n    return &val;\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Returns pointer to stack variable val after its lifetime ends."
+        },
+        {
+          "language": "C",
+          "code": "int is_ascii_digit(char ch) {\n    return ch >= '0' && ch <= '9';\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Checks inclusive ASCII digit character bounds."
+        },
+        {
+          "language": "C",
+          "code": "void log_user(const char *msg) {\n    printf(msg);\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Passing untrusted msg directly as printf format string enables format-string attacks."
+        },
+        {
+          "language": "C",
+          "code": "int max_two(int a, int b) {\n    return (a > b) ? a : b;\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the maximum of two integers cleanly."
+        },
+        {
+          "language": "C",
+          "code": "void free_twice(char *buf) {\n    free(buf);\n    free(buf);\n}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "security",
+          "explanation": "Double free on buf corrupts the heap allocator."
+        }
+      ]
+    },
+    "3": {
+      "presenter_roast": "I saved those punch cards in octal, and you still managed to step past the array bounds.",
+      "snippets": [
+        {
+          "language": "PL/I",
+          "code": "SUM_TWO: PROCEDURE (A, B) RETURNS (FIXED);\n  DCL (A, B) FIXED;\n  RETURN (A + B);\nEND SUM_TWO;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Declares two fixed-point parameters and returns their sum."
+        },
+        {
+          "language": "PL/I",
+          "code": "DCL DENOM FIXED INIT(0);\nDCL OUT FIXED;\nOUT = 100 / DENOM;\nPUT LIST(OUT);",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing by zero-initialized DENOM raises the ZERODIVIDE condition."
+        },
+        {
+          "language": "PL/I",
+          "code": "CLAMP_ZERO: PROCEDURE (N) RETURNS (FIXED);\n  DCL N FIXED;\n  IF N < 0 THEN RETURN (0);\n  RETURN (N);\nEND CLAMP_ZERO;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps negative fixed-point numbers to zero cleanly."
+        },
+        {
+          "language": "PL/I",
+          "code": "DCL ARR(3) FIXED;\nDCL IDX FIXED INIT(5);\nARR(IDX) = 42;\nPUT LIST(ARR(IDX));",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Subscript IDX = 5 exceeds ARR(3) bounds and raises SUBSCRIPTRANGE."
+        },
+        {
+          "language": "PL/I",
+          "code": "MAX_TWO: PROCEDURE (A, B) RETURNS (FIXED);\n  DCL (A, B) FIXED;\n  IF A > B THEN RETURN (A);\n  RETURN (B);\nEND MAX_TWO;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the larger of two fixed-point parameters."
+        },
+        {
+          "language": "PL/I",
+          "code": "DCL P POINTER INIT(SYSNULL());\nDCL X FIXED BASED(P);\nX = 10;\nPUT LIST(X);",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Writing through BASED(P) when P is SYSNULL() dereferences a null pointer."
+        },
+        {
+          "language": "PL/I",
+          "code": "DCL TOTAL FIXED INIT(0);\nDCL I FIXED;\nDO I = 1 TO 5;\n  TOTAL = TOTAL + I;\nEND;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Accumulates the integers 1 through 5 in a bounded DO loop."
+        },
+        {
+          "language": "PL/I",
+          "code": "DCL I FIXED INIT(1);\nDO WHILE (I > 0);\n  PUT LIST(I);\nEND;",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loop never increments or stops I, causing an infinite DO WHILE loop."
+        },
+        {
+          "language": "PL/I",
+          "code": "IS_POS: PROCEDURE (N) RETURNS (BIT(1));\n  DCL N FIXED;\n  RETURN (N > 0);\nEND IS_POS;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns a 1-bit boolean indicating whether N is strictly positive."
+        },
+        {
+          "language": "PL/I",
+          "code": "DCL A FIXED INIT(10);\nIF A = 10 THEN\n  PUT LIST('OK');",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "DO/END or complete statement structure missing where block was opened."
+        },
+        {
+          "language": "Ada",
+          "code": "function Is_Positive (N : Integer) return Boolean is\nbegin\n  return N > 0;\nend Is_Positive;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns True when the integer parameter N is strictly greater than zero."
+        },
+        {
+          "language": "Ada",
+          "code": "declare\n  Count : Integer range 1 .. 10 := 1;\nbegin\n  Count := Count - 1;\nend;",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "runtime",
+          "explanation": "Assigning 0 to Count violates its 1..10 range constraint and raises Constraint_Error."
+        },
+        {
+          "language": "Ada",
+          "code": "function Clamp_Zero (N : Integer) return Natural is\nbegin\n  if N < 0 then return 0; else return N; end if;\nend Clamp_Zero;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Safely converts negative Integer values to 0 before returning Natural."
+        },
+        {
+          "language": "Ada",
+          "code": "declare\n  Arr : array (1 .. 3) of Integer := (10, 20, 30);\nbegin\n  Arr (4) := 99;\nend;",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "runtime",
+          "explanation": "Index 4 exceeds array bounds 1..3 and raises Constraint_Error."
+        },
+        {
+          "language": "Ada",
+          "code": "function Max_Two (A, B : Integer) return Integer is\nbegin\n  if A > B then return A; else return B; end if;\nend Max_Two;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the larger of two Integer inputs cleanly."
+        },
+        {
+          "language": "Ada",
+          "code": "function Bad_Div (N : Integer) return Integer is\nbegin\n  return N / 0;\nend Bad_Div;",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing by zero triggers Constraint_Error at runtime."
+        },
+        {
+          "language": "Ada",
+          "code": "function Safe_Div (A, B : Integer) return Integer is\nbegin\n  if B = 0 then return 0; else return A / B; end if;\nend Safe_Div;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards against zero divisor B before dividing."
+        },
+        {
+          "language": "Ada",
+          "code": "declare\n  X : Integer := 5;\nbegin\n  while X > 0 loop X := X + 1; end loop;\nend;",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "logic",
+          "explanation": "Incrementing X inside a while X > 0 loop causes a non-terminating loop."
+        },
+        {
+          "language": "Ada",
+          "code": "function Double_Val (N : Integer) return Integer is\nbegin\n  return N * 2;\nend Double_Val;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Doubles integer parameter N without mutating state."
+        },
+        {
+          "language": "Ada",
+          "code": "procedure Bad_Param (X : in Integer) is\nbegin\n  X := X + 1;\nend Bad_Param;",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Assigning to an 'in' mode formal parameter is illegal in Ada."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun sum-squares (a b)\n  (+ (* a a)\n     (* b b)))",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Computes the sum of squares for two numeric arguments."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun head-num ()\n  (car 42)\n)",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Calling car on integer literal 42 raises a type error because 42 is not a list."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun clamp-zero (n)\n  (if (< n 0)\n      0\n      n))",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns 0 for negative numbers and n otherwise."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun bad-div (n)\n  (/ n 0)\n)",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dividing by zero triggers a DIVISION-BY-ZERO condition."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun safe-first (xs)\n  (if (consp xs)\n      (car xs)\n      nil))",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Verifies xs is a cons cell before calling car."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun bad-add (a b)\n  (+ a \"two\")\n)",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Passing string literal \"two\" to + raises a type error."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun max-two (a b)\n  (if (> a b) a b)\n)",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the greater of a and b without mutation."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun loop-forever (n)\n  (loop while (> n 0)\n        do (print n)))",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loop never decrements n while checking (> n 0)."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun square-list (xs)\n  (mapcar (lambda (x) (* x x))\n          xs))",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Maps a pure squaring lambda across list xs."
+        },
+        {
+          "language": "LISP",
+          "code": "(defun missing-paren (x)\n  (+ x 1\n)",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Missing closing parenthesis leaves the (+ x 1 form unclosed."
+        },
+        {
+          "language": "Logo",
+          "code": "TO SQUARE :SIZE\n  REPEAT 4 [FD :SIZE RT 90]\nEND",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Draws a closed square by repeating forward and 90-degree right turns four times."
+        },
+        {
+          "language": "Logo",
+          "code": "TO BAD_STEP :N\n  PRINT :N / 0\nEND",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dividing :N by zero raises a Logo division-by-zero runtime error."
+        },
+        {
+          "language": "Logo",
+          "code": "TO TRIANGLE :LEN\n  REPEAT 3 [FD :LEN RT 120]\nEND",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Draws an equilateral triangle cleanly with 120-degree turns."
+        },
+        {
+          "language": "Logo",
+          "code": "TO OOB_ITEM\n  PRINT ITEM 5 [10 20]\nEND",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Requesting item 5 of a 2-element list raises an out-of-bounds error."
+        },
+        {
+          "language": "Logo",
+          "code": "TO DOUBLE :X\n  OUTPUT :X * 2\nEND",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Outputs twice the input numeric parameter :X."
+        },
+        {
+          "language": "Logo",
+          "code": "TO BAD_MATH\n  PRINT \"HELLO + 5\nEND",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Adding word \"HELLO to number 5 raises a non-numeric argument error."
+        },
+        {
+          "language": "Logo",
+          "code": "TO SAFE_DIV :A :B\n  IF :B = 0 [OUTPUT 0]\n  OUTPUT :A / :B\nEND",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards against zero divisor :B before computing :A / :B."
+        },
+        {
+          "language": "Logo",
+          "code": "TO INF_LOOP :N\n  IF :N > 0 [INF_LOOP :N]\nEND",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Unbounded self-recursion with unchanged :N overflows the stack."
+        },
+        {
+          "language": "Logo",
+          "code": "TO POLYGON :SIDES :LEN\n  REPEAT :SIDES [FD :LEN RT 360 / :SIDES]\nEND",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Draws a regular polygon using 360 / :SIDES exterior turns."
+        },
+        {
+          "language": "Logo",
+          "code": "TO UNCLOSED :N\n  REPEAT :N [FD 10\nEND",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "Missing closing bracket ']' on REPEAT instruction list."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| items |\nitems := #(10 20 30).\nitems at: 1.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Reads the valid 1-based first element of the 3-item array."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| items |\nitems := #(10 20 30).\nitems at: 4.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Smalltalk arrays are 1-indexed, so accessing index 4 raises SubscriptOutOfBounds."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| x |\nx := -5.\nx max: 0.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps negative number x to 0 using max: message."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| n |\nn := 42.\nn / 0.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing by zero sends ZeroDivide exception at runtime."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| nums |\nnums := #(1 2 3 4).\nnums sum.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Sums all elements of the numeric array cleanly."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| s |\ns := nil.\ns size.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Sending #size to nil (UndefinedObject) raises MessageNotUnderstood."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| words |\nwords := #('alpha' 'beta').\nwords select: [:w | w size > 4].",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Filters words longer than 4 characters cleanly."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| a |\na := 5.\n[a > 0] whileTrue: [Transcript show: a].",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "logic",
+          "explanation": "WhileTrue block never decrements a, creating an infinite loop."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| dict |\ndict := Dictionary new.\ndict at: #ok put: 1.\ndict at: #ok ifAbsent: [0].",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Inserts key #ok and reads it safely with ifAbsent: fallback."
+        },
+        {
+          "language": "Smalltalk",
+          "code": "| dict |\ndict := Dictionary new.\ndict at: #missing.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Accessing missing key #missing without ifAbsent: raises KeyNotFound."
+        },
+        {
+          "language": "Forth",
+          "code": ": DOUBLE-SUM ( a b -- 2*[a+b] )\n  +\n  2 *\n;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Adds the top two stack items and multiplies the sum by 2."
+        },
+        {
+          "language": "Forth",
+          "code": ": BAD-DIV ( n -- q )\n  0 /\n;",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Pushing 0 and dividing triggers a division-by-zero exception."
+        },
+        {
+          "language": "Forth",
+          "code": ": SQUARE ( n -- n^2 )\n  DUP *\n;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Duplicates top of stack and multiplies cleanly."
+        },
+        {
+          "language": "Forth",
+          "code": ": STACK-UNDERFLOW\n  DROP DROP DROP\n;",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dropping three items from an empty stack triggers stack underflow."
+        },
+        {
+          "language": "Forth",
+          "code": ": CLAMP-POS ( n -- n|0 )\n  DUP 0 < IF DROP 0 THEN\n;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Replaces negative numbers with 0 and preserves non-negative values."
+        },
+        {
+          "language": "Forth",
+          "code": ": BAD-LOOP ( -- )\n  BEGIN 1 WHILE 42 . REPEAT\n;",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Pushing constant 1 before WHILE makes the loop run forever."
+        },
+        {
+          "language": "Forth",
+          "code": ": AVG-TWO ( a b -- avg )\n  + 2 /\n;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Adds two numbers and divides by constant 2."
+        },
+        {
+          "language": "Forth",
+          "code": ": UNCLOSED-IF ( n -- )\n  0 > IF 1 .\n;",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "Conditional IF is missing its matching THEN before semicolon."
+        },
+        {
+          "language": "Forth",
+          "code": ": ABS-VAL ( n -- |n| )\n  DUP 0 < IF NEGATE THEN\n;",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Negates negative stack values and leaves positives untouched."
+        },
+        {
+          "language": "Forth",
+          "code": ": BAD-ADDR ( -- n )\n  0 @\n;",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Fetching from null address 0 with @ causes an invalid memory fault."
+        }
+      ]
+    },
+    "4": {
+      "presenter_roast": "Worst. Register. Allocation. Ever.",
+      "snippets": [
+        {
+          "language": "APL",
+          "code": "avg <- { (+/w) / #w }\navg 10 20 30\n-- returns 20",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Computes the arithmetic mean by dividing the sum by the element count."
+        },
+        {
+          "language": "APL",
+          "code": "bad_div <- { w / 0 }\nbad_div 10 20\n-- division by zero",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "runtime",
+          "explanation": "Dividing every array element by zero raises a DOMAIN ERROR."
+        },
+        {
+          "language": "APL",
+          "code": "clamp0 <- { 0 >. w }\nclamp0 -5 3 -1\n-- returns 0 3 0",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Applies element-wise maximum with 0 to clamp negatives."
+        },
+        {
+          "language": "APL",
+          "code": "bad_idx <- { 5 # w }\nbad_idx 10 20\n-- length mismatch",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "logic",
+          "explanation": "Using take/replicate without bounds checks produces invalid padding or domain error."
+        },
+        {
+          "language": "APL",
+          "code": "sum_sq <- { +/ w * w }\nsum_sq 1 2 3\n-- returns 14",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Squares each element and sums the resulting vector."
+        },
+        {
+          "language": "APL",
+          "code": "bad_pick <- { (10 20)[5] }\nbad_pick 0\n-- index error",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "runtime",
+          "explanation": "Indexing element 5 of a 2-element vector raises an INDEX ERROR."
+        },
+        {
+          "language": "APL",
+          "code": "count_pos <- { +/ w > 0 }\ncount_pos -2 4 7\n-- returns 2",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Sums the boolean mask w > 0 to count positive elements."
+        },
+        {
+          "language": "APL",
+          "code": "bad_type <- { 'abc' + 1 }\nbad_type 0\n-- character arithmetic",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "runtime",
+          "explanation": "Adding integer 1 to character vector 'abc' raises a DOMAIN ERROR."
+        },
+        {
+          "language": "APL",
+          "code": "rev_vec <- { |. w }\nrev_vec 1 2 3\n-- returns 3 2 1",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Reverses vector order cleanly without side effects."
+        },
+        {
+          "language": "APL",
+          "code": "unclosed <- { (+/ w\nunclosed 1 2 3\n-- missing paren",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Missing closing parenthesis inside dfn causes a SYNTAX ERROR."
+        },
+        {
+          "language": "Tcl",
+          "code": "proc addOne {n} {\n  return [expr {$n + 1}]\n}\naddOne 5",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Defines and invokes a Tcl procedure that adds one using braced expr."
+        },
+        {
+          "language": "Tcl",
+          "code": "set retries 3\nwhile {$retries > 0} {\n  puts \"retrying\"\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "The loop never decrements retries, causing an infinite loop."
+        },
+        {
+          "language": "Tcl",
+          "code": "proc safeDiv {a b} {\n  if {$b == 0} { return 0 }\n  return [expr {$a / $b}]\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards divisor $b == 0 and braces the arithmetic expression."
+        },
+        {
+          "language": "Tcl",
+          "code": "proc runCmd {arg} {\n  exec sh -c \"echo $arg\"\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Interpolating untrusted $arg inside sh -c enables command injection."
+        },
+        {
+          "language": "Tcl",
+          "code": "proc clampZero {x} {\n  if {$x < 0} { return 0 }\n  return $x\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns 0 for negative inputs and $x otherwise."
+        },
+        {
+          "language": "Tcl",
+          "code": "set items {a b}\nset first [lindex $items 5]\nexpr {$first + 1}",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "lindex $items 5 returns empty string '', causing expr {$first + 1} to fail syntax."
+        },
+        {
+          "language": "Tcl",
+          "code": "set items {10 20 30}\nset total 0\nforeach n $items { incr total $n }",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Iterates over list items and accumulates total safely."
+        },
+        {
+          "language": "Tcl",
+          "code": "proc badExpr {x} {\n  return [expr $x + 1]\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "security",
+          "explanation": "Unbraced expr $x allows double-substitution command injection in Tcl."
+        },
+        {
+          "language": "Tcl",
+          "code": "proc greetUser {name} {\n  set clean [string trim $name]\n  return \"Hi $clean\"\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Trims whitespace and formats greeting cleanly."
+        },
+        {
+          "language": "Tcl",
+          "code": "proc badDiv {n} {\n  return [expr {$n / 0}]\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dividing by literal 0 raises an arithmetic divide-by-zero error."
+        },
+        {
+          "language": "Lingo",
+          "code": "on clampScore val\n  if val < 0 then return 0\n  return val\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clamps negative scores to zero and returns non-negative values."
+        },
+        {
+          "language": "Lingo",
+          "code": "on badIndex\n  set items = [10, 20]\n  return getAt(items, 5)\nend",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Calling getAt at index 5 on a 2-item list throws an index out of range error."
+        },
+        {
+          "language": "Lingo",
+          "code": "on safeDivide a, b\n  if b = 0 then return 0\n  return a / b\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Guards zero divisor b before computing a / b."
+        },
+        {
+          "language": "Lingo",
+          "code": "on badDivide n\n  set zero = 0\n  return n / zero\nend",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Dividing by zero throws a script runtime division-by-zero error."
+        },
+        {
+          "language": "Lingo",
+          "code": "on sumPair a, b\n  set total = a + b\n  return total\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Adds two numeric inputs cleanly and returns the sum."
+        },
+        {
+          "language": "Lingo",
+          "code": "on infLoop n\n  repeat while n > 0\n    put n\n  end repeat\nend",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loop never decrements n, causing an infinite repeat loop."
+        },
+        {
+          "language": "Lingo",
+          "code": "on maxVal a, b\n  if a > b then return a\n  return b\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns the larger of the two numeric arguments."
+        },
+        {
+          "language": "Lingo",
+          "code": "on badProp\n  set rec = [#name: \"ok\"]\n  return rec.missingProp\nend",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Accessing non-existent property #missingProp throws a Property not found error."
+        },
+        {
+          "language": "Lingo",
+          "code": "on isPositive n\n  if n > 0 then return TRUE\n  return FALSE\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Returns TRUE for strictly positive numbers and FALSE otherwise."
+        },
+        {
+          "language": "Lingo",
+          "code": "on missingEnd x\n  if x > 0 then\n    return x\nend",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "Multi-line if block is missing its closing 'end if' statement."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "MOV ECX, 2\nMOV EAX, 42\nXOR EDX, EDX\nDIV ECX",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Clears EDX and safely divides 42 by non-zero ECX."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "MOV ECX, 0\nMOV EAX, 42\nXOR EDX, EDX\nDIV ECX",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "runtime",
+          "explanation": "Dividing by ECX when ECX is zero triggers a divide-error CPU exception."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "LDA #$05\nLOOP:\n  SEC\n  SBC #$01\n  BNE LOOP",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "6502 countdown loop subtracts 1 with carry set until A reaches zero."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "LDA #$05\nLOOP:\n  CLC\n  BNE LOOP",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "logic",
+          "explanation": "BNE LOOP never modifies A or Z flag, creating an infinite loop."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "XOR EAX, EAX\nINC EAX\nRET",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Zeroes EAX, increments it to 1, and returns cleanly."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "XOR EBX, EBX\nMOV EAX, [EBX]\nRET",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Dereferencing null pointer [EBX] when EBX == 0 causes a segmentation fault."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "PUSH EBP\nMOV EBP, ESP\nPOP EBP\nRET",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Balanced stack frame push/pop before RET preserves ESP."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "PUSH EAX\nMOV EAX, 1\nRET",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Returning without popping pushed EAX corrupts the return address on stack."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "CMP EAX, EBX\nJGE DONE\nMOV EAX, EBX\nDONE:",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Computes max(EAX, EBX) into EAX via signed comparison."
+        },
+        {
+          "language": "x86/6502 Assembly",
+          "code": "MOV ESP, 0\nPUSH EAX\nRET",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Writing PUSH EAX with stack pointer ESP = 0 faults immediately."
+        },
+        {
+          "language": "Verilog",
+          "code": "always @(posedge clk) begin\n  if (reset) q <= 1'b0;\n  else q <= d;\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Synchronous D flip-flop with non-blocking assignments and active-high reset."
+        },
+        {
+          "language": "Verilog",
+          "code": "wire out;\nassign out = 1'b1;\nassign out = 1'b0;",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "logic",
+          "explanation": "Driving the same wire continuously with both 1'b1 and 1'b0 creates net contention."
+        },
+        {
+          "language": "Verilog",
+          "code": "always @(*) begin\n  if (sel) y = a;\n  else y = b;\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Combinational 2-to-1 mux with complete else branch avoids inferred latches."
+        },
+        {
+          "language": "Verilog",
+          "code": "always @(*) begin\n  if (en) y = a;\nend",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Missing else branch in always @(*) infers an unintended latch."
+        },
+        {
+          "language": "Verilog",
+          "code": "assign sum = a + b;\nassign carry = (a & b);\n// 1-bit half adder",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid continuous assignments for 1-bit half-adder sum and carry."
+        },
+        {
+          "language": "Verilog",
+          "code": "always @(posedge clk) begin\n  a = b;\n  b = a;\nend",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Blocking '=' assignments in sequential block overwrite a before b reads it."
+        },
+        {
+          "language": "Verilog",
+          "code": "localparam WIDTH = 8;\nreg [WIDTH-1:0] count;\nassign zero = (count == 0);",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Uses parameterized register width and equality check cleanly."
+        },
+        {
+          "language": "Verilog",
+          "code": "reg [3:0] bus;\nassign bus = 4'hF;\n// continuous assign to reg",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "Cannot drive a reg variable with a continuous assign statement."
+        },
+        {
+          "language": "Verilog",
+          "code": "always @(posedge clk) begin\n  if (!rst_n) cnt <= 4'd0;\n  else cnt <= cnt + 4'd1;\nend",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "4-bit synchronous counter with active-low reset and non-blocking updates."
+        },
+        {
+          "language": "Verilog",
+          "code": "wire [3:0] data;\nassign out = data[4];\n// out-of-range bit select",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Bit index 4 is out of range for a 4-bit [3:0] vector."
+        },
+        {
+          "language": "R",
+          "code": "clean_mean <- function(values) {\n  present <- values[!is.na(values)]\n  mean(present)\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Removes NA entries before computing the arithmetic mean."
+        },
+        {
+          "language": "R",
+          "code": "vals <- c(10, 20)\nidx <- 3\nvals[[idx]]\n# read third element",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "runtime",
+          "explanation": "Accessing index 3 of a 2-element vector throws a subscript out of bounds error."
+        },
+        {
+          "language": "R",
+          "code": "clamp_zero <- function(x) {\n  ifelse(x < 0, 0, x)\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Vectorized clamp replaces negative values with zero cleanly."
+        },
+        {
+          "language": "R",
+          "code": "df <- data.frame(a = 1:2)\ndf$missing_col[1] + 1\n# add to missing column",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Accessing NULL df$missing_col[1] yields NULL instead of numeric value."
+        },
+        {
+          "language": "R",
+          "code": "safe_divide <- function(a, b) {\n  if (b == 0) return(0)\n  a / b\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Checks zero divisor b before computing a / b."
+        },
+        {
+          "language": "R",
+          "code": "x <- c(1, 2, 3)\nif (x > 1) print(\"big\")\n# vector in scalar if",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "Passing length-3 logical vector to if() errors in R 4.2+."
+        },
+        {
+          "language": "R",
+          "code": "sum_evens <- function(nums) {\n  evens <- nums[nums %% 2 == 0]\n  sum(evens)\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Filters even elements cleanly and computes their sum."
+        },
+        {
+          "language": "R",
+          "code": "bad_loop <- function(n) {\n  while (n > 0) print(n)\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Loop variable n is never decremented inside while (n > 0)."
+        },
+        {
+          "language": "R",
+          "code": "count_non_na <- function(x) {\n  sum(!is.na(x))\n}",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Counts non-missing values concisely via logical sum."
+        },
+        {
+          "language": "R",
+          "code": "read_bad <- function(lst) {\n  lst[[0]]\n}",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "R vectors and lists are 1-indexed, so lst[[0]] fails with invalid subscript."
+        }
+      ]
+    },
+    "5": {
+      "presenter_roast": "You shipped an infinite Brainfuck loop straight into the Ninth Circle of Production.",
+      "snippets": [
+        {
+          "language": "Brainfuck",
+          "code": "+++[\n  >++<-\n]>.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Decrements cell 0 to zero, sets cell 1 to 6, and outputs byte 6 cleanly."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "+[+\n  >+<-\n].",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "logic",
+          "explanation": "Cell 0 starts at 1 and grows each iteration, so the outer loop never terminates."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "+++\n[\n  -\n]\n.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Sets cell 0 to 3, decrements it back to 0 in a bounded loop, and prints."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "++[\n  >+\n.",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Opening bracket '[' has no matching closing ']' bracket."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "+++++\n>+++\n[-<+>]\n<.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Adds 3 from cell 1 into cell 0 cleanly and outputs 8."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "]+[\n  -\n].",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Starts with an unmatched closing ']' bracket before any opening '['."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "++>++++\n[<+>-]\n<.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Adds cell 1 into cell 0 until cell 1 reaches zero and prints."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "+\n[\n  >\n].",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "logic",
+          "explanation": "Shifts pointer right onto zeroed cells or loops non-zero without clearing current cell."
+        },
+        {
+          "language": "Brainfuck",
+          "code": ">,\n[-<+>]\n<.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Reads a byte into cell 1, adds it to cell 0, and outputs cell 0."
+        },
+        {
+          "language": "Brainfuck",
+          "code": "+[\n  +]\n].",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Extra closing ']' bracket on line 3 has no matching '['."
+        },
+        {
+          "language": "Chef",
+          "code": "Zero Soup.\nIngredients.\nMethod.\nServes 1.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid minimal Chef recipe structure with Title, Ingredients, Method, and Serves."
+        },
+        {
+          "language": "Chef",
+          "code": "Zero Soup.\nIngredients.\n0 g sugar\nMethod.",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "syntax",
+          "explanation": "Chef recipe is missing the required Serves statement after Method."
+        },
+        {
+          "language": "Chef",
+          "code": "Echo Pie.\nIngredients.\n65 g apples\nMethod.\nServes 1.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Declares a valid Chef recipe title, single ingredient, Method, and Serves."
+        },
+        {
+          "language": "Chef",
+          "code": "Bad Pie.\nMethod.\nServes 1.",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "Chef recipe omits the required Ingredients section before Method."
+        },
+        {
+          "language": "Chef",
+          "code": "Bowl Broth.\nIngredients.\n72 g salt\nMethod.\nServes 1.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid Chef recipe with Title, Ingredients, Method, and Serves 1."
+        },
+        {
+          "language": "Chef",
+          "code": "Empty Bowl.\nIngredients.\n10 g rice\nMethod.\nServes 1.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Declares valid ingredient measure and serves 1 cleanly."
+        },
+        {
+          "language": "Chef",
+          "code": "Bad Loop.\nIngredients.\n1 g oil\nMethod.\nOil the pan.",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "syntax",
+          "explanation": "Loop header without matching 'until oiled' terminator leaves loop unclosed."
+        },
+        {
+          "language": "Chef",
+          "code": "Bad Measure.\nIngredients.\n-5 g salt\nMethod.\nServes 1.",
+          "is_valid": false,
+          "bug_line": 3,
+          "defect_category": "syntax",
+          "explanation": "Chef ingredient quantities must be non-negative integers."
+        },
+        {
+          "language": "Chef",
+          "code": "Hot Tea.\nIngredients.\n10 ml water\nMethod.\nServes 1.",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid Chef recipe using liquid measure ml and complete sections."
+        },
+        {
+          "language": "Chef",
+          "code": "Zero Serves.\nIngredients.\n5 g flour\nMethod.\nServes 0.",
+          "is_valid": false,
+          "bug_line": 5,
+          "defect_category": "logic",
+          "explanation": "Serves 0 outputs nothing and violates positive serving count."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nTALK TO THE HAND \"DEPLOYED\"\nYOU HAVE BEEN TERMINATED",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid minimal ArnoldC program that prints DEPLOYED and exits cleanly."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nGET TO THE CHOPPER x\nHERE IS MY INVITATION 7\nTALK TO THE HAND x",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "syntax",
+          "explanation": "Missing ENOUGH TALK to close assignment and YOU HAVE BEEN TERMINATED at program end."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nHEY CHRISTMAS TREE ok\nYOU SET US UP 1\nTALK TO THE HAND ok\nYOU HAVE BEEN TERMINATED",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Declares variable ok initialized to 1, prints it, and terminates cleanly."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nBECAUSE I'M GOING TO SAY PLEASE 0\nTALK TO THE HAND \"NO\"\nYOU HAVE BEEN TERMINATED",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "syntax",
+          "explanation": "Missing YOU HAVE NO RESPECT FOR LOGIC to close the conditional block."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nHEY CHRISTMAS TREE x\nYOU SET US UP 42\nYOU HAVE BEEN TERMINATED",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Initializes variable x to 42 and exits cleanly."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "HEY CHRISTMAS TREE x\nYOU SET US UP 1\nYOU HAVE BEEN TERMINATED",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Missing IT'S SHOWTIME entry point before variable declaration."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nTALK TO THE HAND 123\nYOU HAVE BEEN TERMINATED",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Prints integer literal 123 and terminates cleanly."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nSTICK AROUND 1\nTALK TO THE HAND \"LOOP\"\nYOU HAVE BEEN TERMINATED",
+          "is_valid": false,
+          "bug_line": 4,
+          "defect_category": "syntax",
+          "explanation": "While loop STICK AROUND is missing its closing CHILL statement."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nHEY CHRISTMAS TREE flag\nYOU SET US UP @NO PROBLEMO\nYOU HAVE BEEN TERMINATED",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Uses ArnoldC @NO PROBLEMO true literal cleanly."
+        },
+        {
+          "language": "ArnoldC",
+          "code": "IT'S SHOWTIME\nTALK TO THE HAND missing_var\nYOU HAVE BEEN TERMINATED",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "runtime",
+          "explanation": "References undeclared variable missing_var without HEY CHRISTMAS TREE."
+        },
+        {
+          "language": "Malbolge",
+          "code": "(=<`#9]~6ZY\n32Vx/4Rs+0No\n-&Jk)\"Fh}|B",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid encrypted Malbolge opcode stream within printable ASCII bounds."
+        },
+        {
+          "language": "Malbolge",
+          "code": "BAD_OPCODE\nj*/<vo\niop",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "Unencoded identifier BAD_OPCODE breaks Malbolge positional instruction decoding."
+        },
+        {
+          "language": "Malbolge",
+          "code": "('&%:9]!~}|z\nyxwvutsrqpo\nnmlkjihgfed",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid printable ASCII Malbolge program text with no illegal whitespace."
+        },
+        {
+          "language": "Malbolge",
+          "code": "PRINT \"HI\"\n(&%:9]!\n~}|z",
+          "is_valid": false,
+          "bug_line": 1,
+          "defect_category": "syntax",
+          "explanation": "High-level PRINT statement is invalid syntax in Malbolge."
+        },
+        {
+          "language": "Malbolge",
+          "code": "D'`_\\]^ZYXW\nVUTSRQPONML\nKJIHGFEDCBA",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Continuous printable ASCII instruction block within valid range 33..126."
+        },
+        {
+          "language": "Malbolge",
+          "code": "(=<`#9]~6ZY\n\t32Vx/4Rs\n+0No-&Jk)",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "Tab character breaks strict Malbolge character-position modulo encoding."
+        },
+        {
+          "language": "Malbolge",
+          "code": "ji*</voqp\nji*</voqp\nji*</voqp",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Uses valid normalized Malbolge instruction symbols cleanly."
+        },
+        {
+          "language": "Malbolge",
+          "code": "(=<`#9]~6ZY\n// comment\n-&Jk)\"Fh}|B",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "C-style // comment is not supported in Malbolge and executes as broken opcodes."
+        },
+        {
+          "language": "Malbolge",
+          "code": "9876543210\n/.-,+*)('&\n%$#\"!~}|{z",
+          "is_valid": true,
+          "bug_line": 0,
+          "defect_category": "none",
+          "explanation": "Valid printable ASCII character sequence within Malbolge's 33..126 domain."
+        },
+        {
+          "language": "Malbolge",
+          "code": "(=<`#9]~6ZY\nRETURN 0\n-&Jk)\"Fh}|B",
+          "is_valid": false,
+          "bug_line": 2,
+          "defect_category": "syntax",
+          "explanation": "Keyword RETURN 0 is invalid in Malbolge and corrupts positional decryption."
+        }
+      ]
+    }
+  }
+}

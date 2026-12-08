@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin: 0; padding: 8px; background: #000000; color: #33ff33; font-family: 'Courier New', Courier, monospace; position: relative; }
+    body::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(51, 255, 51, 0.04) 0px, rgba(51, 255, 51, 0.04) 1px, transparent 1px, transparent 3px); }
+    #badge-canvas { display: block; width: 100%; max-width: 720px; height: auto; border: 1px solid #1f991f; }
+    .actions { margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    button { background: #000000; color: #33ff33; border: 1px solid #33ff33; padding: 8px 16px; font-family: inherit; font-weight: bold; cursor: pointer; }
+    #share-status { font-size: 13px; color: #33ff33; }
+  </style>
+</head>
+<body>
+  <canvas id="badge-canvas" width="1200" height="675"></canvas>
+  <div class="actions">
+    <button id="btn-share-badge" type="button">Share Badge</button>
+    <div id="share-status" role="status"></div>
+  </div>
+
+  <script>
+    const SAFE_X = 490;
+    const SAFE_Y = 60;
+    const SAFE_W = 660;
+    const SAFE_H = 475;
+
+    const canvas = document.getElementById("badge-canvas");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("share-status");
+    let currentArgs = null;
+
+    function postToStreamlit(type, payload) {
+      window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+    }
+
+    function updateHeight() {
+      postToStreamlit("streamlit:setFrameHeight", { height: document.body.scrollHeight + 8 });
+    }
+
+    function drawWrapped(text, x, startY, maxWidth, lineHeight, maxLines) {
+      const words = String(text || "").split(/\s+/).filter(Boolean);
+      let line = "";
+      let y = startY;
+      let count = 0;
+
+      for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (ctx.measureText(candidate).width > maxWidth && line) {
+          ctx.fillText(line, x, y);
+          line = word;
+          y += lineHeight;
+          count += 1;
+          if (count >= maxLines - 1) break;
+        } else {
+          line = candidate;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, x, y);
+        y += lineHeight;
+      }
+      return y;
+    }
+
+    function drawBadgeOverlay(args) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.84)";
+      ctx.fillRect(SAFE_X, SAFE_Y, SAFE_W, SAFE_H);
+      ctx.strokeStyle = "#33ff33";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(SAFE_X, SAFE_Y, SAFE_W, SAFE_H);
+
+      const textX = SAFE_X + 24;
+      const maxW = SAFE_W - 48;
+      let y = SAFE_Y + 46;
+
+      ctx.fillStyle = "#33ff33";
+      ctx.font = "bold 26px 'Courier New', monospace";
+      y = drawWrapped(args.title, textX, y, maxW, 32, 2);
+
+      ctx.fillStyle = "#1f991f";
+      ctx.font = "bold 17px 'Courier New', monospace";
+      y = drawWrapped(args.subtitle, textX, y + 4, maxW, 24, 2);
+
+      ctx.fillStyle = "#33ff33";
+      ctx.font = "bold 18px 'Courier New', monospace";
+      ctx.fillText(
+        `ACCURACY: ${args.accuracy_pct}%  |  RPM: ${args.rpm}  |  TOKENS: ${args.llm_tokens}`,
+        textX,
+        y + 18
+      );
+
+      const langs = Array.isArray(args.audited_languages) ? args.audited_languages.join(", ") : "";
+      ctx.font = "16px 'Courier New', monospace";
+      y = drawWrapped(`AUDITED STACK: ${langs}`, textX, y + 54, maxW, 22, 4);
+
+      ctx.fillStyle = "#99ff99";
+      drawWrapped(`"${args.quote || ""}"`, textX, y + 14, maxW, 22, 4);
+    }
+
+    function renderBadge(args) {
+      currentArgs = args;
+      canvas.setAttribute("aria-label", `${args.title} | ${args.subtitle}`);
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, 1200, 675);
+        ctx.drawImage(img, 0, 0, 1200, 675);
+        drawBadgeOverlay(args);
+        updateHeight();
+      };
+      img.src = args.base_png_uri;
+    }
+
+    function canvasToPngBlob() {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), "image/png");
+      });
+    }
+
+    function triggerDownload(blob) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "code_matrix_badge.png";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function shareBadge() {
+      if (!currentArgs) return;
+      const blob = await canvasToPngBlob();
+      if (!blob) {
+        statusEl.textContent = "Failed to export PNG badge.";
+        return;
+      }
+
+      const shareText = currentArgs.share_text || "";
+      const file = new File([blob], "code_matrix_badge.png", { type: "image/png" });
+      const preferNativeShare =
+        navigator.maxTouchPoints > 0 &&
+        typeof navigator.canShare === "function" &&
+        typeof navigator.share === "function" &&
+        navigator.canShare({ files: [file], text: shareText });
+
+      if (preferNativeShare) {
+        try {
+          await navigator.share({ files: [file], title: currentArgs.title, text: shareText });
+          statusEl.textContent = "Shared badge via device share sheet!";
+          updateHeight();
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            statusEl.textContent = "Share cancelled.";
+            return;
+          }
+        }
+      }
+
+      triggerDownload(blob);
+      try {
+        await navigator.clipboard.writeText(shareText);
+        statusEl.textContent = "Badge PNG downloaded and LinkedIn post text copied to clipboard!";
+      } catch {
+        statusEl.textContent = "Badge PNG downloaded. Clipboard permission blocked; copy summary manually.";
+      }
+      updateHeight();
+    }
+
+    window.addEventListener("message", (event) => {
+      if (!event.data || event.data.type !== "streamlit:render") return;
+      const args = event.data.args || {};
+      if (args.base_png_uri) {
+        renderBadge(args);
+      }
+      updateHeight();
+    });
+
+    document.getElementById("btn-share-badge").addEventListener("click", shareBadge);
+
+    postToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+    updateHeight();
+  </script>
+</body>
+</html>

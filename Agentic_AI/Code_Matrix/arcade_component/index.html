@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    html, body { margin: 0; padding: 0; background: #000000; color: #33ff33; font-family: 'Courier New', Courier, monospace; }
+    .wrap { padding: 8px; position: relative; }
+    .wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(51, 255, 51, 0.05) 0px, rgba(51, 255, 51, 0.05) 1px, transparent 1px, transparent 3px); }
+    #hud-status { font-size: 13px; margin-bottom: 6px; color: #33ff33; }
+    #playfield { display: block; width: 100%; max-width: 720px; height: auto; border: 1px solid #33ff33; touch-action: none; outline: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="hud-status">Initializing terminal...</div>
+    <canvas id="playfield" width="720" height="520" tabindex="0"></canvas>
+  </div>
+
+  <script>
+    const CANVAS_W = 720;
+    const CANVAS_H = 520;
+    const ZONE_W = 108;
+    const BASELINE_Y = 468;
+    const CARD_W = 460;
+    const TOUCH_FLICK_PX = 40;
+    const MOUSE_DRAG_PX = 80;
+    const MAX_STRIKES = 3;
+    const SPEED_ORDER = ["Slow", "Medium", "Fast", "Overdrive"];
+
+    const canvas = document.getElementById("playfield");
+    const ctx = canvas.getContext("2d");
+    const hudEl = document.getElementById("hud-status");
+
+    const state = {
+      batchId: 0,
+      mode: "polyglot",
+      tier: 1,
+      language: "Python",
+      snippets: [],
+      speedMap: { Slow: 36, Medium: 54, Fast: 86, Overdrive: 122 },
+      fastMultiplier: 4,
+      fastDrop: false,
+      cardCursor: 0,
+      clearedCount: 0,
+      strikesCount: 0,
+      peakSpeed: "Slow",
+      refillRequestId: 0,
+      lastRefillBatchId: 0,
+      refillInFlight: false,
+      cardsLog: [],
+      strikesLog: [],
+      activeCard: null,
+      runEnded: false,
+      roundStartMs: performance.now(),
+      lastFrameMs: performance.now(),
+      drag: { active: false, pointerId: null, pointerType: "mouse", startX: 0, baseX: 0 },
+    };
+
+    function postToStreamlit(type, payload) {
+      window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+    }
+
+    function updateHeight() {
+      postToStreamlit("streamlit:setFrameHeight", { height: document.body.scrollHeight + 8 });
+    }
+
+    function currentSpeedLabel() {
+      if (state.mode === "polyglot") {
+        if (state.clearedCount < 3) return "Slow";
+        if (state.clearedCount < 6) return "Medium";
+        return "Fast";
+      }
+      if (state.clearedCount < 5) return "Slow";
+      if (state.clearedCount < 10) return "Medium";
+      if (state.clearedCount < 15) return "Fast";
+      return "Overdrive";
+    }
+
+    function updatePeakSpeed(label) {
+      if (SPEED_ORDER.indexOf(label) > SPEED_ORDER.indexOf(state.peakSpeed)) {
+        state.peakSpeed = label;
+      }
+    }
+
+    function maybeRequestRefill() {
+      const remaining = state.snippets.length - state.cardCursor;
+      if (state.mode !== "single" || remaining > 3 || state.refillInFlight) return;
+      state.refillInFlight = true;
+      state.refillRequestId += 1;
+      postToStreamlit("streamlit:setComponentValue", {
+        value: {
+          event: "need_batch",
+          batch_id: state.batchId,
+          request_id: state.refillRequestId,
+          remaining,
+        },
+      });
+    }
+
+    function spawnNextCard() {
+      if (state.runEnded || state.snippets.length === 0) return;
+      const snippet = state.snippets[state.cardCursor % state.snippets.length];
+      const lines = String(snippet.code || "").split("\n");
+      state.activeCard = {
+        index: state.cardCursor,
+        snippet,
+        lines,
+        x: (CANVAS_W - CARD_W) / 2,
+        y: 44,
+        w: CARD_W,
+        h: 44 + lines.length * 22,
+        spawnMs: performance.now(),
+        resolved: false,
+      };
+      state.cardCursor += 1;
+      maybeRequestRefill();
+    }
+
+    function startRound(args) {
+      const cfg = args.speed_config || {};
+      state.batchId = Number(args.batch_id || 0);
+      state.mode = args.mode || "polyglot";
+      state.tier = Number(args.tier || 1);
+      state.language = args.language || "Python";
+      state.snippets = Array.isArray(args.snippets) ? [...args.snippets] : [];
+      state.speedMap = {
+        Slow: Number(cfg.Slow || cfg.pixels_per_sec || 36),
+        Medium: Number(cfg.Medium || 54),
+        Fast: Number(cfg.Fast || 86),
+        Overdrive: Number(cfg.Overdrive || 122),
+      };
+      state.fastMultiplier = Number(cfg.fast_drop_multiplier || 4);
+      state.fastDrop = false;
+      state.cardCursor = 0;
+      state.clearedCount = 0;
+      state.strikesCount = Number(args.initial_strikes_count || 0);
+      state.peakSpeed = "Slow";
+      state.refillRequestId = 0;
+      state.lastRefillBatchId = 0;
+      state.refillInFlight = false;
+      state.cardsLog = [];
+      state.strikesLog = [];
+      state.activeCard = null;
+      state.runEnded = false;
+      state.roundStartMs = performance.now();
+      spawnNextCard();
+    }
+
+    function handleNextBatch(nextBatch) {
+      if (!nextBatch || !Array.isArray(nextBatch.snippets)) return;
+      const refillId = Number(nextBatch.batch_id || 0);
+      if (refillId <= state.lastRefillBatchId) return;
+      state.snippets.push(...nextBatch.snippets);
+      state.lastRefillBatchId = refillId;
+      state.refillInFlight = false;
+    }
+
+    function emitRoundComplete(outcome) {
+      state.runEnded = true;
+      state.activeCard = null;
+      const clearedTier = outcome === "victory"
+        ? 5
+        : outcome === "tier_cleared"
+          ? state.tier
+          : Math.max(0, state.tier - 1);
+      postToStreamlit("streamlit:setComponentValue", {
+        value: {
+          event: "round_complete",
+          batch_id: state.batchId,
+          outcome,
+          highest_tier_cleared: clearedTier,
+          peak_speed: state.peakSpeed,
+          cards: state.cardsLog,
+          strikes: state.strikesLog,
+          strikes_count: state.strikesCount,
+          cleared_count: state.clearedCount,
+          elapsed_ms: Math.max(0, Math.round(performance.now() - state.roundStartMs)),
+        },
+      });
+    }
+
+    function recordCardOutcome(card, decision, isCorrect) {
+      const snippet = card.snippet;
+      const isValid = Boolean(snippet.is_valid);
+      state.cardsLog.push({
+        card_index: card.index,
+        language: snippet.language,
+        decision,
+        is_valid: isValid,
+        is_correct: isCorrect,
+        resolved: true,
+        reaction_ms: Math.max(0, Math.round(performance.now() - card.spawnMs)),
+      });
+      if (isCorrect) {
+        state.clearedCount += 1;
+        return;
+      }
+      state.strikesCount += 1;
+      state.strikesLog.push({
+        language: snippet.language,
+        code: snippet.code,
+        player_decision: decision,
+        is_valid: isValid,
+        defect_category: snippet.defect_category || "none",
+        explanation: snippet.explanation || "",
+      });
+    }
+
+    function resolveActiveCard(decision) {
+      if (!state.activeCard || state.activeCard.resolved || state.runEnded) return;
+      state.activeCard.resolved = true;
+      state.drag.active = false;
+
+      const card = state.activeCard;
+      const isValid = Boolean(card.snippet.is_valid);
+      const isCorrect =
+        (decision === "approve" && isValid) ||
+        (decision === "reject" && !isValid);
+
+      recordCardOutcome(card, decision, isCorrect);
+      updatePeakSpeed(currentSpeedLabel());
+
+      if (state.strikesCount >= MAX_STRIKES) {
+        emitRoundComplete("game_over");
+        return;
+      }
+      if (state.mode === "polyglot" && state.clearedCount >= 9) {
+        emitRoundComplete(state.tier >= 5 ? "victory" : "tier_cleared");
+        return;
+      }
+      spawnNextCard();
+    }
+
+    function drawPlayfieldChrome() {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      ctx.strokeStyle = "#882222";
+      ctx.strokeRect(1, 36, ZONE_W, BASELINE_Y - 36);
+      ctx.strokeStyle = "#1f991f";
+      ctx.strokeRect(CANVAS_W - ZONE_W - 1, 36, ZONE_W, BASELINE_Y - 36);
+
+      ctx.font = "bold 13px 'Courier New', monospace";
+      ctx.fillStyle = "#ff5555";
+      ctx.fillText("<- REJECT", 14, 250);
+      ctx.fillText("   / BUG", 14, 268);
+
+      ctx.fillStyle = "#33ff33";
+      ctx.fillText("LGTM ->", CANVAS_W - ZONE_W + 18, 250);
+      ctx.fillText(" / PROD", CANVAS_W - ZONE_W + 18, 268);
+
+      ctx.strokeStyle = "#33ff33";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, BASELINE_Y);
+      ctx.lineTo(CANVAS_W, BASELINE_Y);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+
+      ctx.font = "bold 12px 'Courier New', monospace";
+      ctx.fillText("PRODUCTION BASELINE", 285, BASELINE_Y + 22);
+
+      const lives = Math.max(0, MAX_STRIKES - state.strikesCount);
+      const speedLabel = currentSpeedLabel();
+      ctx.fillText(
+        `MODE:${state.mode.toUpperCase()} | TIER:${state.tier} | SPD:${speedLabel} | CLR:${state.clearedCount} | LIVES:${"*".repeat(lives)}${"-".repeat(state.strikesCount)}`,
+        14,
+        22
+      );
+    }
+
+    function drawActiveCard() {
+      const card = state.activeCard;
+      if (!card) return;
+      ctx.fillStyle = "#061406";
+      ctx.fillRect(card.x, card.y, card.w, card.h);
+      ctx.strokeStyle = "#33ff33";
+      ctx.strokeRect(card.x, card.y, card.w, card.h);
+
+      ctx.fillStyle = "#33ff33";
+      ctx.font = "bold 12px 'Courier New', monospace";
+      ctx.fillText(`[${card.snippet.language}] #${card.index + 1}`, card.x + 12, card.y + 18);
+
+      ctx.font = "14px 'Courier New', monospace";
+      for (let i = 0; i < card.lines.length; i += 1) {
+        ctx.fillText(card.lines[i], card.x + 12, card.y + 40 + i * 22);
+      }
+    }
+
+    function updateHudStatus() {
+      const activeLang = state.activeCard ? state.activeCard.snippet.language : "none";
+      const statusTag = state.runEnded ? "ROUND_DONE" : "ACTIVE";
+      const speedLabel = currentSpeedLabel();
+      const remaining = Math.max(0, state.snippets.length - state.cardCursor);
+      hudEl.textContent =
+        `status=${statusTag} mode=${state.mode} tier=${state.tier} speed=${speedLabel} ` +
+        `card=${state.cardCursor} cleared=${state.clearedCount} ` +
+        `strikes=${state.strikesCount}/${MAX_STRIKES} queue=${remaining} ` +
+        `refills=${state.lastRefillBatchId} lang=${activeLang}`;
+    }
+
+    function tick(nowMs) {
+      const dtSec = Math.min(0.1, (nowMs - state.lastFrameMs) / 1000);
+      state.lastFrameMs = nowMs;
+
+      if (!state.runEnded && state.activeCard) {
+        const speedLabel = currentSpeedLabel();
+        updatePeakSpeed(speedLabel);
+        const basePx = state.speedMap[speedLabel] || 36;
+        const mult = state.fastDrop ? state.fastMultiplier : 1;
+        state.activeCard.y += basePx * mult * dtSec;
+        if (state.activeCard.y + state.activeCard.h >= BASELINE_Y) {
+          resolveActiveCard("timeout");
+        }
+      }
+
+      drawPlayfieldChrome();
+      drawActiveCard();
+      updateHudStatus();
+      requestAnimationFrame(tick);
+    }
+
+    function toCanvasDeltaX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = rect.width > 0 ? CANVAS_W / rect.width : 1;
+      return (clientX - state.drag.startX) * scaleX;
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      canvas.focus();
+      if (!state.activeCard || state.activeCard.resolved || state.runEnded) return;
+      event.preventDefault();
+      canvas.setPointerCapture(event.pointerId);
+      state.drag = {
+        active: true,
+        pointerId: event.pointerId,
+        pointerType: event.pointerType || "mouse",
+        startX: event.clientX,
+        baseX: state.activeCard.x,
+      };
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (!state.drag.active || event.pointerId !== state.drag.pointerId) return;
+      if (!state.activeCard || state.activeCard.resolved) return;
+      event.preventDefault();
+      const dx = toCanvasDeltaX(event.clientX);
+      state.activeCard.x = state.drag.baseX + dx;
+      if (state.drag.pointerType === "touch" && Math.abs(dx) > TOUCH_FLICK_PX) {
+        resolveActiveCard(dx < 0 ? "reject" : "approve");
+      }
+    });
+
+    function endDrag(event) {
+      if (!state.drag.active || event.pointerId !== state.drag.pointerId) return;
+      state.drag.active = false;
+      if (!state.activeCard || state.activeCard.resolved) return;
+      const dx = toCanvasDeltaX(event.clientX);
+      const threshold = state.drag.pointerType === "touch" ? TOUCH_FLICK_PX : MOUSE_DRAG_PX;
+      if (Math.abs(dx) > threshold) {
+        resolveActiveCard(dx < 0 ? "reject" : "approve");
+      } else {
+        state.activeCard.x = (CANVAS_W - CARD_W) / 2;
+      }
+    }
+
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    window.addEventListener("keydown", (event) => {
+      if (state.runEnded) return;
+      const key = event.key;
+      if (key === "ArrowLeft" || key === "a" || key === "A") {
+        event.preventDefault();
+        resolveActiveCard("reject");
+      } else if (key === "ArrowRight" || key === "d" || key === "D") {
+        event.preventDefault();
+        resolveActiveCard("approve");
+      } else if (key === "ArrowDown" || key === "s" || key === "S") {
+        event.preventDefault();
+        state.fastDrop = true;
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
+        state.fastDrop = false;
+      }
+    });
+
+    window.addEventListener("message", (event) => {
+      if (!event.data || event.data.type !== "streamlit:render") return;
+      const args = event.data.args || {};
+      if (Number(args.batch_id || 0) !== state.batchId) {
+        startRound(args);
+      } else {
+        handleNextBatch(args.next_batch);
+      }
+      updateHeight();
+    });
+
+    postToStreamlit("streamlit:componentReady", { apiVersion: 1 });
+    updateHeight();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
