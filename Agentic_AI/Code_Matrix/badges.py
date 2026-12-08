@@ -65,7 +65,6 @@ def build_badge_payload(
         "presenter_award": award,
         "component_args": {
             "base_png_uri": encode_badge_data_uri(badge_path),
-            "mode": outcome.get("mode", "polyglot"),
             "title": title,
             "subtitle": subtitle,
             "audited_languages": languages,

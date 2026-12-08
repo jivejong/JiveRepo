@@ -290,7 +290,6 @@ def render_playing_screen() -> None:
     event = _arcade_component(
         mode=cfg.mode,
         tier=tier,
-        language=cfg.selected_language,
         snippets=batch["snippets"],
         batch_id=st.session_state.batch_id,
         speed_config=SPEED_CONFIG,

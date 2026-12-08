@@ -35,7 +35,6 @@
       batchId: 0,
       mode: "polyglot",
       tier: 1,
-      language: "Python",
       snippets: [],
       speedMap: { Slow: 36, Medium: 54, Fast: 86, Overdrive: 122 },
       fastMultiplier: 4,
@@ -92,7 +91,6 @@
           event: "need_batch",
           batch_id: state.batchId,
           request_id: state.refillRequestId,
-          remaining,
         },
       });
     }
@@ -121,7 +119,6 @@
       state.batchId = Number(args.batch_id || 0);
       state.mode = args.mode || "polyglot";
       state.tier = Number(args.tier || 1);
-      state.language = args.language || "Python";
       state.snippets = Array.isArray(args.snippets) ? [...args.snippets] : [];
       state.speedMap = {
         Slow: Number(cfg.Slow || cfg.pixels_per_sec || 36),
@@ -158,22 +155,15 @@
     function emitRoundComplete(outcome) {
       state.runEnded = true;
       state.activeCard = null;
-      const clearedTier = outcome === "victory"
-        ? 5
-        : outcome === "tier_cleared"
-          ? state.tier
-          : Math.max(0, state.tier - 1);
       postToStreamlit("streamlit:setComponentValue", {
         value: {
           event: "round_complete",
           batch_id: state.batchId,
           outcome,
-          highest_tier_cleared: clearedTier,
           peak_speed: state.peakSpeed,
           cards: state.cardsLog,
           strikes: state.strikesLog,
           strikes_count: state.strikesCount,
-          cleared_count: state.clearedCount,
           elapsed_ms: Math.max(0, Math.round(performance.now() - state.roundStartMs)),
         },
       });
