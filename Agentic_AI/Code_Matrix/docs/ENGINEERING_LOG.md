@@ -592,3 +592,27 @@ Basis: ACTUAL
 Evidence: Live Verilog batch on 2026-12-07 failed validation on `defect_category 'race_condition'`.
 Traces: R-008, L-048
 Status: open
+
+## L-050 Proposal: count failed live attempts against the batch cap
+
+Date: 2026-12-07
+Stage: close
+Type: PROPOSAL
+What: Make failed generation attempts count toward `MAX_BATCHES_PER_SESSION`, or cap them separately.
+Why: A batch that fails validation twice spends tokens and leaves the cap unchanged.
+Basis: ACTUAL
+Evidence: `llm_client.py:158` returns `batches_generated=0` on fallback; the first live run on 2026-12-07 used 2043 tokens with 0 batches counted.
+Traces: R-013, D-006
+Status: open
+
+## L-051 Close out SPEC 0.2
+
+Date: 2026-12-07
+Stage: close
+Type: CLOSE
+What: Closed out SPEC version 0.2 with 22 of 24 trim findings applied and 2 declined.
+Why: The user instructed "Close out" after a successful browser run on 2026-12-07.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; `python -m pytest tests -q` 46 passed at 208efa0.
+Traces: L-050
+Status: active
