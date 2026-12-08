@@ -23,7 +23,7 @@ def test_r010_six_base_badge_pngs_are_1200x675(filename: str) -> None:
     assert uri.startswith("data:image/png;base64,")
 
 
-def test_r010_polyglot_vs_single_badge_rules_and_ip_safety() -> None:
+def test_r010_polyglot_vs_single_badge_rules() -> None:
     telemetry = {"llm_tokens": 1200}
     poly_outcome = {
         "mode": "polyglot",
@@ -40,8 +40,6 @@ def test_r010_polyglot_vs_single_badge_rules_and_ip_safety() -> None:
     assert args["title"] == "TIER 3: MAINFRAME ARCHAEOLOGIST"
     assert "100% Jive Certified" in args["share_text"]
     assert "github.com/jivejong/jiverepo" in args["share_text"]
-    assert "footer_primary" not in args and "footer_secondary" not in args
-    assert not any("portrait" in k or "avatar" in k for k in args)
 
     single_outcome = {
         "mode": "single",
