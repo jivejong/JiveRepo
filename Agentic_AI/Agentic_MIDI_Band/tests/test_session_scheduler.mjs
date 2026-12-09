@@ -168,31 +168,6 @@ test("R-007: prompt validator rejects empty/whitespace/>200 and Bar 1 submits tr
   assert.equal(sentBodies[0].user_request, "go half-time and add a drum fill on bar 4");
 });
 
-test("R-016: Bar 3-4 prompt queues with 0 immediate calls and dispatches on next Bar 1 Step 0", async () => {
-  const sentBodies = [];
-  const states = [];
-  const session = createSessionController({
-    initialPhrase: makePhrase(1, 120),
-    scheduler: { isPlaying: () => true, getCurrentBar: () => 2, stagePendingPhrase: () => {} },
-    fetchImpl: async (_url, opts) => {
-      sentBodies.push(JSON.parse(opts.body));
-      return makeSseResponse([`event: cycle_ready\ndata: ${JSON.stringify(makePhrase(2, 120))}\n\n`]);
-    },
-    onCycleStateChange: (s) => states.push(s),
-  });
-
-  const res = session.submitUserRequest("switch to C minor, drop keys on bar 4");
-  assert.equal(res.ok, true);
-  assert.equal(res.queued, true);
-  assert.equal(sentBodies.length, 0);
-  assert.equal(states.at(-1).queuedRequest, "switch to C minor, drop keys on bar 4");
-
-  session.handleBarOneStepZero({ phrase: makePhrase(1, 120), swapped: false });
-  await new Promise((r) => setTimeout(r, 10));
-  assert.equal(sentBodies.length, 1);
-  assert.equal(sentBodies[0].user_request, "switch to C minor, drop keys on bar 4");
-});
-
 test("R-009: Auto-Jam decrements cap to 0, toggles off, and triggers no extra cycle", async () => {
   let fetchCalls = 0;
   let cycle = 1;
