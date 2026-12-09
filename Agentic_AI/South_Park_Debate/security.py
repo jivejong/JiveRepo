@@ -200,4 +200,5 @@ def render_access_controls() -> None:
         if st.button("Lock app"):
             for key in _SESSION_KEYS_TO_CLEAR:
                 st.session_state.pop(key, None)
+            st.session_state["billable_operations"] = 0
             st.rerun()
