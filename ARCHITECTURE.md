@@ -38,7 +38,7 @@ their experience while retaining explicit limits, session controls, or a human d
 | Databricks notebook suite                | Routing (`Issue → House` lookup table), composite scoring, dimensional pivoting                                                                                                 | Sentiment, summarization, persona-driven writing, qualitative synthesis                                                                                                                                        |
 | `Force_Balance_Pipeline`                   | Rolling 90-day baselines, composite scoring, and disturbance-signature classification (all dbt SQL); the code-enforced deployment constraint layer (`agent/constraints.py`) shared by the agent and human operators | Build-time reference enrichment, frozen and human-reviewed before use; clamped, baseline-excluded web report inference and a tool-calling Yoda agent that proposes deployments only through the shared constraint layer |
 | `Chord_Chart_Manager`                    | Sync ordering and same-song conflict resolution (server wins)                                                                                                                   | None in the running application; the primary trade-off is offline availability versus concurrent-edit consistency                                                                                              |
-| `Agentic_AI`                             | Access-code quota checks, call budgets, Approval's escalation state, Data Maker's local schema check and adaptive sampling, Rap Battle's `asyncio` state machine and Heat Index mic-cut breaker, and Sunday Service's closed-catalog tool validation, substance-gated Heat math, and `quenched`/`shout` breakers | Deliberately interactive classification, debate, retrieval-grounded negotiation, synthetic row generation/judging/single repair, live Gemini TTS (`gemini-3.8-flash-lite-tts`), and multimodal generation |
+| `Agentic_AI`                             | Access-code quota checks, call budgets, Approval's escalation state, Data Maker's local schema check and adaptive sampling, Rap Battle's `asyncio` state machine and Heat Index mic-cut breaker, and Sunday Service's closed-catalog tool validation, substance-gated Heat math, and `quenched`/`shout` breakers, plus Code Matrix's batch shape and balance validation, single retry, offline fallback, and per-session batch limit | Deliberately interactive classification, debate, retrieval-grounded negotiation, synthetic row generation/judging/single repair, live Gemini TTS (`gemini-3.8-flash-lite-tts`), multimodal generation, and Code Matrix's snippets with their answer key and explanations, which code checks for shape but not for correctness |
 | `WWE_Hallmark` (under `Agentic_AI`) | Domain-validated `wwe.com` scraping, cached roster lookup with fuzzy matching, the six-hop cap with automatic function calling disabled, and per-hop token, latency, and cost accounting | Which roster and profile tools to call, the Hallmark pitch text, and the poster image; a failed profile fetch is reported rather than invented |
 | `TNG_Subspace_Ledger` | Strict per-language validation, optimistic-lock version checks, idempotency-key replay, same-transaction audit rows, lock-consistent watermarks, and the SQL `MERGE` that computes `canonical_severity` and `unified_timestamp` | `/simulate/*` payload synthesis only, through a strict response schema and a 512-token ceiling; escalations are existence- and version-checked before any call, and a failed or malformed response writes nothing |
 | `ChuckNorrisVsTheWorld` | Exact-name and cosine-threshold matching, schema and forbidden-word validation (Chuck never loses), atomic challenge-count increments, SQL aggregations, and the lore-rebuild preservation check | Embeddings, enrichment or generation of a missing defeat record, and the lore rewrite; a record that fails validation is rejected, never repaired or retried |
@@ -248,7 +248,7 @@ for whenever a machine needs to consume it:
   built to measure both instead of assuming schema conformance implies correctness.
 - The Databricks suite locks every enrichment call to `responseMimeType: application/json` so
   downstream parsing is a contract the pipeline can rely on, not a best-effort string match.
-- `Agentic_AI/No_Cap` uses a constrained verdict vocabulary for a small classifier; `Data_Maker` runs deterministic local schema validation on every generated batch before sampled judging and a single repair attempt; and `Rap_Battle` and `Sunday_Service` enforce strict server-side tool-call and structured-turn validation (closed organ/body-language catalogs, clamped Heat scores, bounded sentence/word rules) alongside free-form spoken verses, sermons, and debates. The contract follows the consumer, not a blanket preference for JSON.
+- `Agentic_AI/No_Cap` uses a constrained verdict vocabulary for a small classifier; `Data_Maker` runs deterministic local schema validation on every generated batch before sampled judging and a single repair attempt; and `Rap_Battle` and `Sunday_Service` enforce strict server-side tool-call and structured-turn validation (closed organ/body-language catalogs, clamped Heat scores, bounded sentence/word rules) alongside free-form spoken verses, sermons, and debates. `Code_Matrix` validates each snippet batch with Pydantic (10 snippets of 3 to 5 lines, 4 to 6 of them valid, and an in-range bug line and allowed defect category for each defective one). The contract follows the consumer, not a blanket preference for JSON.
 - `TNG_Subspace_Ledger` binds synthesis to a strict `responseJsonSchema` and fails fast (`502`/`503`, zero database writes) on a schema violation or `MAX_TOKENS` finish, then returns RFC 9457 Problem Details uniformly across six languages. `ChuckNorrisVsTheWorld` constrains generated records to a JSON schema (the category is an enum) and rejects, rather than repairs, any record that fails it or the forbidden-word check. `WorstPlanEver` fixes its report to a `<terraform_audit>` XML contract shared by both implementations.
 
 ---
@@ -313,9 +313,9 @@ where real Chicago crime data ends and a fictional scoring model begins with a v
 a code comment, because the boundary between real data and synthetic modeling is a claim the user
 needs to see, not an implementation detail.
 
-### `Agentic_AI` suite: Nine independent agents with cost-aware controls
+### `Agentic_AI` suite: Ten independent agents with cost-aware controls
 
-**Trade-off: Expressiveness vs. operational control.** Nine independent applications—all defaulting to
+**Trade-off: Expressiveness vs. operational control.** Ten independent applications—all defaulting to
 `gemini-3.1-flash-lite`—isolate distinct orchestration patterns rather than hiding them behind a shared
 framework. Five Streamlit apps share local Streamlit Secrets, user-triggered inference, per-session quotas,
 access gates, saved results, and (where relevant) OpenTelemetry tracing and call budgets: adversarial RAG,
@@ -326,7 +326,7 @@ localhost web page with token accounting; `Rap_Battle` pairs a FastAPI/SSE `asyn
 Audio API beats/lighting tools with live Gemini TTS (plus Mock TTS) and a parallel Heat Index mic-cut
 breaker; and `Sunday_Service` drives a closed-loop affective sermon with vanilla Web Audio
 organ stabs and auto-ducking, dual-voice Congregation TTS, closed-catalog body-language/callout tools,
-substance-gated `quenched`/`shout` Heat thresholds, and a post-service backstory reveal. A sixth Streamlit app, `WWE_Hallmark`, has no access gate and instead exposes an explicit multi-hop tool-calling loop: automatic function calling is disabled (up to six hops) so per-hop token, latency, and cost telemetry is inspectable, WWE.com access is restricted to validated `wwe.com` hosts, and the generated pitch grounds a poster rendered by a second model call.
+substance-gated `quenched`/`shout` Heat thresholds, and a post-service backstory reveal. A sixth Streamlit app, `WWE_Hallmark`, has no access gate and instead exposes an explicit multi-hop tool-calling loop: automatic function calling is disabled (up to six hops) so per-hop token, latency, and cost telemetry is inspectable, WWE.com access is restricted to validated `wwe.com` hosts, and the generated pitch grounds a poster rendered by a second model call. A seventh Streamlit app, `Code_Matrix`, is a code review arcade game that generates snippets in batches: a batch that fails validation is requested once more and then replaced from an offline bank, and a per-session batch limit and optional access code bound spending. Validation checks a batch's shape and balance, not whether the model labelled each snippet correctly.
 
 ### `TNG_Subspace_Ledger`: One contract, six languages, and a bounded AI edge
 
@@ -405,7 +405,7 @@ a person's own judgment rather than a state machine's transition table.
 ### The failure mode this repository is built to resist
 
 Every prompt across `healthy-ai/`, `thinking/`, `code-dojo/`, `dev-workflow/`, `clean-code/`, `training/`,
-`writing/`, `job-search/`, `geeky/`, `health/`, and `methodologies/`—eleven independently designed families, 142 prompts, and
+`writing/`, `job-search/`, `geeky/`, `health/`, and `methodologies/`—eleven independently designed families, 144 prompts, and
 23 fidelity checklists—fights one named failure mode: **the AI
 quietly doing the cognitive work the human was supposed to do.** The instruction-tuned gravity of a
 modern LLM pulls toward resolving, converging, and answering. Left unconstrained, that gravity is not
@@ -441,11 +441,11 @@ be maximally helpful:
 
 Five further families extend the same idea in different directions:
 
-- **Stage-gated files and anti-bloat contracts.** `clean-code/` sequences a full build into five
+- **Stage-gated files and anti-bloat contracts.** `clean-code/` sequences a full build into six
   file-backed stages assembled from a single `kernel.md` (Kickoff, Requirements interview/reconciliation,
   deletion-test Design & Plan, slice-by-slice Build with `[BLOAT CHECK]`/`[DRIFT CHECK]` self-reports,
-  and read-only Trim). Rigor tiers (`T0`–`T2`), anti-bloat rules (`B1`–`B13`), and explicit human
-  approval before any trim prevent an agent from guessing requirements or quietly adding scope.
+  read-only Trim, and an optional Follow-up on open items). Rigor tiers (`T0`–`T2`), anti-bloat rules (`B1`–`B13`), and explicit human
+  approval before any trim or follow-up change prevent an agent from guessing requirements or quietly adding scope.
 - **Evidence-anchored career artifacts.** `job-search/` turns existing codebases, diffs, commits, and
   recorded interviews into portfolio READMEs, architecture docs, engineering logs (`OBSERVED` vs.
   `INFERRED`), sourcing simulations, post-mortems, and mental maps under a single rule: the model cannot
