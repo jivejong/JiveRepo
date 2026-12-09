@@ -197,3 +197,57 @@ test("R-009: Auto-Jam decrements cap to 0, toggles off, and triggers no extra cy
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(fetchCalls, 2);
 });
+
+test("R-011: playhead updates steps 0..15, bars 1..4, BPM, key, and active chord in sync with audio", async () => {
+  const origSetInterval = globalThis.setInterval;
+  const origClearInterval = globalThis.clearInterval;
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCancelRaf = globalThis.cancelAnimationFrame;
+  let tickScheduler = null;
+  let tickVisual = null;
+  globalThis.setInterval = (cb) => { tickScheduler = cb; return 1; };
+  globalThis.clearInterval = () => { tickScheduler = null; };
+  globalThis.requestAnimationFrame = (cb) => { tickVisual = cb; return 1; };
+  globalThis.cancelAnimationFrame = () => { tickVisual = null; };
+
+  const fakeCtx = { currentTime: 0 };
+  const scheduled = [];
+  const visuals = [];
+  const phrase = makePhrase(1, 120);
+  const synth = {
+    ensureContext: async () => fakeCtx,
+    getContext: () => fakeCtx,
+    scheduleStep(_p, bar, step, audioTime) { scheduled.push({ bar, step, audioTime }); },
+  };
+
+  try {
+    const scheduler = createScheduler({ synth, onVisualStep: (evt) => visuals.push(evt) });
+    await scheduler.start(phrase);
+    tickVisual();
+    assert.equal(visuals.length, 0);
+
+    for (let i = 0; i < 65; i += 1) {
+      fakeCtx.currentTime = 0.04 + i * 0.125;
+      tickScheduler();
+      tickVisual();
+    }
+    scheduler.stop();
+  } finally {
+    globalThis.setInterval = origSetInterval;
+    globalThis.clearInterval = origClearInterval;
+    globalThis.requestAnimationFrame = origRaf;
+    globalThis.cancelAnimationFrame = origCancelRaf;
+  }
+
+  assert.equal(visuals.length, 65);
+  for (let i = 0; i < 64; i += 1) {
+    assert.equal(visuals[i].bar, Math.floor(i / 16));
+    assert.equal(visuals[i].step, i % 16);
+    assert.equal(visuals[i].bpm, 120);
+    assert.equal(visuals[i].key, "A minor");
+    assert.equal(visuals[i].chords[visuals[i].bar], phrase.chords[Math.floor(i / 16)]);
+    assert.ok(Math.abs(visuals[i].audioTime - scheduled[i].audioTime) < 1e-9);
+  }
+  assert.equal(visuals[64].bar, 0);
+  assert.equal(visuals[64].step, 0);
+});

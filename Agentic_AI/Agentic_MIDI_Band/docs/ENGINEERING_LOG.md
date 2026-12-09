@@ -367,3 +367,29 @@ Basis: ACTUAL
 Evidence: Commit `d32aa4f`; 0 net lines removed; `node --check`, `pytest` (21 passed), and `node --test` (5 passed) green.
 Traces: TC-003, R-001, R-003, L-008, L-011
 Status: active
+
+
+## L-030 Add R-011 playhead telemetry acceptance test
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Added an automated `R-011` playhead telemetry acceptance test in `tests/test_session_scheduler.mjs` verifying steps `0..15`, bars `1..4`, BPM, key, and active chord sync with scheduled audio.
+Why: Closes the T1 Must verification gap identified at close-out so all 12 Must requirements have passing automated tests.
+Basis: ACTUAL
+Evidence: 54 test lines added to `tests/test_session_scheduler.mjs`; `pytest` (21 passed) and `node --test` (6 passed) green.
+Traces: R-011, S-001, D-005, L-008
+Status: active
+
+
+## L-031 Close out Agentic_MIDI_Band SPEC v0.1
+
+Date: 2026-12-09
+Stage: close
+Type: CLOSE
+What: Closed out `Agentic_MIDI_Band` SPEC v0.1 after applying 16 of 16 trim findings from `docs/trim/TRIM-REPORT.md`, closing the `R-011` test gap, and generating `README.md` and `docs/CLOSE-OUT.md`.
+Why: All approved trim changes and all 12 Must verification tests are green on `main` (12/12 Must requirements verified).
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`, `README.md`, and final suite run (21 pytest + 6 node:test passed, 0 failed, 0 skipped).
+Traces: L-030
+Status: active
