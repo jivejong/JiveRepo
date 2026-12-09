@@ -172,3 +172,198 @@ Basis: ACTUAL
 Evidence: `node --check` on 5 JS files (exit 0), `node --test` on 3 JS test files (11 passed), `python -m pytest -v` (25 passed), and Chrome verification of live MIDI-pending disabled state and unsupported-browser fallback with Web Audio running.
 Traces: S-007, R-015, R-013, D-003, D-005
 Status: active
+
+
+## L-015 T-001 delete completed SP-001 spike script
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted `scripts/spike_gemini_latency.py` (207 lines) from the finished codebase.
+Why: Completed SP-001 spike script duplicated production schemas/prompts and had zero callers (B1, B7).
+Basis: ACTUAL
+Evidence: Commit `a149111`; 207 source lines removed; `pytest` (25 passed) and `node --test` (11 passed) green.
+Traces: T-001, SP-001, L-007
+Status: active
+
+
+## L-016 T-006 remove unused BassTrack import
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed the unused `BassTrack` import from `app/orchestrator.py`.
+Why: Unused import violated B7 with zero references in `app/orchestrator.py`.
+Basis: ACTUAL
+Evidence: Commit `e4c1a60`; 1 source line removed; `pytest` (25 passed) and `node --test` (11 passed) green.
+Traces: T-006, L-010
+Status: active
+
+
+## L-017 T-002 inline dead validate_user_request helper
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted `validate_user_request` from `app/sanitizer.py`, replaced its sole call with `req.user_request.strip()` in `app/orchestrator.py`, and removed its orphan tests (`TT-004`) in `tests/test_sanitizer.py`.
+Why: `allow_empty=False` had zero production callers and `BlackboardRequest` already validates `str` and `max_length=200` at the boundary (B4, B5, B7, B11).
+Basis: ACTUAL
+Evidence: Commit `e94189e`; 12 source lines and 9 test lines removed net; `pytest` (22 passed) and `node --test` (11 passed) green.
+Traces: T-002, TT-004, R-007, L-009
+Status: active
+
+
+## L-018 T-003 inline _close_client teardown helper
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Inlined `await client.aio.aclose()` and `client.close()` into `stream_cycle_events` and removed `_close_client` from `app/orchestrator.py`.
+Why: Single-call-site reflection helper violated B2 and B4 when `genai.Client` always provides both close methods.
+Basis: ACTUAL
+Evidence: Commit `8a0a585`; 9 source lines removed net; `pytest` (22 passed) and `node --test` (11 passed) green.
+Traces: T-003, R-002, L-010
+Status: active
+
+
+## L-019 T-004 simplify _read_field and drop _MISSING sentinel
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed the `BaseModel` branch and `_MISSING` sentinel from `_read_field` in `app/sanitizer.py`.
+Why: All callers pass JSON `dict`s or `None` and reject `None` via explicit type or membership checks (B4, B7).
+Basis: ACTUAL
+Evidence: Commit `fb5a4ea`; 5 source lines removed net; `pytest` (22 passed) and `node --test` (11 passed) green.
+Traces: T-004, R-005, R-010, L-009
+Status: active
+
+
+## L-020 T-005 simplify autoJamCap and getCurrentBar in session.js
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed the unused `autoJamCap` constructor option, emitted field, internal cap check, and `getCurrentBar` guard in `static/js/session.js`, updating `tests/test_session_scheduler.mjs` to call `session.setAutoJamCap(2)`.
+Why: Production always validates `/api/config` at the boundary in `main.js` and passes `createScheduler()` with `getCurrentBar` (B4, B5, T1).
+Basis: ACTUAL
+Evidence: Commit `6f1f1a8`; 3 source lines removed net; `node --check`, `pytest` (22 passed), and `node --test` (11 passed) green.
+Traces: T-005, R-009, R-016, L-012
+Status: active
+
+
+## L-021 T-007 drop unused export keywords on internal JS helpers
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed `export` from `pitchToHz`, `pitchToMidi`, `MAX_REQUEST_LEN`, and `extractSseEvents` across `static/js/synth.js`, `midi.js`, and `session.js`.
+Why: Internal helpers had zero production importers (B7; `validateUserRequest` export drops with `TT-006`).
+Basis: ACTUAL
+Evidence: Commit `d3c03ad`; 0 net lines removed; `node --check`, `pytest` (22 passed), and `node --test` (11 passed) green.
+Traces: T-007, L-008, L-011, L-012, L-014
+Status: active
+
+
+## L-022 TT-001 drop Should-item R-015 MIDI router tests
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted `tests/test_midi_router.mjs` (98 lines) covering Should requirement R-015.
+Why: T1 tests only the acceptance criteria of Must requirements.
+Basis: ACTUAL
+Evidence: Commit `4f41e3b`; 98 test lines removed; `pytest` (22 passed) and `node --test` (8 passed) green.
+Traces: TT-001, R-015, L-014
+Status: active
+
+
+## L-023 TT-002 drop coupled Should-item R-013/R-014 mixer tests
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted `tests/test_synth_mixer.mjs` (92 lines) asserting internal `GainNode` wiring for Should requirements R-013 and R-014.
+Why: Tests asserted internal audio-graph wiring and covered Should items rather than Must acceptance criteria (B10, T1).
+Basis: ACTUAL
+Evidence: Commit `bb2c40d`; 92 test lines removed; `pytest` (22 passed) and `node --test` (6 passed) green.
+Traces: TT-002, R-013, R-014, L-013
+Status: active
+
+
+## L-024 TT-003 drop Should-item R-016 queuing test
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed the R-016 mid-cycle queuing test from `tests/test_session_scheduler.mjs`.
+Why: T1 tests only the acceptance criteria of Must requirements.
+Basis: ACTUAL
+Evidence: Commit `56f92a5`; 25 test lines removed; `pytest` (22 passed) and `node --test` (5 passed) green.
+Traces: TT-003, R-016, L-012
+Status: active
+
+
+## L-025 TT-005 drop T1 config failure-mode test
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted `test_r004_missing_api_key_emits_cycle_error` from `tests/test_orchestrator_sse.py`.
+Why: T1 does not require server-config failure-mode tests beyond Must acceptance criteria.
+Basis: ACTUAL
+Evidence: Commit `2f8f934`; 8 test lines removed; `pytest` (21 passed) and `node --test` (5 passed) green.
+Traces: TT-005, R-004, L-010
+Status: active
+
+
+## L-026 TT-006 drop redundant validateUserRequest test loop
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed the duplicated `validateUserRequest` loop from `tests/test_session_scheduler.mjs` and dropped the final `export` on `validateUserRequest` in `static/js/session.js`.
+Why: Assertions duplicated `session.submitUserRequest` coverage in the same R-007 test and left `validateUserRequest` unnecessarily exported (B11, B7).
+Basis: ACTUAL
+Evidence: Commit `6155b19`; 3 test lines removed net; `node --check`, `pytest` (21 passed), and `node --test` (5 passed) green.
+Traces: TT-006, T-007, R-007, L-012
+Status: active
+
+
+## L-027 TC-001 replace nested ternary for Evolve button label
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Replaced the nested ternary in `renderCycleState` (`static/js/main.js`) with plain `if`/`else if`/`else` branches.
+Why: Nested ternary violated CL6 readability with no behavioral need.
+Basis: ACTUAL
+Evidence: Commit `2be75a5`; 2 source lines added for clarity; `node --check`, `pytest` (21 passed), and `node --test` (5 passed) green.
+Traces: TC-001, R-008, L-011
+Status: active
+
+
+## L-028 TC-002 catch Exception plainly in _run_stage_two
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Simplified `except (asyncio.TimeoutError, Exception):` to `except Exception:` in `app/orchestrator.py`.
+Why: `asyncio.TimeoutError` is a subclass of `Exception`, so listing both was redundant under CL6.
+Basis: ACTUAL
+Evidence: Commit `4fa90fd`; 0 net lines removed; `pytest` (21 passed) and `node --test` (5 passed) green.
+Traces: TC-002, R-004, R-005, L-010
+Status: active
+
+
+## L-029 TC-003 rename generic info and data identifiers
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Renamed `info` to `downbeat` in `static/js/main.js` and `data` to `samples` in `static/js/synth.js`.
+Why: Generic `info` and `data` names violated CL1 readability.
+Basis: ACTUAL
+Evidence: Commit `d32aa4f`; 0 net lines removed; `node --check`, `pytest` (21 passed), and `node --test` (5 passed) green.
+Traces: TC-003, R-001, R-003, L-008, L-011
+Status: active
