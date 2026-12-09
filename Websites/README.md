@@ -1,6 +1,6 @@
 # Websites
 
-This folder contains eight standalone static websites. Each site lives in its own directory and can be run or deployed independently.
+This folder contains twelve standalone static websites. Each site lives in its own directory and can be run or deployed independently.
 
 ## Sites
 
@@ -50,7 +50,31 @@ See [the site README](war_games/README.md) for commands, a walkthrough, and test
 
 **Who Killed Flash** is a MYST-style browser game, for desktop browsers, in which you investigate six suspects in the death of Flash.
 
-See [the spec](mist_flash/SPEC.md), [the build plan](mist_flash/docs/KICKOFF/PLAN.md), and [the engineering log](mist_flash/docs/ENGINEERING_LOG.md). The spec and plan reveal the puzzle solutions.
+See [the site README](mist_flash/README.md) for prerequisites, controls, and links to project documents (the spec, design, and plan reveal the puzzle solutions).
+
+### `dataswamp_pitfall`
+
+**The Data Swamps of Northwind** is a single-file, Atari 2600-inspired *Pitfall!* clone built with vanilla HTML, CSS, Canvas, and Web Audio with no dependencies or external assets. Guide Query Harry across 16 wrapping sectors of the Northwind Swamp and underground server tunnels to recover 12 data treasures before the 10-minute batch window expires, with synthesized 8-bit sound effects and keyboard or touch controls.
+
+See [the site README](dataswamp_pitfall/README.md) for controls, hazards, and treasures.
+
+### `magic_eye`
+
+**Mall Austereograms** (*Gallery of Illusions*) is a single-file 1995 mall poster kiosk that generates single-image random-dot and 90s confetti stereograms from scratch on HTML5 Canvas with no libraries or external image files. It includes four preset scenes, two mystery images with a guess box, custom hidden messages (up to 24 characters), wall-eyed and cross-eyed modes, an X-ray depth-map slider, PNG export, shareable URL hashes, and a wiggle reveal if you click "I STILL CAN'T SEE IT" five times.
+
+See [the site README](magic_eye/README.md) for viewing instructions, URL sharing, and tuning constants.
+
+### `movie_rental`
+
+**Blockbuster vs. Hollywood Video** is a zero-dependency retro split-screen inventory lookup terminal comparing both chains' catalogs from 1945 through 2010. On load it fetches two local CSV catalogs (`blockbuster.csv` and `hollywood.csv`, ~20,414 rows each), parses them with a custom RFC-4180 parser, and runs an in-browser hash join with live ETL telemetry and a 2010 store-closure cutoff. Its page loads retro fonts from Google Fonts when online.
+
+See [the site README](movie_rental/README.md) for the data schema, features, and fallback mode.
+
+### `multi_oracle`
+
+**Ren and Stimpy's Multi Oracle System** is a zero-dependency fortune-telling booth built with plain HTML, CSS, and ES modules, offering seven oracles (Magic 8 Ball, Runes, I Ching, Tarot, Astrology, Tea Leaves, and Crystal Ball) plus a "Let Fortune Decide" option, optional Web Audio sound effects, and a bundled display font. The Astrology oracle fetches daily horoscopes from FreeHoroscopeAPI when online and falls back to built-in readings offline.
+
+See [the site README](multi_oracle/README.md) for tests, adding an oracle, and credits.
 
 ## Run locally
 
@@ -62,7 +86,9 @@ python -m http.server 8000 --directory Websites/rejection_letter
 
 Then open [http://localhost:8000](http://localhost:8000). Stop the server with **Ctrl+C**.
 
-`eliza_eras`, `mist_flash`, `vintage_editor`, and `war_games` use ES modules, so they must be served over HTTP; opening their `index.html` directly from disk will not work.
+`eliza_eras`, `mist_flash`, `multi_oracle`, `vintage_editor`, and `war_games` use ES modules, so they must be served over HTTP; opening their `index.html` directly from disk will not work.
+
+`movie_rental` fetches `blockbuster.csv` and `hollywood.csv` on load, so serve it over HTTP to search the full catalogs; opening `index.html` directly from disk falls back to an embedded 25-row sample with a manual CSV loader.
 
 Serve `vintage_editor` on a port of its own. Its service worker caches the app for offline use, so another site served later on the same port could show cached editor files instead:
 
@@ -74,12 +100,16 @@ python -m http.server 8001 --directory Websites/vintage_editor
 
 ```text
 Websites/
-├── bluetooth_keytar/   # Bluetooth Keytar Web Audio synthesizer
-├── eliza_eras/         # ELIZA chatbot with era personas
-├── mist_flash/         # Who Killed Flash game
-├── phreak_lab/         # PHREAK-85 analog switch and Max Headroom lab
-├── rejection_letter/   # GhostedIn rejection-letter generator
-├── vintage_bbs/        # Buffer Overflow BBS and arcade games
-├── vintage_editor/     # Retro Notepad text editor
-└── war_games/          # JOSHUA-83 terminal simulator
+├── bluetooth_keytar/    # Bluetooth Keytar Web Audio synthesizer
+├── dataswamp_pitfall/   # The Data Swamps of Northwind Pitfall!-style game
+├── eliza_eras/          # ELIZA chatbot with era personas
+├── magic_eye/           # Mall Austereograms 1995 stereogram kiosk
+├── mist_flash/          # Who Killed Flash game
+├── movie_rental/        # Blockbuster vs. Hollywood Video inventory terminal
+├── multi_oracle/        # Ren and Stimpy's Multi Oracle System
+├── phreak_lab/          # PHREAK-85 analog switch and Max Headroom lab
+├── rejection_letter/    # GhostedIn rejection-letter generator
+├── vintage_bbs/         # Buffer Overflow BBS and arcade games
+├── vintage_editor/      # Retro Notepad text editor
+└── war_games/           # JOSHUA-83 terminal simulator
 ```
