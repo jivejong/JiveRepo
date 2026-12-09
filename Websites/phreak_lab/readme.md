@@ -50,10 +50,10 @@ _Historical Telecom Simulation — All central office switch behavior, trunk sig
 No `npm install`, no bundler, no server required.
 
 1. Download or clone the repository.
-2. Open `phreak_lab_.html` directly in any modern desktop or mobile browser.
+2. Open `index.html` directly in any modern desktop or mobile browser.
 3. Tap **▶ RUN BROADCAST** (or jump straight into the **Blue**, **Red**, or **Silver** box tabs).
 
-_(To deploy on GitHub Pages, simply rename `phreak_lab.html` to `index.html` or point your Pages branch directly to the folder.)_
+_(To deploy on GitHub Pages, publish this folder's contents; `index.html` is served by default.)_
 
 ---
 
