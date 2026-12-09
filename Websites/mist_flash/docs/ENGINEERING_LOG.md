@@ -185,3 +185,171 @@ Basis: ACTUAL
 Evidence: Headless Chrome 1280x800 verification (verify_s001.mjs) passed all 7 S-001 done checks and the SP-001 /?regions regression check with 0 errors.
 Traces: R-005, R-016, R-026, R-027, D-001, D-002, D-003, D-004, D-007, D-011, D-012, S-001
 Status: active
+
+## L-016 Intro, audio core, mute, and reduced motion completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Built the 8 s intro scene with Skip Intro and Enter, Web Audio core unlocked on first pointerdown with master gain, and persistent HUD Sound and Motion toggles.
+Why: Satisfies silent start, global mute, decorative reduced motion, and animated intro with skip on every visit.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s002.mjs) passed all 5 S-002 checks plus S-001 and SP-001 /?regions regressions with 0 errors.
+Traces: R-017, R-018, R-019, R-020, R-021, D-003, D-004, D-005, D-006, D-007, S-002
+Status: active
+
+## L-017 Fail counts, hints, and restart completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added addFail(room) with third-fail hint activation, persistent room hints in the HUD, approved room hint text in content.js, and Projection Room scrubber reset on wrong confirm.
+Why: Satisfies room restart on fail, persistent visit fail counts, and hints after the third fail in a room.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification passed all 3 S-003 checks (verify_s003.mjs) and S-002/S-001/SP-001 regressions (verify_s002.mjs) with 0 errors.
+Traces: R-007, R-008, R-028, R-029, D-003, D-004, D-011, S-003
+Status: active
+
+## L-018 Projection Room player eras and picture completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added plug-in and native HTML/CSS video player eras and pure drawFrame(ctx, i) rainy-street canvas animation synced to the Projection Room scrubber.
+Why: Shows the visual shift from plug-in playback to native playback at January 2015 and deterministic frame scrubbing.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification passed all 3 S-004 checks (verify_s004.mjs) plus S-003, S-002, S-001, and SP-001 regressions (verify_s003.mjs, verify_s002.mjs) with 0 errors.
+Traces: R-035, R-036, D-002, D-006, S-004
+Status: active
+
+## L-019 Projection Room timing game completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added PLAY/STOP timing game in Projection Room with 120 ms month stepping, 1.2 s stalls after every 3.0 s of movement, two-stage targets (Apr 2010 then Jan 2015), and no fail-count impact.
+Why: Delivers the optional Projection Room timing game without penalizing room fail counts.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification passed all S-005 checks (verify_s005.mjs) plus S-004, S-003, S-002, S-001, and SP-001 regressions with 0 errors.
+Traces: R-024, R-025, R-021, D-003, D-004, D-006, D-007, D-010, S-005
+Status: active
+
+## L-020 Memo Study completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Built Memo Study with Start-gated real-time battery drain (90 s off, 30 s with Legacy Plugin on), synthesized 800 Hz lowpass fan noise ramping over 5 s, four indictment hotspots awarding keyframe 1, fail resets/hints, and verified 2010 Wayback letter link.
+Why: Delivers Suspect 1's room interaction, timed drain mechanic, and audio-coupled legacy plugin requirement.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s006.mjs) passed all S-006 checks and S-001 to S-005 and SP-001 regressions with 0 errors; Wayback snapshot returned HTTP 200.
+Traces: R-001, R-007, R-008, R-028, R-029, R-030, R-032, R-039, D-002, D-003, D-004, D-005, D-007, D-010, D-011, S-006
+Status: active
+
+## L-021 Server Ward completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Built Server Ward with Start-gated 0.8 s popup stream, Install now (+1 net) and Remind me later (3 s respawn) decoys, 15 ✕ closes awarding keyframe 5, 30 s linear stability gauge with crash/restart and fail tracking, reduced-motion popup entry, and 4 popup lines in content.js.
+Why: Delivers Suspect 5's room interaction, timed stability meter, and crash-restart loop.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s007.mjs) passed all S-007 checks and S-001/S-004/S-006/SP-001 regressions with 0 errors.
+Traces: R-006, R-007, R-021, R-037, R-038, R-039, D-002, D-003, D-004, D-006, D-007, D-010, D-011, S-007
+Status: active
+
+## L-022 Audio Booth soundboard completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added synthesized click, whoosh, and lookahead 120 BPM 2-bar techno loop voices in audio.js and built the Audio Booth soundboard with three pads, on-screen cues visible while muted, and keyframe 3 awarded once all three pads trigger.
+Why: Delivers Suspect 3's synthesized soundboard, mute-safe visual cues, and keyframe award.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s008.mjs) passed all S-008 checks and S-001/S-004/S-006/S-007/SP-001 regressions with 0 errors.
+Traces: R-002, R-003, R-034, D-002, D-003, D-004, D-005, D-007, S-008
+Status: active
+
+## L-023 Simon says completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added 400 ms sine tone voice in audio.js and the four-pad Simon says panel in Audio Booth with visual flash and large text cues, 1-to-5 round progression, wrong-pad reset to length 1 without incrementing fail count, and timer cleanup on leave.
+Why: Delivers the optional Audio Booth sequence game playable muted or unmuted.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s009.mjs) passed all S-009 checks and S-001/S-004/S-006/S-007/S-008/SP-001 regressions with 0 errors.
+Traces: R-023, R-025, D-002, D-004, D-005, D-007, S-009
+Status: active
+
+## L-024 Vector Gallery microsite completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Built the 2004-style Vector Gallery microsite running on enter with spring-animated Home/Lab/Options tabs, hover button morphing, 600 ms fading canvas particle trail, reduced-motion guards, and "Show frame time" readout (Frame: 16.7 ms) awarding keyframe 2.
+Why: Delivers Suspect 2's microsite, frame-time display keyframe award, and decorative motion separation.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s010.mjs) passed all S-010 checks (Frame: 16.7 ms) and S-001/S-004/S-006/S-007/S-008/S-009/SP-001 regressions with 0 errors.
+Traces: R-004, R-021, R-033, D-002, D-003, D-004, D-006, D-007, D-010, S-010
+Status: active
+
+## L-025 Flyer completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added the one-button canvas tunnel Flyer game inside Vector Gallery's Lab tab running on the gallery's single rAF loop, with Space/mouse thrust, wall-touch reset to 0.0 s, 30 s win message, reduced-motion gameplay continuity, and window listener cleanup in leave().
+Why: Delivers the optional Vector Gallery flyer game without affecting room fail counts or decorative reduced motion.
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (verify_s011.mjs) passed all S-011 checks and S-001/S-004/S-006/S-007/S-008/S-009/S-010/SP-001 regressions with 0 errors.
+Traces: R-022, R-021, D-004, D-006, D-007, D-010, S-011
+Status: active
+
+## L-026 Evidence board completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Built the Evidence Board scene (`js/scenes/board.js`) showing the six alias-only folder overlays with red "CLUE ✓" stamps for earned keyframes and a "Close board" button back to the foyer, wired from `desk.board` in `js/scenes/foyer.js` and registered in `js/main.js`.
+Why: Delivers Suspect board review (R-031) while keeping suspect identities confined to `content.js` before the verdict (R-013, D-011).
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (`verify_s012.mjs`) passed all S-012 checks and S-001/S-002/SP-001 regressions with 0 errors; `Select-String -Pattern "identity"` in `js/` matched only `js/content.js`.
+Traces: R-031, R-013, D-002, D-003, D-004, D-007, D-011, S-012
+Status: active
+
+## L-027 Vault and kill switch completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added the vault lock in `js/scenes/foyer.js`, the original `#dead-plugin` SVG symbol in `index.html`, the `.killed` CSS swap and capture-phase event guard in `js/killswitch.js`, `setSwitch(bool)` in `js/state.js`, and the vault scene in `js/scenes/vault.js` awarding keyframe 6 on flip-back.
+Why: Enforces the 5-keyframe vault lock (R-009), disables all non-exempt controls including Back while flipped (R-010, R-027), and awards the sixth keyframe on flip-back (R-011).
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (`verify_s013.mjs`) passed all S-013 checks (including real mouse/keyboard dispatch while killed and full 6-room completion) and S-001..S-012/SP-001 regressions with 0 errors.
+Traces: R-009, R-010, R-011, R-027, D-002, D-003, D-004, D-007, D-008, S-013
+Status: active
+
+## L-028 Verdict completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added `verdict` copy to `js/content.js`, built `js/scenes/verdict.js` rendering the six DC-02 alias/identity pairs and R-015 victim line over `widget.paper`, guarded `show('verdict')` on keyframe 6 in `js/router.js`, hid the back button on `verdict` in `js/hud.js`, and registered `verdict` in `js/main.js`.
+Why: Delivers the final verdict unmasking all six suspects once keyframe 6 is earned (R-012, R-014, R-015) while confining `identity` access strictly to `content.js` and `verdict.js` (R-013, D-011).
+Basis: ACTUAL
+Evidence: Headless Chrome 1280x800 verification (`verify_s014.mjs`) passed a full 6-keyframe run through verdict and `/?regions` regression with 0 errors; `Select-String -Pattern "identity"` in `js/` matched only `content.js` and `verdict.js`.
+Traces: R-012, R-013, R-014, R-015, DC-02, D-002, D-004, D-011, S-014
+Status: active
+
+## L-029 Art-fix patches completed
+
+Date: 2026-12-08
+Stage: build
+Type: SLICE
+What: Added sampled surface `bg`/`fg` colors to all 48 `patch` entries in `js/regions.js`, implemented `renderPatches(sceneLayer, sceneId)` in `js/stage.js` (including `#dead-plugin` discs over `patch.fmark` and `"c. 2011"` on the board), wired `renderPatches` in `js/router.js`, and added `.patch-layer`/`.art-patch` styles in `style.css`.
+Why: Covers garbled image lettering, replaces the vault `"f"` mark in both states, and corrects the board's Audio Specialist year placement non-destructively (D-008, D-009, R-013, R-031).
+Basis: ACTUAL
+Evidence: Headless Chrome verification (`verify_s015.mjs`) passed at 1280x800 and 2560x1600 with 0 errors, `Select-String -Pattern "identity"` matched only `content.js` and `verdict.js`, and the user approved the 8 patched-scene screenshots (`s015_patches_review.md`) on 2026-12-08 ("approve").
+Traces: R-013, R-031, D-008, D-009, S-015
+Status: active
