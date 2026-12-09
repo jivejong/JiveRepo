@@ -1,4 +1,4 @@
-# DESIGN: GI_Joe_Agentic_Poker (SPEC version: 0.3)
+# DESIGN: GI_Joe_Agentic_Poker (SPEC version: 0.5)
 
 ## Shape
 

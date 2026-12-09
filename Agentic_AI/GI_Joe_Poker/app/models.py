@@ -1,6 +1,6 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class BaseStrategy(BaseModel):
@@ -20,6 +20,24 @@ class CharacterProfile(BaseModel):  # DC-02
     sample_table_talk: str
     hooks: list[str]
     hook_config: dict[str, Any]
+
+
+class ForgeRequest(BaseModel):  # DC-07
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=40)
+    short_description: str = Field(min_length=1, max_length=250)
+    archetype_override: str | None = Field(default=None, max_length=40)
+
+
+class ForgedPersona(BaseModel):
+    """The part of DC-02 the LLM writes; the server sets the rest, and hook_config is left out because the
+    Gemini Developer API rejects open maps."""
+
+    persona_prompt: str
+    speech_constraints: str
+    base_strategy: BaseStrategy
+    sample_table_talk: str
 
 
 class TableConfig(BaseModel):  # DC-01

@@ -435,7 +435,7 @@ Why: Prompts reach thousands of tokens by hand 5 because public_history only gro
 Basis: SPECULATIVE
 Evidence: Live Hold'em run: 46 calls used 178,599 prompt tokens, about 3,900 per call; app/isolation.py build_view includes every event.
 Traces: L-033, R-004, D-003
-Status: open
+Status: accepted (user instruction "L-036 send only the hand's public events", 2026-12-09)
 
 ## L-037 Timeout on the Gemini call
 
@@ -519,4 +519,160 @@ Why: The live run showed the Gemini Developer API rejects a schema with an open 
 Basis: ACTUAL
 Evidence: Server log of the first live run (4 reflection warnings per hand); app/models.py ReflectionReply; test_r007_llm_reads_keep_two_sentences_about_other_seats; the second live run had no reflection failures.
 Traces: S-008, DC-04, R-007
+Status: active
+
+## L-044 S-009 Easter-egg unlock and Custom Table Forge
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: The phrase "knowing is half the battle" in the access or player name field unlocks a Forge tab that survives a reload, where Generate calls POST /forge and the user edits and saves a profile that then plays from the lobby seat pickers. POST /forge and POST /tables enforce roster custom, no hooks, and a 120-word persona, and /forge allows 5 requests per 10 minutes per client address.
+Why: Completes R-009 #1 and #2 and R-012 #1, with the D-006 server boundary holding the limits.
+Basis: ACTUAL
+Evidence: .venv\Scripts\python -m pytest -k "r009 or r012" -> 3 passed; full suite -> 51 passed; six mutations (word cap, hooks kept, tables skip revalidation, limit off by one, last forwarded address, name ignored) each failed a test. Live uvicorn and headless Chrome: both fields unlocked, the unlock and a saved character survived a reload, a forged character played a Spectate match through Gemini, and with no key /forge gave 503 and Generate was disabled.
+Traces: S-009, R-009, R-012, D-006, DC-02, DC-07
+Status: active
+
+## L-045 Forge asks the LLM for a DC-02 subset; models.py is touched
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: The forge call uses ForgedPersona (persona_prompt, speech_constraints, base_strategy, sample_table_talk) as its response schema and the server fills character_id, name, roster, hooks, and hook_config; PLAN says the DC-02 schema. S-009 also adds ForgeRequest and ForgedPersona to models.py, which its Touches line omits.
+Why: DC-02's hook_config is an open map, which the Gemini Developer API rejects (L-043), and the contracts belong in models.py with the others.
+Basis: ACTUAL
+Evidence: PLAN S-009 Interfaces line 2 and Touches line; app/models.py ForgedPersona; a live /forge call on 2026-12-09 returned a validated profile with the 0..1 sliders.
+Traces: S-009, D-006, DC-02, DC-07, L-043
+Status: active
+
+## L-046 Server caps on the other custom-profile text fields and the roster label
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: Cap the length of a submitted custom profile's name, speech_constraints, sample_table_talk, archetype_label, and the forge archetype_override, and have POST /tables replace a profile labelled gi_joe with the server's own gi_joe.json entry by character_id.
+Why: Only the persona word count and the forge name and description lengths are specified, so a tampered browser profile can still put unbounded text in every prompt, or skip the persona cap by labelling itself gi_joe; legality is unaffected because the driver enforces it.
+Basis: SPECULATIVE
+Evidence: SPEC R-012 statement ("cap generated persona prompts to concise limits") and DC-02 and DC-07 set no other limits; app/roster.py limit_custom_profile caps only persona_prompt; app/main.py create_table applies it only when roster is custom.
+Traces: L-044, R-012, D-006
+Status: accepted (user instruction "L-046 Fix the server cap", 2026-12-09)
+
+## L-047 Remove a saved custom character
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: Add a way to delete a saved custom character from the Forge tab and from localStorage.
+Why: A saved character stays in the seat pickers and in "gijoe.custom" until the browser's storage is cleared, and no R-ID or slice calls for removal.
+Basis: SPECULATIVE
+Evidence: static/app.js saveCharacter only appends to "gijoe.custom"; PLAN S-009 Builds names R-009 #1, R-009 #2, and R-012 #1 and no delete.
+Traces: L-044, R-009
+Status: accepted (user instruction "L-047 Add a way to delete a custom character", 2026-12-09)
+
+## L-048 S-010 Friday Night at The Pit presentation
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: The page is restyled as a 1980s command-room broadcast in static/pit.css: a pot and community-card board over four seat panels, each with stack, bet, hole cards, a cyan public-talk bubble, and a magenta dashed X-Ray panel for cards and private thought that the X-Ray toggle shows. The lobby, Forge, summary, controls, and log share the same dark phosphor theme.
+Why: Completes R-013 #1 with public talk, private thought, cards, and pot and stack readouts visually separate.
+Basis: ACTUAL
+Evidence: Headless Chrome at 1440x900 with X-Ray on against a live Gemini Spectate match: 4 seats, POT 120, 3 community cards, 4 bubbles, 4 X-Ray panels, 62 text runs, 0 overlapping pairs, no sideways scroll; screenshot read by eye. A keyless Play match showed 6 face-down cards, Seat 1's 2 cards, no X-Ray panels, and a keyless Spectate match reached the summary with 5 replays and no script errors; pytest -> 51 passed.
+Traces: S-010, R-013, R-008
+Status: active
+
+## L-049 S-010 changes the table rendering in app.js
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: S-010 edits app.js so renderTable builds seat panels, the board, and card faces as DOM elements, and the old pre elements for the table and X-Ray are gone; PLAN's Touches line says static CSS and markup only. A seat's public bubble now shows its latest table talk in both modes, and X-Ray is a per-seat panel toggled by a CSS class.
+Why: Separate seats, bubbles, and X-Ray panels cannot be styled out of one pre of text.
+Basis: ACTUAL
+Evidence: PLAN S-010 Touches and Interfaces lines; static/app.js renderTable, seatPanel, cardRow, and trackXray; the X-Ray data fields and the Play stream projection are unchanged (D-002).
+Traces: S-010, R-013, R-008, D-002
+Status: active
+
+## L-050 Unlock banner shows the plain pass phrase
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: The unlock banner in static/index.html now reads "knowing is half the battle: the Custom Table Forge is unlocked", without the capital and the exclamation mark. The matcher in app.js is unchanged and still accepts case and punctuation variants.
+Why: The user changed PLAN S-009 so the pass phrase is the plain lowercase phrase; SPEC R-009 still says case-insensitive and ignoring punctuation, so the matcher stays.
+Basis: ACTUAL
+Evidence: User instruction "pass phrase is knowing is half the battle without the exclamation and capitalization" on 2026-12-09; PLAN S-009 done check; static/index.html line 14.
+Traces: S-009, R-009, L-044
+Status: active
+
+## L-051 The prompt history holds only the current hand
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: build_view now puts only the current hand's public events in public_history, so earlier hands reach an agent only through its opponent reads.
+Why: The user accepted L-036; the history grew every hand and prompts reached thousands of tokens by hand 5. The saving has not been re-measured against a live match.
+Basis: ACTUAL
+Evidence: test_r007_reads_carry_forward_private asserts Hand 2's view holds only hand 2 events (pytest -> 52 passed); a mutation that sent the whole match failed it; user instruction "L-036 send only the hand's public events" on 2026-12-09.
+Traces: L-036, R-004, R-007, D-003
+Status: active
+
+## L-052 Server limits on submitted profiles
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: POST /tables seats the server's own gi_joe.json entry for any profile labelled gi_joe (422 for an unknown character_id) and limits a custom profile: name 1 to 40 characters (422 otherwise), persona_prompt 120 words and 1000 characters, speech_constraints and sample_table_talk 250 characters, archetype_label 40. The forge archetype_override is limited to 40 characters.
+Why: The user accepted L-046 so a tampered browser profile cannot put unbounded text in a prompt or dodge the persona cap; every limit except the 120 words and the 40-character name is my pick, since none was specified.
+Basis: ACTUAL
+Evidence: test_r012_server_limits_submitted_profiles (pytest -> 52 passed); nine mutations (history, built-in trusted, unknown id, persona characters, name, speech, sample, archetype, override) each failed a test; user instruction "L-046 Fix the server cap" on 2026-12-09.
+Traces: L-046, R-012, D-006, DC-02, DC-07
+Status: active
+
+## L-053 Delete a saved custom character
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: The Forge tab lists saved characters, each with a Delete button that removes it from the lobby seat pickers and from localStorage "gijoe.custom".
+Why: The user accepted L-047; a saved character otherwise stayed until browser storage was cleared.
+Basis: ACTUAL
+Evidence: Headless Chrome with two seeded characters: Delete took the pickers from 7 to 6 options and storage from 2 to 1, the change survived a reload, and the remaining character played a Spectate match; no pytest test, since no R-ID criterion covers it. User instruction "L-047 Add a way to delete a custom character" on 2026-12-09.
+Traces: L-047, R-009
+Status: active
+
+## L-054 SPEC 0.4: R-009 example input is the plain pass phrase
+
+Date: 2026-12-09
+Stage: build
+Type: PLAN_CHANGE
+What: SPEC went from 0.3 to 0.4 with R-009 criterion #1 now entering "knowing is half the battle" instead of "Knowing is half the battle!", and the DESIGN and PLAN headers now name 0.4.
+Why: The user changed the pass phrase to the plain lowercase phrase; the statement's case-insensitive, punctuation-ignoring rule is unchanged, so no code changed.
+Basis: ACTUAL
+Evidence: SPEC.md change_log entry 0.4 and R-009 criterion #1; user instruction "Change the SPEC to match the correct pass phrase" on 2026-12-09; L-050.
+Traces: R-009, L-050, SPEC 0.4 change_log
+Status: active
+
+## L-055 SPEC 0.5: the unlock phrase is entered only as the player name
+
+Date: 2026-12-09
+Stage: build
+Type: PLAN_CHANGE
+What: SPEC went from 0.4 to 0.5 with R-009 and its criterion #1 naming only the player name input, not a lobby access field, and PLAN S-009's unlock line, DESIGN, and PLAN headers follow.
+Why: The user asked to drop the access code field so the pass phrase is entered as the player's name.
+Basis: ACTUAL
+Evidence: SPEC.md change_log entry 0.5, R-009 statement and criterion #1; user instruction "Instead an access code phrase field, can we make it where the user enters their name?" on 2026-12-09.
+Traces: R-009, S-009, SPEC 0.5 change_log
+Status: active
+
+## L-056 Access code field removed; the player name field unlocks the Forge
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: The lobby access code input is gone, and entering "knowing is half the battle" in the player name field is the only way to unlock the Custom Table Forge; the matcher is unchanged.
+Why: The user asked for this, and SPEC 0.5 (L-055) records it.
+Basis: ACTUAL
+Evidence: static/index.html and static/app.js checkUnlock; headless Chrome: the name field unlocked, a near-miss and the default name did not, and the unlock survived a reload; user instruction on 2026-12-09.
+Traces: L-055, L-044, R-009
 Status: active

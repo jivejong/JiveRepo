@@ -18,7 +18,7 @@ def build_view(engine: TableEngine, seat: int) -> AgentContextView:
         to_call=max(engine.round_bets) - engine.round_bets[seat],
         players=engine.snapshot()["seats"],
         legal_actions=engine.legal_actions(seat),
-        public_history=[event.public_event for event in engine.events],
+        public_history=[e.public_event for e in engine.events if e.public_event.hand_number == engine.hand_number],
         your_opponent_reads=engine.reads[engine.names[seat]],
     )
 

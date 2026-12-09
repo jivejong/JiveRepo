@@ -6,10 +6,9 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TypeVar
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -25,16 +24,19 @@ from app.models import (
     CharacterProfile,
     ControlRequest,
     DrawDecision,
+    ForgeRequest,
     OmniscientAuditEvent,
     TableConfig,
 )
+from app.roster import STATIC_DIR, forge_profile, trusted_profile
 
 TURN_DELAY_SECONDS = 1.5
 LLM_CALL_CAP = 150
 TABLE_TTL_SECONDS = 30 * 60
+FORGE_LIMIT = 5
+FORGE_WINDOW_SECONDS = 10 * 60
 MAX_DISCARDS = 3
 HAND_SIZE = 5
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 T = TypeVar("T")
 
 
@@ -55,6 +57,7 @@ class Table:
 
 app = FastAPI()
 tables: dict[str, Table] = {}
+forge_requests: dict[str, list[float]] = {}  # client address -> times of its recent forge requests
 
 
 def sweep_expired_tables() -> None:
@@ -106,7 +109,10 @@ def create_table(config: TableConfig) -> dict:
     sweep_expired_tables()
     table_id = uuid.uuid4().hex
     rng = random.Random()
-    seats = list(config.seats)
+    try:
+        seats = [trusted_profile(seat) for seat in config.seats]
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
     if config.mode == "play":
         seats.insert(HUMAN_SEAT, human_profile(human_name))
     engine = TableEngine(config.model_copy(update={"seats": rename_duplicates(seats)}), rng)
@@ -123,6 +129,35 @@ def create_table(config: TableConfig) -> dict:
         ]
     tables[table_id] = Table(engine, agents, heuristic_agents, time.monotonic())
     return {"table_id": table_id}
+
+
+def client_address(request: Request) -> str:
+    forwarded_for = request.headers.get("x-forwarded-for")
+    return forwarded_for.split(",")[0].strip() if forwarded_for else request.client.host
+
+
+def count_forge_request(client: str) -> None:
+    """Records a forge request; a client past FORGE_LIMIT in the window gets 429. Stale entries are swept (D-006, R-012)."""
+    now = time.monotonic()
+    for address in list(forge_requests):
+        forge_requests[address] = [t for t in forge_requests[address] if t > now - FORGE_WINDOW_SECONDS]
+        if not forge_requests[address]:
+            del forge_requests[address]
+    recent = forge_requests.setdefault(client, [])
+    if len(recent) >= FORGE_LIMIT:
+        raise HTTPException(429, f"Forge limit: {FORGE_LIMIT} requests per {FORGE_WINDOW_SECONDS // 60} minutes")
+    recent.append(now)
+
+
+@app.post("/forge")
+def forge_character(forge: ForgeRequest, request: Request) -> CharacterProfile:
+    if not llm_client.api_key_configured():
+        raise HTTPException(503, "Forge requires LLM")
+    count_forge_request(client_address(request))
+    try:
+        return forge_profile(forge)
+    except Exception as error:
+        raise HTTPException(502, f"Forge could not compile {forge.name!r}: {type(error).__name__}: {error}") from error
 
 
 def get_table(table_id: str) -> Table:
