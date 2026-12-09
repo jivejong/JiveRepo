@@ -243,7 +243,7 @@ async def _run_stage_two(
         return None
     try:
         return await asyncio.wait_for(_call_agent_json(client, model, prompt, BassAgentSchema), timeout=timeout_s)
-    except (asyncio.TimeoutError, Exception):
+    except Exception:
         return None
 
 
