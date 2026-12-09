@@ -1,4 +1,4 @@
-# DESIGN: Who Killed Flash (SPEC version: 0.1)
+# DESIGN: Who Killed Flash (SPEC version: 0.2)
 
 Status: final, approved 2026-12-08 (D-001 to D-012, the assumptions, the indictments and the hints). SPEC.md was not edited at the gate.
 
@@ -58,7 +58,7 @@ Status: active
 
 ### D-005 Web Audio, unlocked on first click, with a master gain for mute
 
-Decision: create the AudioContext on the first pointerdown anywhere. All voices route through one master GainNode; mute sets it to 0. Every sound is synthesized from oscillators and noise buffers.
+Decision: create the AudioContext on the first click anywhere, from the mouse or the keyboard. All voices route through one master GainNode; mute sets it to 0. Every sound is synthesized from oscillators and noise buffers.
 Options: `<audio>` elements playing generated WAV data URIs, rejected because that is more code for less control and gives no clean fan ramp (R-032).
 Why: browsers block audio before a gesture, so this matches R-019 by construction. One gain node covers mute on every screen.
 Basis: ACTUAL
@@ -78,7 +78,7 @@ Status: active
 
 ### D-007 Kill switch: CSS swap plus an event guard
 
-Decision: every interactive element is a native `<button>` or `<input>`. Exempt controls carry `data-keep`: the vault switch, mute and reduced motion. While the switch is flipped:
+Decision: every interactive element is a native `<button>` or `<input>`, except the Memo Study letter link (`<a>`), which is never on screen while the switch is flipped. Exempt controls carry `data-keep`: the vault switch, mute and reduced motion. While the switch is flipped:
 - `.killed` on the root hides each other control's contents and shows the dead-plugin icon;
 - a capture-phase listener on document cancels pointer and key events aimed at controls without `data-keep`.
 
@@ -152,7 +152,7 @@ Status: active
 Blocks: D-002, D-009, R-026, R-031, R-033, R-035, R-037
 Timebox: one session
 Exit: a regions table (image, id, kind [hotspot | widget | patch], left%, top%, width%, height%, patch text) and a `?regions` view that outlines every rectangle on its scene. The user approves a screenshot of each scene.
-Result: Approved by user on 2026-12-08 ("next"). All 10 scenes mapped in js/regions.js and verified via /?regions in Chrome at 1280x800 (sp001_regions_review.md).
+Result: Approved by user on 2026-12-08 ("next"). All 10 scenes mapped in js/regions.js and verified via /?regions in Chrome at 1280x800 (sp001_regions_review.md). The `?regions` view was removed on 2026-12-08 because the game does not need it to run.
 
 ## Assumptions
 

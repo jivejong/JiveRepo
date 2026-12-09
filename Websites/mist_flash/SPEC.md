@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.1" project="Who Killed Flash">
+<requirements_spec source="user_chat" version="0.2" project="Who Killed Flash">
 
 <goal>
 <idea>A browser-based, MYST-style game in which the player investigates six suspects in the death of Flash and finds that all of them did it.</idea>
@@ -7,7 +7,7 @@
 <actors><actor>Player using a desktop browser</actor></actors>
 </goal>
 
-<tier visibility="public">T1; tier rules apply by reference. <deviation>none</deviation></tier>
+<tier visibility="public">T1; tier rules apply by reference. <deviation>No automated tests: accepted by the user on 2026-12-08 because of the nature of the game.</deviation></tier>
 
 <requirements>
 
@@ -69,7 +69,7 @@
 <statement>The game MUST restart a room's interaction from the beginning after a fail.</statement>
 <verification>
 <criterion>Given the Memo Study is in progress, when the battery empties, then all four indictments are covered again with a full battery.</criterion>
-<criterion>Given the Server Ward is in progress, when the crash occurs, then the closed-popup count returns to zero.</criterion>
+<criterion>Given the Server Ward is in progress, when the crash occurs, then the closed-popup count returns to zero, either at the crash or when the player selects "Restart browser".</criterion>
 </verification>
 </requirement>
 
@@ -433,6 +433,7 @@
 
 <change_log>
 <entry version="0.1" date="2026-12-08" r_ids="R-001 to R-039">Initial spec.</entry>
+<entry version="0.2" date="2026-12-08" r_ids="R-007">R-007 criterion 2 allows the count to reset at the crash or at "Restart browser". Tier deviation added: no automated tests.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-08">

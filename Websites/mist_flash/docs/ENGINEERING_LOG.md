@@ -353,3 +353,315 @@ Basis: ACTUAL
 Evidence: Headless Chrome verification (`verify_s015.mjs`) passed at 1280x800 and 2560x1600 with 0 errors, `Select-String -Pattern "identity"` matched only `content.js` and `verdict.js`, and the user approved the 8 patched-scene screenshots (`s015_patches_review.md`) on 2026-12-08 ("approve").
 Traces: R-013, R-031, D-008, D-009, S-015
 Status: active
+
+## L-030 No automated tests accepted
+
+Date: 2026-12-08
+Stage: trim
+Type: DECISION
+What: The project closes the gap between T1 test depth and the repository by accepting that there are no automated tests.
+Why: The user judged tests unnecessary for the nature of the game.
+Basis: ACTUAL
+Evidence: User instruction 2026-12-08; SPEC.md tier deviation.
+Traces: R-001 to R-039
+Status: active
+
+## L-031 Verdict skip and hidden-tab flight kept
+
+Date: 2026-12-08
+Stage: trim
+Type: DECISION
+What: Pressing "← Foyer" within 1.5 s of the flip-back still cancels the verdict, and a tab hidden for 30 s during a flight still counts as a win.
+Why: The user judged both acceptable.
+Basis: ACTUAL
+Evidence: User instruction 2026-12-08 ("Verdict is OK, free flyer win is OK"); docs/trim/TRIM-REPORT.md section 4, items 1 and 2.
+Traces: R-012, R-022
+Status: active
+
+## L-032 SPEC 0.2: when the popup count resets
+
+Date: 2026-12-08
+Stage: trim
+Type: PLAN_CHANGE
+What: SPEC.md moved to 0.2: R-007 criterion 2 now allows the closed-popup count to reset at the crash or at "Restart browser".
+Why: The user accepts either moment, and the built game resets at the restart.
+Basis: ACTUAL
+Evidence: User instruction 2026-12-08; SPEC.md change_log 0.2.
+Traces: R-007, S-007
+Status: active
+
+## L-033 Keyboard activation now unlocks audio
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Audio unlocks on the first click event instead of the first pointerdown.
+Why: Selecting "Skip Intro" with the keyboard left the game silent.
+Basis: ACTUAL
+Evidence: User instruction 2026-12-08; js/main.js registers `unlock` on `click`. A headless Chrome check failed before the change and passed after it.
+Traces: R-019, R-020, D-005, L-016
+Status: active
+
+## L-034 Region viewer removed
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted js/regionsView.js, its CSS, `mountStage` and `regions.vaultOn`, which also covers finding T-004.
+Why: The game does not need the viewer to run.
+Basis: ACTUAL
+Evidence: User instruction 2026-12-08 ("If it is not needed to run the game, remove it"); a search of js/ for `regionsView` returns nothing.
+Traces: SP-001, D-002, L-014
+Status: active
+
+## L-035 T-001: one-shot voice handles
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Click, whoosh and tone voices no longer return stop handles.
+Why: No caller kept them (B7).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/audio.js returns handles only for fan and loop.
+Traces: R-023, R-034, L-022
+Status: active
+
+## L-036 T-002: unobservable teardown code
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed handle resets that were never read and `leave()` guards for a state the router rules out.
+Why: Dead writes and unreachable guards (B4, B7).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/router.js calls `leave()` only on an entered scene.
+Traces: R-029, R-032, R-034, L-004
+Status: active
+
+## L-037 T-003: unread data attributes
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed `data-*` attributes that no CSS or script read.
+Why: Unused code (B7). The out-of-repo verify scripts cited by L-015 to L-029 select on them and no longer run.
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; a search for `dataset.` in js/ finds only `color` and `era`.
+Traces: L-015
+Status: active
+
+## L-038 T-005: redundant hidden rules
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed five `[hidden]` CSS rules that repeated the browser default.
+Why: Dead declarations (B7).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; those five classes set no `display` in style.css.
+Traces: R-008, R-009, R-031
+Status: active
+
+## L-039 T-006: duplicate Home buttons
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed "Enter Lab" and "Open Options" from the gallery Home tab.
+Why: They duplicated the menu and no document asked for them (B1).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/scenes/gallery.js `buildHomePanel` has no buttons.
+Traces: R-033, L-024
+Status: active
+
+## L-040 T-007: unused placeholder room
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted js/scenes/room.js and its import.
+Why: Nothing called it (B7).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; a search for `createRoom` returns nothing.
+Traces: S-001, L-015
+Status: active
+
+## L-041 T-008: fallbacks for fixed data
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed guards for regions, colours, labels, the icon symbol and the background that are always present.
+Why: The repository data rules the cases out (B4).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/regions.js and index.html define every value used.
+Traces: D-009, L-029
+Status: active
+
+## L-042 T-009: audio fallbacks
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed the `webkitAudioContext` fallback, the default pitch and the double-stop flags.
+Why: The cases cannot occur on the target browsers (B1, B4).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/audio.js constructs `AudioContext` directly.
+Traces: R-019, R-032, R-034
+Status: active
+
+## L-043 T-010: state mutator guards
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed argument checks from the mutators and renamed `on('change', fn)` to `onChange(fn)`.
+Why: Only internal callers exist and the event name had one value (B4, B5).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/state.js exports `onChange` with six call sites.
+Traces: R-016, D-003, L-015
+Status: active
+
+## L-044 T-011: invalid font declarations
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Deleted seven `font` shorthands containing `inherit`.
+Why: The browser was discarding them (B7).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; a search of style.css for `px/1.2 inherit` returns nothing.
+Traces: R-033, L-024
+Status: active
+
+## L-045 T-013: router and bootstrap guards
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Removed the second verdict check, the scene-id check, the static element check and a forwarding arrow function.
+Why: The single caller and static markup rule the cases out (B3, B4).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; the only `show('verdict')` is in js/scenes/vault.js after `awardKeyframe(6)`.
+Traces: R-012, L-028
+Status: active
+
+## L-046 T-014: unused exports
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: `master` and `drawFrame` are no longer exported.
+Why: Nothing imported them (B7).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; a search of js/ for either import returns nothing.
+Traces: R-036, D-005
+Status: active
+
+## L-047 TC-001: one scene background builder
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Nine copies of the background setup now call `createBackground`.
+Why: The same logic appeared more than twice (CL5).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/stage.js `createBackground`.
+Traces: R-026
+Status: active
+
+## L-048 TC-002: one region lookup
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Eight region lookups now call `findRegion`.
+Why: The same logic appeared more than twice (CL5).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/regions.js `findRegion`.
+Traces: R-026, R-031
+Status: active
+
+## L-049 TC-003: one hotspot builder
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Four hotspot button builders now call `createHotspot`.
+Why: The same logic appeared more than twice (CL5).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/stage.js `createHotspot`.
+Traces: R-001, R-005, R-009, R-026
+Status: active
+
+## L-050 TC-005: shorter gallery setup
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Split the trail canvas out of the gallery `enter` function.
+Why: The function exceeded about 40 lines (CL3).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/scenes/gallery.js `buildTrailCanvas`.
+Traces: R-004, R-033
+Status: active
+
+## L-051 TC-006: separate skyline and rain
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Split `drawSkylineAndRain` into `drawSkyline` and `drawRain`.
+Why: The function did two jobs (CL2).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/scenes/projection.js.
+Traces: R-036
+Status: active
+
+## L-052 TC-007: named month positions
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Replaced month index literals with `MONTH_COUNT`, `JAN_2015` and `APR_2010`.
+Why: The names now say which months are meant (CL1).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/scenes/projection.js constants.
+Traces: R-005, R-024, R-035
+Status: active
+
+## L-053 TC-008: named loop cue
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: Replaced `PADS[2].cue` with `LOOP_CUE`.
+Why: An array position did not name the cue (CL1).
+Basis: ACTUAL
+Evidence: User approved all Low-risk findings on 2026-12-08; js/scenes/booth.js `LOOP_CUE`.
+Traces: R-003, R-034
+Status: active
+
+## L-054 Documents reconciled with the code
+
+Date: 2026-12-08
+Stage: trim
+Type: PLAN_CHANGE
+What: AGENTS.md, DESIGN.md, PLAN.md and Websites/README.md now match the built game: click unlock, the narrower audio interface, `onChange`, the removed viewer, the letter link and the finished status.
+Why: The user asked for the documents to be reconciled.
+Basis: ACTUAL
+Evidence: User instruction 2026-12-08 ("You may reconcile the documents"); docs/trim/TRIM-REPORT.md section 4.
+Traces: D-005, D-007, SP-001, S-001, S-002, S-010
+Status: active
+
+## L-055 Keyboard focus sticks while the switch is flipped
+
+Date: 2026-12-08
+Stage: trim
+Type: PROPOSAL
+What: With the switch flipped, Tab moves focus to "← Foyer" and cannot leave it; letting Tab through the kill-switch guard would fix this.
+Why: A keyboard-only player cannot get back to the switch.
+Basis: ACTUAL
+Evidence: Reproduced in headless Chrome on 2026-12-08: Tab and Shift+Tab leave focus on "← Foyer"; js/killswitch.js `guardEvent` cancels every keydown.
+Traces: R-010, R-011, D-007
+Status: open

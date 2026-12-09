@@ -20,7 +20,7 @@ If these conflict and the order does not resolve it, stop and ask.
 - Anything in SPEC non_goals and later, and anything in DESIGN Rejected, is off-limits.
 - If the spec is ambiguous or silent on something you need, stop and ask. Do not guess.
 - Suspect identities appear only in js/content.js and js/scenes/verdict.js (D-011).
-- Every interactive element is a native `<button>` or `<input>`. Only the vault switch, Sound and Motion carry `data-keep` (D-007).
+- Every interactive element is a native `<button>` or `<input>`. Only the vault switch, Sound and Motion carry `data-keep` (D-007). The one exception is the Memo Study letter link, an `<a>` that is never on screen while the switch is flipped.
 
 ## Commits
 

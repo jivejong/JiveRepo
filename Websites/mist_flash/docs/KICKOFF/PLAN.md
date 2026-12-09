@@ -1,4 +1,4 @@
-# PLAN: Who Killed Flash (SPEC version: 0.1)
+# PLAN: Who Killed Flash (SPEC version: 0.2)
 
 Status: passed the Package gate on 2026-12-08. See the Gate report at the end.
 
@@ -33,6 +33,8 @@ Status: passed the Package gate on 2026-12-08. See the Gate report at the end.
 ## SP-001 Region map for all ten images
 
 Builds: the region data and a viewer used to place everything. It plays no game.
+
+**Removed after the build (2026-12-08):** the game does not need the viewer, so js/regionsView.js, its CSS, `mountStage` and the `vaultOn` region list were deleted. The viewer is still in commit 027fa14 if a new region ever needs checking.
 Touches: index.html, style.css, js/stage.js, js/regions.js, js/regionsView.js
 Interfaces:
 
@@ -79,7 +81,7 @@ Interfaces:
 - **state** (D-003):
   - `state = { keyframes:[false×6], fails:{memo:0, projection:0, server:0}, hintShown:{memo:false, projection:false, server:false}, muted:false, reducedMotion:false, switchFlipped:false }`;
   - `awardKeyframe(n)` is idempotent;
-  - `on('change', fn)`.
+  - `onChange(fn)`.
 - **router** (D-004): `show(sceneId)`. Scene ids: `intro, foyer, board, memo, gallery, booth, projection, server, vault, verdict`. A scene module exports `enter(stageEl)` and `leave()`.
 - **content** (D-011): `suspects[]` holds `{n, alias, identity, room}` from DC-02.
 - **Controls** (D-007): every control is a `<button>` or `<input>`.
@@ -112,7 +114,7 @@ Builds:
   - "Skip Intro" (bottom right) is visible throughout, and selecting it shows the foyer.
   - At 8 s an "Enter" button appears, and selecting it shows the foyer.
   - Clicks elsewhere do nothing.
-- **R-019:** audio.js creates the AudioContext on the first `pointerdown` anywhere (D-005). No sound is scheduled before that.
+- **R-019:** audio.js creates the AudioContext on the first `click` anywhere, from the mouse or the keyboard (D-005). No sound is scheduled before that.
 - **R-020:** a "Sound: on/off" button with `data-keep` is in the HUD and on the intro. It sets the master gain to 0 or 1 and persists across scenes.
 - **R-021:** a "Motion: on/off" button with `data-keep` is in the HUD and on the intro. It toggles `.reduced-motion` on the stage (D-006). With motion off, the intro shows its final frame with no animation and "Enter" is visible at once.
 
@@ -120,9 +122,8 @@ Touches: js/scenes/intro.js, js/audio.js, js/hud.js, style.css, js/state.js
 Interfaces:
 
 - audio.js exports these (D-005):
-  - `unlock()`: called on the first pointerdown;
-  - `master`: the master GainNode;
-  - `voice(name, opts)`: returns a handle with `stop()`;
+  - `unlock()`: called on the first click;
+  - `voice(name, opts)`: returns a handle with `stop()` for the lasting voices (fan and loop);
   - `setMuted(bool)`.
 - The two setting mutators are `setMuted` and `setReducedMotion` (D-003).
 
@@ -332,6 +333,7 @@ Builds: R-033 and R-004.
   - "Show frame time" displays "Frame: xx.x ms", averaged over the last 30 rAF deltas, at the top right.
   - Turning "Show frame time" on calls `awardKeyframe(2)`.
 - **Loop:** one rAF loop for the microsite (D-010), cancelled in `leave()`.
+- **As built:** the panel text is monospace at the browser's default sizes, and its buttons use the browser's default button font.
 
 Touches: js/scenes/gallery.js, style.css
 Interfaces: `awardKeyframe(2)` (D-003).

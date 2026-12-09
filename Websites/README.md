@@ -48,7 +48,7 @@ See [the site README](war_games/README.md) for commands, a walkthrough, and test
 
 ### `mist_flash`
 
-**Who Killed Flash** is a MYST-style browser game, for desktop browsers, in which you investigate six suspects in the death of Flash. It is still in development, so not every room is playable yet.
+**Who Killed Flash** is a MYST-style browser game, for desktop browsers, in which you investigate six suspects in the death of Flash.
 
 See [the spec](mist_flash/SPEC.md), [the build plan](mist_flash/docs/KICKOFF/PLAN.md), and [the engineering log](mist_flash/docs/ENGINEERING_LOG.md). The spec and plan reveal the puzzle solutions.
 
@@ -76,7 +76,7 @@ python -m http.server 8001 --directory Websites/vintage_editor
 Websites/
 ├── bluetooth_keytar/   # Bluetooth Keytar Web Audio synthesizer
 ├── eliza_eras/         # ELIZA chatbot with era personas
-├── mist_flash/         # Who Killed Flash game (in development)
+├── mist_flash/         # Who Killed Flash game
 ├── phreak_lab/         # PHREAK-85 analog switch and Max Headroom lab
 ├── rejection_letter/   # GhostedIn rejection-letter generator
 ├── vintage_bbs/        # Buffer Overflow BBS and arcade games
