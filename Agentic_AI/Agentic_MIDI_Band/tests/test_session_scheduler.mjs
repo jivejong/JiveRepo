@@ -199,7 +199,6 @@ test("R-009: Auto-Jam decrements cap to 0, toggles off, and triggers no extra cy
   const states = [];
   const session = createSessionController({
     initialPhrase: makePhrase(1, 120),
-    autoJamCap: 2,
     scheduler: { isPlaying: () => true, getCurrentBar: () => 0, stagePendingPhrase: () => {} },
     fetchImpl: async () => {
       fetchCalls += 1;
@@ -208,6 +207,7 @@ test("R-009: Auto-Jam decrements cap to 0, toggles off, and triggers no extra cy
     },
     onCycleStateChange: (s) => states.push(s),
   });
+  session.setAutoJamCap(2);
 
   assert.equal(session.toggleAutoJam(), true);
   await new Promise((r) => setTimeout(r, 10));

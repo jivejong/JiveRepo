@@ -42,7 +42,6 @@ export function extractSseEvents(buffer) {
 export function createSessionController({
   initialPhrase,
   scheduler,
-  autoJamCap: initialCap = 8,
   fetchImpl = globalThis.fetch,
   onAgentUpdate,
   onStatusChange,
@@ -56,7 +55,7 @@ export function createSessionController({
   let inFlightEpoch = -1;
   let abortController = null;
   let queuedRequest = null;
-  let autoJamCap = Number.isInteger(initialCap) && initialCap >= 1 ? initialCap : 8;
+  let autoJamCap = 8;
   let autoJamEnabled = false;
   let autoJamRemaining = autoJamCap;
 
@@ -67,12 +66,10 @@ export function createSessionController({
       queuedRequest,
       autoJamEnabled,
       autoJamRemaining,
-      autoJamCap,
     });
   }
 
   function setAutoJamCap(cap) {
-    if (!Number.isInteger(cap) || cap < 1) return;
     autoJamCap = cap;
     if (!autoJamEnabled) autoJamRemaining = cap;
     emitCycleState();
@@ -235,7 +232,7 @@ export function createSessionController({
     if (!scheduler.isPlaying()) {
       return { ok: false, error: "Start playback before submitting a bandleader request." };
     }
-    const bar = scheduler.getCurrentBar ? scheduler.getCurrentBar() : 0;
+    const bar = scheduler.getCurrentBar();
     if (bar >= 2 || inFlight || staged) {
       queuedRequest = res.value;
       emitCycleState();
@@ -256,7 +253,7 @@ export function createSessionController({
     if (autoJamRemaining <= 0) autoJamRemaining = autoJamCap;
     autoJamEnabled = true;
     emitCycleState();
-    const bar = scheduler.getCurrentBar ? scheduler.getCurrentBar() : 0;
+    const bar = scheduler.getCurrentBar();
     if (scheduler.isPlaying() && !inFlight && !staged && !queuedRequest && bar < 2) {
       triggerCycle("", { fromAutoJam: true });
     } else {
