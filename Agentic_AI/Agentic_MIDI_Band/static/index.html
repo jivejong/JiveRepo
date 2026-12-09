@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGENTIC MIDI BAND // TR-808 TRACKER</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="chassis">
+    <header class="rack-header">
+      <div>
+        <div class="brand">AGENTIC MIDI BAND</div>
+        <div class="subbrand">MODEL 303-808 // SHARED BLACKBOARD SEQUENCER</div>
+      </div>
+      <div class="mode-badge" id="mode-display">MODE: REQUEST-DRIVEN</div>
+    </header>
+
+    <section class="lcd-panel" aria-label="Musical telemetry">
+      <div class="lcd-cell">
+        <span class="lcd-label">BAR</span>
+        <span class="lcd-value" id="bar-display">1 / 4</span>
+      </div>
+      <div class="lcd-cell">
+        <span class="lcd-label">STEP</span>
+        <span class="lcd-value" id="step-display">01 / 16</span>
+      </div>
+      <div class="lcd-cell">
+        <span class="lcd-label">BPM</span>
+        <span class="lcd-value" id="bpm-display">112</span>
+      </div>
+      <div class="lcd-cell">
+        <span class="lcd-label">KEY</span>
+        <span class="lcd-value" id="key-display">A minor</span>
+      </div>
+    </section>
+
+    <section class="chord-strip" id="chord-strip" aria-label="4-bar chord progression">
+      <div class="chord-slot active" data-bar="0"><span class="slot-bar">B1</span><span class="slot-chord">Am7</span></div>
+      <div class="chord-slot" data-bar="1"><span class="slot-bar">B2</span><span class="slot-chord">Fmaj7</span></div>
+      <div class="chord-slot" data-bar="2"><span class="slot-bar">B3</span><span class="slot-chord">Dm7</span></div>
+      <div class="chord-slot" data-bar="3"><span class="slot-bar">B4</span><span class="slot-chord">E7</span></div>
+    </section>
+
+    <section class="sequencer-panel" aria-label="16-step sequencer display">
+      <div class="step-grid" id="step-grid"></div>
+    </section>
+
+    <section class="transport-bar" aria-label="Transport controls">
+      <button type="button" class="btn btn-play" id="play-btn">PLAY</button>
+      <button type="button" class="btn btn-stop" id="stop-btn" disabled>STOP</button>
+      <button type="button" class="btn btn-evolve" id="evolve-btn" disabled>EVOLVE</button>
+      <button type="button" class="btn btn-autojam" id="autojam-btn" aria-pressed="false">AUTO-JAM: OFF (8)</button>
+      <div class="status-led" id="transport-status">STOPPED // STARTER GROOVE READY</div>
+    </section>
+
+    <section class="mixer-bar" aria-label="Mixer controls">
+      <div class="mute-group" role="group" aria-label="Instrument mute toggles">
+        <button type="button" class="btn btn-mute" id="mute-drums-btn" data-instrument="drums" aria-pressed="false">DRUMS: ON</button>
+        <button type="button" class="btn btn-mute" id="mute-bass-btn" data-instrument="bass" aria-pressed="false">BASS: ON</button>
+        <button type="button" class="btn btn-mute" id="mute-keys-btn" data-instrument="keys" aria-pressed="false">KEYS: ON</button>
+      </div>
+      <label class="volume-control" for="master-volume">
+        <span class="volume-label">MASTER VOL</span>
+        <input type="range" class="volume-slider" id="master-volume" min="0" max="100" step="1" value="85" />
+        <span class="volume-value" id="master-volume-value">85%</span>
+      </label>
+    </section>
+
+    <section class="midi-bar" aria-label="External MIDI output">
+      <button type="button" class="btn btn-midi" id="midi-toggle-btn" aria-pressed="false" disabled>MIDI OUT: OFF</button>
+      <select class="midi-select" id="midi-port-select" aria-label="MIDI output port" disabled>
+        <option value="">CHECKING MIDI...</option>
+      </select>
+      <span class="midi-status" id="midi-status">MIDI // INITIALIZING</span>
+    </section>
+
+    <section class="prompt-panel" aria-label="Bandleader live request">
+      <form class="prompt-form" id="prompt-form" novalidate>
+        <input type="text" class="prompt-input" id="prompt-input" placeholder='BANDLEADER PROMPT (E.G. "SWITCH TO C MINOR, DROP KEYS ON BAR 4")' autocomplete="off" />
+        <button type="submit" class="btn btn-send" id="prompt-submit">SEND</button>
+      </form>
+      <div class="prompt-meta">
+        <span class="prompt-error" id="prompt-error" role="alert"></span>
+        <span class="queued-badge" id="queued-badge" hidden></span>
+      </div>
+    </section>
+
+    <section class="chatter-panel" aria-label="Stage chatter feed">
+      <div class="chatter-header">STAGE CHATTER // LIVE AGENT FEED</div>
+      <ul class="chatter-feed" id="chatter-feed">
+        <li class="chatter-empty" id="chatter-empty">READY // CLICK PLAY, THEN EVOLVE TO HEAR THE BAND COLLABORATE.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
