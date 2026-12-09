@@ -1,4 +1,4 @@
-# DESIGN: GI_Joe_Agentic_Poker (SPEC version: 0.2)
+# DESIGN: GI_Joe_Agentic_Poker (SPEC version: 0.3)
 
 ## Shape
 
@@ -100,7 +100,7 @@ Status: active
 Blocks: R-005, R-010, R-011 / D-003, D-004
 Timebox: half a session
 Exit: One script call returns a BettingDecision that validates with Pydantic and prints usage_metadata prompt and completion counts; record the working model ID, the parse path, the usage field names, and the input/output price per 1M tokens with the date checked. If the model ID is unavailable, stop: changing it is a constraint change for the requirements stage.
-Result: Working model ID `gemini-3.1-flash-lite` (2026-12-09, google-genai 3.8.0, Python 3.14). Passing the Pydantic BettingDecision as `response_schema` with `response_mime_type="application/json"` parses natively: `response.parsed` is a BettingDecision, and `BettingDecision.model_validate_json(response.text)` also validates. Usage is `response.usage_metadata.prompt_token_count` (60 in the spike) and `.candidates_token_count` (104); `thoughts_token_count` was None and `total_token_count` was 164. Paid tier, Standard: $0.25 per 1M input tokens (text) and $1.50 per 1M output tokens (thinking included), per https://aistudio.google.com/docs/pricing (redirected from ai.google.dev/gemini-api/docs/pricing), checked 2026-12-09; the fetch returned this section as a model summary, not verbatim page text, so confirm the figures on the page before S-007 hard-codes them.
+Result: Working model ID `gemini-3.1-flash-lite` (2026-12-09, google-genai 3.8.0, Python 3.14). Passing the Pydantic BettingDecision as `response_schema` with `response_mime_type="application/json"` parses natively: `response.parsed` is a BettingDecision, and `BettingDecision.model_validate_json(response.text)` also validates. Usage is `response.usage_metadata.prompt_token_count` (60 in the spike) and `.candidates_token_count` (104); `thoughts_token_count` was None and `total_token_count` was 164. Paid tier, Standard: $0.25 per 1M input tokens (text) and $1.50 per 1M output tokens (thinking included), per https://aistudio.google.com/docs/pricing (redirected from ai.google.dev/gemini-api/docs/pricing), checked 2026-12-09; the first fetch returned a model summary, and the Standard tab was re-read verbatim on 2026-12-09 for S-007: $0.25 input (text), $1.50 output including thinking, no context-length tiers.
 
 ## Assumptions
 

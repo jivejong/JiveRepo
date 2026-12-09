@@ -87,6 +87,29 @@ class AgentContextView(BaseModel):  # DC-05
     your_opponent_reads: dict[str, str] = {}
 
 
+class Telemetry(BaseModel):  # DC-08
+    llm_calls: int = Field(default=0, ge=0)
+    prompt_tokens: int = Field(default=0, ge=0)
+    completion_tokens: int = Field(default=0, ge=0)
+    estimated_cost_usd: float = Field(default=0, ge=0)
+    fallback_mode: bool = True  # False only while LLM agents play
+
+
+class ControlRequest(BaseModel):  # D-007
+    command: Literal["pause", "resume", "step"]
+
+
+class PlayStreamMessage(BaseModel):  # D-002: everything a Play Mode client is sent per event
+    public_event: PublicTableEvent
+    seat_view: AgentContextView
+    your_turn: bool
+
+
+class ActionRequest(BaseModel):  # D-007
+    action_id: str | None = None
+    discard_indices: list[int] | None = None
+
+
 class BettingDecision(BaseModel):  # DC-04
     private_thought: str
     bluffing: bool
@@ -102,3 +125,14 @@ class DrawDecision(BaseModel):  # DC-04
 
 class OpponentReadUpdate(BaseModel):  # DC-04
     updated_reads: dict[str, str]
+
+
+class OpponentRead(BaseModel):
+    opponent: str
+    read: str
+
+
+class ReflectionReply(BaseModel):
+    """DC-04's OpponentReadUpdate as a list, because the Gemini Developer API rejects schemas with open maps."""
+
+    reads: list[OpponentRead]

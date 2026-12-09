@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.2" project="GI_Joe_Agentic_Poker">
+<requirements_spec source="user_chat" version="0.3" project="GI_Joe_Agentic_Poker">
 <goal>
 <idea>An agentic multi-agent poker web app set during "Friday Night at The Pit" where a deterministic dealer engine orchestrates Texas Hold'em or 5-Card Draw across four seats of isolated LLM personas (built-in G.I. Joe archetypes plus an unlockable Custom Table Forge), showcased through a broadcast-style Hole-Card Cam with an X-Ray reasoning toggle.</idea>
 <problem>Most multi-agent LLM demos rely on a single shared public transcript where every agent sees the same state; the author's portfolio needs a lean, playable showcase of Imperfect-Information Multi-Agent Reasoning—demonstrating strict private/public context isolation, deception, and cross-hand opponent modeling without LLM math hallucinations.</problem>
@@ -37,6 +37,9 @@
 <criterion>Given any completed hand in either Texas Hold'em or 5-Card Draw (including all-in side pots and split pots), when the pot is awarded, then the sum of all players' chip stacks equals exactly 4,000.</criterion>
 <criterion>Given 3 raises have already occurred in the current betting round, when the next player's legal actions are computed, then further raise options are excluded and only fold or call remain available.</criterion>
 <criterion>Given Hand 5 completes or 3 players bust to 0 chips earlier, when the final pot settles, then the match concludes and transitions to the Post-Match Summary.</criterion>
+<criterion>Given exactly 2 seats hold chips when a hand starts, when the blinds are posted, then the button seat posts the small blind, the other seat posts the big blind, and the button seat acts first pre-flop.</criterion>
+<criterion>Given a seat holds 0 chips when a hand starts, then it is dealt no cards and is skipped for the dealer button and both blinds.</criterion>
+<criterion>Given a bet or raise has increased the current bet by N chips, when the next player's legal actions are computed, then the minimum raise option moves the amount to call plus the larger of N and the big blind.</criterion>
 </verification>
 </requirement>
 <requirement id="R-004" priority="must" source="user" status="active">
@@ -158,6 +161,7 @@
 <change_log>
 <entry version="0.1" date="2026-12-08" r_ids="R-001,R-002,R-003,R-004,R-005,R-006,R-007,R-008,R-009,R-010,R-011,R-012,R-013">Locked initial T1 public requirements spec for GI_Joe_Agentic_Poker covering dual variants (Texas Hold'em and 5-Card Draw), Play Mode and Auto-Play Spectator Mode, deterministic dealer with 1,000 chips and 10/20 blinds over 5 hands, strict private/public state isolation, discrete legal actions, 5-character G.I. Joe roster (Snake Eyes, Shipwreck with Polly tell, Scarlett, Roadblock, Duke), post-hand opponent modeling, Broadcast X-Ray toggle, "knowing is half the battle" Custom Table Forge easter egg, offline heuristic fallback, session telemetry, and zero-build FastAPI + vanilla HTML/JS architecture.</entry>
 <entry version="0.2" date="2026-12-08" r_ids="none">Design stage (D5): added a SPECULATIVE later item for the Cloud Run deploy, deferred by the user. No requirement, contract, or constraint changed.</entry>
+<entry version="0.3" date="2026-12-09" r_ids="R-003">Build stage: added criteria #4 to #6 to R-003 (heads-up blinds, busted seats, minimum raise size), approved by the user as proposal L-017. No requirement, contract, or constraint changed.</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-12-08">
 <check n="1" result="pass">All user requirements (dual Texas Hold'em and 5-Card Draw support, Play Mode vs. Auto-Play Spectator Mode, deterministic dealer, strict private/public isolation, discrete legal actions, 5-character G.I. Joe roster with Duke replacing Zartan, Shipwreck's Polly tell, cross-hand opponent modeling, Broadcast X-Ray toggle, "knowing is half the battle" Custom Table Forge easter egg, offline fallback, telemetry, and retro Pit UI) map to R-001 through R-013.</check>

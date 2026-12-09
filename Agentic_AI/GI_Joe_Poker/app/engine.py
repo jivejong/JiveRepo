@@ -9,6 +9,7 @@ from app.models import (
     OmniscientAuditEvent,
     PublicTableEvent,
     TableConfig,
+    Telemetry,
 )
 
 RANKS = "23456789TJQKA"
@@ -82,6 +83,8 @@ class TableEngine:
         self.names = [seat.name for seat in config.seats]
         self.stacks = [config.starting_chips] * len(config.seats)
         self.events: list[OmniscientAuditEvent] = []
+        self.telemetry = Telemetry()
+        self.reads: dict[str, dict[str, str]] = {name: {} for name in self.names}  # reader -> opponent -> read
         self.hand_number = 0
         self.button = -1
         self.pending: list[int] = []
@@ -117,7 +120,14 @@ class TableEngine:
             self.folded[seat] = True
         else:
             self._bet(seat, option.amount)
-        audit = {} if decision is None else {"private_thought": decision.private_thought, "bluffing": decision.bluffing}
+        audit = {}
+        if decision is not None:
+            reads = self.reads[self.names[seat]]
+            audit = {
+                "private_thought": decision.private_thought,
+                "bluffing": decision.bluffing,
+                "opponent_reads_snapshot": {self.names[seat]: dict(reads)} if reads else None,
+            }
         self._emit("action", seat, f"{self.names[seat]}: {option.description}", **audit)
         if decision is not None:
             self._say(seat, decision.table_talk)
@@ -288,7 +298,8 @@ class TableEngine:
         self.phase = "match_end"
         self.pending = []
         standings = ", ".join(f"{name} {chips}" for name, chips in zip(self.names, self.stacks))
-        self._emit("match_end", None, f"Match over. Final stacks: {standings}")
+        winners = ", ".join(name for name, chips in zip(self.names, self.stacks) if chips == max(self.stacks))
+        self._emit("match_end", None, f"Match over. Winner: {winners}. Final stacks: {standings}")
 
     def _emit(self, event_type: str, seat: int | None, message: str, **audit_fields) -> None:
         public_event = PublicTableEvent(
@@ -308,6 +319,7 @@ class TableEngine:
             "phase": self.phase,
             "pot_total": self.pot,
             "community_cards": list(self.community),
+            "telemetry": self.telemetry.model_dump(),
             "seats": [
                 {
                     "seat_index": seat,

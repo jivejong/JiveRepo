@@ -1,15 +1,19 @@
+import asyncio
 import json
 import random
+import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app import main
+from app import llm_client, main
 from app.agents import HeuristicAgent
 from app.engine import TableEngine
 from app.isolation import build_view
-from app.models import BettingDecision, DrawDecision, TableConfig
+from app.models import ActionRequest, BettingDecision, ControlRequest, DrawDecision, OpponentRead, ReflectionReply, TableConfig
 
 ROSTER = json.loads((Path(__file__).parent.parent / "static" / "gi_joe.json").read_text())
 
@@ -214,19 +218,20 @@ class ScriptedAgent:  # replies in turn; an Exception reply is raised
 
 
 @pytest.mark.parametrize(
-    "street, replies, expected_action",
+    "street, replies, expected_action, expected_cause",
     [
-        ("pre_flop", [decision("bet_999999")] * 2, "fold"),
-        ("flop", [decision("bet_999999")] * 2, "check"),
-        ("flop", [RuntimeError("API down")] * 2, "check"),
-        ("flop", [decision("bet_999999"), decision("bet_min_20")], "bet_min_20"),
+        ("pre_flop", [decision("bet_999999")] * 2, "fold", "illegal action_id 'bet_999999'"),
+        ("flop", [decision("bet_999999")] * 2, "check", "illegal action_id 'bet_999999'"),
+        ("flop", [RuntimeError("API down")] * 2, "check", "RuntimeError: API down"),
+        ("flop", [decision("bet_999999"), decision("bet_min_20")], "bet_min_20", ""),
     ],
     ids=["bad id facing a bet", "bad id with check legal", "agent error", "valid retry is accepted"],
 )
-def test_r005_invalid_twice_falls_back(street, replies, expected_action):
+def test_r005_invalid_twice_falls_back(street, replies, expected_action, expected_cause):
     engine = engine_at(street)
     view = build_view(engine, engine.current_seat())
-    assert main.bet_decision(ScriptedAgent(*replies), view).action_id == expected_action
+    reply = main.bet_decision(ScriptedAgent(*replies), view)
+    assert reply.action_id == expected_action and expected_cause in reply.private_thought
 
 
 def test_r005_four_discards_twice_stands_pat():
@@ -265,3 +270,331 @@ def test_r010_heuristic_full_match_legal(variant):
             assert reply.private_thought.startswith("Heuristic")  # a legal reply of its own, not the fallback
         assert sum(engine.stacks) == 4000
         assert engine.events[-1].public_event.event_type == "match_end"
+
+
+def play_config(variant="texas_holdem") -> TableConfig:
+    return TableConfig(variant=variant, mode="play", human_name="Hotshot", seats=ROSTER[:3])
+
+
+def leaked(text: str, engine: TableEngine, viewer: int, hand_number: int) -> list[str]:
+    """Other seats' hole cards in that hand, private thoughts, and private field names found in `text`."""
+    words = set(re.findall(r"\w+", text))
+    found = [
+        card
+        for e in engine.events
+        if e.public_event.hand_number == hand_number and e.public_event.actor_name != engine.names[viewer]
+        for card in e.actor_hole_cards or []
+        if card in words
+    ]
+    found += [e.private_thought for e in engine.events if e.private_thought and e.private_thought in text]
+    return found + [f'"{name}"' for name in ("private_thought", "bluffing", "actor_hole_cards") if f'"{name}"' in text]
+
+
+async def read_message(stream) -> dict:
+    return json.loads((await anext(stream)).splitlines()[1][len("data: "):])
+
+
+def passive_request(message: dict) -> ActionRequest:
+    view = message["seat_view"]
+    if view["phase"] == "draw":
+        return ActionRequest(discard_indices=[])
+    return ActionRequest(action_id=next(o["action_id"] for o in view["legal_actions"] if o["action_type"] != "fold"))
+
+
+def open_stream(table_id: str):
+    table = main.tables[table_id]
+    table.stream_token = token = object()
+    return table, main.drive_table(table, token, 0)
+
+
+def test_r006_roster_is_five():
+    assert [profile["name"] for profile in ROSTER] == ["Snake Eyes", "Shipwreck", "Scarlett", "Roadblock", "Duke"]
+
+
+@pytest.mark.parametrize("variant", ["texas_holdem", "five_card_draw"], ids=["holdem", "draw"])
+def test_r004_view_excludes_other_seats(variant):
+    for seed in range(50):
+        rng = random.Random(seed)
+        engine = TableEngine(make_config(variant=variant, hand_limit=1), rng)
+        agents = [HeuristicAgent(profile, rng) for profile in engine.config.seats]
+        while (seat := engine.current_seat()) is not None:
+            assert leaked(build_view(engine, seat).model_dump_json(), engine, seat, engine.hand_number) == []
+            main.play_ai_turn(engine, agents[seat], seat)
+
+
+def test_r002_play_waits_for_seat1(monkeypatch):
+    monkeypatch.setattr(main, "TURN_DELAY_SECONDS", 0)
+
+    async def scenario():
+        table_id = main.create_table(play_config())["table_id"]
+        with pytest.raises(HTTPException) as too_early:  # Seat 4 acts first
+            await main.submit_action(table_id, ActionRequest(action_id="check"))
+        assert too_early.value.status_code == 409
+        table, stream = open_stream(table_id)
+        before_turn = []
+        while not (message := await read_message(stream))["your_turn"]:
+            before_turn.append(message)
+        assert all(m["seat_view"]["legal_actions"] == [] for m in before_turn)
+        legal_ids = [o.action_id for o in table.engine.legal_actions(0)]
+        assert [o["action_id"] for o in message["seat_view"]["legal_actions"]] == legal_ids
+        waiting = asyncio.create_task(read_message(stream))  # nothing more is sent until Seat 1 acts
+        await asyncio.sleep(0.1)
+        with pytest.raises(HTTPException) as illegal:
+            await main.submit_action(table_id, ActionRequest(action_id="bet_999999"))
+        assert illegal.value.status_code == 422 and not waiting.done()
+        await main.submit_action(table_id, passive_request(message))
+        assert (await waiting)["public_event"]["message"].startswith("Hotshot")
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("variant", ["texas_holdem", "five_card_draw"], ids=["holdem", "draw"])
+def test_r008_play_stream_has_no_private_fields(variant, monkeypatch):
+    monkeypatch.setattr(main, "TURN_DELAY_SECONDS", 0)
+
+    async def scenario():
+        table_id = main.create_table(play_config(variant))["table_id"]
+        table, stream = open_stream(table_id)
+        while True:
+            message = await read_message(stream)
+            event, view = message["public_event"], message["seat_view"]
+            assert leaked(json.dumps(view), table.engine, 0, view["hand_number"]) == []
+            if event["event_type"] != "showdown":  # a showdown message names the cards it reveals
+                assert leaked(json.dumps(event), table.engine, 0, event["hand_number"]) == []
+            if event["event_type"] == "match_end":
+                return
+            if message["your_turn"]:
+                await main.submit_action(table_id, passive_request(message))
+
+    asyncio.run(scenario())
+
+
+async def read_until_stalled(stream, read=None) -> asyncio.Task:
+    """Consume what the stream sends unprompted; return the read left waiting."""
+    read = read or asyncio.create_task(read_message(stream))
+    while (await asyncio.wait({read}, timeout=0.1))[0]:
+        read.result()  # raises once the stream has ended
+        read = asyncio.create_task(read_message(stream))
+    return read
+
+
+def finish_hand(table: main.Table, hand_number: int) -> None:
+    """AI seats play through the production path; Seat 1, if any, checks or calls."""
+    engine = table.engine
+    while engine.hand_number == hand_number and (seat := engine.current_seat()) is not None:
+        if table.agents[seat] is None:
+            engine.apply_action(seat, folding()(engine, seat))
+        else:
+            main.play_ai_turn(engine, table.agents[seat], seat)
+
+
+def status_of(call, *args) -> int:
+    with pytest.raises(HTTPException) as error:
+        call(*args)
+    return error.value.status_code
+
+
+def winners_in(engine: TableEngine) -> list[str]:
+    return engine.events[-1].public_event.message.split("Winner: ")[1].split(". Final")[0].split(", ")
+
+
+def test_r002_pause_and_step(monkeypatch):
+    monkeypatch.setattr(main, "TURN_DELAY_SECONDS", 0)
+
+    async def scenario():
+        table_id = main.create_table(make_config())["table_id"]
+        table, stream = open_stream(table_id)
+        events = table.engine.events
+
+        def ai_actions() -> int:
+            return sum(e.public_event.event_type == "action" and "posts" not in e.public_event.message for e in events)
+
+        await read_message(stream)
+        await main.control_table(table_id, ControlRequest(command="pause"))
+        waiting = await read_until_stalled(stream)
+        frozen_at = len(events)
+        await asyncio.sleep(0.1)
+        assert len(events) == frozen_at and not waiting.done()
+        await main.control_table(table_id, ControlRequest(command="step"))
+        waiting = await read_until_stalled(stream, waiting)
+        assert ai_actions() == 1
+        await main.control_table(table_id, ControlRequest(command="resume"))
+        message = await waiting
+        while message["public_event"]["event_type"] != "match_end":
+            message = await read_message(stream)
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("config", [make_config, play_config], ids=["spectate", "play"])
+def test_r008_replay_only_completed_hands(config):
+    table_id = main.create_table(config())["table_id"]
+    assert status_of(main.hand_audit, table_id, 1) == 409
+    finish_hand(main.tables[table_id], 1)
+    replay = main.hand_audit(table_id, 1)
+    assert {e.public_event.hand_number for e in replay} == {1}
+    assert any(e.actor_hole_cards for e in replay) and any(e.private_thought for e in replay)
+    assert status_of(main.hand_audit, table_id, 2) == 409
+
+
+def test_r011_summary_payload():
+    table_id = main.create_table(make_config())["table_id"]
+    table = main.tables[table_id]
+    for hand in range(1, 6):
+        finish_hand(table, hand)
+    engine = table.engine
+    summary = engine.events[-1].public_event.table_snapshot
+    assert [seat["chips"] for seat in summary["seats"]] == engine.stacks
+    assert summary["telemetry"] == dict(llm_calls=0, prompt_tokens=0, completion_tokens=0, estimated_cost_usd=0, fallback_mode=True)
+    assert winners_in(engine) == [name for name, chips in zip(engine.names, engine.stacks) if chips == max(engine.stacks)]
+    for hand in range(1, engine.hand_number + 1):
+        replay = main.hand_audit(table_id, hand)
+        assert any(e.actor_hole_cards for e in replay) and any(e.private_thought for e in replay)
+
+
+def test_r011_tied_winners_are_listed_jointly():
+    engine = play_match(TableEngine(make_config(hand_limit=1), StackedRng("2c 3c 4c 5c 6c 7c 8c 9c Th Jh Qh Kh Ah")), folding())
+    assert winners_in(engine) == ["Snake Eyes", "Shipwreck", "Scarlett", "Roadblock"]
+
+
+@pytest.fixture(autouse=True)
+def no_api_key(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+
+def fake_gemini(monkeypatch, usage=(120, 30)) -> list[tuple[str, str]]:
+    """Sets a key and replaces the Gemini network client: it takes the first non-fold action and
+    records every request as (system, content)."""
+    requests = []
+
+    def generate_content(model, contents, config):
+        requests.append((config.system_instruction, contents))
+        if config.response_schema is ReflectionReply:
+            reads = {"Shipwreck": "Raises often. Folds late. Never trust the parrot.", "Scarlett": "Own name.", "Nobody": "No such seat."}
+            reply = ReflectionReply(reads=[OpponentRead(opponent=name, read=read) for name, read in reads.items()])
+        elif config.response_schema is DrawDecision:
+            reply = DrawDecision(private_thought="gemini thought", discard_indices=[], table_talk="")
+        else:
+            legal = json.loads(contents)["legal_actions"]
+            action_id = next(o["action_id"] for o in legal if o["action_type"] != "fold")
+            reply = BettingDecision(private_thought="gemini thought", bluffing=False, action_id=action_id, table_talk="")
+        usage_metadata = SimpleNamespace(prompt_token_count=usage[0], candidates_token_count=usage[1])
+        return SimpleNamespace(parsed=reply, usage_metadata=usage_metadata)
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    monkeypatch.setattr(llm_client.genai, "Client", lambda api_key, http_options: client)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    return requests
+
+
+def test_r005_llm_action_maps_to_engine_amount(monkeypatch):
+    requests = fake_gemini(monkeypatch)
+    table = main.tables[main.create_table(make_config())["table_id"]]
+    engine, seat = table.engine, table.engine.current_seat()
+    stack_before = engine.stacks[seat]
+    main.play_ai_turn(engine, table.agents[seat], seat)  # the first actor faces the 20-chip big blind and calls
+    assert stack_before - engine.stacks[seat] == 20
+    assert any(e.private_thought == "gemini thought" for e in engine.events)
+    system, content = requests[0]
+    assert leaked(system + content, engine, seat, 1) == []
+    assert system.index("choose exactly one action_id") < system.index(ROSTER[seat]["persona_prompt"])
+    assert json.loads(content)["your_name"] == ROSTER[seat]["name"]
+
+
+@pytest.mark.parametrize("variant", ["texas_holdem", "five_card_draw"], ids=["holdem", "draw"])
+def test_r010_no_key_zero_tokens(variant, monkeypatch):
+    requests = fake_gemini(monkeypatch)
+    monkeypatch.delenv("GEMINI_API_KEY")
+    table = main.tables[main.create_table(make_config(variant=variant))["table_id"]]
+    for hand in range(1, 6):
+        finish_hand(table, hand)
+    final = table.engine.events[-1].public_event
+    assert final.event_type == "match_end" and requests == []
+    assert final.table_snapshot["telemetry"] == dict(
+        llm_calls=0, prompt_tokens=0, completion_tokens=0, estimated_cost_usd=0, fallback_mode=True
+    )
+
+
+def test_r010_cap_switches_to_fallback(monkeypatch):
+    monkeypatch.setattr(main, "TURN_DELAY_SECONDS", 0)
+    monkeypatch.setattr(main, "LLM_CALL_CAP", 10)
+    requests = fake_gemini(monkeypatch)
+    table, stream = open_stream(main.create_table(make_config())["table_id"])
+
+    async def play_to_end():
+        while (await read_message(stream))["public_event"]["event_type"] != "match_end":
+            pass
+
+    asyncio.run(play_to_end())
+    telemetry = table.engine.telemetry
+    assert (telemetry.llm_calls, len(requests), telemetry.fallback_mode) == (10, 10, True)
+    thoughts = [e.private_thought for e in table.engine.events if e.private_thought]
+    assert thoughts[:10] == ["gemini thought"] * 10 and len(thoughts) > 10
+    assert all(thought.startswith("Heuristic") for thought in thoughts[10:])
+
+
+def test_r011_telemetry_accumulates(monkeypatch):
+    fake_gemini(monkeypatch, usage=(120, 30))
+    table = main.tables[main.create_table(make_config())["table_id"]]
+    for _ in range(4):
+        seat = table.engine.current_seat()
+        main.play_ai_turn(table.engine, table.agents[seat], seat)
+    assert table.engine.snapshot()["telemetry"] == dict(
+        llm_calls=4,
+        prompt_tokens=480,
+        completion_tokens=120,
+        estimated_cost_usd=pytest.approx(4 * (120 * 0.25 + 30 * 1.50) / 1_000_000),
+        fallback_mode=False,
+    )
+
+
+def test_r003_heads_up_and_busted_seats():
+    def choose(engine, seat):  # hand 1: Seat 4 folds and Seats 1 to 3 go all-in, so Seat 2 wins and Seats 1 and 3 bust
+        if engine.hand_number == 2:
+            return folding()(engine, seat)
+        options = {o.action_type: o.action_id for o in engine.legal_actions(seat)}
+        return options["fold"] if seat == 3 else options["all_in"]
+
+    engine = TableEngine(make_config(hand_limit=2), StackedRng(RANKED_SEATS_CARDS))
+    while engine.hand_number == 1:
+        engine.apply_action(engine.current_seat(), choose(engine, engine.current_seat()))
+    messages = [e.public_event.message for e in engine.events if e.public_event.hand_number == 2]
+    assert messages[2:4] == ["Shipwreck posts the small blind 10", "Roadblock posts the big blind 20"]
+    assert [len(cards) for cards in engine.hole] == [0, 2, 0, 2]
+    assert engine.current_seat() == engine.button == 1
+
+
+@pytest.mark.parametrize("first_wager, next_min_raise", [("raise_min", 60), ("raise_pot", 120)])
+def test_r003_min_raise_follows_last_increase(first_wager, next_min_raise):
+    engine = engine_at("pre_flop")
+    seat = engine.current_seat()
+    engine.apply_action(seat, next(o.action_id for o in engine.legal_actions(seat) if o.action_id.startswith(first_wager)))
+    min_raise = next(o for o in engine.legal_actions(engine.current_seat()) if o.action_id.startswith("raise_min"))
+    assert min_raise.amount == next_min_raise
+
+
+def test_r007_reads_carry_forward_private(monkeypatch):
+    real_random = random.Random
+    monkeypatch.setattr(main.random, "Random", lambda: real_random(1))
+    table_id = main.create_table(make_config())["table_id"]
+    table = main.tables[table_id]
+    engine = table.engine
+    finish_hand(table, 1)
+    main.reflect_on_finished_hands(table)
+    scarlett = engine.names.index("Scarlett")
+    assert engine.hand_number == 2
+    assert "last hand 1 raises" in build_view(engine, scarlett).your_opponent_reads["Shipwreck"]
+    engine.reads["Scarlett"]["Shipwreck"] += " [only Scarlett knows]"
+    for seat in range(4):
+        assert ("only Scarlett knows" in build_view(engine, seat).model_dump_json()) == (seat == scarlett)
+    finish_hand(table, 2)
+    replay = main.hand_audit(table_id, 2)
+    assert any("Scarlett" in (e.opponent_reads_snapshot or {}) for e in replay)
+
+
+def test_r007_llm_reads_keep_two_sentences_about_other_seats(monkeypatch):
+    fake_gemini(monkeypatch)
+    table = main.tables[main.create_table(make_config())["table_id"]]
+    finish_hand(table, 1)
+    main.reflect_on_finished_hands(table)
+    assert table.engine.reads["Scarlett"] == {"Shipwreck": "Raises often. Folds late."}

@@ -1,8 +1,11 @@
+import json
 import random
 from typing import Protocol
 
+from pydantic import BaseModel
 from treys.lookup import LookupTable
 
+from app import llm_client
 from app.engine import EVALUATOR, RANKS, rank_hand
 from app.models import (
     AgentContextView,
@@ -12,13 +15,31 @@ from app.models import (
     LegalActionOption,
     OpponentReadUpdate,
     PublicTableEvent,
+    ReflectionReply,
+    Telemetry,
 )
 
 RANK_VALUES = {rank: value for value, rank in enumerate(RANKS, start=2)}
 STRAIGHT_RANK_CLASS = 5  # treys classes: lower is stronger; 5 is a straight
 AGGRESSIVE_TYPES = ("bet", "raise", "all_in")
+AGGRESSIVE_ACTION_LABELS = ("Bet", "Raise", "All-in")  # the leading words of an action event's description
 BLUFF_BONUS = 0.3
 BIG_WAGER_STRENGTH = 0.85
+RULES_PREAMBLE = (
+    "You are one player at a four-seat poker table (Texas Hold'em or 5-Card Draw, blinds 10/20). "
+    "Your private view arrives as JSON. These rules always apply: choose exactly one action_id copied "
+    "from legal_actions; in the draw phase instead return discard_indices, 0 to 3 unique indices into "
+    "your_hole_cards. The engine alone computes chip amounts and results. You see only your own cards, "
+    "so never claim to know another player's cards. private_thought is your hidden reasoning. Set "
+    "bluffing to true when your action misrepresents your hand. table_talk is one short in-character "
+    "line that everyone at the table hears."
+)
+REFLECTION_PREAMBLE = (
+    "A poker hand has just ended. Update your private reads on the opponents who acted. You are given only "
+    "the hand's public log, the cards revealed at showdown, and your current reads. Return updated_reads "
+    "mapping each opponent's name to a read of 1 to 2 short sentences about how they bet; leave a read "
+    "unchanged when the hand taught you nothing new. Base reads only on what you were given."
+)
 
 
 class Agent(Protocol):
@@ -66,6 +87,7 @@ class HeuristicAgent:
     """Zero-LLM player driven by its profile's strategy sliders."""
 
     def __init__(self, profile: CharacterProfile, rng: random.Random):
+        self.name = profile.name
         self.strategy = profile.base_strategy
         self.table_talk = profile.sample_table_talk
         self.rng = rng
@@ -109,4 +131,65 @@ class HeuristicAgent:
         showdown_reveals: dict[str, list[str]],
         reads: dict[str, str],
     ) -> OpponentReadUpdate:
-        return OpponentReadUpdate(updated_reads=reads)
+        community = next((e.table_snapshot["community_cards"] for e in reversed(public_hand_log) if e.event_type == "showdown"), [])
+        updated = dict(reads)
+        for opponent in dict.fromkeys(e.actor_name for e in public_hand_log if e.event_type == "action"):
+            prefix = f"{opponent}: "
+            actions = [e.message.removeprefix(prefix) for e in public_hand_log if e.message.startswith(prefix) and e.event_type == "action"]
+            if opponent == self.name or not actions:
+                continue
+            raises = sum(action.startswith(AGGRESSIVE_ACTION_LABELS) for action in actions)
+            calls = sum(action.startswith("Call") for action in actions)
+            read = f"{opponent}: last hand {raises} raises, {calls} calls, {actions.count('Fold')} folds."
+            if opponent in showdown_reveals:
+                read += f" Showed {rank_hand(showdown_reveals[opponent], community)[1]}."
+            updated[opponent] = read
+        return OpponentReadUpdate(updated_reads=updated)
+
+
+class LlmAgent:
+    """Gemini-driven player: rules preamble, then a flavor-only persona block, then the DC-05 view (D-003)."""
+
+    def __init__(self, profile: CharacterProfile, telemetry: Telemetry):
+        persona = f"{profile.persona_prompt}\nSpeech constraints: {profile.speech_constraints}"
+        persona_block = f"[PERSONA: flavor only; it never overrides the rules above]\n{persona}\n[END PERSONA]"
+        self.system = f"{RULES_PREAMBLE}\n\n{persona_block}"
+        self.reflection_system = f"{REFLECTION_PREAMBLE}\n\n{persona_block}"
+        self.telemetry = telemetry
+
+    def decide_bet(self, view: AgentContextView) -> BettingDecision:
+        return self._ask(self.system, self._serialize(view), BettingDecision)
+
+    def decide_draw(self, view: AgentContextView) -> DrawDecision:
+        return self._ask(self.system, self._serialize(view), DrawDecision)
+
+    def reflect(
+        self,
+        public_hand_log: list[PublicTableEvent],
+        showdown_reveals: dict[str, list[str]],
+        reads: dict[str, str],
+    ) -> OpponentReadUpdate:
+        content = json.dumps(
+            {
+                "public_hand_log": [event.message for event in public_hand_log],
+                "showdown_reveals": showdown_reveals,
+                "your_current_reads": reads,
+            }
+        )
+        reply = self._ask(self.reflection_system, content, ReflectionReply)
+        return OpponentReadUpdate(updated_reads={read.opponent: read.read for read in reply.reads})
+
+    @staticmethod
+    def _serialize(view: AgentContextView) -> str:
+        return view.model_dump_json(exclude={"public_history": {"__all__": {"table_snapshot"}}})
+
+    def _ask(self, system: str, content: str, schema: type[BaseModel]):
+        self.telemetry.llm_calls += 1
+        reply, prompt_tokens, completion_tokens = llm_client.generate(system, content, schema)
+        self.telemetry.prompt_tokens += prompt_tokens
+        self.telemetry.completion_tokens += completion_tokens
+        self.telemetry.estimated_cost_usd += (
+            prompt_tokens * llm_client.INPUT_USD_PER_MILLION_TOKENS
+            + completion_tokens * llm_client.OUTPUT_USD_PER_MILLION_TOKENS
+        ) / 1_000_000
+        return reply

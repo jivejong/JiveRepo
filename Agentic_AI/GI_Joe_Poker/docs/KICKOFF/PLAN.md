@@ -1,4 +1,4 @@
-# PLAN: GI_Joe_Agentic_Poker (SPEC version: 0.2)
+# PLAN: GI_Joe_Agentic_Poker (SPEC version: 0.3)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | --- | --- | --- | --- | --- | --- | --- |

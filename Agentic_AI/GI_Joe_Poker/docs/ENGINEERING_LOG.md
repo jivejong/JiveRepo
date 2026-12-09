@@ -171,7 +171,7 @@ Why: Nothing in the repo records the installed packages and versions; no slice's
 Basis: SPECULATIVE
 Evidence: Packages installed per L-010 and L-012; PLAN S-001 Touches names no manifest file.
 Traces: L-010, L-012
-Status: open
+Status: accepted (user instruction "L-014 - Yes", 2026-12-09)
 
 ## L-015 S-002 full betting menu, raise cap, all-ins, side pots, early end
 
@@ -207,7 +207,7 @@ Why: These DESIGN conventions are built in the engine but no R-ID criterion cove
 Basis: SPECULATIVE
 Evidence: DESIGN Assumptions (heads-up, busted seats); PLAN S-002 menu formula; SPEC R-003 criteria #1-#3 name none of them.
 Traces: L-015, R-003
-Status: open
+Status: accepted (user instruction "L-017 approve", 2026-12-09; supersedes the earlier rejection)
 
 ## L-018 S-003 agents, driver fallback, Polly tell
 
@@ -255,7 +255,7 @@ Why: Today every fallback reads "no valid reply after one retry", so a dead LLM 
 Basis: SPECULATIVE
 Evidence: app/main.py decide_with_retry discards the exception; AGENTS.md tier T1 rule "Errors name the input and the cause".
 Traces: L-018, R-005, D-004
-Status: open
+Status: accepted (user instruction "L-021 yes", 2026-12-09)
 
 ## L-022 S-004 5-Card Draw variant and lobby selector
 
@@ -279,4 +279,244 @@ Why: S-004 builds these as PLAN states, but no R-ID criterion covers them, so B1
 Basis: SPECULATIVE
 Evidence: PLAN S-004 Interfaces line 1; SPEC R-001 #2 and R-003 criteria; mutation of the draw-phase pending list left 27 tests passing.
 Traces: L-022, R-001, R-003
+Status: rejected (user delegated "You decide", 2026-12-09; Claude decided: DESIGN Assumptions and PLAN S-004 already record the Draw conventions and no requirement needs more at T1)
+
+## L-024 S-005 Play Mode with Seat 1 controls and isolated stream
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Seat 1 plays three AI seats through POST /tables mode play and POST /tables/{id}/action, and the stream sends public events plus Seat 1's own DC-05 view and waits for Seat 1's action. The lobby has a mode selector, five-character seat pickers, and Seat 1 betting and draw controls.
+Why: Completes R-002 #1, R-004 #1, R-006 #1, and R-008 #2 for the live hand.
+Basis: ACTUAL
+Evidence: .venv\Scripts\python -m pytest -> 33 passed; live uvicorn Play matches (Hold'em and Draw, 1.5s pacing) each reached match_end with 18 Seat 1 turns, no private field in any message, and chips totalling 4000. Headless Chrome showed exactly the five characters in each seat picker; of five mutations, four failed a test and one (driver never waits) hung the suite.
+Traces: S-005, R-002, R-004, R-006, R-008, D-001, D-002, D-007
+Status: active
+
+## L-025 Play stream message adds your_turn, drops history, and marks the turn on the last event of a batch
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: The Play stream message carries a your_turn flag and a seat_view without public_history, and only the last event of a batch can set your_turn. seat_view shows the table as it is when the event is sent, which can be a later hand than the event.
+Why: A Draw turn has no legal actions to signal it, the client already holds the log, and a live client that acted on an earlier event of a batch got a 409.
+Basis: ACTUAL
+Evidence: PLAN S-005 Interfaces line 2 names {public_event, seat_view}; app/isolation.py stream_payload; the live double-submit 409 occurred before the last-in-batch rule and not in the two live matches after it.
+Traces: S-005, D-002, DC-05, DC-06
+Status: active
+
+## L-026 Seat names: duplicates and length are unspecified
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: Decide whether a human_name equal to an AI character's name, the same character in two seats, and a very long human_name are rejected, renamed, or allowed.
+Why: Names label the log and S-008 will key opponent reads by name, but no R-ID states a rule, so B1 forbids building one.
+Basis: SPECULATIVE
+Evidence: SPEC DC-01 and R-009 set no limit on human_name or duplicate seats; app/main.py create_table rejects only a blank human_name.
+Traces: L-024, R-006, R-009
+Status: accepted, rename chosen (user instruction "L-026 rename", 2026-12-09)
+
+## L-027 S-006 Spectator controls, X-Ray, hand replay, Post-Match Summary
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Spectate tables now take Pause, Resume, and Step on POST /control, serve completed hands' audit events on GET /hands/{n}, and carry DC-08 telemetry in every snapshot. The page has the control buttons, an X-Ray toggle over the streamed audit fields, and a Post-Match Summary with stacks, winner, telemetry, and a replay picker.
+Why: Completes R-002 #2, R-008 #1, the replay half of R-008 #2, and R-011 #1 with telemetry zeros until S-007.
+Basis: ACTUAL
+Evidence: .venv\Scripts\python -m pytest -> 38 passed (four runs). Headless Chrome against live uvicorn at 1.5s pacing: Pause held the log, Step added events and stayed paused, Resume reached "Match over", X-Ray showed cards, private thought, and public talk, and the Spectate and Play summaries listed 5 replays with thoughts and cards. Four mutations (pause ignored, step never consumed, live hand replayable, winner is seat 0) each failed a test.
+Traces: S-006, R-002, R-008, R-011, D-001, D-002, D-007
+Status: active
+
+## L-028 S-006 touches engine and models for telemetry and the winner line
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: S-006 changed engine.py and models.py, which its Touches line omits: the snapshot holds a Telemetry (DC-08) with fallback_mode true until S-007, and the match_end message now names the winner or winners before the final stacks.
+Why: PLAN says the snapshot gains telemetry, and computing the winner on the server lets test_r011_summary_payload check it in pytest instead of in browser code.
+Basis: ACTUAL
+Evidence: PLAN S-006 Interfaces lines 3 and 4 and Touches line; app/engine.py snapshot and _end_match; test_r011_summary_payload and test_r011_tied_winners_are_listed_jointly.
+Traces: S-006, R-011, DC-08
+Status: active
+
+## L-029 Unspecified Pause, Step, and replay edge behavior
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: Confirm or change four choices the spec does not state: Step on a running table returns 409, any control on a Play table returns 409, a second Step before the first turn runs releases only one turn, and a hand number outside 1..completed returns 409 rather than 404.
+Why: R-002 and D-007 name only the happy paths, so these are my picks; none adds a feature.
+Basis: SPECULATIVE
+Evidence: SPEC R-002 criterion 2; PLAN S-006 Interfaces lines 1 and 2; DESIGN Assumptions (Play has no Pause/Step); app/main.py control_table and hand_audit.
+Traces: L-027, R-002, D-007
+Status: accepted (user instruction "L-029 confirm", 2026-12-09)
+
+## L-030 Dependency manifest added
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: Added requirements.txt pinning fastapi, uvicorn, treys, google-genai, python-dotenv, pytest, and httpx at the versions installed in the project .venv.
+Why: The user accepted L-014 so the .venv can be rebuilt from the repo.
+Basis: ACTUAL
+Evidence: requirements.txt; .venv\Scripts\python -m pip list shows the same seven versions; user instruction "L-014 - Yes" on 2026-12-09.
+Traces: L-014, L-010, L-012
+Status: active
+
+## L-031 Fallback decisions name the failure cause
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: decide_with_retry builds the fallback from the last failure, so private_thought reads "illegal action_id 'bet_999999'", "invalid discard_indices [...]", or "RuntimeError: API down" instead of one fixed sentence.
+Why: The user accepted L-021; a dead key or schema error was invisible under T1's "errors name the cause" rule.
+Basis: ACTUAL
+Evidence: test_r005_invalid_twice_falls_back asserts the cause in the fallback thought (pytest -> 38 passed); user instruction "L-021 yes" on 2026-12-09.
+Traces: L-021, R-005, D-004
+Status: active
+
+## L-032 Duplicate seat names get a numeric suffix
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: create_table renames a later seat whose name repeats an earlier one to "Name 2", "Name 3" (case-insensitive), and treats "Dealer" as taken; Seat 1 keeps its name and a human_name length limit stays unset.
+Why: The user chose rename for L-026, and unique names keep the log and S-008's reads unambiguous.
+Basis: ACTUAL
+Evidence: Ad-hoc run: human Duke with two AI Dukes seats Duke, Duke 2, Duke 3; four AI seats of three Dukes plus Snake Eyes seat Duke, Duke 2, Duke 3, Snake Eyes; human " dealer " becomes "dealer 2". No R-ID covers this, so B11 allows no test; user instruction "L-026 rename" on 2026-12-09.
+Traces: L-026, app/main.py rename_duplicates
+Status: active
+
+## L-033 S-007 LLM agents, 150-call cap, Demo/Fallback badge, telemetry
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: llm_client.generate and LlmAgent play AI seats through Gemini when GEMINI_API_KEY is set, count calls, tokens, and cost into the table's DC-08 telemetry, and hand every seat to HeuristicAgent at the 150-call cap or with no key. The page shows a Demo/Fallback badge and a live token and cost line.
+Why: Completes R-005 #1 on the LLM path, R-010 #1, and R-011 telemetry, with prices read from Google's page for the SP-001 constants.
+Basis: ACTUAL
+Evidence: .venv\Scripts\python -m pytest -> 43 passed; live uvicorn with the key: Hold'em 46 calls and $0.0517, Draw 50 calls and $0.0571, 0 fallbacks, chips 4000, and with no key 77 heuristic decisions and telemetry 0. Headless Chrome showed the badge with no key and rising tokens and cost with one, and five mutations (cap ignored, completion tokens uncounted, wrong price, key check ignored, fallback agents never installed) each failed a test.
+Traces: S-007, R-005, R-010, R-011, D-003, D-004, SP-001
+Status: active
+
+## L-034 Prompt view leaves out per-event table snapshots
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: LlmAgent serializes the DC-05 view without table_snapshot on each public_history event, since players, pot, and community cards already carry the current state.
+Why: D-003 says the serialized DC-05 view; each snapshot repeated the whole table in every history event and would multiply the token cost.
+Basis: ACTUAL
+Evidence: app/agents.py LlmAgent._ask exclude argument; test_r005_llm_action_maps_to_engine_amount asserts no hidden card or thought in the captured prompt; the live matches averaged about 3,900 prompt tokens per call with the snapshots left out.
+Traces: S-007, D-003, DC-05, R-004
+Status: active
+
+## L-035 AI turns run in a worker thread under a table lock; the cap is checked per turn
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: take_ai_turn runs each AI turn with asyncio.to_thread under a per-table lock, and the 150-call cap is checked once at the start of a turn, so a retry on the turn that starts at 149 calls can end at 151. PLAN names neither the thread nor the lock.
+Why: A Gemini call blocks for seconds, which would freeze Pause, Step, and every other stream, and the lock stops a replaced stream from playing the same turn twice.
+Basis: ACTUAL
+Evidence: app/main.py take_ai_turn and LLM_CALL_CAP; test_r010_cap_switches_to_fallback with the cap set to 10 ends at exactly 10 calls; PLAN S-007 Interfaces line 5 states the cap without a per-call check.
+Traces: S-007, D-001, D-004, R-010
+Status: active
+
+## L-036 Cap the prompt history to the current hand
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: Send the LLM only the current hand's public events instead of the whole match log.
+Why: Prompts reach thousands of tokens by hand 5 because public_history only grows, so one match costs about $0.05 and a 150-call table about $0.17.
+Basis: SPECULATIVE
+Evidence: Live Hold'em run: 46 calls used 178,599 prompt tokens, about 3,900 per call; app/isolation.py build_view includes every event.
+Traces: L-033, R-004, D-003
 Status: open
+
+## L-037 Timeout on the Gemini call
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: Pass a request timeout to the Gemini client so a hung call fails, retries once, and falls back instead of freezing the table.
+Why: T1 sets no timeout, and a call that never returns leaves its seat's turn pending with the stream open and no error shown.
+Basis: SPECULATIVE
+Evidence: app/llm_client.py generate sets none; AGENTS.md tier T1 rule "Errors name the input and the cause"; the T2 rule "Set a timeout on every I/O call" does not apply at T1.
+Traces: L-033, R-005, R-010
+Status: accepted (user instruction "L-037 approve", 2026-12-09)
+
+## L-038 SPEC 0.3 adds R-003 criteria #4 to #6
+
+Date: 2026-12-09
+Stage: build
+Type: PLAN_CHANGE
+What: SPEC went from 0.2 to 0.3 with three R-003 criteria for heads-up blinds, busted seats, and minimum raise size, and the DESIGN and PLAN headers now name 0.3.
+Why: The user approved proposal L-017, which asked for these criteria so the built conventions could be tested.
+Basis: ACTUAL
+Evidence: SPEC.md change_log entry 0.3 and R-003 criteria #4 to #6; user instruction "L-017 approve" on 2026-12-09.
+Traces: L-017, R-003, SPEC 0.3 change_log
+Status: active
+
+## L-039 Tests for R-003 criteria #4 to #6
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: Added test_r003_heads_up_and_busted_seats and test_r003_min_raise_follows_last_increase; the engine needed no change.
+Why: The conventions were already built, and the new criteria make tests for them allowed.
+Basis: ACTUAL
+Evidence: .venv\Scripts\python -m pytest -k r003 passes; mutations of heads-up blind order, busted-seat skipping, and the minimum raise each failed a test.
+Traces: L-017, L-038, R-003
+Status: active
+
+## L-040 Gemini calls time out after 30 seconds
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: llm_client.generate passes a 30,000 ms request timeout, so a hung call raises, gets the driver's one retry, and then falls back with the cause in private_thought.
+Why: The user approved proposal L-037; the 30-second value is my choice, since none was specified.
+Basis: ACTUAL
+Evidence: app/llm_client.py REQUEST_TIMEOUT_MS; a 1 ms timeout against the real API raised ConnectTimeout; user instruction "L-037 approve" on 2026-12-09.
+Traces: L-037, R-005, R-010
+Status: active
+
+## L-041 S-008 Post-hand reflection and opponent reads
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: After each hand settles, every AI seat with chips updates its private reads from that hand's public log and showdown reveals, using HeuristicAgent counts or an LlmAgent reflection call, and the next hand's DC-05 view carries them. Each action's audit event shows the reads its actor used, and the replay prints them.
+Why: Completes R-007 #1 so reads carry forward privately into later hands.
+Basis: ACTUAL
+Evidence: .venv\Scripts\python -m pytest -> 48 passed; headless Chrome replay of Hand 2 showed "Scarlett reads Shipwreck: last hand 1 raises, 1 calls, 0 folds. Showed High Card."; a live Gemini match carried reads into hand 2 (17 actions) and hand 3 (12 actions) with 0 reflection failures; five mutations each failed a test.
+Traces: S-008, R-007, D-003, DC-04, DC-05
+Status: active
+
+## L-042 S-008 touches engine, isolation, and models and reflects after hands 1 to N-1
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: Reads live on the engine per reader name, with build_view and the audit event reading them, and agents are now built from the renamed profiles after the engine; PLAN's Touches line lists only agents and the driver. The last hand is not reflected on, because the stream has ended and no later hand uses the reads.
+Why: The reads must reach DC-05 and the audit trail, HeuristicAgent needs its renamed seat name, and a reflection after the final hand would only cost calls.
+Basis: ACTUAL
+Evidence: app/engine.py reads and apply_action; app/isolation.py build_view; app/main.py create_table and reflect_on_finished_hands; PLAN S-008 Touches line; SPEC R-007 says "end of each hand".
+Traces: S-008, R-007, D-004, DC-05, DC-06
+Status: active
+
+## L-043 Reflection replies use a list shape on the wire
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: The LLM call returns ReflectionReply {reads: [{opponent, read}]}, which LlmAgent converts to the DC-04 OpponentReadUpdate {updated_reads: map} the rest of the code uses.
+Why: The live run showed the Gemini Developer API rejects a schema with an open map ("additionalProperties is only supported in Gemini Enterprise Agent Platform mode"), so every reflection failed until the shape changed.
+Basis: ACTUAL
+Evidence: Server log of the first live run (4 reflection warnings per hand); app/models.py ReflectionReply; test_r007_llm_reads_keep_two_sentences_about_other_seats; the second live run had no reflection failures.
+Traces: S-008, DC-04, R-007
+Status: active

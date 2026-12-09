@@ -6,11 +6,36 @@
 </head>
 <body>
   <h1>Friday Night at The Pit</h1>
-  <label><input type="radio" name="variant" value="texas_holdem" checked> Texas Hold'em</label>
-  <label><input type="radio" name="variant" value="five_card_draw"> 5-Card Draw</label>
+  <div>
+    <label><input type="radio" name="mode" value="play" checked> Play (Seat 1)</label>
+    <label><input type="radio" name="mode" value="spectate"> Spectate</label>
+  </div>
+  <div>
+    <label><input type="radio" name="variant" value="texas_holdem" checked> Texas Hold'em</label>
+    <label><input type="radio" name="variant" value="five_card_draw"> 5-Card Draw</label>
+  </div>
+  <div id="human-seat">
+    <label>Seat 1: <input id="human-name" value="Player"></label>
+  </div>
+  <div id="seat-pickers"></div>
   <button id="start">Start</button>
   <p id="status"></p>
+  <strong id="badge" hidden>DEMO / FALLBACK: heuristic players, no LLM calls</strong>
+  <div id="spectator-tools">
+    <button id="pause">Pause</button>
+    <button id="resume">Resume</button>
+    <button id="step">Step</button>
+    <label><input type="checkbox" id="xray-toggle"> X-Ray</label>
+  </div>
   <pre id="table"></pre>
+  <pre id="xray" hidden></pre>
+  <div id="controls"></div>
+  <section id="summary" hidden>
+    <h2>Post-Match Summary</h2>
+    <pre id="summary-text"></pre>
+    <label>Replay hand <select id="replay-picker"></select></label>
+    <pre id="replay"></pre>
+  </section>
   <ol id="log"></ol>
   <script src="app.js"></script>
 </body>
