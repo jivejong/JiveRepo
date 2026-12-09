@@ -1,0 +1,501 @@
+MovieID,MovieTitle,MovieDate,MovieDescription,VHSQuantity,DVDQuantity,StoreID
+1001,The Lost Horizon,1992-05-14,An adventure film about a hidden valley.,15,5,501
+1002,Cyber Runner,1988-11-02,A dystopian tale of a future city.,22,0,502
+1003,Midnight Shadows,1995-08-20,A classic film noir detective story.,10,8,501
+1004,Galactic Conquest,1979-12-12,An epic sci-fi war across the stars.,30,2,503
+1005,Summer Breeze,1998-06-15,A heartwarming coming of age romance.,5,12,504
+1006,The Final Verdict,1991-03-22,A courtroom drama with many twists.,18,4,505
+1007,Forest Mystery,1985-09-10,An eerie tale set in the deep woods.,25,1,502
+1008,Golden Age Blues,1994-11-30,Documentary about 1920s jazz musicians.,8,6,501
+1009,Turbo Racer,1999-07-04,Fast cars and high stakes racing.,12,15,503
+1010,Island Escape,1982-01-18,A survival story on a deserted island.,40,0,505
+1011,The Last Train,1996-04-25,Suspense thriller set on a night train.,14,9,504
+1012,Mountain King,1975-10-12,A fantasy journey through high peaks.,20,0,502
+1013,Urban Knights,1993-12-01,Modern day vigilantes fight crime.,11,7,501
+1014,Silent Echoes,1989-05-19,A haunting story of memories.,17,2,503
+1015,Desert Winds,1997-02-14,Adventure set in the Sahara desert.,6,10,505
+1016,Code Breaker,1990-08-30,A spy thriller involving secret codes.,21,3,504
+1017,Ocean Deep,1986-11-11,A journey to the bottom of the sea.,19,1,502
+1018,Morning Glory,1995-03-05,A lighthearted romantic comedy.,8,14,501
+1019,Red Canyon,1972-07-22,Classic western about a range war.,35,0,505
+1020,Infinite Loop,1999-12-25,A complex sci-fi time travel movie.,4,18,503
+1021,Shadow Dancer,1984-06-18,A thriller about an international assassin.,13,2,502
+1022,Winter Harvest,1991-09-09,A drama about a farming family.,10,5,504
+1023,Neon Streets,1987-04-03,Crime drama set in a dark metropolis.,26,0,501
+1024,The Big Gamble,1996-01-20,Casino heist gone wrong.,7,11,505
+1025,Emerald Sea,1980-05-25,A sailing adventure in the tropics.,16,0,503
+1026,Primal Instinct,1998-10-15,An action thriller about survival.,9,13,502
+1027,Ghost in the Attic,1983-11-02,A chilling horror classic.,24,0,504
+1028,City of Light,1992-02-12,A romantic journey through Paris.,12,6,501
+1029,Iron Hand,1978-08-19,Martial arts film about vengeance.,33,0,505
+1030,Star Voyager,1994-06-30,Space exploration documentary.,5,9,503
+1031,Silent Witness,1989-12-05,A murder mystery involving a child.,15,3,502
+1032,Copper Creek,1995-07-14,A drama about a small gold mining town.,10,7,504
+1033,Velocity,1997-03-22,High speed chase across the border.,8,12,501
+1034,Ancient Tombs,1981-09-08,Archaeology adventure in Egypt.,28,0,505
+1035,Beyond the Clouds,1996-05-17,A drama about early pilots.,6,11,503
+1036,Steel Rain,1986-04-10,Action war film set in a rainy trench.,20,1,502
+1037,Happy Days,1974-12-20,A nostalgic look at the 50s.,45,0,504
+1038,Midnight Express,1993-01-05,A thriller about a prison escape.,13,4,501
+1039,Broken Glass,1998-11-28,A psychological drama about trauma.,4,15,505
+1040,Space Station 9,1985-02-14,Sci-fi set on an orbiting platform.,19,0,503
+1041,The Last Song,1999-09-09,Musical drama about an opera singer.,7,10,502
+1042,Wild Frontier,1970-06-18,A rugged western survival tale.,50,0,504
+1043,Binary Soul,1997-12-01,A film about artificial intelligence.,9,14,501
+1044,Crystal Palace,1988-08-30,A fantasy about a magical kingdom.,17,2,505
+1045,Deep Impact,1998-05-19,Disaster film about an asteroid.,12,16,503
+1046,Hidden Agenda,1990-11-11,Political thriller in Washington DC.,14,3,502
+1047,Frost Bite,1995-03-05,Survival horror in the Arctic.,11,8,504
+1048,Sun and Moon,1982-07-22,A romance spanning two different lives.,23,0,501
+1049,Tangled Webs,1993-12-25,Detective thriller about an FBI agent.,10,9,505
+1050,Iron Heart,1984-06-18,A story about a robotic protector.,18,1,503
+1001,The Lost Horizon,1937-09-02,A plane crash leads travelers to a hidden utopia.,12,5,501
+1002,Citizen Kane,1941-05-01,The complex life story of a wealthy newspaper tycoon.,20,8,502
+1003,Casablanca,1942-11-26,A cynical nightclub owner reunites with a former lover.,15,10,503
+1004,Sunset Boulevard,1950-08-10,A struggling screenwriter develops a dangerous relationship.,8,4,501
+1005,Rear Window,1954-09-01,A photographer confined to a wheelchair spies on neighbors.,18,6,504
+1006,Vertigo,1958-05-09,A detective develops an obsession with a woman he shadows.,11,7,502
+1007,Some Like It Hot,1959-03-29,Two musicians witness a mob hit and go into hiding.,9,3,505
+1008,The Apartment,1960-06-15,An insurance clerk tries to climb the corporate ladder.,5,2,503
+1009,Dr. Strangelove,1964-01-29,An insane general triggers a path to nuclear holocaust.,14,9,501
+1010,"The Good, the Bad and the Ugly",1966-12-23,Three gunslingers compete to find a fortune in gold.,22,12,504
+1011,2001: A Space Odyssey,1968-04-02,A voyage to Jupiter with an intelligent computer.,13,11,502
+1012,The Godfather,1972-03-24,The aging patriarch of a crime dynasty transfers control.,30,20,505
+1013,Chinatown,1974-06-20,A private detective becomes caught in a web of deceit.,7,4,503
+1014,Taxi Driver,1976-02-08,A mentally unstable veteran works as a night taxi driver.,6,5,501
+1015,Star Wars: A New Hope,1977-05-25,A farm boy joins a rebellion to save the galaxy.,40,25,504
+1016,Alien,1979-05-25,A commercial space crew encounters a deadly lifeform.,19,8,502
+1017,The Shining,1980-05-23,A family heads to an isolated hotel for the winter.,25,15,505
+1018,Raiders of the Lost Ark,1981-06-12,Archaeologist Indiana Jones searches for the Ark.,35,20,503
+1019,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants.,10,6,501
+1020,Scarface,1983-12-09,A Cuban immigrant takes over a drug cartel in Miami.,28,14,504
+1021,Ghostbusters,1984-06-08,Parapsychologists start a ghost-catching business.,22,10,502
+1022,Back to the Future,1985-07-03,A teen is sent 30 years into the past.,38,22,505
+1023,Top Gun,1986-05-16,A cocky pilot attends an elite flight school.,17,9,503
+1024,Predator,1987-06-12,An elite team is hunted by an extraterrestrial warrior.,14,7,501
+1025,Die Hard,1988-07-15,An officer battles terrorists in a high-rise building.,32,18,504
+1026,Batman,1989-06-23,A masked vigilante fights crime in Gotham City.,26,13,502
+1027,Goodfellas,1990-09-19,The rise and fall of a mob associate.,20,11,505
+1028,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back to protect a young boy.,36,19,503
+1029,Reservoir Dogs,1992-10-23,A diamond heist goes horribly wrong.,9,5,501
+1030,Jurassic Park,1993-06-11,Dinosaurs escape from an island theme park.,45,25,504
+1031,The Shawshank Redemption,1994-09-23,Two imprisoned men bond over several decades.,29,16,502
+1032,Seven,1995-09-22,Two detectives hunt a serial killer obsessed with sins.,18,10,505
+1033,Independence Day,1996-07-03,Aliens launch an invasion of Earth.,33,17,503
+1034,Titanic,1997-12-19,A love story set on the ill-fated voyage.,50,30,501
+1035,The Big Lebowski,1998-03-06,A stoner is mistaken for a millionaire.,12,6,504
+1036,The Matrix,1999-03-31,A computer hacker learns about his reality.,42,28,502
+1037,American Beauty,1999-09-15,A man has a midlife crisis and reevaluates his life.,15,8,505
+1038,Fight Club,1999-10-15,An insomniac forms an underground fight club.,20,12,503
+1039,The Sixth Sense,1999-08-06,A child psychologist treats a young boy.,24,14,501
+1040,Toy Story,1995-11-22,Toys come to life when humans are not around.,30,15,504
+1041,Saving Private Ryan,1998-07-24,A squad goes behind enemy lines to save a soldier.,27,15,502
+1042,Pulp Fiction,1994-10-14,Interweaving stories of crime in Los Angeles.,22,12,505
+1043,The Silence of the Lambs,1991-02-14,An FBI agent tracks a killer with a cannibal's help.,19,9,503
+1044,Forrest Gump,1994-07-06,A man with a low IQ witnesses historical events.,35,20,501
+1045,The Lion King,1994-06-15,A lion cub learns his place in the circle of life.,55,25,504
+1046,Braveheart,1995-05-24,A Scottish warrior leads a revolt against England.,20,11,502
+1047,Men in Black,1997-07-02,Secret agents monitor extraterrestrials on Earth.,28,16,505
+1048,Armageddon,1998-07-01,Drillers are sent to destroy an asteroid.,25,13,503
+1049,Gladiator,2000-05-05,A general is forced into the role of a gladiator.,22,14,501
+1050,X-Men,2000-07-14,Mutants fight for acceptance in a society that fears them.,18,10,504
+1001,The Great Escape,1963-07-04,Allied prisoners of war plan a massive breakout from a Nazi camp.,15,5,501
+1002,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants.,20,12,502
+1003,Ghostbusters,1984-06-08,Three eccentric parapsychologists start a ghost-catching business.,30,10,501
+1004,Jurassic Park,1993-06-11,A theme park suffers a major power breakdown.,45,25,503
+1005,The Terminator,1984-10-26,A cyborg is sent back in time to kill a woman.,22,8,504
+1006,Pulp Fiction,1994-10-14,Interweaving lives of two mob hitmen and a boxer.,18,14,502
+1007,The Matrix,1999-03-31,A hacker discovers the world is a simulation.,50,40,505
+1008,Back to the Future,1985-07-03,A teenager is sent back in time to 1955.,35,20,501
+1009,Alien,1979-05-25,The crew of a spacecraft encounters a deadly life form.,12,6,503
+1010,Titanic,1997-12-19,An aristocrat falls in love with a poor artist on the Titanic.,60,30,504
+1011,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help a friendly alien.,25,15,502
+1012,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,14,9,505
+1013,Speed,1994-06-10,A police officer must stop a bomb on a city bus.,20,10,501
+1014,Jaws,1975-06-20,A giant man-eating shark terrorizes a summer resort town.,28,12,503
+1015,Toy Story,1995-11-22,A cowboy doll is profoundly threatened by a new spaceman action figure.,40,25,504
+1016,The Lion King,1994-06-15,A lion cub crown prince is tricked by his uncle.,55,35,502
+1017,Fight Club,1999-10-15,An insomniac office worker starts an underground fight club.,22,18,505
+1018,Seven,1995-09-22,Two detectives track a serial killer using the seven deadly sins.,19,11,501
+1019,The Breakfast Club,1985-02-15,Five high school students spend a Saturday in detention.,25,15,503
+1020,Die Hard,1988-07-15,A cop battles terrorists in a Los Angeles skyscraper.,32,20,504
+1021,Heat,1995-12-15,A group of professional bank robbers start to feel the pressure.,16,10,502
+1022,Top Gun,1986-05-16,A daring fighter pilot competes at an elite school.,28,15,505
+1023,The Usual Suspects,1995-08-16,The sole survivor tells of a heist gone wrong.,14,9,501
+1024,Basic Instinct,1992-03-20,A detective falls for a novelist suspected of murder.,12,7,503
+1025,Groundhog Day,1993-02-12,A weatherman finds himself living the same day over and over.,24,15,504
+1026,Men in Black,1997-07-02,Secret agents regulate alien populations on Earth.,38,22,502
+1027,Independence Day,1996-07-03,Aliens launch an all-out invasion on Earth.,42,25,505
+1028,Apollo 13,1995-06-30,NASA must devise a strategy to return Apollo 13 to Earth.,20,12,501
+1029,The Fugitive,1993-08-06,A doctor wrongly accused of murder hunts for the real killer.,22,14,503
+1030,Home Alone,1990-11-16,An eight-year-old boy must protect his home from burglars.,50,30,504
+1031,Saving Private Ryan,1998-07-24,Troops go behind enemy lines to retrieve a paratrooper.,30,20,502
+1032,The Silence of the Lambs,1991-02-14,A young FBI cadet must receive the help of an incarcerated cannibal.,18,10,505
+1033,Total Recall,1990-06-01,A construction worker discovers he is a spy on Mars.,15,8,501
+1034,Clueless,1995-07-19,A fashionable high school student plays matchmaker.,25,15,503
+1035,Reservoir Dogs,1992-10-23,A jewelry heist goes horribly wrong.,10,6,504
+1036,Face/Off,1997-06-27,An FBI agent swaps faces with a terrorist.,19,11,502
+1037,Armageddon,1998-07-01,Drillers are sent to space to destroy an asteroid.,35,20,505
+1038,Star Wars,1977-05-25,Rebels fight the evil Galactic Empire.,60,45,501
+1039,The Goonies,1985-06-07,A group of kids find an old treasure map.,30,15,503
+1040,Braveheart,1995-05-24,A Scottish warrior leads the rebellion against England.,25,15,504
+1041,Forrest Gump,1994-07-06,A man with a low IQ witnesses key historical events.,40,25,502
+1042,The Shawshank Redemption,1994-09-23,A banker is sentenced to life in prison.,28,18,505
+1043,Schindler's List,1993-12-15,A businessman saves Jewish workers during the Holocaust.,15,8,501
+1044,GoldenEye,1995-11-17,James Bond attempts to stop a rogue agent.,22,14,503
+1045,Twister,1996-05-10,Storm chasers hunt tornadoes in Oklahoma.,26,16,504
+1046,The Sixth Sense,1999-08-06,A boy communicates with spirits.,35,25,502
+1047,A Bug's Life,1998-11-25,An ant looks for warriors to save his colony.,30,20,505
+1048,Fight Club,1999-10-15,An insomniac finds an outlet for his rage.,12,10,501
+1049,Blade,1998-08-21,A vampire hunter protects humanity.,18,12,503
+1050,Being John Malkovich,1999-10-29,A puppeteer finds a portal into an actor's brain.,10,5,504
+1001,The Lost Horizon,1937-09-02,A plane crash leads travelers to a mystical hidden valley.,12,5,501
+1002,Citizen Kane,1941-05-01,The rise and fall of a publishing tycoon.,8,15,502
+1003,Casablanca,1942-11-26,An expatriate helps his former lover escape the Nazis.,20,10,501
+1004,Double Indemnity,1944-04-24,An insurance salesman gets caught in a murderous scheme.,5,3,503
+1005,Sunset Boulevard,1950-08-10,A screenwriter develops a dangerous relationship with a silent film star.,9,7,504
+1006,Singin' in the Rain,1952-04-11,A musical comedy about the transition from silent films to talkies.,15,12,501
+1007,Rear Window,1954-09-01,A photographer confined to a wheelchair spies on his neighbors.,11,8,502
+1008,The Searchers,1956-03-12,A Civil War veteran searches for his abducted niece.,4,2,505
+1009,Vertigo,1958-05-28,A detective obsessed with a woman he was hired to shadow.,7,9,503
+1010,Psycho,1960-06-16,A secretary checks into a remote motel run by a disturbed young man.,25,20,501
+1011,"The Good, the Bad and the Ugly",1966-12-23,Three gunslingers compete to find buried gold.,14,18,504
+1012,The Godfather,1972-03-24,The aging patriarch of an organized crime dynasty transfers control.,30,25,502
+1013,Jaws,1975-06-20,A giant man-eating shark terrorizes a summer resort town.,18,12,503
+1014,Star Wars: A New Hope,1977-05-25,A young farm boy joins a rebellion against the Empire.,40,35,501
+1015,Alien,1979-05-25,The crew of a commercial spacecraft encounters a deadly alien life form.,10,6,505
+1016,The Shining,1980-05-23,A family heads to an isolated hotel where a sinister presence lurks.,12,14,502
+1017,Raiders of the Lost Ark,1981-06-12,An archaeologist races to find the Ark of the Covenant.,22,15,504
+1018,Blade Runner,1982-06-25,A retired cop is tasked with hunting down rogue replicants.,6,8,503
+1019,Ghostbusters,1984-06-08,Three parapsychologists start a ghost-catching business.,16,11,501
+1020,Back to the Future,1985-07-03,A teenager is sent back in time to 1955 in a DeLorean.,28,22,502
+1021,Top Gun,1986-05-16,A daring fighter pilot attends an elite flight school.,19,9,505
+1022,Die Hard,1988-07-15,A cop takes on terrorists in a high-rise office building.,24,16,504
+1023,Batman,1989-06-23,A caped crusader fights a criminal mastermind in Gotham.,20,10,503
+1024,Goodfellas,1990-09-19,The life of Henry Hill and his career in the mob.,15,12,501
+1025,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a young boy.,22,20,502
+1026,Jurassic Park,1993-06-11,Genetically engineered dinosaurs escape their island enclosures.,35,30,505
+1027,Pulp Fiction,1994-10-14,Interweaving stories of hitmen and criminals in Los Angeles.,18,15,504
+1028,The Lion King,1994-06-15,A young lion cub journeys to reclaim his kingdom.,45,40,503
+1029,Seven,1995-09-22,Two detectives track a serial killer using the seven deadly sins.,12,10,501
+1030,Toy Story,1995-11-22,Toys come to life when their owners are away.,38,32,502
+1031,Independence Day,1996-07-03,Aliens invade Earth and mankind fights back.,26,18,505
+1032,Titanic,1997-12-19,A romance blossoms on the ill-fated maiden voyage.,50,45,504
+1033,The Matrix,1999-03-31,A hacker discovers the world is a simulated reality.,30,28,503
+1034,Fight Club,1999-10-15,An insomniac office worker starts an underground fight club.,14,16,501
+1035,The Sixth Sense,1999-08-06,A child psychologist treats a boy who sees dead people.,20,15,502
+1036,Saving Private Ryan,1998-07-24,Soldiers go behind enemy lines to rescue a paratrooper.,25,20,505
+1037,Men in Black,1997-07-02,Secret agents monitor extraterrestrial activity on Earth.,18,12,504
+1038,Speed,1994-06-10,A bomb is planted on a bus that must stay above 50 mph.,15,8,503
+1039,Home Alone,1990-11-16,An eight-year-old boy is left behind during a family holiday.,35,25,501
+1040,Ghost,1990-07-13,A murdered man tries to warn his girlfriend about her danger.,10,6,502
+1041,Speed,1994-06-10,A bus is rigged with a bomb that detonates if it drops below 50 mph.,15,8,505
+1042,Pretty Woman,1990-03-23,A wealthy businessman falls for a prostitute.,12,7,504
+1043,Basic Instinct,1992-03-20,A detective investigates a murder involving a seductive novelist.,8,5,503
+1044,Aladdin,1992-11-25,A street urchin finds a magic lamp with a genie inside.,28,22,501
+1045,Groundhog Day,1993-02-12,A weatherman finds himself reliving the same day repeatedly.,16,10,502
+1046,Forrest Gump,1994-07-06,A simple man experiences major historical events.,32,28,505
+1047,Apollo 13,1995-06-30,Astronauts struggle to return to Earth after an explosion.,14,9,504
+1048,The Silence of the Lambs,1991-02-14,An FBI trainee seeks help from a cannibalistic serial killer.,19,15,503
+1049,Gladiator,2000-05-05,A Roman general seeks revenge against the emperor who killed his family.,25,24,501
+1050,Mission: Impossible,1996-05-22,An agent is framed for the murder of his entire team.,21,14,502
+1001,The Matrix,1999-03-31,A computer hacker learns the truth about reality.,15,10,501
+1002,Jurassic Park,1993-06-11,Dinosaurs are brought back to life in a theme park.,20,5,502
+1003,Pulp Fiction,1994-10-14,The lives of two mob hitmen and a boxer intertwine.,12,8,501
+1004,The Lion King,1994-06-15,A young lion prince flees his kingdom after his father is killed.,30,2,503
+1005,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love with a poor artist.,25,12,504
+1006,Terminator 2,1991-07-03,A cyborg is sent back in time to protect a boy.,18,7,502
+1007,Forrest Gump,1994-07-06,A man with a low IQ witnesses historical events.,22,9,505
+1008,The Shawshank Redemption,1994-09-23,Two imprisoned men bond over a number of years.,14,6,501
+1009,Independence Day,1996-07-03,Aliens invade earth on the eve of July 4th.,19,4,503
+1010,Toy Story,1995-11-22,Toys come to life when humans are not around.,28,3,504
+1011,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,11,5,502
+1012,Saving Private Ryan,1998-07-24,A group of US soldiers go behind enemy lines to rescue a paratrooper.,17,8,505
+1013,Fight Club,1999-10-15,An insomniac office worker starts an underground fight club.,13,11,501
+1014,Ghost,1990-07-13,A murdered man returns as a ghost to save his girlfriend.,21,4,503
+1015,The Silence of the Lambs,1991-02-14,A young FBI cadet seeks help from a cannibal killer.,16,7,504
+1016,Men in Black,1997-07-02,A secret organization monitors alien activity on Earth.,24,6,502
+1017,Groundhog Day,1993-02-12,A weatherman finds himself repeating the same day.,19,9,505
+1018,Speed,1994-06-10,A bus must stay above 50 mph to avoid exploding.,23,5,501
+1019,Total Recall,1990-06-01,A construction worker discovers he is actually a spy on Mars.,12,3,503
+1020,Clueless,1995-07-19,A popular high school girl helps a new student.,26,8,504
+1021,The Sixth Sense,1999-08-06,A child psychologist treats a boy who sees dead people.,20,15,502
+1022,Mrs. Doubtfire,1993-11-24,A father disguises himself as a nanny to see his children.,33,4,505
+1023,Jumanji,1995-12-15,A board game releases jungle creatures into the real world.,18,6,501
+1024,Batman Forever,1995-06-16,Batman faces Two-Face and the Riddler.,22,5,503
+1025,GoldenEye,1995-11-17,James Bond must stop a rogue agent from using a weapon.,14,9,504
+1026,The Truman Show,1998-06-05,A man discovers his life is a reality TV show.,17,10,502
+1027,Apollo 13,1995-06-30,The story of the troubled 13th Apollo mission.,21,7,505
+1028,Seven,1995-09-22,Two detectives hunt a serial killer based on the sins.,13,12,501
+1029,Point Break,1991-07-12,An FBI agent goes undercover as a surfer.,15,4,503
+1030,Blade,1998-08-21,A half-vampire hunter fights against vampires.,18,8,504
+1031,Basic Instinct,1992-03-20,A detective investigates a murder involving a writer.,10,6,502
+1032,The Mummy,1999-05-07,An archeologist accidentally awakens a cursed mummy.,25,14,505
+1033,Scream,1996-12-20,A masked killer terrorizes high school students.,22,10,501
+1034,Face/Off,1997-06-27,A terrorist and an FBI agent swap faces.,14,9,503
+1035,Armageddon,1998-07-01,A team is sent to space to destroy an asteroid.,27,11,504
+1036,The Fugitive,1993-08-06,A doctor wrongly accused of murder tries to clear his name.,19,5,502
+1037,A Bug's Life,1998-11-25,An ant searches for warriors to defend his colony.,29,6,505
+1038,Hook,1991-12-11,A lawyer must return to Neverland to rescue his children.,23,3,501
+1039,Air Force One,1997-07-25,The President must save his family on his plane.,16,7,503
+1040,A Few Good Men,1992-12-11,A lawyer defends marines in a military trial.,12,4,504
+1041,Home Alone,1990-11-16,A boy is left behind while his family goes on vacation.,40,2,502
+1042,12 Monkeys,1995-12-29,A convict is sent back in time to stop a virus.,15,8,505
+1043,Die Hard with a Vengeance,1995-05-19,John McClane must stop a bomber in New York.,18,6,501
+1044,Aladdin,1992-11-25,A street urchin finds a magic lamp.,35,5,503
+1045,The Green Mile,1999-12-10,Death row guards meet a man with supernatural powers.,14,12,504
+1046,Waterworld,1995-07-28,In a post-apocalyptic world covered in water.,11,3,502
+1047,The Craft,1996-05-03,Four teenage girls practice witchcraft.,13,5,505
+1048,Top Gun,1986-05-16,A talented pilot enters an elite flight school.,20,4,501
+1049,Braveheart,1995-05-24,William Wallace leads a revolt against England.,22,9,503
+1050,Clerks,1994-10-19,A day in the life of two convenience store clerks.,10,7,504
+1001,The Matrix,1999-03-31,A computer hacker learns the truth about reality.,15,10,501
+1002,Jurassic Park,1993-06-11,Dinosaurs are brought back to life in a theme park.,20,5,502
+1003,Pulp Fiction,1994-10-14,"The lives of two mob hitmen, a boxer, and others intertwine.",12,8,503
+1004,Toy Story,1995-11-22,Toys come to life when humans are not around.,25,2,504
+1005,Fight Club,1999-10-15,An insomniac office worker starts an underground fight club.,10,12,505
+1006,The Shawshank Redemption,1994-09-23,A banker is sentenced to life in prison for a crime he didn't commit.,18,4,501
+1007,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,14,3,502
+1008,Forrest Gump,1994-07-06,A slow-witted man experiences historical events.,22,6,503
+1009,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a young boy.,30,5,504
+1010,The Silence of the Lambs,1991-02-14,An FBI cadet seeks help from a cannibalistic serial killer.,11,7,505
+1011,Saving Private Ryan,1998-07-24,Soldiers search for a paratrooper behind enemy lines.,16,9,501
+1012,Seven,1995-09-22,Two detectives hunt a serial killer obsessed with sins.,9,11,502
+1013,Schindler's List,1993-12-15,A businessman saves Jewish workers during the Holocaust.,13,2,503
+1014,Ghostbusters,1984-06-08,Scientists start a ghost-catching business in NYC.,20,0,504
+1015,The Lion King,1994-06-15,A lion cub flees after the murder of his father.,40,1,505
+1016,Speed,1994-06-10,A bus must stay above 50 mph to avoid exploding.,15,4,501
+1017,The Usual Suspects,1995-08-16,A sole survivor tells the story of a heist gone wrong.,8,5,502
+1018,Titanic,1997-12-19,A romance blossoms on the ill-fated luxury ship.,35,8,503
+1019,Blade Runner,1982-06-25,A detective hunts rogue replicants in futuristic LA.,7,6,504
+1020,Die Hard,1988-07-15,A cop fights terrorists in a Los Angeles skyscraper.,25,3,505
+1021,The Big Lebowski,1998-03-06,A case of mistaken identity involves a man named Dude.,12,10,501
+1022,Back to the Future,1985-07-03,A teen travels back in time in a DeLorean.,28,2,502
+1023,Groundhog Day,1993-02-12,A man relives the same day over and over.,19,6,503
+1024,Independence Day,1996-07-03,Aliens attack Earth and humanity fights back.,22,4,504
+1025,Aliens,1986-07-18,Marines encounter a swarm of alien creatures.,14,7,505
+1026,Reservoir Dogs,1992-10-23,A jewel heist goes wrong and the thieves regroup.,6,8,501
+1027,The Sixth Sense,1999-08-06,A boy communicates with dead spirits.,20,15,502
+1028,Jaws,1975-06-20,A giant shark terrorizes a summer resort town.,18,2,503
+1029,E.T. the Extra-Terrestrial,1982-06-11,A boy helps an alien return to his home planet.,30,1,504
+1030,Raiders of the Lost Ark,1981-06-12,Archaeologist Indiana Jones searches for the Ark.,24,3,505
+1031,The Breakfast Club,1985-02-15,Five students spend Saturday in detention.,15,5,501
+1032,Top Gun,1986-05-16,Students train at an elite Navy fighter school.,21,4,502
+1033,Rocky,1976-12-03,A small-time boxer gets a shot at the heavyweight title.,12,3,503
+1034,Good Will Hunting,1997-12-05,A janitor at MIT is a secret mathematical genius.,17,8,504
+1035,Men in Black,1997-07-02,Secret agents monitor alien activity on Earth.,25,10,505
+1036,The Truman Show,1998-06-05,A man discovers his entire life is a television show.,14,9,501
+1037,Fargo,1996-03-08,A bungled kidnapping in Minnesota goes wrong.,9,7,502
+1038,Point Break,1991-07-12,An FBI agent goes undercover with surfing bank robbers.,11,4,503
+1039,Heat,1995-12-15,A master thief and a dedicated detective clash.,13,10,504
+1040,Seven Samurai,1954-04-26,Villagers hire samurai to protect them from bandits.,5,1,505
+1041,Clueless,1995-07-19,A wealthy teenager navigates high school life.,16,6,501
+1042,Office Space,1999-02-19,Employees hate their jobs and decide to rebel.,10,12,502
+1043,Total Recall,1990-06-01,A construction worker goes to Mars via memory.,12,5,503
+1044,GoldenEye,1995-11-17,James Bond must stop a satellite weapon.,18,7,504
+1045,Casino,1995-11-22,The rise and fall of a casino empire in Las Vegas.,8,9,505
+1046,Braveheart,1995-05-24,A Scotsman leads his people against the English.,20,4,501
+1047,Ghost,1990-07-13,A murdered man reaches out from the afterlife.,22,2,502
+1048,Pretty Woman,1990-03-23,A businessman falls for a prostitute.,25,3,503
+1049,Basic Instinct,1992-03-20,A detective investigates a seductive crime writer.,10,5,504
+1050,Armageddon,1998-07-01,A team is sent to stop an asteroid from hitting Earth.,24,11,505
+1001,The Matrix,1999-03-31,A computer hacker learns about the true nature of his reality.,15,12,501
+1002,Pulp Fiction,1994-10-14,"The lives of two mob hitmen, a boxer, and a gangster's wife intertwine.",20,5,502
+1003,Jurassic Park,1993-06-11,A pragmatic paleontologist visiting an island theme park is tasked with protecting two kids.,25,8,501
+1004,Toy Story,1995-11-22,A cowboy doll is profoundly threatened and jealous when a new spaceman action figure becomes his owner's favorite.,30,10,503
+1005,Fight Club,1999-10-15,An insomniac office worker and a devil-may-care soap maker form an underground fight club.,12,15,504
+1006,The Lion King,1994-06-15,A lion prince flees his kingdom only to learn the true meaning of responsibility.,40,2,502
+1007,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love with a kind but poor artist aboard the luxurious Titanic.,50,20,505
+1008,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a boy from a more advanced liquid metal assassin.,18,6,501
+1009,Forrest Gump,1994-07-06,"The presidencies of Kennedy and Johnson, the Vietnam War, and the Watergate scandal seen through the eyes of an Alabama man.",22,10,503
+1010,Goodfellas,1990-09-19,"The story of Henry Hill and his life in the mob, covering his relationship with his wife and his partners.",14,4,504
+1011,Seven,1995-09-22,"Two detectives, a rookie and a veteran, hunt a serial killer who uses the seven deadly sins as his motives.",16,9,502
+1012,The Silence of the Lambs,1991-02-14,A young F.B.I. cadet must receive the help of an incarcerated cannibal killer to catch another serial killer.,19,7,505
+1013,Schindler's List,1993-12-15,"In German-occupied Poland, Oskar Schindler becomes concerned for his Jewish workforce after witnessing their persecution.",10,3,501
+1014,Back to the Future,1985-07-03,Marty McFly is sent thirty years into the past in a time-traveling DeLorean.,35,5,503
+1015,Saving Private Ryan,1998-07-24,"Following the Normandy Landings, a group of U.S. soldiers go behind enemy lines to retrieve a paratrooper.",28,12,504
+1016,The Sixth Sense,1999-08-06,A boy who communicates with spirits seeks the help of a disheartened child psychologist.,21,11,502
+1017,Raiders of the Lost Ark,1981-06-12,Archaeologist Indiana Jones ventures to Egypt to find the biblical Ark of the Covenant.,33,4,505
+1018,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants who stole a ship in space.,9,2,501
+1019,Ghostbusters,1984-06-08,Three former parapsychology professors set up shop as a unique ghost removal service.,27,1,503
+1020,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help a friendly alien escape Earth and return to his home world.,38,0,504
+1021,The Shawshank Redemption,1994-09-22,"Two imprisoned men bond over a number of years, finding solace and eventual redemption through acts of common decency.",24,14,502
+1022,Alien,1979-05-25,The crew of a commercial spacecraft encounter a deadly lifeform after investigating an unknown transmission.,13,6,505
+1023,Star Wars: A New Hope,1977-05-25,"Luke Skywalker joins forces with a Jedi Knight, a pilot, a Wookiee, and two droids to save the galaxy.",45,8,501
+1024,The Breakfast Club,1985-02-15,Five high school students meet in Saturday detention and discover how they have a lot more in common than they thought.,22,3,503
+1025,Die Hard,1988-07-15,A New York City police officer battles a group of terrorists during a holiday party at a Los Angeles skyscraper.,30,5,504
+1026,Speed,1994-06-10,A young police officer must prevent a bomb exploding aboard a city bus by keeping its speed above 50 mph.,17,4,502
+1027,The Truman Show,1998-06-05,An insurance salesman discovers his whole life is actually a reality TV show.,19,8,505
+1028,Groundhog Day,1993-02-12,A cynical TV weatherman finds himself reliving the same day over and over again.,23,6,501
+1029,Seven Samurai,1954-04-26,Farmers from a village exploited by bandits hire a veteran samurai for protection.,5,2,503
+1030,Psycho,1960-06-16,A secretary on the run checks into a remote motel run by a shy young man.,8,1,504
+1031,The Shining,1980-05-23,A family heads to an isolated hotel for the winter where a sinister presence influences the father.,14,4,502
+1032,Stand by Me,1986-08-22,"After the death of a friend, a writer recounts a boyhood journey to find the body of a missing boy.",12,2,505
+1033,Ferris Bueller's Day Off,1986-06-11,A high school wise guy is determined to have a day off from school.,26,3,501
+1034,Jaws,1975-06-20,"When a killer shark unleashes chaos on a beach community, a local sheriff, a marine biologist, and a hunter set out to stop it.",32,1,503
+1035,Taxi Driver,1976-02-08,A mentally unstable veteran works as a nighttime taxi driver in New York City.,7,3,504
+1036,Top Gun,1986-05-16,"As students at the United States Navy's elite fighter weapons school compete to be best in the class, one hotshot flyer learns a few things.",28,5,502
+1037,The Goonies,1985-06-07,A group of young misfits discover an ancient map and set out on an adventure to find a legendary pirate's long-lost treasure.,21,2,505
+1038,Independence Day,1996-07-03,The aliens are coming and their goal is to invade and destroy Earth.,35,10,501
+1039,Batman,1989-06-23,The Dark Knight of Gotham City begins his war on crime with his first major enemy being the clownishly homicidal Joker.,29,4,503
+1040,Basic Instinct,1992-03-20,A violent police detective investigates a brutal murder that might involve a manipulative novelist.,11,5,504
+1041,Speed 2: Cruise Control,1997-06-13,"A young woman and her boyfriend take a luxury cruise, only to have it taken over by a computer hacker.",8,7,502
+1042,Total Recall,1990-06-01,"When a man goes for virtual vacation memories of the planet Mars, an unexpected and harrowing series of events forces him to go to the planet for real.",15,3,505
+1043,Home Alone,1990-11-16,An eight-year-old boy must protect his home from a pair of burglars when he is accidentally left home alone by his family.,42,6,501
+1044,Clueless,1995-07-19,A rich high school student tries to boost a new pupil's popularity.,19,4,503
+1045,12 Angry Men,1957-04-10,The jury in a New York City murder trial is frustrated by a single member whose skeptical caution forces them to more carefully consider the evidence.,4,2,504
+1046,The Big Lebowski,1998-03-06,A slacker is mistaken for a millionaire of the same name and is subsequently kidnapped.,13,9,502
+1047,Pretty Woman,1990-03-23,"A man in a legal but hurtful business needs an escort for some social events, and hires a beautiful prostitute he meets.",24,5,505
+1048,Ghost,1990-07-13,"After a man is killed, his spirit stays behind to warn his lover of impending danger with the help of a reluctant psychic.",22,3,501
+1049,Point Break,1991-07-12,An F.B.I. agent goes undercover to catch a gang of surfers who may be bank robbers.,14,4,503
+1050,Reservoir Dogs,1992-10-23,"When a simple jewelry heist goes horribly wrong, the surviving criminals begin to suspect that one of them is a police informant.",10,6,504
+1001,The Last Frontier,1994-05-12,A tale of survival in the wilderness.,15,2,501
+1002,Midnight Shadows,1988-11-20,A noir detective thriller set in 1940s Chicago.,8,0,502
+1003,Galactic Odyssey,1997-08-15,Space explorers discover a new civilization.,20,5,501
+1004,Summer Breeze,1991-03-22,A coming-of-age story set on a beach.,12,1,503
+1005,Iron Will,1999-01-10,A determined athlete fights for redemption.,10,8,504
+1006,Desert Winds,1985-09-30,War intrigue in the middle east.,5,0,502
+1007,Mystery of the Clock,1992-12-05,An elderly inventor solves a time puzzle.,14,3,501
+1008,Blue Horizon,1995-04-18,A sailor crosses the Pacific solo.,9,2,505
+1009,The Quiet Room,1982-06-25,A psychological drama about isolation.,3,0,504
+1010,Action Alley,1998-10-14,Fast paced police chase movie.,25,10,503
+1011,Hidden Treasures,1990-02-28,Explorers search for an ancient city.,11,1,501
+1012,City Lights,1975-11-12,Romance in the heart of New York.,2,0,502
+1013,Mountain Heights,1996-07-07,A climber faces his biggest challenge.,18,4,504
+1014,Neon Nights,1989-05-19,Cyberpunk action in a futuristic city.,7,1,505
+1015,Fallen Leaf,1993-01-30,An autumn drama about family bonds.,6,2,503
+1016,Arctic Patrol,1994-12-12,Researchers survive a snowstorm.,13,3,501
+1017,Silver Lining,1997-03-03,A comedy about finding luck.,22,6,502
+1018,Dark Waters,1987-08-21,A chilling thriller set on a submarine.,4,0,504
+1019,Golden Age,1995-09-15,A historical look at the roaring twenties.,10,2,505
+1020,Riding Free,1999-06-06,A documentary style biker movie.,15,9,503
+1021,The Last Train,1983-10-10,A suspenseful journey across Europe.,5,0,501
+1022,Crystal Maze,1992-04-04,Children solve puzzles in a magical maze.,12,3,504
+1023,Under the Sun,1998-02-14,Romance blooming in Italy.,9,5,502
+1024,Shadow Play,1990-11-01,Political intrigue in the capital.,8,1,505
+1025,River Run,1996-05-25,A white water rafting adventure.,16,4,503
+1026,Beyond Time,1999-12-31,A science fiction time travel epic.,20,12,501
+1027,Lost Keys,1984-07-19,A comedy of errors in suburbia.,3,0,502
+1028,Silent Echo,1993-03-12,A ghost story in an old manor.,11,2,504
+1029,Thunder Road,1988-06-30,Classic car racing action.,7,0,505
+1030,Morning Mist,1995-10-20,A peaceful documentary on nature.,5,1,503
+1031,Ironclad,1997-12-01,Medieval siege warfare.,14,6,501
+1032,Viking Saga,1991-08-08,Explorations of the northern seas.,9,2,502
+1033,Velvet Nights,1989-02-27,Music and drama in a jazz club.,4,0,504
+1034,Star Gazers,1998-05-05,Teenagers find a secret telescope.,13,4,505
+1035,Desert Rose,1994-11-15,Love story in the heat of Arizona.,10,3,503
+1036,The Last Stand,1996-09-09,A final battle for territory.,17,5,501
+1037,Ocean Breeze,1986-04-12,A relaxing film about island life.,6,0,502
+1038,City Limits,1999-03-20,Crime drama in the inner city.,15,8,504
+1039,Golden Days,1992-07-07,Reminiscing about childhood.,8,2,505
+1040,Fire Storm,1995-01-18,A thriller about firefighters.,11,3,503
+1041,Winter Frost,1983-12-25,A holiday classic about magic.,5,0,501
+1042,Green Valley,1990-06-15,Life on a farm in the valley.,7,1,502
+1043,True Hearts,1997-02-14,Romantic drama for valentine's.,12,4,504
+1044,Speed Demon,1998-10-31,High speed chase across the border.,19,7,505
+1045,Shadows of Past,1994-08-08,Mystery revealed in the woods.,9,2,503
+1046,Light Year,1999-07-20,Astronauts lost in space.,14,6,501
+1047,Midnight Sun,1985-05-05,Documentary about the northern poles.,3,0,502
+1048,Eagle Eye,1993-11-30,Espionage thriller set in D.C.,10,3,504
+1049,Blue Skies,1996-02-22,A pilot's journey to glory.,8,2,505
+1050,Final Act,1999-12-01,A performance that changes everything.,16,9,503
+1001,The Matrix,1999-03-31,A computer hacker learns the truth about reality.,15,10,501
+1002,Pulp Fiction,1994-10-14,"The lives of two mob hitmen, a boxer, and a gangster's wife intertwine.",20,5,502
+1003,Jurassic Park,1993-06-11,A pragmatic paleontologist is tasked with protecting two kids at a theme park.,25,8,503
+1004,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love with a kind but poor artist.,30,12,504
+1005,The Lion King,1994-06-15,A lion cub crown prince is tricked by his uncle into thinking he caused his father's death.,40,2,505
+1006,Forrest Gump,1994-07-06,"Forrest Gump, while not intelligent, has accidentally been present at many historic moments.",22,6,501
+1007,Fight Club,1999-10-15,An insomniac office worker and a devil-may-care soapmaker form an underground fight club.,12,15,502
+1008,Seven,1995-09-22,"Two detectives, a rookie and a veteran, hunt a serial killer who uses the seven deadly sins.",18,4,503
+1009,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a young boy from a more advanced cyborg.,28,7,504
+1010,Saving Private Ryan,1998-07-24,"Following the Normandy Landings, a group of soldiers go behind enemy lines to retrieve a paratrooper.",20,9,505
+1011,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,15,3,501
+1012,The Silence of the Lambs,1991-02-14,A young F.B.I. cadet must receive the help of an incarcerated cannibal killer.,14,5,502
+1013,The Shawshank Redemption,1994-09-23,"Two imprisoned men bond over a number of years, finding solace and eventual redemption.",25,10,503
+1014,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants who stole a ship in space.,10,2,504
+1015,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces to save the galaxy from the Empire's world-destroying battle station.,50,20,505
+1016,Alien,1979-05-25,The crew of a commercial spacecraft encounter a deadly lifeform.,12,3,501
+1017,Back to the Future,1985-07-03,Marty McFly is sent thirty years into the past in a time-traveling DeLorean.,35,15,502
+1018,The Empire Strikes Back,1980-05-21,"After the Rebels are overpowered by the Empire, Luke Skywalker begins Jedi training.",40,18,503
+1019,Raiders of the Lost Ark,1981-06-12,Archeologist Indiana Jones races against Nazis to find the Ark of the Covenant.,22,8,504
+1020,Ghostbusters,1984-06-08,Three parapsychologists forced out of their university funding set up a ghost removal service.,28,6,505
+1021,Die Hard,1988-07-15,An NYPD officer tries to save his wife and several others taken hostage by terrorists.,25,12,501
+1022,Toy Story,1995-11-22,A cowboy doll is profoundly threatened and jealous when a new spaceman figure supplants him.,33,20,502
+1023,The Godfather,1972-03-24,The aging patriarch of an organized crime dynasty transfers control of his clandestine empire.,15,5,503
+1024,Jaws,1975-06-20,"A police chief, a scientist and a grizzled sailor set out to stop a giant man-eating shark.",18,4,504
+1025,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help a friendly alien escape Earth.,30,10,505
+1026,The Breakfast Club,1985-02-15,Five high school students meet in Saturday detention and discover they have a lot more in common.,12,2,501
+1027,Top Gun,1986-05-16,"As students at the Navy's fighter weapons school compete, one shows off.",20,5,502
+1028,The Goonies,1985-06-07,A group of young misfits discover an ancient map and set out to find a legendary pirate's treasure.,25,7,503
+1029,Blade,1998-08-21,"A half-vampire, half-mortal man becomes a protector of the human race.",10,6,504
+1030,Men in Black,1997-07-02,A police officer joins a secret organization that polices extraterrestrial interactions on Earth.,22,9,505
+1031,Speed,1994-06-10,A young police officer must prevent a bomb exploding aboard a city bus.,15,4,501
+1032,Independence Day,1996-07-03,The aliens are coming and their goal is to invade and destroy Earth.,28,11,502
+1033,Twister,1996-05-10,Storm chasers venture to Oklahoma to test a new tornado tracking device.,18,3,503
+1034,Armageddon,1998-07-01,"After NASA discovers an asteroid the size of Texas is going to hit Earth, they recruit drillers.",20,8,504
+1035,The Fifth Element,1997-05-09,A cab driver in the future inadvertently becomes the central figure in the search for a weapon.,12,5,505
+1036,Basic Instinct,1992-03-20,A violent police detective investigates a brutal murder that involves a seductive novelist.,8,2,501
+1037,Total Recall,1990-06-01,"When a man goes for virtual vacation memories of the planet Mars, an unexpected series of events occurs.",14,3,502
+1038,True Lies,1994-07-15,"A fearless, globe-trotting, terrorist-battling secret agent has his life turned upside down.",16,4,503
+1039,The Mummy,1999-05-07,An adventurer accidentally awakens an ancient mummy.,25,10,504
+1040,Space Jam,1996-11-15,Basketball superstar Michael Jordan teams up with the Looney Tunes.,30,12,505
+1041,Hook,1991-12-11,"When Captain Hook kidnaps his children, an adult Peter Pan must return to Neverland.",20,6,501
+1042,Jumanji,1995-12-15,"When two kids find and play a magical board game, they release a man trapped in it.",22,7,502
+1043,GoldenEye,1995-11-17,James Bond must prevent a rogue agent from using a satellite weapon.,18,5,503
+1044,Mission: Impossible,1996-05-22,"An American agent, under false suspicion of disloyalty, must discover the real spy.",20,8,504
+1045,The Rock,1996-06-07,A mild-mannered chemist and an ex-con must break into Alcatraz to stop a rogue general.,15,4,505
+1046,Face/Off,1997-06-27,"In order to foil a terrorist plot, an FBI agent undergoes a face-transplant surgery.",12,3,501
+1047,Deep Impact,1998-05-08,A comet is hurtling toward Earth and humanity prepares for the worst.,14,4,502
+1048,Entrapment,1999-04-30,An insurance investigator is sent to track down an art thief.,10,2,503
+1049,Austin Powers: International Man of Mystery,1997-05-02,A secret agent is cryogenically frozen and brought back to the 90s.,25,10,504
+1050,The Truman Show,1998-06-05,An insurance salesman discovers his whole life is actually a reality TV show.,18,6,505
+1001,The Last Frontier,1992-05-14,A rugged western set in the late 19th century.,15,2,501
+1002,Midnight Shadows,1988-11-22,A tense noir thriller set in rain-soaked Chicago.,8,0,501
+1003,Galactic Odyssey,1979-08-30,Classic space opera exploring distant galaxies.,20,5,502
+1004,Summer Dreams,1995-06-12,A coming of age story about friendship.,12,4,503
+1005,Digital Chaos,1999-01-15,A hacker tries to stop a global financial collapse.,10,8,504
+1006,The Silent Witness,1991-03-09,Courtroom drama centered on a mysterious case.,5,1,505
+1007,Ocean Blue,1985-07-20,Documentary about the hidden life in coral reefs.,3,0,506
+1008,Urban Jungle,1994-10-05,Action movie following an undercover cop.,14,3,501
+1009,Fireside Tales,1982-12-25,Anthology of short horror stories.,7,0,502
+1010,Neon Dreams,1989-04-18,Cyberpunk investigation in a futuristic Tokyo.,9,2,503
+1011,Mountain Echoes,1997-09-12,Survival story of a climber lost in the Andes.,6,4,504
+1012,The Final Game,1993-11-30,Sports drama about a losing baseball team.,11,3,505
+1013,Desert Winds,1975-02-14,Historical drama set during the war.,4,0,506
+1014,Mystery at Sea,1990-08-01,An Agatha Christie style whodunit on a ship.,13,1,501
+1015,Golden Age,1960-05-20,A retrospective on Hollywood silent films.,2,0,502
+1016,Stormy Skies,1998-03-22,A disaster movie about a massive hurricane.,18,7,503
+1017,Broken Promises,1996-01-10,Family drama involving an inheritance dispute.,5,2,504
+1018,Lost in Time,1987-10-31,A time travel adventure to the Victorian era.,9,1,505
+1019,The Last Song,1999-12-12,Musical drama about an aspiring songwriter.,12,6,506
+1020,Hidden Treasures,1992-06-05,An adventure seeking lost pirate gold.,15,3,501
+1021,City Lights,1955-09-18,A classic romance set in New York.,1,0,502
+1022,Dark Corridor,1994-02-28,Psychological thriller inside an asylum.,6,1,503
+1023,Flight of Fantasy,1984-11-15,Animated family movie about a dragon.,20,2,504
+1024,Ancient Secrets,1996-07-07,Archaeologist finds a map to a hidden temple.,10,3,505
+1025,Winter Chill,1995-12-01,A mystery involving a murder at a ski resort.,8,2,506
+1026,Robot Revolution,1999-05-19,AI robots take over the factory floor.,14,9,501
+1027,The Quiet Room,1991-04-20,Drama about overcoming past trauma.,4,0,502
+1028,Speed Demon,1993-08-14,Street racing action film.,16,5,503
+1029,Island Escape,1988-06-25,Group of friends trapped on a deserted island.,7,1,504
+1030,Forest Spirits,1997-11-11,A folklore movie about magical creatures.,9,3,505
+1031,Concrete Walls,1990-03-03,Prison breakout thriller.,12,2,506
+1032,The Last Duke,1978-01-22,Period piece set in aristocratic England.,3,0,501
+1033,Alien Threat,1985-09-09,Sci-fi horror about an invasion.,11,1,502
+1034,Morning Sunshine,1996-05-05,Heartwarming comedy about a small town.,10,4,503
+1035,Iron Will,1994-10-10,Inspirational biography of an athlete.,7,2,504
+1036,Shadows of War,1989-12-12,A drama about soldiers during the conflict.,5,1,505
+1037,Deep Diver,1998-02-14,Underwater salvage mission gone wrong.,8,4,506
+1038,The Big Heist,1992-07-21,A crew plans to rob a bank vault.,15,3,501
+1039,School Days,1983-04-01,High school comedy classic.,6,0,502
+1040,The Last Bullet,1995-09-30,A lone gunman seeks justice.,13,4,503
+1041,Crystal Lake,1980-05-15,Slasher horror film.,10,2,504
+1042,Road to Nowhere,1997-06-20,An adventure across America.,9,3,505
+1043,Night Stalker,1991-11-05,Investigation of a mysterious serial killer.,7,1,506
+1044,Garden Secrets,1994-08-12,A mystery set in an old manor.,4,0,501
+1045,Windy Heights,1987-03-14,A drama about a family on a farm.,5,0,502
+1046,Cyber War,1999-09-09,Advanced cyber warfare simulation.,12,10,503
+1047,Lost and Found,1996-01-25,A journey to find a lost sibling.,8,2,504
+1048,Firestorm,1998-12-05,Action film about professional firefighters.,14,6,505
+1049,The Last Train,1993-10-15,Thriller on a transcontinental train.,11,3,506
+1050,Blue Horizon,1986-06-30,Travel adventure film.,3,0,501

@@ -1,0 +1,501 @@
+ID,Movie_Title,Movie_date,Movie_Desc,VHS_Qty,DVD_Qty
+1,The Matrix,1999-03-31,A computer hacker learns about the true nature of his reality.,15,8
+2,Jurassic Park,1993-06-11,A pragmatic paleontologist visiting an island theme park is tasked with protecting two kids.,22,4
+3,Pulp Fiction,1994-10-14,"The lives of two mob hitmen, a boxer, a gangster and his wife intertwine.",18,5
+4,The Lion King,1994-06-15,Lion prince Simba and his father are targeted by his bitter uncle.,30,2
+5,Forrest Gump,1994-07-06,"The presidencies of Kennedy and Johnson, the Vietnam War, and the Watergate scandal.",25,6
+6,Fight Club,1999-10-15,An insomniac office worker and a devil-may-care soap maker form an underground fight club.,12,9
+7,The Shawshank Redemption,1994-09-22,"Two imprisoned men bond over a number of years, finding solace and eventual redemption.",14,7
+8,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a young boy from a more advanced model.,20,3
+9,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love with a kind but poor artist aboard the RMS Titanic.,40,10
+10,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,16,4
+11,The Silence of the Lambs,1991-02-14,A young F.B.I. cadet must receive the help of an incarcerated cannibal killer.,19,5
+12,Seven,1995-09-22,"Two detectives, a rookie and a veteran, hunt a serial killer who uses the seven deadly sins.",13,6
+13,Saving Private Ryan,1998-07-24,"Following the Normandy Landings, a group of U.S. soldiers go behind enemy lines.",24,8
+14,The Sixth Sense,1999-08-06,A boy who communicates with spirits seeks the help of a disheartened child psychologist.,17,9
+15,Back to the Future,1985-07-03,Marty McFly is sent thirty years into the past in a time-traveling DeLorean.,28,2
+16,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces with a Jedi Knight to save the galaxy from the Empire.,35,1
+17,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants who stole a ship in space.,8,3
+18,The Usual Suspects,1995-08-16,A sole survivor tells of the twisty events leading up to a horrific gun battle.,11,5
+19,Schindler's List,1993-12-15,Oskar Schindler becomes concerned for his Jewish workforce during the Holocaust.,15,4
+20,Aliens,1986-07-18,Ellen Ripley returns to the planet where her crew encountered the hostile creature.,21,2
+21,Die Hard,1988-07-15,An NYPD officer tries to save his wife and several others taken hostage by terrorists.,26,3
+22,Ghostbusters,1984-06-08,Three former parapsychology professors set up a ghost removal service.,23,1
+23,Indiana Jones and the Last Crusade,1989-05-24,"Indiana Jones searches for his father, a kidnapped medievalist who vanished.",19,2
+24,Toy Story,1995-11-22,A cowboy doll is profoundly threatened when a new spaceman action figure replaces him.,32,6
+25,The Truman Show,1998-06-05,An insurance salesman discovers his whole life is actually a reality TV show.,14,7
+26,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help a friendly alien escape Earth.,29,2
+27,Jaws,1975-06-20,A giant man-eating shark terrorizes a summer resort town.,20,1
+28,The Breakfast Club,1985-02-15,Five high school students meet in Saturday detention and discover they have a lot in common.,18,3
+29,Heat,1995-12-15,A group of professional bank robbers start to feel the pressure from the police.,12,5
+30,Groundhog Day,1993-02-12,A weatherman finds himself living the same day over and over again.,16,4
+31,Reservoir Dogs,1992-10-09,"When a simple jewelry heist goes horribly wrong, the survivors begin to suspect a traitor.",9,6
+32,The Princess Bride,1987-09-25,A farmhand must rescue his true love from a loathsome prince.,15,4
+33,Office Space,1999-02-19,Three company workers who hate their jobs decide to rebel against their greedy boss.,10,8
+34,Speed,1994-06-10,A police officer tries to save civilians on a bus rigged to explode if it slows down.,22,3
+35,GoldenEye,1995-11-17,James Bond must prevent a rogue agent from using a satellite weapon.,18,4
+36,Total Recall,1990-06-01,"When a man goes for virtual vacation memories of Mars, he discovers he's actually a spy.",14,2
+37,Independence Day,1996-07-03,The aliens are coming and their goal is to invade and destroy Earth.,27,5
+38,Men in Black,1997-07-02,A secret organization that polices extraterrestrial interactions on Earth.,24,6
+39,The Mummy,1999-05-07,An adventurer accidentally awakens a cursed high priest.,15,7
+40,Face/Off,1997-06-27,"In order to foil a terrorist plot, an FBI agent undergoes a dangerous surgery.",13,4
+41,The Fugitive,1993-08-06,A doctor is wrongly accused of murdering his wife and tries to prove his innocence.,19,3
+42,Top Gun,1986-05-16,"As students at the Navy's elite fighter weapons school compete, one shows off.",28,2
+43,Batman,1989-06-23,The Dark Knight of Gotham City begins his war on crime.,25,1
+44,The Big Lebowski,1998-03-06,A well-meaning slacker is mistaken for a millionaire of the same name.,11,7
+45,Braveheart,1995-05-24,A Scottish warrior leads his countrymen in a rebellion against English rule.,20,4
+46,Armageddon,1998-07-01,A group of roughneck drillers are sent to stop an asteroid from hitting Earth.,23,6
+47,A Bug's Life,1998-11-25,An ant tries to find warriors to save his colony from grasshoppers.,26,8
+48,Good Will Hunting,1997-12-05,A janitor at M.I.T. has a gift for mathematics but needs help finding direction.,16,5
+49,Misery,1990-11-30,A famous author is rescued from a car crash by an obsessed fan.,12,3
+50,Philadelphia,1993-12-23,A lawyer fighting for justice against his former firm which fired him for having AIDS.,10,4
+1,The Shawshank Redemption,1994-09-22,A banker is sentenced to life in Shawshank State Penitentiary.,15,8
+2,Pulp Fiction,1994-10-14,The lives of two mob hitmen and a boxer intertwine in LA.,22,12
+3,The Matrix,1999-03-31,A computer hacker learns the reality of his existence.,40,25
+4,Fight Club,1999-10-15,An insomniac office worker starts an underground fight club.,35,20
+5,Jurassic Park,1993-06-11,A theme park suffers a major power breakdown.,50,30
+6,Forrest Gump,1994-07-06,A simple man finds himself in history's most iconic moments.,45,28
+7,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,18,10
+8,The Silence of the Lambs,1991-02-14,A young FBI cadet must receive the help of a cannibal.,20,15
+9,Schindler's List,1993-12-15,An industrialist saves Jews during the Holocaust.,12,5
+10,Seven,1995-09-22,Two detectives hunt a serial killer obsessed with sins.,25,18
+11,The Usual Suspects,1995-08-16,A sole survivor tells the story of a criminal mastermind.,14,9
+12,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a young boy.,32,22
+13,The Lion King,1994-06-15,A young lion cub prince flees his kingdom.,60,45
+14,Toy Story,1995-11-22,A cowboy doll is threatened by a new space action figure.,55,40
+15,Saving Private Ryan,1998-07-24,US soldiers go behind enemy lines to retrieve a soldier.,30,20
+16,The Sixth Sense,1999-08-06,A boy communicates with spirits that do not know they are dead.,28,19
+17,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants.,10,4
+18,Aliens,1986-07-18,Ripley returns to the planet where her crew encountered aliens.,15,7
+19,Back to the Future,1985-07-03,A teenager is sent thirty years into the past.,48,35
+20,Raiders of the Lost Ark,1981-06-12,Indiana Jones searches for the Ark of the Covenant.,38,25
+21,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces to save the galaxy.,50,30
+22,The Godfather,1972-03-24,The aging patriarch transfers control of his empire.,20,12
+23,Alien,1979-06-22,The crew of a commercial space tug encounters a deadly lifeform.,12,6
+24,Die Hard,1988-07-15,A cop battles terrorists in a LA skyscraper.,35,22
+25,Ghostbusters,1984-06-08,Parapsychologists start a ghost-catching business.,42,28
+26,The Breakfast Club,1985-02-15,Five high school students spend a Saturday in detention.,25,15
+27,Speed,1994-06-10,A police officer tries to save civilians on a rigged bus.,30,18
+28,Heat,1995-12-15,A master criminal tries to pull off one last heist.,16,10
+29,Independence Day,1996-07-03,The aliens are coming and their goal is to invade.,45,30
+30,Titanic,1997-12-19,An aristocrat falls in love with a poor artist on the Titanic.,65,50
+31,Men in Black,1997-07-02,Secret agents regulate extraterrestrial life on Earth.,38,25
+32,Armageddon,1998-07-01,NASA sends a team of drillers to stop an asteroid.,30,20
+33,The Truman Show,1998-06-05,A man discovers his entire life is a reality show.,22,14
+34,The Mummy,1999-05-07,An adventurer accidentally awakens an ancient mummy.,28,18
+35,Notting Hill,1999-05-21,A bookshop owner falls for a famous actress.,20,12
+36,Office Space,1999-02-19,Employees plot to commit computer fraud.,15,8
+37,Good Will Hunting,1997-12-05,A janitor at MIT has a gift for mathematics.,18,10
+38,Jaws,1975-06-20,A giant man-eating shark terrorizes a beach town.,25,15
+39,E.T. the Extra-Terrestrial,1982-06-11,A boy befriends a gentle alien stranded on Earth.,40,25
+40,Top Gun,1986-05-16,As students at the Navy's fighter weapons school.,32,20
+41,Dirty Dancing,1987-08-21,A young woman falls in love with a dance instructor.,28,16
+42,Home Alone,1990-11-16,An eight-year-old boy protects his home from burglars.,55,40
+43,Mrs. Doubtfire,1993-11-24,A father disguises himself as a housekeeper.,35,22
+44,Speed,1994-06-10,A bomb on a city bus forces it to maintain speed.,22,14
+45,Clueless,1995-07-19,A wealthy high school student helps her friends.,25,15
+46,Jerry Maguire,1996-12-13,A sports agent has a moral epiphany.,20,12
+47,Face/Off,1997-06-27,An FBI agent undergoes surgery to swap faces.,18,10
+48,American Beauty,1999-09-15,A father has a midlife crisis.,15,9
+49,The Big Lebowski,1998-03-06,A slacker is mistaken for a millionaire.,12,7
+50,Casino,1995-11-22,A tale of greed and power in Las Vegas.,14,8
+1,The Matrix,1999-03-31,A computer hacker learns the truth about reality.,15,8
+2,Jurassic Park,1993-06-11,Genetically engineered dinosaurs escape their park.,22,5
+3,Pulp Fiction,1994-10-14,The lives of two mob hitmen intertwine.,18,12
+4,The Shawshank Redemption,1994-09-23,A banker is sentenced to life in prison.,20,10
+5,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back to protect a boy.,25,7
+6,Forrest Gump,1994-07-06,A man with a low IQ witnesses historical events.,30,15
+7,The Silence of the Lambs,1991-02-14,An FBI trainee seeks help from a cannibal.,12,6
+8,Star Wars: A New Hope,1977-05-25,A farm boy joins a rebellion against an empire.,40,20
+9,Fight Club,1999-10-15,An insomniac office worker starts a fight club.,14,9
+10,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,17,8
+11,Blade Runner,1982-06-25,A detective hunts down rogue androids.,10,4
+12,Back to the Future,1985-07-03,A teen travels back in time in a DeLorean.,35,18
+13,Seven,1995-09-22,Two detectives track a killer obsessed with sins.,19,11
+14,The Usual Suspects,1995-08-16,A sole survivor tells of a heist gone wrong.,13,6
+15,Saving Private Ryan,1998-07-24,Soldiers search for a private behind enemy lines.,28,14
+16,Alien,1979-05-25,A space crew encounters a deadly lifeform.,11,5
+17,The Empire Strikes Back,1980-05-21,The rebels face attacks from the Empire.,38,19
+18,Raiders of the Lost Ark,1981-06-12,An archaeologist searches for the Ark of the Covenant.,33,16
+19,The Sixth Sense,1999-08-06,A boy communicates with dead people.,24,13
+20,Heat,1995-12-15,A bank robber and a cop engage in a pursuit.,15,7
+21,Die Hard,1988-07-15,An officer saves hostages in a skyscraper.,29,12
+22,Ghostbusters,1984-06-08,Scientists form a ghost catching business.,26,10
+23,Reservoir Dogs,1992-10-23,A jewelry heist goes horribly wrong.,9,4
+24,The Truman Show,1998-06-05,A man discovers his life is a TV show.,21,9
+25,Speed,1994-06-10,A bus must stay above 50 mph to avoid bombing.,23,8
+26,Titanic,1997-12-19,A romance blossoms on the doomed ship.,45,20
+27,Fargo,1996-03-08,A kidnapping goes wrong in snowy Minnesota.,14,6
+28,Braveheart,1995-05-24,A warrior leads the Scots to independence.,19,9
+29,Toy Story,1995-11-22,Toys come to life when humans are away.,35,15
+30,Independence Day,1996-07-03,Aliens invade the Earth on July 4th.,32,11
+31,Men in Black,1997-07-02,Secret agents police alien activity on Earth.,27,12
+32,Home Alone,1990-11-16,A boy defends his home from burglars.,42,16
+33,The Shining,1980-05-23,A hotel caretaker descends into madness.,16,7
+34,E.T. the Extra-Terrestrial,1982-06-11,A boy befriends a gentle alien.,39,14
+35,Jaws,1975-06-20,A man-eating shark terrorizes a beach town.,25,9
+36,The Goonies,1985-06-07,Kids hunt for pirate treasure.,28,10
+37,Top Gun,1986-05-16,A pilot trains at an elite fighter school.,34,12
+38,Groundhog Day,1993-02-12,A weatherman repeats the same day.,22,8
+39,Apollo 13,1995-06-30,A mission to the moon suffers a malfunction.,18,7
+40,Total Recall,1990-06-01,A construction worker goes to Mars.,15,5
+41,GoldenEye,1995-11-17,James Bond stops a secret weapon.,20,9
+42,Mrs. Doubtfire,1993-11-24,A father dresses as a nanny to see his kids.,26,10
+43,The Breakfast Club,1985-02-15,Five students spend Saturday in detention.,23,8
+44,Dirty Dancing,1987-08-21,A girl learns to dance while on vacation.,24,7
+45,Grease,1978-06-16,A musical romance set in the 1950s.,30,11
+46,The Lion King,1994-06-15,A lion cub takes his place as king.,48,18
+47,Pretty Woman,1990-03-23,A businessman falls for a prostitute.,27,10
+48,Clueless,1995-07-19,A wealthy teen navigates high school.,19,6
+49,Ghost,1990-07-13,A man's ghost protects his girlfriend.,21,9
+50,Twister,1996-05-10,Storm chasers track tornados.,25,10
+1,The Matrix,1999-03-31,A computer hacker learns the truth about reality.,45,12
+2,Jurassic Park,1993-06-11,Genetically engineered dinosaurs escape their enclosure.,88,5
+3,Pulp Fiction,1994-10-14,The lives of two mob hitmen intertwine.,62,8
+4,Forrest Gump,1994-07-06,A slow-witted man witnesses key historical events.,95,10
+5,Titanic,1997-12-19,A romance blossoms on the ill-fated ship.,120,2
+6,The Shawshank Redemption,1994-09-23,Two imprisoned men bond over decades.,55,9
+7,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back to protect a boy.,77,6
+8,The Lion King,1994-06-15,A young lion prince flees his kingdom.,150,1
+9,Seven,1995-09-22,Detectives hunt a serial killer obsessed with sins.,40,7
+10,Goodfellas,1990-09-19,The rise and fall of a mob associate.,38,4
+11,Saving Private Ryan,1998-07-24,Soldiers search for a paratrooper in WWII.,66,11
+12,Fight Club,1999-10-15,An insomniac forms an underground fight club.,30,15
+13,The Silence of the Lambs,1991-02-14,An FBI trainee seeks help from a cannibal.,48,6
+14,Back to the Future,1985-07-03,A teenager travels back to 1955 in a car.,92,3
+15,Star Wars: A New Hope,1977-05-25,A farm boy joins a rebellion against an empire.,110,4
+16,The Sixth Sense,1999-08-06,A psychologist treats a boy seeing ghosts.,52,14
+17,Independence Day,1996-07-03,Aliens invade earth on Independence Day.,85,8
+18,The Truman Show,1998-06-05,A man discovers his life is a TV show.,42,9
+19,Speed,1994-06-10,A bomb is placed on a city bus.,60,5
+20,Blade Runner,1982-06-25,A cop hunts bioengineered androids.,25,8
+21,Alien,1979-05-25,A crew encounters a deadly extraterrestrial.,33,4
+22,Schindler's List,1993-12-15,A man saves Jews during the Holocaust.,40,5
+23,Ghost,1990-07-13,A murdered man protects his girlfriend as a ghost.,70,3
+24,Aladdin,1992-11-25,A street urchin finds a magic lamp.,140,2
+25,Die Hard,1988-07-15,An NYPD officer fights terrorists in a skyscraper.,80,4
+26,Men in Black,1997-07-02,Secret agents police extraterrestrials on Earth.,65,9
+27,Home Alone,1990-11-16,A young boy defends his home from burglars.,160,1
+28,The Usual Suspects,1995-08-16,A sole survivor tells a complex crime story.,35,7
+29,Toy Story,1995-11-22,Toys come to life when humans aren't around.,130,5
+30,Groundhog Day,1993-02-12,A weatherman relives the same day repeatedly.,50,6
+31,Se7en,1995-09-22,Dark thriller about a killer using sins.,44,8
+32,The Fugitive,1993-08-06,A man wrongly accused of murder hunts the killer.,75,4
+33,Apollo 13,1995-06-30,Astronauts try to return to Earth safely.,55,6
+34,Batman,1989-06-23,A vigilante fights crime in Gotham City.,90,3
+35,Total Recall,1990-06-01,A man discovers his memories might be fake.,45,5
+36,GoldenEye,1995-11-17,James Bond prevents a satellite attack.,68,7
+37,Jaws,1975-06-20,A giant shark terrorizes a beach town.,100,2
+38,The Fifth Element,1997-05-07,A taxi driver becomes involved in saving Earth.,40,10
+39,Point Break,1991-07-12,An FBI agent infiltrates a gang of surfers.,30,4
+40,Basic Instinct,1992-03-20,A detective investigates a crime writer.,48,3
+41,Dances with Wolves,1990-11-21,A soldier forms a bond with a Native tribe.,55,2
+42,The Green Mile,1999-12-10,A death row guard discovers a prisoner with gifts.,32,12
+43,Pretty Woman,1990-03-23,A wealthy businessman hires a prostitute.,115,1
+44,Top Gun,1986-05-16,A pilot attends elite fighter school.,95,4
+45,Casino,1995-11-22,Mobsters run a casino in Las Vegas.,35,8
+46,E.T. the Extra-Terrestrial,1982-06-11,A boy helps an alien return home.,140,2
+47,Reservoir Dogs,1992-10-23,A heist gone wrong leads to paranoia.,28,9
+48,Clueless,1995-07-19,A rich high school girl plays matchmaker.,62,5
+49,Braveheart,1995-05-24,William Wallace leads the Scots to freedom.,72,6
+50,The Mummy,1999-05-07,An explorer wakes an ancient Egyptian priest.,58,11
+1,The Shawshank Redemption,1994-09-22,Two imprisoned men bond over a number of years.,15,8
+2,The Godfather,1972-03-24,The aging patriarch of an organized crime dynasty.,12,10
+3,Pulp Fiction,1994-10-14,The lives of two mob hitmen and a boxer intertwine.,20,5
+4,Schindler's List,1993-12-15,A businessman saves Jewish refugees during the Holocaust.,18,4
+5,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces to save the galaxy.,30,12
+6,Jurassic Park,1993-06-11,A theme park suffers a major security breakdown.,25,15
+7,Forrest Gump,1994-07-06,A man with a low IQ witnesses historical events.,22,9
+8,The Matrix,1999-03-31,A hacker learns about the true nature of reality.,40,20
+9,The Silence of the Lambs,1991-02-14,A young FBI cadet seeks help from a cannibal.,14,6
+10,Seven,1995-09-22,Two detectives hunt a serial killer using sins.,16,7
+11,Blade Runner,1982-06-25,A blade runner must pursue four replicants.,8,3
+12,Back to the Future,1985-07-03,Marty McFly travels back to 1955.,28,10
+13,Alien,1979-05-25,The crew of a spacecraft encounters a deadly lifeform.,10,4
+14,The Terminator,1984-10-26,A cyborg is sent from the future to kill Sarah Connor.,22,6
+15,Fight Club,1999-10-15,An insomniac office worker starts an underground club.,25,15
+16,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,12,5
+17,Saving Private Ryan,1998-07-24,Soldiers go behind enemy lines to retrieve a private.,20,18
+18,The Usual Suspects,1995-08-16,A sole survivor tells the story of a heist.,15,4
+19,Leon: The Professional,1994-09-14,A professional assassin takes in a young girl.,14,6
+20,The Empire Strikes Back,1980-05-21,The Rebels face attack from the Imperial forces.,26,10
+21,Raiders of the Lost Ark,1981-06-12,Archeologist Indiana Jones seeks the Ark of the Covenant.,24,8
+22,The Lion King,1994-06-15,A lion prince flees his kingdom after his father's death.,50,25
+23,Titanic,1997-12-19,A young woman falls for an artist on the Titanic.,45,30
+24,Toy Story,1995-11-22,A cowboy doll is profoundly threatened by a new spaceman.,35,20
+25,Die Hard,1988-07-15,An officer battles terrorists in a LA skyscraper.,28,12
+26,Jaws,1975-06-20,A giant man-eating shark terrorizes a summer resort.,18,5
+27,Seven Samurai,1954-04-26,Villagers hire samurai to defend their crops.,5,2
+28,Psycho,1960-06-16,A secretary checks into a motel run by a disturbed man.,9,3
+29,The Shining,1980-05-23,A family heads to an isolated hotel for the winter.,12,6
+30,Taxi Driver,1976-02-08,A mentally unstable veteran works as a taxi driver.,7,2
+31,Reservoir Dogs,1992-10-23,A jewelry heist goes wrong.,10,4
+32,Fargo,1996-03-08,A pregnant police chief investigates a series of homicides.,13,7
+33,Ghostbusters,1984-06-08,Three scientists set up a ghost-removal service.,22,9
+34,Good Will Hunting,1997-12-05,A janitor at MIT has a gift for mathematics.,15,8
+35,The Big Lebowski,1998-03-06,A case of mistaken identity involving a wealthy man.,14,9
+36,Heat,1995-12-15,A group of professional bank robbers start to slip up.,16,6
+37,Trainspotting,1996-02-23,A group of heroin addicts live through life in Scotland.,11,3
+38,Apollo 13,1995-06-30,NASA must devise a strategy to return Apollo 13 safely.,19,10
+39,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help an alien.,30,12
+40,Blade Runner,1982-06-25,A blade runner must pursue replicants.,8,3
+41,The Sixth Sense,1999-08-06,A boy who communicates with spirits seeks help.,25,18
+42,Groundhog Day,1993-02-12,A weatherman finds himself living the same day repeatedly.,18,8
+43,Men in Black,1997-07-02,Secret agents monitor extraterrestrial activity on Earth.,22,15
+44,Total Recall,1990-06-01,A man discovers his memory might be fake.,12,4
+45,GoldenEye,1995-11-17,James Bond must prevent a rogue agent from using a weapon.,20,10
+46,Speed,1994-06-10,A cop must prevent a bomb from exploding on a bus.,18,6
+47,Pretty Woman,1990-03-23,A wealthy businessman hires a prostitute as a companion.,15,5
+48,The Breakfast Club,1985-02-15,Five high school students meet in Saturday detention.,17,8
+49,Top Gun,1986-05-16,As students at the Navy's elite fighter school compete.,21,7
+50,Independence Day,1996-07-03,Aliens invade Earth in massive spaceships.,28,14
+1,The Shawshank Redemption,1994-09-22,Two imprisoned men bond over a number of years.,15,8
+2,The Godfather,1972-03-24,The aging patriarch of an organized crime dynasty transfers control.,12,5
+3,Pulp Fiction,1994-10-14,"The lives of two mob hitmen, a boxer, and a gangster intertwine.",20,10
+4,Schindler's List,1993-12-15,"In German-occupied Poland during WWII, Oskar Schindler saves lives.",8,4
+5,The Empire Strikes Back,1980-05-21,The Rebels disperse after an Imperial attack on Hoth.,25,12
+6,The Matrix,1999-03-31,A hacker discovers the reality he lives in is a simulation.,30,22
+7,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,14,7
+8,Seven Samurai,1954-04-26,Villagers hire samurai to defend them from bandits.,3,2
+9,Forrest Gump,1994-07-06,The life of a man with a low IQ witnessing major events.,18,9
+10,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces to save the galaxy.,22,11
+11,Fight Club,1999-10-15,An insomniac office worker fights a soap maker.,24,16
+12,The Silence of the Lambs,1991-02-14,A young F.B.I. cadet must receive help from a cannibal.,16,8
+13,City of God,1997-08-30,Two boys growing up in a violent neighborhood of Rio.,5,3
+14,Saving Private Ryan,1998-07-24,Soldiers go behind enemy lines to retrieve a paratrooper.,19,10
+15,The Usual Suspects,1995-08-16,The sole survivor tells of a twisty plot.,11,6
+16,The Green Mile,1999-12-10,Death row guards encounter a man with gifts.,13,7
+17,Leon: The Professional,1994-09-14,A professional assassin takes in a 12-year-old girl.,10,5
+18,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a boy.,28,14
+19,Back to the Future,1985-07-03,A teen is accidentally sent thirty years into the past.,21,12
+20,Alien,1979-05-25,A crew encounters a deadly lifeform on a spaceship.,9,4
+21,The Lion King,1994-06-15,Lion cub prince is tricked by his uncle.,45,20
+22,Jurassic Park,1993-06-11,A theme park suffers a major power breakdown.,26,15
+23,Toy Story,1995-11-22,A cowboy doll is threatened by a new spaceman.,35,18
+24,Heat,1995-12-15,A group of professional bank robbers start to get nervous.,8,4
+25,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants.,7,3
+26,The Big Lebowski,1998-03-06,The Dude is mistaken for a millionaire.,12,6
+27,Raiders of the Lost Ark,1981-06-12,Archaeologist Indiana Jones searches for the Ark.,18,9
+28,Ghostbusters,1984-06-08,Parapsychologists start a ghost-catching business.,15,7
+29,Die Hard,1988-07-15,A cop takes on terrorists in a skyscraper.,20,10
+30,Good Will Hunting,1997-12-05,A janitor at MIT has a gift for mathematics.,14,7
+31,The Truman Show,1998-06-05,An insurance salesman discovers his life is a reality show.,11,5
+32,Groundhog Day,1993-02-12,A weatherman lives the same day over and over.,13,6
+33,Jaws,1975-06-20,A giant man-eating shark terrorizes a summer resort.,9,4
+34,Rocky,1976-12-03,A small-time boxer gets a chance at the title.,10,5
+35,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help an alien.,17,8
+36,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love on the ship.,40,25
+37,The Breakfast Club,1985-02-15,Five high school students meet in Saturday detention.,12,6
+38,Reservoir Dogs,1992-09-02,"After a robbery, the criminals begin to suspect a traitor.",8,4
+39,Speed,1994-06-10,A police officer must prevent a bus from exploding.,15,8
+40,The Sixth Sense,1999-08-06,A child psychologist treats a young boy.,22,12
+41,Seven,1995-09-22,Two detectives hunt a serial killer.,13,7
+42,Platoon,1986-12-19,A young soldier in Vietnam faces a moral crisis.,6,3
+43,Independence Day,1996-07-03,"Aliens invade earth, mankind fights back.",25,14
+44,Men in Black,1997-07-02,Secret organization monitors extraterrestrial life.,19,10
+45,Total Recall,1990-06-01,Construction worker gets caught in a dream conspiracy.,10,5
+46,Ghost,1990-07-13,A murdered man tries to protect his lover.,14,7
+47,Pretty Woman,1990-03-23,A wealthy businessman hires a prostitute as a companion.,16,8
+48,The Fugitive,1993-08-06,A doctor is wrongly accused of his wife's murder.,12,6
+49,Apollo 13,1995-06-30,NASA must devise a strategy to return Apollo 13 to Earth.,9,4
+50,GoldenEye,1995-11-17,James Bond must prevent a rogue agent from using a weapon.,15,8
+1,The Shawshank Redemption,1994-09-22,A banker is sentenced to life in Shawshank State Penitentiary.,15,8
+2,Pulp Fiction,1994-10-14,"The lives of two mob hitmen, a boxer, a gangster and his wife.",12,5
+3,The Godfather,1972-03-24,The aging patriarch of an organized crime dynasty transfers control.,20,10
+4,The Matrix,1999-03-31,A computer hacker learns about the true nature of his reality.,25,15
+5,Jurassic Park,1993-06-11,A pragmatic paleontologist visiting a theme park.,18,7
+6,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces to save the galaxy.,30,12
+7,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants.,8,4
+8,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a boy.,14,6
+9,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,11,5
+10,Forrest Gump,1994-07-06,The life of a man with a low IQ who witnesses key historical events.,22,9
+11,Aliens,1986-07-18,Ellen Ripley returns to the planet where her crew encountered the alien.,10,3
+12,Back to the Future,1985-07-03,Marty McFly is sent thirty years into the past.,28,14
+13,Fight Club,1999-10-15,An insomniac office worker and a soap maker form an underground club.,19,10
+14,Seven,1995-09-22,Two detectives track a serial killer using the seven deadly sins.,13,6
+15,Jaws,1975-06-20,A giant man-eating shark terrorizes a summer resort town.,16,5
+16,Raiders of the Lost Ark,1981-06-12,Archaeologist Indiana Jones races against Nazis.,24,11
+17,The Silence of the Lambs,1991-02-14,An FBI trainee seeks help from a cannibalistic serial killer.,17,8
+18,Die Hard,1988-07-15,A NYC cop battles terrorists in a Los Angeles skyscraper.,21,9
+19,Saving Private Ryan,1998-07-24,Soldiers go behind enemy lines to retrieve a paratrooper.,26,13
+20,The Usual Suspects,1995-08-16,The sole survivor tells of a heist gone wrong.,9,4
+21,Gladiator,1999-12-15,A betrayed general seeks revenge against a corrupt emperor.,15,7
+22,The Lion King,1994-06-15,A lion cub is tricked into exile by his evil uncle.,40,20
+23,Toy Story,1995-11-22,A cowboy doll is threatened and jealous when a new spaceman arrives.,35,18
+24,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love with a poor artist.,45,25
+25,Ghostbusters,1984-06-08,Three parapsychologists start a ghost-catching business.,23,10
+26,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help a friendly alien.,27,12
+27,The Shining,1980-05-23,A family heads to an isolated hotel for the winter.,12,6
+28,Alien,1979-05-25,The crew of a spacecraft encounters a deadly lifeform.,9,3
+29,Taxi Driver,1976-02-08,A mentally unstable veteran works as a night-time taxi driver.,7,2
+30,Psycho,1960-06-16,A secretary on the run checks into a motel run by a disturbed man.,10,4
+31,Vertigo,1958-05-28,A detective with a fear of heights falls for a mysterious woman.,6,2
+32,Citizen Kane,1941-05-01,A newspaper tycoon dies alone.,4,1
+33,Casablanca,1942-11-26,A cynical nightclub owner encounters a former lover.,8,3
+34,The Wizard of Oz,1939-08-25,Dorothy is swept away to a magical land.,20,8
+35,Star Wars: Empire Strikes Back,1980-05-21,The Rebels scatter after an attack on the ice planet Hoth.,26,12
+36,Blade,1998-08-21,A half-vampire hunts vampires.,11,5
+37,Speed,1994-06-10,A police officer must prevent a bomb from exploding on a bus.,14,6
+38,Apollo 13,1995-06-30,NASA must devise a strategy to return Apollo 13 to Earth.,18,8
+39,Groundhog Day,1993-02-12,A weatherman finds himself reliving the same day.,16,7
+40,Total Recall,1990-06-01,A construction worker discovers he is a secret agent.,12,5
+41,The Fugitive,1993-08-06,A doctor wrongly accused of murder hunts for the real killer.,15,7
+42,Heat,1995-12-15,A group of professional bank robbers start to feel the heat.,13,6
+43,Clueless,1995-07-19,A rich high school student plays matchmaker.,14,6
+44,Men in Black,1997-07-02,A secret organization monitors alien activity on Earth.,22,10
+45,Independence Day,1996-07-03,Aliens invade Earth with massive ships.,28,14
+46,The Truman Show,1998-06-05,An insurance salesman discovers his life is a TV show.,17,9
+47,Armageddon,1998-07-01,A team of drillers is sent to stop an asteroid.,20,10
+48,Reservoir Dogs,1992-10-23,"After a robbery goes wrong, criminals suspect a traitor.",9,4
+49,Schindler's List,1993-12-15,A businessman saves Jewish workers during the Holocaust.,12,5
+50,The Sixth Sense,1999-08-06,A child psychologist treats a boy who sees dead people.,21,11
+1,The Shawshank Redemption,1994-09-22,A banker is sentenced to life in Shawshank State Penitentiary for the murder of his wife.,12,8
+2,Pulp Fiction,1994-10-14,The lives of two mob hitmen and a boxer intertwine in four tales of violence.,15,5
+3,The Godfather,1972-03-24,The aging patriarch of an organized crime dynasty transfers control to his son.,20,10
+4,Schindler's List,1993-12-15,"In German-occupied Poland during WWII, Oskar Schindler gradually becomes concerned for his Jewish workforce.",10,4
+5,Forrest Gump,1994-07-06,A man with a low IQ has accomplished great things in his life.,25,12
+6,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces to save the galaxy from the Empire's world-destroying battle station.,30,15
+7,The Matrix,1999-03-31,A computer hacker learns about the true nature of his reality.,40,20
+8,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,18,6
+9,Fight Club,1999-10-15,An insomniac office worker and a devil-may-care soap maker form an underground fight club.,22,9
+10,The Silence of the Lambs,1991-02-14,A young F.B.I. cadet must receive the help of an incarcerated cannibal killer.,14,7
+11,Jurassic Park,1993-06-11,A pragmatic paleontologist visiting an almost complete theme park is tasked with protecting a couple of kids.,35,18
+12,Saving Private Ryan,1998-07-24,"Following the Normandy Landings, a group of U.S. soldiers go behind enemy lines to retrieve a paratrooper.",28,14
+13,Back to the Future,1985-07-03,Marty McFly is sent thirty years into the past in a time-traveling DeLorean.,32,16
+14,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect the son of a future resistance leader.,26,13
+15,Seven,1995-09-22,Two detectives hunt a serial killer who uses the seven deadly sins as his motives.,19,9
+16,Alien,1979-05-25,The crew of a commercial spacecraft encounters a deadly lifeform.,11,5
+17,The Lion King,1994-06-24,A lion prince flees his kingdom only to learn the true meaning of responsibility.,50,25
+18,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants who stole a ship in space.,9,4
+19,Raiders of the Lost Ark,1981-06-12,Archaeologist Indiana Jones ventures to find the biblical Ark of the Covenant.,24,12
+20,The Usual Suspects,1995-08-16,A sole survivor tells of the twisty events leading up to a horrific gun battle on a boat.,13,6
+21,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love with a kind but poor artist aboard the RMS Titanic.,45,20
+22,Ghostbusters,1984-06-08,Three parapsychologists forced out of their university funding set up a ghost-removal service.,21,11
+23,Die Hard,1988-07-15,An NYPD officer tries to save his wife and several others taken hostage by German terrorists.,27,14
+24,Toy Story,1995-11-22,A cowboy doll is profoundly threatened and jealous when a new spaceman action figure supplants him.,38,19
+25,Braveheart,1995-05-24,Scottish warrior William Wallace leads his countrymen in a rebellion to free his homeland from the tyranny of King Edward I.,17,8
+26,Heat,1995-12-15,A group of professional bank robbers start to feel the pressure from the police.,15,7
+27,The Shining,1980-05-23,A family heads to an isolated hotel for the winter where a sinister presence influences the father.,16,8
+28,Good Will Hunting,1997-12-05,"Will Hunting, a janitor at M.I.T., has a gift for mathematics, but needs help from a psychologist.",19,9
+29,Platoon,1986-12-19,A young recruit in Vietnam faces a moral crisis when confronted with the horrors of war.,10,4
+30,Speed,1994-06-10,A young police officer must prevent a bomb exploding aboard a city bus by keeping its speed above 50 mph.,22,11
+31,The Truman Show,1998-06-05,An insurance salesman discovers his whole life is actually a reality TV show.,20,10
+32,Total Recall,1990-06-01,"When a man goes for virtual vacation memories of the planet Mars, an unexpected and harrowing series of events forces him to go.",14,6
+33,Independence Day,1996-07-03,The aliens are coming and their goal is to invade and destroy Earth.,33,17
+34,Groundhog Day,1993-02-12,A weather man is reluctantly sent to cover a story about a weather forecasting event.,25,12
+35,Reservoir Dogs,1992-10-23,"When a simple jewelry heist goes horribly wrong, the surviving criminals begin to suspect that one of them is a police informant.",12,5
+36,Rocky,1976-12-03,A small-time boxer gets a rare chance to fight a heavy-weight champion.,29,14
+37,Jaws,1975-06-20,"When a killer shark unleashes chaos on a beach community, a police chief, a marine biologist, and an old sailor set out to hunt it.",23,11
+38,The Fugitive,1993-08-06,"Dr. Richard Kimble, wrongly accused of murdering his wife, must find the real killer while being pursued by a team of U.S. Marshals.",18,9
+39,Blade,1998-08-21,"A half-vampire, half-mortal man becomes a protector of the mortal race, while slaying evil vampires.",15,7
+40,The Fifth Element,1997-05-07,"In the colorful future, a cab driver unwittingly becomes the central figure in the search for a legendary cosmic weapon.",20,10
+41,Men in Black,1997-07-02,A police officer joins a secret organization that polices extraterrestrial interactions on Earth.,31,15
+42,True Lies,1994-07-15,"A fearless, globe-trotting, terrorist-battling secret agent has his life turned upside down when he discovers his wife might be having an affair.",19,9
+43,A Few Good Men,1992-12-11,A military lawyer defends two U.S. Marines accused of killing a fellow Marine.,14,7
+44,Clueless,1995-07-19,A rich high school student tries to boost a new pupil's popularity.,17,8
+45,GoldenEye,1995-11-17,James Bond must prevent an anti-satellite weapon from being used against London.,24,12
+46,Point Break,1991-07-12,An F.B.I. Agent goes undercover to catch a gang of surfers who may be bank robbers.,13,6
+47,Apollo 13,1995-06-30,NASA must devise a strategy to return Apollo 13 to Earth safely after the spacecraft undergoes massive internal damage.,21,10
+48,Dances with Wolves,1990-11-21,Lieutenant John Dunbar is assigned to a remote western Civil War outpost and befriends a tribe of wolves.,16,8
+49,The Big Lebowski,1998-03-06,A slacker known as the Dude is mistaken for a millionaire and finds himself caught in a web of kidnapping and ransom.,18,9
+50,Face/Off,1997-06-27,"In order to foil a terrorist plot, an F.B.I. agent undergoes facial transplant surgery and assumes the identity of a criminal.",22,11
+1,The Shawshank Redemption,1994-09-22,A banker is sentenced to life in Shawshank State Penitentiary.,15,8
+2,Pulp Fiction,1994-10-14,"The lives of two mob hitmen, a boxer, and a gangster's wife intertwine.",12,5
+3,The Godfather,1972-03-24,The aging patriarch of an organized crime dynasty transfers control to his son.,20,12
+4,Schindler's List,1993-12-15,A German industrialist saves Jewish lives during the Holocaust.,10,4
+5,Jurassic Park,1993-06-11,A theme park suffers a major power breakdown that allows dinosaurs to roam.,25,15
+6,The Matrix,1999-03-31,A computer hacker learns the truth about reality.,30,20
+7,Forrest Gump,1994-07-06,A slow-witted man witnesses and influences several historical events.,18,7
+8,The Silence of the Lambs,1991-02-14,A young F.B.I. cadet must receive the help of an incarcerated cannibal.,14,6
+9,Star Wars: A New Hope,1977-05-25,Luke Skywalker joins forces to save the galaxy from the Empire.,35,25
+10,The Lion King,1994-06-24,Lion prince Simba flees his kingdom only to return to reclaim his throne.,40,30
+11,Goodfellas,1990-09-19,The story of Henry Hill and his life in the mob.,12,5
+12,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back in time to protect a young boy.,22,10
+13,Back to the Future,1985-07-03,Marty McFly travels back in time to 1955.,28,14
+14,Raiders of the Lost Ark,1981-06-12,Indiana Jones searches for the Ark of the Covenant.,19,9
+15,The Empire Strikes Back,1980-05-21,Darth Vader is determined to capture Luke Skywalker.,32,22
+16,Saving Private Ryan,1998-07-24,Soldiers go behind enemy lines to retrieve a paratrooper.,16,8
+17,Alien,1979-05-25,The crew of a commercial spacecraft encounters a deadly lifeform.,10,4
+18,Blade Runner,1982-06-25,A blade runner must pursue and terminate four replicants.,8,3
+19,The Sixth Sense,1999-08-06,A boy who communicates with spirits seeks the help of a psychologist.,20,12
+20,Fight Club,1999-10-15,An insomniac office worker and a devil-may-care soap maker form an underground fight club.,15,9
+21,Jaws,1975-06-20,A giant man-eating shark terrorizes a summer resort town.,24,11
+22,E.T. the Extra-Terrestrial,1982-06-11,A troubled child summons the courage to help a friendly alien escape Earth.,30,18
+23,Seven,1995-09-22,Two detectives hunt a serial killer who uses the seven deadly sins.,14,6
+24,The Usual Suspects,1995-08-16,A sole survivor tells of the twisty events leading up to a gun battle.,11,5
+25,Braveheart,1995-05-24,William Wallace leads the Scots in a war for independence.,13,6
+26,Titanic,1997-12-19,A seventeen-year-old aristocrat falls in love with a kind but poor artist.,50,40
+27,Toy Story,1995-11-22,A cowboy doll is profoundly threatened when a new space ranger figure supplants him.,35,25
+28,The Shining,1980-05-23,A family heads to an isolated hotel for the winter.,12,5
+29,Ghostbusters,1984-06-08,Three former parapsychology professors set up a ghost-removal service.,22,10
+30,Die Hard,1988-07-15,An NYPD officer tries to save his wife from terrorists.,26,14
+31,Psycho,1960-06-16,A secretary on the run checks into a remote motel run by a disturbed man.,7,2
+32,Taxi Driver,1976-02-08,A mentally unstable Vietnam War veteran works as a night-time taxi driver.,9,3
+33,The Breakfast Club,1985-02-15,Five high school students meet in Saturday detention.,18,9
+34,Blade,1998-08-21,"A half-vampire, half-mortal man hunts down vampires.",15,7
+35,The Big Lebowski,1998-03-06,A laid-back bowling enthusiast is mistaken for a millionaire.,11,6
+36,Good Will Hunting,1997-12-05,"Will Hunting, a janitor at M.I.T., has a gift for mathematics.",14,8
+37,Speed,1994-06-10,A police officer tries to save civilians on a rigged bus.,20,10
+38,Home Alone,1990-11-16,An eight-year-old boy must protect his home from burglars.,45,35
+39,Heat,1995-12-15,A group of professional bank robbers start to feel the pressure from police.,10,4
+40,Seven Samurai,1954-04-26,Farmers hire samurai to combat bandits.,5,1
+41,Apocalypse Now,1979-08-15,A captain is sent to assassinate a renegade colonel in Vietnam.,8,3
+42,Clockwork Orange,1971-12-19,A delinquent is jailed and volunteers for an experimental aversion therapy.,6,2
+43,The Truman Show,1998-06-05,An insurance salesman discovers his whole life is a reality show.,19,10
+44,Total Recall,1990-06-01,A construction worker discovers he is a secret agent.,14,7
+45,Dr. Strangelove,1964-01-29,An unhinged general triggers a path to nuclear holocaust.,4,1
+46,Reservoir Dogs,1992-10-23,"After a simple robbery goes wrong, the surviving criminals suspect each other.",9,4
+47,Groundhog Day,1993-02-12,A weatherman finds himself reliving the same day over and over.,25,15
+48,Trainspotting,1996-02-23,A group of heroin addicts look for a way out of their lives.,8,3
+49,Men in Black,1997-07-02,A secret organization polices extraterrestrial populations on Earth.,30,20
+50,Face/Off,1997-06-27,An FBI agent undergoes a transplant to assume the appearance of a terrorist.,12,6
+1,The Matrix,1999-03-31,A computer hacker learns about the true nature of his reality.,15,8
+2,Jurassic Park,1993-06-11,A theme park suffers a major power breakdown.,22,5
+3,Pulp Fiction,1994-10-14,The lives of two mob hitmen and a boxer intertwine.,12,3
+4,The Shawshank Redemption,1994-09-23,Two imprisoned men bond over a number of years.,18,6
+5,Forrest Gump,1994-07-06,A man with a low IQ witnesses historical events.,25,10
+6,Star Wars: A New Hope,1977-05-25,A farm boy joins a rebellion against the Empire.,30,12
+7,Blade Runner,1982-06-25,A blade runner must pursue four replicants.,8,4
+8,The Lion King,1994-06-15,A lion cub crown prince is tricked by his uncle.,40,15
+9,Terminator 2: Judgment Day,1991-07-03,A cyborg is sent back to protect a young boy.,20,7
+10,Fight Club,1999-10-15,An insomniac office worker starts an underground fight club.,14,6
+11,Goodfellas,1990-09-19,The life of Henry Hill and his mob associates.,10,4
+12,Back to the Future,1985-07-03,A teenager is sent 30 years into the past.,28,9
+13,The Silence of the Lambs,1991-02-14,An FBI cadet must trust a cannibalistic killer.,16,5
+14,Seven,1995-09-22,Two detectives track a serial killer using the seven sins.,12,4
+15,Saving Private Ryan,1998-07-24,Soldiers search for a paratrooper behind enemy lines.,22,10
+16,Toy Story,1995-11-22,Toys come to life when humans are away.,35,12
+17,The Godfather,1972-03-24,The aging patriarch of a crime dynasty transfers control.,15,5
+18,Aliens,1986-07-18,Ripley returns to the planet where aliens were found.,11,3
+19,Titanic,1997-12-19,A romance blossoms on the ill-fated ocean liner.,50,20
+20,The Usual Suspects,1995-08-16,A sole survivor tells the story of a heist.,9,2
+21,E.T. the Extra-Terrestrial,1982-06-11,A boy befriends an alien stranded on Earth.,32,8
+22,The Shining,1980-05-23,A family heads to an isolated hotel for the winter.,7,3
+23,Ghostbusters,1984-06-08,Scientists set up a ghost-catching business.,25,6
+24,Die Hard,1988-07-15,A cop fights terrorists in a LA skyscraper.,20,5
+25,Raiders of the Lost Ark,1981-06-12,Archaeologist Indiana Jones hunts for the Ark.,26,7
+26,The Breakfast Club,1985-02-15,Five students spend a Saturday in detention.,14,4
+27,Jaws,1975-06-20,A giant shark terrorizes a summer resort town.,18,4
+28,Speed,1994-06-10,A bus must stay above 50 mph to avoid exploding.,15,4
+29,Independence Day,1996-07-03,Aliens invade Earth with massive ships.,25,8
+30,The Fifth Element,1997-05-07,A cab driver becomes the central figure of saving Earth.,12,5
+31,Reservoir Dogs,1992-10-23,A botched heist leads to questions of a traitor.,8,2
+32,Men in Black,1997-07-02,Secret agents regulate alien life on Earth.,20,6
+33,Armageddon,1998-07-01,Drillers are sent to destroy an asteroid.,18,5
+34,Groundhog Day,1993-02-12,A man relives the same day repeatedly.,16,4
+35,Pretty Woman,1990-03-23,A wealthy businessman hires a prostitute as his date.,22,3
+36,Clueless,1995-07-19,A popular high school girl helps peers with makeovers.,14,3
+37,Speed,1994-06-10,Action movie involving a bomb on a bus.,15,4
+38,Total Recall,1990-06-01,A construction worker discovers he is a secret agent.,10,2
+39,Batman,1989-06-23,Batman battles the Joker in Gotham City.,25,6
+40,The Truman Show,1998-06-05,A man discovers his life is a TV show.,12,4
+41,Platoon,1986-12-19,A young soldier experiences the horrors of war.,9,2
+42,Home Alone,1990-11-16,A boy defends his house from burglars.,45,12
+43,Point Break,1991-07-12,An FBI agent goes undercover with surfers.,10,3
+44,Basic Instinct,1992-03-20,A detective investigates a writer suspected of murder.,12,4
+45,Mrs. Doubtfire,1993-11-24,A father dresses as a nanny to see his children.,28,7
+46,Twister,1996-05-10,Storm chasers track tornadoes in Oklahoma.,20,5
+47,Apollo 13,1995-06-30,Astronauts try to return home after an accident.,15,6
+48,Top Gun,1986-05-16,Students at a flight school compete for top honors.,24,8
+49,Dances with Wolves,1990-11-21,A soldier bonds with a Native American tribe.,10,3
+50,Braveheart,1995-05-24,A warrior leads Scots to fight for independence.,18,5
