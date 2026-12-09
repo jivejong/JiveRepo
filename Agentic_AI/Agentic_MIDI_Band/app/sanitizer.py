@@ -195,17 +195,6 @@ def sanitize_keys(raw: Any, prior: KeysTrack) -> tuple[KeysTrack, bool]:
     return KeysTrack(style=style, bars=clean_bars), False
 
 
-def validate_user_request(raw: str, allow_empty: bool = False) -> str:
-    if not isinstance(raw, str):
-        raise ValueError("user_request must be a string")
-    trimmed = raw.strip()
-    if not trimmed and not allow_empty:
-        raise ValueError("Request cannot be empty (1 to 200 characters required)")
-    if len(trimmed) > MAX_REQUEST_LEN:
-        raise ValueError(f"Request too long ({len(trimmed)} chars; max {MAX_REQUEST_LEN})")
-    return trimmed
-
-
 def sanitize_band_note(raw: str | None, fallback_note: str) -> str:
     text = raw.strip() if isinstance(raw, str) else ""
     if not text:

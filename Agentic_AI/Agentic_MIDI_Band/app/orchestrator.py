@@ -25,7 +25,6 @@ from app.sanitizer import (
     sanitize_bpm,
     sanitize_drums,
     sanitize_keys,
-    validate_user_request,
 )
 
 DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
@@ -264,7 +263,7 @@ async def stream_cycle_events(req: BlackboardRequest) -> AsyncIterator[tuple[str
         yield "cycle_error", {"target_cycle": req.target_cycle, "reason": "GEMINI_API_KEY is missing on the server."}
         return
     model = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-    user_request = validate_user_request(req.user_request, allow_empty=True)
+    user_request = req.user_request.strip()
     total_budget, stage_cap = compute_deadlines(req.bpm)
     cycle_deadline = time.monotonic() + total_budget
     client = genai.Client(api_key=api_key)

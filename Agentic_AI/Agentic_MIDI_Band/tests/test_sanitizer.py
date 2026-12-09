@@ -12,7 +12,6 @@ from app.sanitizer import (
     sanitize_bpm,
     sanitize_drums,
     sanitize_keys,
-    validate_user_request,
 )
 
 
@@ -116,13 +115,5 @@ def test_r005_bass_and_keys_structural_failure_fall_back(bad_bars: object) -> No
     assert keys_fb and keys_out == prior_keys
 
 
-@pytest.mark.parametrize("bad_input", ["", "   ", "x" * 201])
-def test_r007_validate_user_request_rejects_invalid(bad_input: str) -> None:
-    with pytest.raises(ValueError):
-        validate_user_request(bad_input)
-
-
-def test_r007_validate_user_request_accepts_trimmed_and_caps_band_note() -> None:
-    assert validate_user_request("  drop keys on bar 4  ") == "drop keys on bar 4"
-    assert validate_user_request("   ", allow_empty=True) == ""
+def test_r012_sanitize_band_note_caps_length() -> None:
     assert len(sanitize_band_note("a" * 200, "held")) == 160
