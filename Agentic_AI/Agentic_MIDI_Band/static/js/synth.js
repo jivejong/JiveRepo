@@ -72,7 +72,7 @@ export const STARTER_GROOVE = {
   },
 };
 
-export function pitchToHz(pitch) {
+function pitchToHz(pitch) {
   const match = /^([A-G])(#|b)?([1-7])$/.exec(pitch);
   if (!match) return null;
   const [, letter, accidental, octaveStr] = match;

@@ -1,4 +1,4 @@
-export const MAX_REQUEST_LEN = 200;
+const MAX_REQUEST_LEN = 200;
 
 export function validateUserRequest(raw) {
   const trimmed = typeof raw === "string" ? raw.trim() : "";
@@ -26,7 +26,7 @@ function parseSseBlock(block) {
   }
 }
 
-export function extractSseEvents(buffer) {
+function extractSseEvents(buffer) {
   const normalized = buffer.replace(/\r\n/g, "\n");
   const parts = normalized.split("\n\n");
   const remainder = parts.pop() || "";

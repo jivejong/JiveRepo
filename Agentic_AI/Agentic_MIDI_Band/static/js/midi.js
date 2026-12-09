@@ -7,7 +7,7 @@ const DRUM_VEL = { kick: 112, snare: 104, hat: 84, perc: 92 };
 const DRUM_DUR_MS = 60;
 const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-export function pitchToMidi(pitch) {
+function pitchToMidi(pitch) {
   const match = /^([A-G])(#|b)?([1-7])$/.exec(pitch);
   if (!match) return null;
   const [, letter, accidental, octaveStr] = match;
