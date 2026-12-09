@@ -36,7 +36,7 @@ FORM = f"""<!doctype html>
 <form method="post" action="/run#report">
 <p><label>Description<br>
 <textarea name="description" rows="3" cols="80"></textarea></label></p>
-<p><label>Schema (name:type, ...)<br>
+<p><label>Schema (name:type, - must be string, integer, decimal, boolean, date)<br>
 <textarea name="schema" rows="5" cols="80"></textarea></label></p>
 <p><label>Rows<br><input name="rows"></label></p>
 <p><button>Generate</button></p>
