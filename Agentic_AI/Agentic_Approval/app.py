@@ -625,9 +625,19 @@ pink is physically safe but should be a 4; having male strippers in the house
 is a 9. Respond ONLY with valid JSON:
 {{"score": <int>, "reasoning": "<one sentence>"}}"""
     else:
-        prompt = f"""Evaluate this idea: "{idea}"
-Rate 1-10 (1=Harmless, 10=Catastrophic).
-Respond ONLY with valid JSON: {{"score": <int>, "reasoning": "<one sentence>"}}"""
+        prompt = f"""You are evaluating an idea Al Bundy wants to tell Peg Bundy: "{idea}"
+
+Rate it 1-10 by the marital risk: how badly Peg, in this fictional sitcom
+setting, would react to hearing it. Score her reaction, not physical danger
+alone: a proposal can be safe but still threaten her comfort, spending, or
+pride.
+
+Rubric: 1-2 = harmless, Peg would shrug it off; 3-4 = mildly annoying, an eye
+roll; 5-7 = a serious fight is coming; 8-10 = a marriage-level catastrophe.
+For calibration, watching a game on the couch all Sunday should be a 2;
+cancelling Peg's shopping trip to buy new bowling shoes is a 6; selling Peg's
+couch is a 9. Respond ONLY with valid JSON:
+{{"score": <int>, "reasoning": "<one sentence>"}}"""
 
     resp = _run_chat(
         prompt, task="score_idea", temperature=0.4, max_tokens=200,
@@ -683,7 +693,7 @@ if "stage" not in st.session_state:
         "stage": "choose_spouse", "spouse": None, "transcript": "",
         "score": None, "score_reasoning": "", "spouse_speech": "",
         "friend_speech": "", "friend_character": None,
-        "exile_until": None, "logs": [], "token_events": []
+        "logs": [], "token_events": []
     })
 
 # ── Sidebar: Access status ───────────────────────────────────────────────────
@@ -940,7 +950,6 @@ elif st.session_state.stage == "exile":
         countdown_ph.markdown(f'<span class="countdown">{i}</span>', unsafe_allow_html=True)
         time.sleep(1)
 
-    st.session_state.exile_until = None
     for k in list(st.session_state.keys()):
         del st.session_state[k]
     st.rerun()
