@@ -185,7 +185,7 @@ An independent, read-only hunt for code and tests that nothing justifies, and fo
 Applies the findings you approved, one at a time, with the tests passing after each.
 
 1. Start with a clean working tree. Open a new session, paste `05b-trim-execute.md`, and give the approved IDs.
-2. It runs the test suite and records a baseline first. If the suite is not passing, it stops.
+2. It works on a `trim/{date}` branch: by default it recommends you create one and waits for "next"; if it may commit, it creates or continues the branch itself. It then runs the test suite and records a baseline. If the suite is not passing, it stops.
 3. For each finding it makes the one change, runs the suite, and proposes a commit. Commit it and say "next". A change that breaks a test is reverted and reported as BLOCKED, not forced through. Each applied finding gets a log entry after its commit; those entries are committed together at the end of the batch.
 4. After the batch, read the batch report and approve more findings in a new session, or say "CLOSE OUT".
 
@@ -203,15 +203,15 @@ An independent, read-only triage of the items left under `## Open items` in `doc
 
 1. Open a fresh session in a coding agent inside the project and paste `06a-followup-review.md`. It reads `docs/CLOSE-OUT.md` and the live repository without setup.
 2. It verifies each open item at `HEAD` and writes `docs/followup/FOLLOWUP-PLAN.md`, classifying each as `hygiene`, `spec`, `doc`, `cleanup`, `small_fix` (small behavioral fix with a drafted `R-ID` and criterion), or `route_to_2a` (too large for a single commit; emits a Stage 2a change request).
-3. Approve `FU-xxx` IDs for 6b, or reply "CLOSE OUT" (optionally naming proposals to reject) to close out without code or SPEC changes.
+3. Approve `FU-xxx` IDs for 6b, or reply "CLOSE OUT" (optionally naming proposals to reject) to close out without code or SPEC changes. Closing out here needs a green test suite and a working tree that is clean apart from `docs/followup/` and `docs/ENGINEERING_LOG.md`.
 
 ### Stage 6b: Follow-up execute (optional)
 
 Applies the `FU-xxx` items you approved, one commit each, and updates `docs/CLOSE-OUT.md` in place when you close out.
 
 1. Start with a clean working tree in a fresh session, paste `06b-followup-execute.md`, and give the approved IDs, groups, or overrides (such as `all hygiene and doc, FU-005` or `FU-004 reject`).
-2. It applies items in order (`hygiene`, `spec`, `doc`, `cleanup`, `small_fix`, `route_to_2a`). Every `small_fix` updates `SPEC.md` first, adds observable tests named for the `R-ID`, keeps the suite green, and logs a `CHANGE` and `PLAN_CHANGE` entry.
-3. Reply "CLOSE OUT" when finished. It updates `docs/CLOSE-OUT.md` in place with a Stage 6 follow-up note, fresh final measures, `## Follow-up results`, and refreshed `Open items`, updates `README.md` if needed, and supersedes the prior `CLOSE` log entry.
+2. It works on a `followup/{date}` branch, set up the same way as the trim branch in 5b. It applies items in order (`hygiene`, `spec`, `doc`, `cleanup`, `small_fix`, `route_to_2a`). Every `small_fix` updates `SPEC.md` first, adds observable tests named for the `R-ID`, keeps the suite green, and logs a `CHANGE` and `PLAN_CHANGE` entry.
+3. Reply "CLOSE OUT" when finished. It runs the suite, and stops for your decision if an active requirement is not verified. It then updates `docs/CLOSE-OUT.md` in place with a Stage 6 follow-up note, fresh final measures, `## Follow-up results`, and refreshed `Open items`, updates `README.md` if needed, and supersedes the prior `CLOSE` log entry.
 
 ## Project layout
 

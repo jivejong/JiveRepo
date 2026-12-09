@@ -60,7 +60,7 @@ The split is the point: a single agent silently reconciles its own ambiguities, 
 
 ### [`clean-code/`](./clean-code/)
 
-A five-stage prompt pipeline that takes an idea to working, readable code and keeps AI bloat out along the way. Where `dev-workflow/` splits roles *within* one build (Coder, Tester, Reviewer), `clean-code/` sequences the whole lifecycle: one stage per session, with state carried in files, not in the chat. Each stage prompt is self-contained and agent-agnostic; you paste one in, work through it, and carry its output file to the next stage.
+A six-stage prompt pipeline that takes an idea to working, readable code and keeps AI bloat out along the way. Where `dev-workflow/` splits roles *within* one build (Coder, Tester, Reviewer), `clean-code/` sequences the whole lifecycle: one stage per session, with state carried in files, not in the chat. Each stage prompt is self-contained and agent-agnostic; you paste one in, work through it, and carry its output file to the next stage.
 
 - **Kickoff** (1): turns a raw idea, or existing brainstorm notes, into a user-confirmed scope; only items you explicitly confirm go forward
 - **Requirements** (2a, or 2b + 2c for existing code): an interview that writes `SPEC.md` as one observable behavior per requirement; or a read-only code audit reconciled against the interview spec, with every disagreement put to you
@@ -68,6 +68,7 @@ A five-stage prompt pipeline that takes an idea to working, readable code and ke
 - **Build** (4): one slice at a time, with `[BLOAT CHECK]` and `[DRIFT CHECK]` self-reports and a proposed commit you make yourself; above the throwaway tier it also keeps a minimal, stack-specific `.gitignore`
 - **Trim** (5a, 5b): a separate, read-only session hunts for code and tests that no requirement justifies and must prove each finding; you approve findings by ID, and nothing is removed without your say
 - **Close-out** (from 5b, or from 5a if you waive the findings): verifies requirement coverage, writes `docs/CLOSE-OUT.md`, and above the throwaway tier writes or updates the project's `README.md` from the verified code
+- **Follow-up** (6a, 6b, optional): a read-only session triages the open items left after close-out (proposals, promotion candidates, doc drift, and unanswered questions); only the items you approve by ID are applied, one commit each
 
 The pipeline targets three predictable agent failures: guessing when the request is vague, adding what nobody asked for, and drifting from the starting instructions over a long session. The mechanisms: a rigor tier (T0 throwaway, T1 personal tool, T2 production) you pick once; anti-bloat rules (B1–B13) and readability rules (CL1–CL6); gaps become open questions, never assumptions; and an append-only engineering log that traces every piece of work back to the idea. Shared definitions live in a single `kernel.md` and are assembled into the stage prompts by `tools/assemble.py`. Edit those through the kernel and templates, not the stage files.
 
