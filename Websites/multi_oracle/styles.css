@@ -1,0 +1,417 @@
+@font-face {
+  font-family: "Shrikhand";
+  src: url("fonts/shrikhand-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --night: #1b0735;
+  --grape: #3a0f6e;
+  --magenta: #ff2e93;
+  --tangerine: #ff8a1f;
+  --lime: #c6ff3d;
+  --butter: #ffedab;
+  --display: "Shrikhand", Georgia, serif;
+  --body: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  overflow-x: hidden;
+  background: var(--night);
+  color: var(--butter);
+  font: 1.0625rem/1.5 var(--body);
+  text-align: center;
+}
+
+/* Backdrop */
+
+#swirl {
+  position: fixed;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  opacity: 0.55;
+  animation: spin 90s linear infinite;
+}
+
+.is-casting #swirl { opacity: 0.85; }
+
+@keyframes spin { to { rotate: 1turn; } }
+
+/* Awning: stripes, cut into scallops by a mask */
+
+.awning {
+  --scallop: 48px;
+  height: 56px;
+  background: repeating-linear-gradient(90deg,
+    var(--magenta) 0 var(--scallop),
+    var(--butter) var(--scallop) calc(var(--scallop) * 2));
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--scallop) / 2) no-repeat,
+    radial-gradient(circle closest-side, #000 98%, transparent) bottom left /
+      var(--scallop) var(--scallop) repeat-x;
+}
+
+main {
+  width: min(100% - 2rem, 34rem);
+  margin: 0 auto;
+  padding: 0.5rem 0 2rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font: 400 clamp(2.25rem, 10vw, 3.75rem) / 1.1 var(--display);
+  color: var(--lime);
+  text-shadow: 3px 3px 0 var(--magenta), 6px 6px 0 var(--night);
+  text-wrap: balance;
+  rotate: -2deg;
+}
+
+h1 span {
+  display: block;
+  font-size: 0.55em;
+  color: var(--butter);
+}
+
+/* Booth window: an arch ringed with bulbs */
+
+.booth {
+  padding: 14px;
+  border-radius: 12rem 12rem 1.5rem 1.5rem;
+  background:
+    radial-gradient(circle, var(--butter) 0 3px, var(--tangerine) 4px, transparent 6px)
+      0 0 / 22px 22px,
+    var(--magenta);
+  box-shadow: 0 0 0 5px var(--night), 0 1rem 3rem #000a;
+}
+
+.is-casting.booth { animation: chase 0.35s steps(2) infinite, wobble 0.3s ease-in-out infinite; }
+
+@keyframes chase { to { background-position: 22px 0, 0 0; } }
+@keyframes wobble { 25% { rotate: 1deg; } 75% { rotate: -1deg; } }
+
+.window {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 23rem;
+  padding: 2.5rem 1.25rem 1.5rem;
+  border-radius: 11rem 11rem 0.75rem 0.75rem;
+  background: radial-gradient(circle at 50% 35%, var(--grape), var(--night) 75%);
+  view-transition-name: reading;
+}
+
+.reading {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+h2, h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+h2 { font-size: 1.5rem; color: var(--lime); max-width: 16ch; text-wrap: balance; }
+h3 { font-size: 1.25rem; color: var(--tangerine); }
+
+.window p { margin: 0; max-width: 38ch; overflow-wrap: anywhere; }
+.asked { font-style: italic; opacity: 0.85; }
+
+/* Idle crystal */
+
+.crystal {
+  width: 9rem;
+  aspect-ratio: 1;
+  margin-bottom: 1.25rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 4%, transparent 18%),
+    radial-gradient(circle, transparent 45%, var(--night) 72%),
+    conic-gradient(var(--magenta), var(--tangerine), var(--lime), #29e7ff, var(--magenta));
+  box-shadow: 0 0 3rem var(--magenta);
+  animation: hue 8s linear infinite;
+}
+
+@keyframes hue { to { filter: hue-rotate(1turn); } }
+
+/* Magic 8 Ball */
+
+.eight-ball {
+  display: grid;
+  place-items: center;
+  width: 15rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #8d86a8, #17121f 28%, #000 70%);
+  box-shadow: 0 0 2.5rem #29e7ff88;
+}
+
+.eight-ball-window {
+  display: grid;
+  place-items: center;
+  width: 70%;
+  aspect-ratio: 1;
+  border: 6px solid #26212f;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1c2a8f, #070a30 75%);
+}
+
+.eight-ball-answer {
+  width: 7.5rem;
+  color: #fff;
+  font: 400 1.25rem/1.25 var(--display);
+  animation: surface 1.2s ease-out;
+}
+
+@keyframes surface { from { opacity: 0; filter: blur(8px); scale: 0.7; } }
+
+/* Runes */
+
+.rune-stone {
+  display: grid;
+  place-items: center;
+  width: 8.5rem;
+  height: 11rem;
+  border-radius: 46% 54% 42% 58% / 40% 44% 56% 60%;
+  background: radial-gradient(circle at 35% 25%, #d8cfe6, #77698f 55%, #3d3252);
+  box-shadow: inset -6px -8px 14px #0006, 0 0 2.5rem var(--lime);
+}
+
+.rune-stone svg {
+  width: 60%;
+  fill: none;
+  stroke: var(--night);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rune-stone.is-reversed svg { rotate: 180deg; }
+
+/* I Ching: lines are listed bottom to top, so stack them in reverse */
+
+.hexagram-pair { display: flex; justify-content: center; gap: min(2rem, 6%); width: 100%; }
+
+.hexagram { width: min(8rem, 42%); margin: 0; }
+
+.hexagram-lines {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.55rem;
+  margin-bottom: 0.5rem;
+}
+
+.hexagram-lines span { height: 0.7rem; background: var(--butter); }
+
+.hexagram-lines .yin {
+  background: linear-gradient(90deg,
+    var(--butter) 42%, transparent 42% 58%, var(--butter) 58%);
+}
+
+.hexagram-lines .yang.changing { background: var(--lime); }
+
+.hexagram-lines .yin.changing {
+  background: linear-gradient(90deg,
+    var(--lime) 42%, transparent 42% 58%, var(--lime) 58%);
+}
+
+/* Counter */
+
+.counter {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 4px solid var(--tangerine);
+  border-radius: 1.5rem;
+  background: var(--night);
+  text-align: left;
+}
+
+label { font-weight: bold; }
+
+input, select, button {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--butter);
+  border-radius: 0.75rem;
+  font: inherit;
+}
+
+input, select {
+  margin-bottom: 0.6rem;
+  background: var(--grape);
+  color: var(--butter);
+}
+
+button {
+  border-color: var(--night);
+  background: var(--lime);
+  color: var(--night);
+  font: 400 1.375rem var(--display);
+  box-shadow: 0 5px 0 var(--magenta);
+  cursor: pointer;
+}
+
+button:active { translate: 0 3px; box-shadow: 0 2px 0 var(--magenta); }
+button:disabled { cursor: wait; opacity: 0.7; }
+
+:focus-visible { outline: 3px solid #29e7ff; outline-offset: 3px; }
+
+.sound {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.sound input {
+  width: 1.35rem;
+  min-height: 1.35rem;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+/* Birthday dialog */
+
+dialog {
+  width: min(100% - 2rem, 22rem);
+  padding: 1.5rem;
+  border: 4px solid var(--tangerine);
+  border-radius: 1.5rem;
+  background: var(--night);
+  color: var(--butter);
+  text-align: left;
+}
+
+dialog::backdrop { background: #1b0735cc; }
+dialog form { display: grid; gap: 0.35rem; }
+dialog h2 { justify-self: center; margin-bottom: 0.75rem; text-align: center; }
+dialog button { margin-top: 0.5rem; }
+
+button.quiet {
+  border-color: var(--butter);
+  background: transparent;
+  color: var(--butter);
+  box-shadow: none;
+}
+
+/* Tarot: three cards that flip over one after another */
+
+.spread { display: flex; justify-content: center; gap: 0.6rem; width: 100%; perspective: 50rem; }
+
+.card {
+  position: relative;
+  width: min(5rem, 30%);
+  height: 8rem;
+  transform-style: preserve-3d;
+  animation: flip 0.7s ease-out both;
+}
+
+.card:nth-child(2) { animation-delay: 0.35s; }
+.card:nth-child(3) { animation-delay: 0.7s; }
+
+@keyframes flip { from { transform: rotateY(180deg); } }
+
+.card-face, .card-back {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--tangerine);
+  border-radius: 0.6rem;
+  backface-visibility: hidden;
+}
+
+.card-face {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  background: var(--butter);
+  color: var(--night);
+  font-family: var(--display);
+}
+
+.card-face svg {
+  width: 3rem;
+  fill: none;
+  stroke: var(--grape);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.card.is-reversed svg { rotate: 180deg; }
+
+.card-back {
+  background: repeating-conic-gradient(var(--magenta) 0 15deg, var(--grape) 0 30deg);
+  transform: rotateY(180deg);
+}
+
+dl { margin: 0; }
+dt { margin-top: 0.6rem; color: var(--tangerine); font-weight: bold; }
+dd { margin: 0; }
+
+/* Tea leaves */
+
+.teacup { width: 15rem; max-width: 100%; }
+.teacup .handle { fill: none; stroke: var(--butter); stroke-width: 14; }
+.teacup .china { fill: var(--butter); }
+.teacup .brew { fill: #d99a4e; stroke: var(--magenta); stroke-width: 3; }
+.teacup ellipse { fill: #2c1608; }
+
+/* Crystal ball: blurred color turning under glass */
+
+.scry {
+  position: relative;
+  width: 12rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 3rem #29e7ff, inset 0 0 2rem #fff8;
+}
+
+.scry::before, .scry::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(from 40deg, var(--grape), #29e7ff, var(--grape),
+    var(--magenta), var(--grape), var(--lime), var(--grape));
+  filter: blur(18px);
+  animation: spin 9s linear infinite;
+}
+
+.scry::after {
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 32% 26%, #fffd 0 3%, transparent 20%),
+    radial-gradient(circle, transparent 50%, #1b0735dd 74%);
+  filter: none;
+  animation: none;
+}
+
+.fine-print { font-size: 0.875rem; opacity: 0.85; }
+a { color: var(--lime); }
+
+@media (width < 24rem) {
+  .window { padding-inline: 0.75rem; }
+  .card-face { font-size: 0.85rem; }
+  .card-face svg { width: 2.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}
