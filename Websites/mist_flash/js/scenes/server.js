@@ -1,5 +1,5 @@
-import { images, regions } from '../regions.js';
-import { place } from '../stage.js';
+import { findRegion } from '../regions.js';
+import { createBackground, place } from '../stage.js';
 import { awardKeyframe, addFail } from '../state.js';
 import { popupLines } from '../content.js';
 
@@ -10,14 +10,10 @@ const TARGET_CLOSES = 15;
 
 let activeSession = null;
 
-function regionById(id) {
-  return regions.server.find((region) => region.id === id);
-}
-
 function buildBrowserDom() {
   const browser = document.createElement('div');
   browser.className = 'server-browser';
-  place(browser, regionById('widget.browser'));
+  place(browser, findRegion('server', 'widget.browser'));
 
   const bar = document.createElement('div');
   bar.className = 'server-bar';
@@ -48,7 +44,7 @@ function buildBrowserDom() {
 function buildMeterDom() {
   const meter = document.createElement('div');
   meter.className = 'server-meter';
-  place(meter, regionById('widget.meter'));
+  place(meter, findRegion('server', 'widget.meter'));
 
   const dial = document.createElement('div');
   dial.className = 'server-dial';
@@ -68,9 +64,8 @@ function buildStartButton() {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'hotspot server-start';
-  btn.dataset.region = 'btn.start';
   btn.textContent = 'Start';
-  place(btn, regionById('btn.start'));
+  place(btn, findRegion('server', 'btn.start'));
   return btn;
 }
 
@@ -125,7 +120,6 @@ function renderClosed(session) {
 
 function resetToPreStart(session) {
   cancelAnimationFrame(session.rafId);
-  session.rafId = 0;
   session.running = false;
   session.finished = false;
   session.stability = 100;
@@ -144,7 +138,6 @@ function handleWin(session) {
   session.running = false;
   session.finished = true;
   cancelAnimationFrame(session.rafId);
-  session.rafId = 0;
   session.pendingReminds = [];
   session.browserUi.arena.replaceChildren();
   awardKeyframe(5);
@@ -153,7 +146,6 @@ function handleWin(session) {
 function handleCrash(session) {
   session.running = false;
   cancelAnimationFrame(session.rafId);
-  session.rafId = 0;
   session.pendingReminds = [];
   session.browserUi.arena.replaceChildren();
   session.browserUi.crashEl.hidden = false;
@@ -221,10 +213,7 @@ function tickSession(session, now) {
 }
 
 export function enter(stageEl) {
-  const img = document.createElement('img');
-  img.className = 'stage-bg';
-  img.src = images.server;
-  img.alt = 'Server Ward';
+  const img = createBackground('server', 'Server Ward');
 
   const session = {
     browserUi: buildBrowserDom(),
@@ -258,9 +247,5 @@ export function enter(stageEl) {
 }
 
 export function leave() {
-  if (!activeSession) return;
   cancelAnimationFrame(activeSession.rafId);
-  activeSession.pendingReminds = [];
-  activeSession.running = false;
-  activeSession = null;
 }

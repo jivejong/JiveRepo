@@ -1,11 +1,9 @@
-import { state, on, setMuted, setReducedMotion } from './state.js';
+import { state, onChange, setMuted, setReducedMotion } from './state.js';
 import { suspects, hints } from './content.js';
 
 function createFrame(suspect) {
   const frame = document.createElement('div');
   frame.className = 'timeline-frame';
-  frame.dataset.frame = String(suspect.n);
-  frame.dataset.earned = 'false';
   frame.title = suspect.alias;
 
   const dot = document.createElement('span');
@@ -65,16 +63,14 @@ export function mountHud(hudEl, onBack) {
   hudEl.replaceChildren(backBtn, hintEl, right);
 
   function syncHint() {
-    const showHint = Boolean(state.hintShown[currentScene] && hints[currentScene]);
+    const showHint = Boolean(state.hintShown[currentScene]);
     hintEl.hidden = !showHint;
     hintEl.textContent = showHint ? `Hint: ${hints[currentScene]}` : '';
   }
 
   function sync() {
     frames.forEach((frame, index) => {
-      const earned = Boolean(state.keyframes[index]);
-      frame.classList.toggle('earned', earned);
-      frame.dataset.earned = String(earned);
+      frame.classList.toggle('earned', state.keyframes[index]);
     });
     soundBtn.textContent = state.muted ? 'Sound: off' : 'Sound: on';
     soundBtn.setAttribute('aria-pressed', String(state.muted));
@@ -83,7 +79,7 @@ export function mountHud(hudEl, onBack) {
     syncHint();
   }
 
-  on('change', sync);
+  onChange(sync);
   sync();
 
   return {

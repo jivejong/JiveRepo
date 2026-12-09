@@ -2,7 +2,7 @@ let ctx = null;
 let muted = false;
 
 function createNoiseBuffer(audioCtx, seconds) {
-  const length = Math.max(1, Math.floor(audioCtx.sampleRate * seconds));
+  const length = Math.floor(audioCtx.sampleRate * seconds);
   const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
   const channel = buffer.getChannelData(0);
   for (let i = 0; i < length; i += 1) channel[i] = Math.random() * 2 - 1;
@@ -27,11 +27,8 @@ function createFanVoice(audioCtx, dest) {
   gain.connect(dest);
   source.start();
 
-  let stopped = false;
   return {
     stop() {
-      if (stopped) return;
-      stopped = true;
       source.stop();
       source.disconnect();
       filter.disconnect();
@@ -55,16 +52,6 @@ function createClickVoice(audioCtx, dest) {
   gain.connect(dest);
   osc.start(now);
   osc.stop(now + 0.06);
-
-  let stopped = false;
-  return {
-    stop() {
-      if (stopped) return;
-      stopped = true;
-      osc.disconnect();
-      gain.disconnect();
-    },
-  };
 }
 
 function createWhooshVoice(audioCtx, dest) {
@@ -88,17 +75,6 @@ function createWhooshVoice(audioCtx, dest) {
   gain.connect(dest);
   source.start(now);
   source.stop(now + 0.6);
-
-  let stopped = false;
-  return {
-    stop() {
-      if (stopped) return;
-      stopped = true;
-      source.disconnect();
-      filter.disconnect();
-      gain.disconnect();
-    },
-  };
 }
 
 function scheduleKick(audioCtx, dest, t) {
@@ -164,10 +140,8 @@ function createLoopVoice(audioCtx, dest) {
   const hatBuffer = createNoiseBuffer(audioCtx, 0.04);
   let step = 0;
   let nextTime = audioCtx.currentTime;
-  let stopped = false;
 
   const timerId = setInterval(() => {
-    if (stopped) return;
     while (nextTime < audioCtx.currentTime + 0.12) {
       scheduleLoopStep(audioCtx, loopGain, nextTime, step, hatBuffer);
       nextTime += 0.25;
@@ -177,8 +151,6 @@ function createLoopVoice(audioCtx, dest) {
 
   return {
     stop() {
-      if (stopped) return;
-      stopped = true;
       clearInterval(timerId);
       loopGain.gain.value = 0;
       loopGain.disconnect();
@@ -190,7 +162,7 @@ function createToneVoice(audioCtx, dest, opts) {
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(opts?.hz || 440, now);
+  osc.frequency.setValueAtTime(opts.hz, now);
 
   const gain = audioCtx.createGain();
   gain.gain.setValueAtTime(0.001, now);
@@ -202,16 +174,6 @@ function createToneVoice(audioCtx, dest, opts) {
   gain.connect(dest);
   osc.start(now);
   osc.stop(now + 0.4);
-
-  let stopped = false;
-  return {
-    stop() {
-      if (stopped) return;
-      stopped = true;
-      osc.disconnect();
-      gain.disconnect();
-    },
-  };
 }
 
 const VOICES = {
@@ -222,17 +184,13 @@ const VOICES = {
   tone: createToneVoice,
 };
 
-export let master = null;
+let master = null;
 
 export function unlock() {
-  if (!ctx) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    ctx = new AudioCtx();
-    master = ctx.createGain();
-    master.gain.value = muted ? 0 : 1;
-    master.connect(ctx.destination);
-  }
+  ctx = new AudioContext();
+  master = ctx.createGain();
+  master.gain.value = muted ? 0 : 1;
+  master.connect(ctx.destination);
   if (ctx.state === 'suspended') ctx.resume();
 }
 
@@ -242,7 +200,6 @@ export function setMuted(nextMuted) {
 }
 
 export function voice(name, opts) {
-  const builder = VOICES[name];
-  if (!ctx || !master || !builder) return { stop() {} };
-  return builder(ctx, master, opts);
+  if (!ctx) return { stop() {} };
+  return VOICES[name](ctx, master, opts);
 }

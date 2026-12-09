@@ -1,5 +1,5 @@
-import { images, regions } from '../regions.js';
-import { place } from '../stage.js';
+import { findRegion } from '../regions.js';
+import { createBackground, createHotspot, place } from '../stage.js';
 import { awardKeyframe, addFail } from '../state.js';
 import { voice } from '../audio.js';
 import { indictments, letterUrl } from '../content.js';
@@ -18,14 +18,10 @@ const SUMMARY_BY_KEY = new Map(indictments.map((item) => [item.key, item.summary
 
 let activeSession = null;
 
-function regionById(id) {
-  return regions.memo.find((region) => region.id === id);
-}
-
 function buildBatteryDom() {
   const box = document.createElement('div');
   box.className = 'memo-battery';
-  place(box, regionById('widget.battery'));
+  place(box, findRegion('memo', 'widget.battery'));
 
   const header = document.createElement('div');
   header.className = 'memo-battery-head';
@@ -48,7 +44,7 @@ function buildBatteryDom() {
 function buildPanelDom() {
   const panel = document.createElement('div');
   panel.className = 'memo-panel';
-  place(panel, regionById('widget.panel'));
+  place(panel, findRegion('memo', 'widget.panel'));
 
   const top = document.createElement('div');
   top.className = 'memo-panel-top';
@@ -65,7 +61,6 @@ function buildPanelDom() {
   list.className = 'memo-slots';
   for (const item of indictments) {
     const li = document.createElement('li');
-    li.dataset.key = item.key;
     li.textContent = COVERED_TEXT;
     slots.set(item.key, li);
     list.appendChild(li);
@@ -86,9 +81,8 @@ function buildPluginToggle() {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'hotspot memo-plugin';
-  btn.dataset.region = 'toggle.plugin';
   btn.setAttribute('aria-pressed', 'false');
-  place(btn, regionById('toggle.plugin'));
+  place(btn, findRegion('memo', 'toggle.plugin'));
 
   const badge = document.createElement('span');
   badge.className = 'memo-plugin-badge';
@@ -130,7 +124,6 @@ function resetSession(session) {
 
 function handleBatteryDead(session) {
   cancelAnimationFrame(session.rafId);
-  session.rafId = 0;
   session.started = false;
   setPlugin(session, false);
   session.panelUi.statusEl.textContent = 'Battery dead.';
@@ -166,27 +159,12 @@ function selectHotspot(session, spot) {
   if (session.uncovered.size === indictments.length) {
     session.finished = true;
     cancelAnimationFrame(session.rafId);
-    session.rafId = 0;
     awardKeyframe(1);
   }
 }
 
-function makeHotspot(spot, session) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'hotspot';
-  btn.dataset.region = spot.id;
-  btn.setAttribute('aria-label', spot.label);
-  place(btn, regionById(spot.id));
-  btn.addEventListener('click', () => selectHotspot(session, spot));
-  return btn;
-}
-
 export function enter(stageEl) {
-  const img = document.createElement('img');
-  img.className = 'stage-bg';
-  img.src = images.memo;
-  img.alt = 'Memo Study';
+  const img = createBackground('memo', 'Memo Study');
 
   const session = {
     batteryUi: buildBatteryDom(),
@@ -219,14 +197,14 @@ export function enter(stageEl) {
 
   activeSession = session;
   resetSession(session);
-  const hotspotBtns = HOTSPOTS.map((spot) => makeHotspot(spot, session));
+  const hotspotBtns = HOTSPOTS.map((spot) =>
+    createHotspot(findRegion('memo', spot.id), spot.label, () => selectHotspot(session, spot))
+  );
   stageEl.append(img, session.batteryUi.box, session.panelUi.panel, session.pluginUi.btn, ...hotspotBtns);
 }
 
 export function leave() {
-  if (!activeSession) return;
   cancelAnimationFrame(activeSession.rafId);
   clearTimeout(activeSession.deadTimer);
   setPlugin(activeSession, false);
-  activeSession = null;
 }

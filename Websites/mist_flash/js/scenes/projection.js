@@ -1,10 +1,11 @@
-import { images, regions } from '../regions.js';
-import { place } from '../stage.js';
+import { findRegion } from '../regions.js';
+import { createBackground, createHotspot, place } from '../stage.js';
 import { awardKeyframe, addFail } from '../state.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const TARGET_INDEX = 84;
-const STAGE1_INDEX = 27;
+const MONTH_COUNT = 96;
+const JAN_2015 = 84;
+const APR_2010 = 27;
 const STEP_MS = 120;
 const MOVE_MS = 3000;
 const STALL_MS = 1200;
@@ -18,10 +19,6 @@ function formatMonth(index) {
   return `${MONTHS[index % 12]} ${2008 + Math.floor(index / 12)}`;
 }
 
-function regionById(id) {
-  return regions.projection.find((region) => region.id === id);
-}
-
 function drawWindows(ctx, bx, bw, bh, horizon, i) {
   ctx.fillStyle = '#d9b56b';
   for (let wy = horizon - bh + 10; wy < horizon - 14; wy += 18) {
@@ -31,7 +28,7 @@ function drawWindows(ctx, bx, bw, bh, horizon, i) {
   }
 }
 
-function drawSkylineAndRain(ctx, w, h, i) {
+function drawSkyline(ctx, w, h, i) {
   const horizon = Math.round(h * 0.72);
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
   sky.addColorStop(0, '#09111a');
@@ -47,6 +44,9 @@ function drawSkylineAndRain(ctx, w, h, i) {
 
   ctx.fillStyle = '#121922';
   ctx.fillRect(0, horizon, w, h - horizon);
+}
+
+function drawRain(ctx, w, h, i) {
   ctx.strokeStyle = 'rgba(180, 215, 240, 0.32)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -59,10 +59,11 @@ function drawSkylineAndRain(ctx, w, h, i) {
   ctx.stroke();
 }
 
-export function drawFrame(ctx, i) {
+function drawFrame(ctx, i) {
   const { width: w, height: h } = ctx.canvas;
   ctx.clearRect(0, 0, w, h);
-  drawSkylineAndRain(ctx, w, h, i);
+  drawSkyline(ctx, w, h, i);
+  drawRain(ctx, w, h, i);
 
   const ballX = (((i * 37) % 96) / 96) * (w - 28) + 14;
   const bounce = Math.abs(Math.sin(i * 0.6));
@@ -145,7 +146,7 @@ function buildPlayerDom() {
   const player = document.createElement('div');
   player.className = 'projection-player';
   player.dataset.era = 'plugin';
-  place(player, regionById('widget.player'));
+  place(player, findRegion('projection', 'widget.player'));
 
   const { titlebar, toolbar } = buildPluginChrome();
   const viewport = document.createElement('div');
@@ -171,28 +172,17 @@ function buildPlayerDom() {
 function buildScrubber() {
   const scrubber = document.createElement('div');
   scrubber.className = 'projection-scrubber';
-  place(scrubber, regionById('widget.scrubber'));
+  place(scrubber, findRegion('projection', 'widget.scrubber'));
   const label = document.createElement('div');
   label.className = 'scrubber-label';
   const range = document.createElement('input');
   range.type = 'range';
   range.min = '0';
-  range.max = '95';
+  range.max = String(MONTH_COUNT - 1);
   range.step = '1';
   range.setAttribute('aria-label', 'Scrubber month');
   scrubber.append(label, range);
   return { scrubber, label, range };
-}
-
-function makeHotspot(id, ariaLabel, onClick) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'hotspot';
-  btn.dataset.region = id;
-  btn.setAttribute('aria-label', ariaLabel);
-  place(btn, regionById(id));
-  btn.addEventListener('click', onClick);
-  return btn;
 }
 
 function advanceTiming(timing, dt, getIndex, setIndex) {
@@ -204,7 +194,7 @@ function advanceTiming(timing, dt, getIndex, setIndex) {
   timing.moveAccum += dt;
   while (timing.moveAccum >= STEP_MS) {
     timing.moveAccum -= STEP_MS;
-    setIndex((getIndex() + 1) % 96);
+    setIndex((getIndex() + 1) % MONTH_COUNT);
   }
   if (timing.moveSinceStall >= MOVE_MS) {
     timing.moveSinceStall = 0;
@@ -249,13 +239,13 @@ function createTimingGame({ getIndex, setIndex, range, message }) {
     if (!timing.running) return;
     const current = getIndex();
     cancel();
-    if (timing.stage === 1 && current === STAGE1_INDEX) {
+    if (timing.stage === 1 && current === APR_2010) {
       timing.stage = 2;
       message.textContent = 'April 2010: the letter. Now find the end.';
       beginRun();
       return;
     }
-    if (timing.stage === 2 && current === TARGET_INDEX) {
+    if (timing.stage === 2 && current === JAN_2015) {
       timing.stage = 1;
       message.textContent = 'Timing game won!';
       return;
@@ -268,10 +258,7 @@ function createTimingGame({ getIndex, setIndex, range, message }) {
 }
 
 export function enter(stageEl) {
-  const img = document.createElement('img');
-  img.className = 'stage-bg';
-  img.src = images.projection;
-  img.alt = 'Projection Room';
+  const img = createBackground('projection', 'Projection Room');
 
   const { player, ctx, caption, message, pluginFill, nativeFill } = buildPlayerDom();
   const { scrubber, label, range } = buildScrubber();
@@ -279,9 +266,9 @@ export function enter(stageEl) {
   function setIndex(i) {
     range.value = String(i);
     label.textContent = formatMonth(i);
-    player.dataset.era = i < TARGET_INDEX ? 'plugin' : 'native';
+    player.dataset.era = i < JAN_2015 ? 'plugin' : 'native';
     caption.textContent = `Frame ${i + 1}`;
-    const pct = `${(i / 95) * 100}%`;
+    const pct = `${(i / (MONTH_COUNT - 1)) * 100}%`;
     pluginFill.style.width = pct;
     nativeFill.style.width = pct;
     drawFrame(ctx, i);
@@ -291,11 +278,12 @@ export function enter(stageEl) {
   stopActiveGame = timingGame.cancel;
   range.addEventListener('input', () => setIndex(Number(range.value)));
 
-  const playBtn = makeHotspot('btn.play', 'Play timing game', timingGame.start);
-  const stopBtn = makeHotspot('btn.stop', 'Stop timing game', timingGame.stop);
-  const confirmBtn = makeHotspot('btn.keyframe', 'Confirm keyframe', () => {
+  const hotspot = (id, label, onClick) => createHotspot(findRegion('projection', id), label, onClick);
+  const playBtn = hotspot('btn.play', 'Play timing game', timingGame.start);
+  const stopBtn = hotspot('btn.stop', 'Stop timing game', timingGame.stop);
+  const confirmBtn = hotspot('btn.keyframe', 'Confirm keyframe', () => {
     timingGame.cancel();
-    if (Number(range.value) === TARGET_INDEX) {
+    if (Number(range.value) === JAN_2015) {
       message.textContent = 'January 27, 2015';
       awardKeyframe(4);
       return;
@@ -310,8 +298,5 @@ export function enter(stageEl) {
 }
 
 export function leave() {
-  if (stopActiveGame) {
-    stopActiveGame();
-    stopActiveGame = null;
-  }
+  stopActiveGame();
 }

@@ -1,5 +1,5 @@
-import { images, regions } from '../regions.js';
-import { place } from '../stage.js';
+import { regions } from '../regions.js';
+import { createBackground, createHotspot } from '../stage.js';
 import { show } from '../router.js';
 import { state } from '../state.js';
 
@@ -36,16 +36,11 @@ function handleVaultClick(noticeEl) {
   noticeEl.hidden = false;
   noticeTimer = setTimeout(() => {
     noticeEl.hidden = true;
-    noticeTimer = 0;
   }, SEALED_MS);
 }
 
 export function enter(stageEl) {
-  const img = document.createElement('img');
-  img.className = 'stage-bg';
-  img.src = images.foyer;
-  img.alt = 'Foyer';
-  stageEl.appendChild(img);
+  stageEl.appendChild(createBackground('foyer', 'Foyer'));
 
   const noticeEl = document.createElement('p');
   noticeEl.className = 'foyer-notice';
@@ -53,21 +48,14 @@ export function enter(stageEl) {
   noticeEl.hidden = true;
 
   for (const region of regions.foyer) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'hotspot';
-    btn.dataset.region = region.id;
-    btn.setAttribute('aria-label', LABELS[region.id] || region.id);
-    place(btn, region);
-    const target = TARGETS[region.id];
-    if (target) btn.addEventListener('click', () => show(target));
-    else if (region.id === 'door.vault') btn.addEventListener('click', () => handleVaultClick(noticeEl));
-    stageEl.appendChild(btn);
+    const onClick = region.id === 'door.vault'
+      ? () => handleVaultClick(noticeEl)
+      : () => show(TARGETS[region.id]);
+    stageEl.appendChild(createHotspot(region, LABELS[region.id], onClick));
   }
   stageEl.appendChild(noticeEl);
 }
 
 export function leave() {
   clearTimeout(noticeTimer);
-  noticeTimer = 0;
 }

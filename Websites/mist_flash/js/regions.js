@@ -80,10 +80,6 @@ export const regions = {
     { id: 'switch', kind: 'hotspot', x: 19.8, y: 41.5, w: 6.0, h: 18.5 },
     { id: 'patch.fmark', kind: 'patch', x: 29.8, y: 44.5, w: 3.0, h: 5.0, bg: '#4e5257' },
   ],
-  vaultOn: [
-    { id: 'switch', kind: 'hotspot', x: 19.8, y: 41.5, w: 6.0, h: 18.5 },
-    { id: 'patch.fmark', kind: 'patch', x: 29.8, y: 44.5, w: 3.0, h: 5.0, bg: '#4e5257' },
-  ],
   board: [
     { id: 'folder.1', kind: 'widget', x: 12.5, y: 36, w: 12, h: 20 },
     { id: 'folder.2', kind: 'widget', x: 25.5, y: 56, w: 12.5, h: 23 },
@@ -116,3 +112,7 @@ export const regions = {
     { id: 'patch.v6_notes', kind: 'patch', x: 80.5, y: 63.8, w: 6.5, h: 6.0, text: 'Kill switch. Jan 12, 2021.', bg: '#957754', fg: '#1a1714' },
   ],
 };
+
+export function findRegion(sceneId, id) {
+  return regions[sceneId].find((region) => region.id === id);
+}

@@ -13,43 +13,34 @@ function emitChange() {
   for (const fn of listeners) fn(state);
 }
 
-export function on(event, fn) {
-  if (event !== 'change') return () => {};
+export function onChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
 
 export function awardKeyframe(n) {
-  const index = n - 1;
-  if (index < 0 || index >= state.keyframes.length || state.keyframes[index]) return;
-  state.keyframes[index] = true;
+  if (state.keyframes[n - 1]) return;
+  state.keyframes[n - 1] = true;
   emitChange();
 }
 
 export function setMuted(muted) {
-  const next = Boolean(muted);
-  if (state.muted === next) return;
-  state.muted = next;
+  state.muted = muted;
   emitChange();
 }
 
 export function setReducedMotion(reduced) {
-  const next = Boolean(reduced);
-  if (state.reducedMotion === next) return;
-  state.reducedMotion = next;
+  state.reducedMotion = reduced;
   emitChange();
 }
 
 export function addFail(room) {
-  if (!(room in state.fails)) return;
   state.fails[room] += 1;
   if (state.fails[room] >= 3) state.hintShown[room] = true;
   emitChange();
 }
 
 export function setSwitch(flipped) {
-  const next = Boolean(flipped);
-  if (state.switchFlipped === next) return;
-  state.switchFlipped = next;
+  state.switchFlipped = flipped;
   emitChange();
 }

@@ -1,19 +1,13 @@
-import { images, regions } from '../regions.js';
-import { place } from '../stage.js';
+import { findRegion } from '../regions.js';
+import { createBackground, place } from '../stage.js';
 import { suspects, verdict } from '../content.js';
 
 export function enter(stageEl) {
-  const img = document.createElement('img');
-  img.className = 'stage-bg';
-  img.src = images.verdict;
-  img.alt = 'Final Verdict';
-  stageEl.appendChild(img);
+  stageEl.appendChild(createBackground('verdict', 'Final Verdict'));
 
-  const paperRegion = regions.verdict.find((r) => r.id === 'widget.paper');
   const paper = document.createElement('article');
   paper.className = 'verdict-paper';
-  paper.dataset.region = 'widget.paper';
-  if (paperRegion) place(paper, paperRegion);
+  place(paper, findRegion('verdict', 'widget.paper'));
 
   const heading = document.createElement('h1');
   heading.className = 'verdict-heading';

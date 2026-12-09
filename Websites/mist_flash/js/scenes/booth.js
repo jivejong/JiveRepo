@@ -1,12 +1,14 @@
-import { images, regions } from '../regions.js';
-import { place } from '../stage.js';
+import { findRegion } from '../regions.js';
+import { createBackground, place } from '../stage.js';
 import { awardKeyframe } from '../state.js';
 import { voice } from '../audio.js';
+
+const LOOP_CUE = '♪ Techno loop: playing';
 
 const PADS = [
   { key: 'click', label: 'Sci-fi Click', cue: '♪ Sci-fi click' },
   { key: 'whoosh', label: 'Whoosh', cue: '♪ Whoosh' },
-  { key: 'loop', label: 'Techno Loop', cue: '♪ Techno loop: playing' },
+  { key: 'loop', label: 'Techno Loop', cue: LOOP_CUE },
 ];
 
 const SIMON_PADS = [
@@ -22,10 +24,6 @@ const STEP_MS = 600;
 
 let activeSession = null;
 
-function regionById(id) {
-  return regions.booth.find((region) => region.id === id);
-}
-
 function recordTrigger(session, padKey) {
   session.triggered.add(padKey);
   if (session.triggered.size === PADS.length) awardKeyframe(3);
@@ -35,8 +33,7 @@ function showTransientCue(session, text) {
   clearTimeout(session.captionTimer);
   session.captionEl.textContent = text;
   session.captionTimer = setTimeout(() => {
-    session.captionTimer = 0;
-    session.captionEl.textContent = session.loopPlaying ? PADS[2].cue : '';
+    session.captionEl.textContent = session.loopPlaying ? LOOP_CUE : '';
   }, 1500);
 }
 
@@ -47,7 +44,6 @@ function toggleLoop(session, btn) {
     session.loopPlaying = false;
     btn.setAttribute('aria-pressed', 'false');
     clearTimeout(session.captionTimer);
-    session.captionTimer = 0;
     session.captionEl.textContent = '';
     return;
   }
@@ -55,8 +51,7 @@ function toggleLoop(session, btn) {
   btn.setAttribute('aria-pressed', 'true');
   session.loopHandle = voice('loop');
   clearTimeout(session.captionTimer);
-  session.captionTimer = 0;
-  session.captionEl.textContent = PADS[2].cue;
+  session.captionEl.textContent = LOOP_CUE;
   recordTrigger(session, 'loop');
 }
 
@@ -64,7 +59,6 @@ function buildPadButton(pad, session) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'booth-pad';
-  btn.dataset.pad = pad.key;
   btn.textContent = pad.label;
   if (pad.key === 'loop') btn.setAttribute('aria-pressed', 'false');
   btn.addEventListener('click', () => {
@@ -82,7 +76,7 @@ function buildPadButton(pad, session) {
 function buildSoundboard(session) {
   const board = document.createElement('div');
   board.className = 'booth-soundboard';
-  place(board, regionById('widget.soundboard'));
+  place(board, findRegion('booth', 'widget.soundboard'));
 
   const padsEl = document.createElement('div');
   padsEl.className = 'booth-pads';
@@ -175,7 +169,7 @@ function pressSimonPad(simon, pad) {
 function buildSimonPanel(simon) {
   const panel = document.createElement('div');
   panel.className = 'simon-panel';
-  place(panel, regionById('widget.simon'));
+  place(panel, findRegion('booth', 'widget.simon'));
 
   const head = document.createElement('div');
   head.className = 'simon-head';
@@ -211,10 +205,7 @@ function buildSimonPanel(simon) {
 }
 
 export function enter(stageEl) {
-  const img = document.createElement('img');
-  img.className = 'stage-bg';
-  img.src = images.booth;
-  img.alt = 'Audio Booth';
+  const img = createBackground('booth', 'Audio Booth');
 
   const session = {
     triggered: new Set(),
@@ -238,12 +229,7 @@ export function enter(stageEl) {
 }
 
 export function leave() {
-  if (!activeSession) return;
   clearTimeout(activeSession.captionTimer);
   clearSimonTimers(activeSession.simon);
-  if (activeSession.loopHandle) {
-    activeSession.loopHandle.stop();
-    activeSession.loopHandle = null;
-  }
-  activeSession = null;
+  if (activeSession.loopHandle) activeSession.loopHandle.stop();
 }

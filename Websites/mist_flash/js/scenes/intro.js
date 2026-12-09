@@ -1,4 +1,4 @@
-import { state, on } from '../state.js';
+import { state, onChange } from '../state.js';
 import { show } from '../router.js';
 
 const LOAD_MS = 3000;
@@ -60,14 +60,12 @@ export function enter(stageEl) {
   function applyReducedMotion() {
     if (!state.reducedMotion) return;
     cancelAnimationFrame(rafId);
-    rafId = 0;
     clearTimeout(enterTimer);
-    enterTimer = 0;
     pctEl.textContent = 'Loading… 100%';
     enterBtn.hidden = false;
   }
 
-  unsubscribe = on('change', applyReducedMotion);
+  unsubscribe = onChange(applyReducedMotion);
   if (state.reducedMotion) {
     applyReducedMotion();
     return;
@@ -88,11 +86,6 @@ export function enter(stageEl) {
 
 export function leave() {
   cancelAnimationFrame(rafId);
-  rafId = 0;
   clearTimeout(enterTimer);
-  enterTimer = 0;
-  if (unsubscribe) {
-    unsubscribe();
-    unsubscribe = null;
-  }
+  unsubscribe();
 }

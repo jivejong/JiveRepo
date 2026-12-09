@@ -1,9 +1,4 @@
-import { regions } from './regions.js';
-
-export function mountStage(el) {
-  el.classList.add('stage');
-  return el;
-}
+import { images, regions } from './regions.js';
 
 export function place(node, region) {
   node.style.position = 'absolute';
@@ -14,14 +9,30 @@ export function place(node, region) {
   return node;
 }
 
+export function createBackground(sceneId, alt) {
+  const img = document.createElement('img');
+  img.className = 'stage-bg';
+  img.src = images[sceneId];
+  img.alt = alt;
+  return img;
+}
+
+export function createHotspot(region, label, onClick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'hotspot';
+  btn.setAttribute('aria-label', label);
+  btn.addEventListener('click', onClick);
+  return place(btn, region);
+}
+
 function createPatchNode(patch) {
   const el = document.createElement('div');
   el.className = 'art-patch';
-  el.dataset.patch = patch.id;
   place(el, patch);
-  if (patch.bg) el.style.backgroundColor = patch.bg;
+  el.style.backgroundColor = patch.bg;
   if (patch.text) {
-    if (patch.fg) el.style.color = patch.fg;
+    el.style.color = patch.fg;
     el.textContent = patch.text;
     if (patch.id === 'patch.audio_year') el.classList.add('art-patch-tag');
     return el;
@@ -46,7 +57,5 @@ export function renderPatches(sceneLayer, sceneId) {
   layer.setAttribute('aria-hidden', 'true');
   for (const patch of patches) layer.appendChild(createPatchNode(patch));
 
-  const bg = sceneLayer.querySelector('.stage-bg');
-  if (bg) bg.insertAdjacentElement('afterend', layer);
-  else sceneLayer.prepend(layer);
+  sceneLayer.querySelector('.stage-bg').insertAdjacentElement('afterend', layer);
 }

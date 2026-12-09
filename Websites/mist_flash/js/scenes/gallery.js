@@ -1,5 +1,5 @@
-import { images, regions } from '../regions.js';
-import { place } from '../stage.js';
+import { findRegion } from '../regions.js';
+import { createBackground, place } from '../stage.js';
 import { state, awardKeyframe } from '../state.js';
 
 const TRAIL_LIFE_MS = 600;
@@ -19,10 +19,6 @@ const THRUST = 1400;
 const FLYER_WIN_S = 30;
 
 let activeSession = null;
-
-function regionById(id) {
-  return regions.gallery.find((region) => region.id === id);
-}
 
 function tunnelCenter(worldX) {
   return 160 + Math.sin(worldX * 0.0055) * 44 + Math.sin(worldX * 0.013) * 24;
@@ -54,7 +50,6 @@ function buildNav(onTab) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'gallery-btn';
-    btn.dataset.tab = tab.key;
     btn.textContent = tab.label;
     btn.addEventListener('click', () => onTab(tab.key));
     nav.appendChild(btn);
@@ -62,28 +57,16 @@ function buildNav(onTab) {
   return nav;
 }
 
-function buildHomePanel(onTab) {
+function buildHomePanel() {
   const panel = document.createElement('div');
   panel.className = 'gallery-panel';
-  panel.dataset.view = 'home';
 
   const heading = document.createElement('h2');
   heading.textContent = 'Interactive Vector Showcase';
   const copy = document.createElement('p');
   copy.textContent = 'Pure timeline-free vector graphics, spring menus, and cursor trails.';
 
-  const actions = document.createElement('div');
-  actions.className = 'gallery-home-actions';
-  for (const [tab, label] of [['lab', 'Enter Lab'], ['options', 'Open Options']]) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'gallery-btn';
-    btn.textContent = label;
-    btn.addEventListener('click', () => onTab(tab));
-    actions.appendChild(btn);
-  }
-
-  panel.append(heading, copy, actions);
+  panel.append(heading, copy);
   return panel;
 }
 
@@ -136,7 +119,6 @@ function resetFlight(flyer, running) {
 function buildLabPanel() {
   const panel = document.createElement('div');
   panel.className = 'gallery-panel';
-  panel.dataset.view = 'lab';
 
   const heading = document.createElement('h2');
   heading.textContent = 'Flyer';
@@ -234,7 +216,6 @@ function buildOptionRow(opt, session) {
   row.className = 'gallery-opt';
   const input = document.createElement('input');
   input.type = 'checkbox';
-  input.dataset.opt = opt.key;
   if (opt.key === 'frametime') {
     input.addEventListener('change', () => {
       session.showFrameTime = input.checked;
@@ -251,7 +232,6 @@ function buildOptionRow(opt, session) {
 function buildOptionsPanel(session) {
   const panel = document.createElement('div');
   panel.className = 'gallery-panel';
-  panel.dataset.view = 'options';
 
   const heading = document.createElement('h2');
   heading.textContent = 'Options';
@@ -277,7 +257,6 @@ function openTab(session, tabName) {
 function spawnTrail(session, ev) {
   if (state.reducedMotion) return;
   const rect = session.trailCanvas.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
   const x = ((ev.clientX - rect.left) / rect.width) * CANVAS_W;
   const y = ((ev.clientY - rect.top) / rect.height) * CANVAS_H;
   for (let i = 0; i < 2; i += 1) {
@@ -325,7 +304,7 @@ function updateTrail(session, dtMs) {
 function updateFps(session, dtMs) {
   session.deltas.push(dtMs);
   if (session.deltas.length > FPS_WINDOW) session.deltas.shift();
-  if (!session.showFrameTime || !session.deltas.length) return;
+  if (!session.showFrameTime) return;
   const sum = session.deltas.reduce((acc, v) => acc + v, 0);
   const avg = sum / session.deltas.length;
   session.fpsEl.textContent = `Frame: ${avg.toFixed(1)} ms`;
@@ -340,45 +319,40 @@ function tickGallery(session, now) {
   session.rafId = requestAnimationFrame((t) => tickGallery(session, t));
 }
 
-export function enter(stageEl) {
-  const img = document.createElement('img');
-  img.className = 'stage-bg';
-  img.src = images.gallery;
-  img.alt = 'Vector Gallery';
-
-  const microsite = document.createElement('div');
-  microsite.className = 'gallery-microsite';
-  place(microsite, regionById('widget.microsite'));
-
-  const { head, fpsEl } = buildHeader();
-  const { panel: lab, flyer } = buildLabPanel();
-  const session = {
-    fpsEl, flyer, unbindFlyer: bindFlyerInputs(flyer),
-    panels: new Map(), showFrameTime: false,
-    deltas: [], particles: [], trailDirty: false,
-    trailCanvas: null, trailCtx: null,
-    lastNow: performance.now(), rafId: 0,
-  };
-
-  const nav = buildNav((tab) => openTab(session, tab));
-  const body = document.createElement('div');
-  body.className = 'gallery-body';
-  const home = buildHomePanel((tab) => openTab(session, tab));
-  const options = buildOptionsPanel(session);
-  session.panels.set('home', home);
-  session.panels.set('lab', lab);
-  session.panels.set('options', options);
-  body.append(home, lab, options);
-
+function buildTrailCanvas() {
   const canvas = document.createElement('canvas');
   canvas.className = 'gallery-trail';
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
-  session.trailCanvas = canvas;
-  session.trailCtx = canvas.getContext('2d');
+  return canvas;
+}
+
+export function enter(stageEl) {
+  const img = createBackground('gallery', 'Vector Gallery');
+
+  const microsite = document.createElement('div');
+  microsite.className = 'gallery-microsite';
+  place(microsite, findRegion('gallery', 'widget.microsite'));
+
+  const { head, fpsEl } = buildHeader();
+  const { panel: lab, flyer } = buildLabPanel();
+  const trailCanvas = buildTrailCanvas();
+  const session = {
+    fpsEl, flyer, unbindFlyer: bindFlyerInputs(flyer),
+    panels: new Map([['home', buildHomePanel()], ['lab', lab]]), showFrameTime: false,
+    deltas: [], particles: [], trailDirty: false,
+    trailCanvas, trailCtx: trailCanvas.getContext('2d'),
+    lastNow: performance.now(), rafId: 0,
+  };
+  session.panels.set('options', buildOptionsPanel(session));
+
+  const nav = buildNav((tab) => openTab(session, tab));
+  const body = document.createElement('div');
+  body.className = 'gallery-body';
+  body.append(...session.panels.values());
 
   microsite.addEventListener('pointermove', (ev) => spawnTrail(session, ev));
-  microsite.append(head, nav, body, canvas);
+  microsite.append(head, nav, body, trailCanvas);
 
   activeSession = session;
   openTab(session, 'home');
@@ -387,8 +361,6 @@ export function enter(stageEl) {
 }
 
 export function leave() {
-  if (!activeSession) return;
   cancelAnimationFrame(activeSession.rafId);
   activeSession.unbindFlyer();
-  activeSession = null;
 }
