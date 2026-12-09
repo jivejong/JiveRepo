@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery of Illusions</title>
+<style>
+  body { margin: 0; padding: 16px; background: #232733; color: #eee; font: 14px/1.5 monospace; }
+  /* 848 = 800px canvas + 24px frame each side, so the canvas is never rescaled on desktop */
+  main { max-width: 848px; margin: 0 auto; }
+  .frame { position: relative; padding: 24px; border-radius: 4px; box-shadow: 0 12px 32px #000a;
+    background: repeating-linear-gradient(92deg, #a9743a 0 3px, #93602c 3px 7px, #b58248 7px 12px, #86561f 12px 14px); }
+  .stage { position: relative; box-shadow: 0 0 0 3px #3b2610; }
+  canvas { display: block; width: 100%; image-rendering: pixelated; }
+  #xray { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .sticker { position: absolute; top: 4px; right: -10px; transform: rotate(7deg); padding: 3px 8px;
+    background: #ffe14d; color: #111; font-weight: bold; font-size: 11px; box-shadow: 1px 2px 4px #0008; }
+  h1 { width: fit-content; margin: 12px auto; padding: 6px 18px; font-size: 15px; letter-spacing: 2px; text-align: center;
+    color: #2e2106; background: linear-gradient(#f3dc8c, #b8902f 55%, #e2c667); border: 1px solid #6d5316; }
+  .panel { margin-top: 12px; padding: 12px; background: #11141cee; border: 1px solid #444b5e; }
+  .led { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; }
+  #clock { color: #ff4136; font-weight: bold; }
+  #ticker { min-height: 3em; margin: 8px 0; color: #7df9ff; }
+  form { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+  input, select, button { font: inherit; }
+  #help { font-weight: bold; }
+  .panel p:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="frame">
+    <div class="stage">
+      <canvas id="view" width="800" height="500" aria-label="Stereogram"></canvas>
+      <canvas id="xray" width="800" height="500" aria-hidden="true"></canvas>
+    </div>
+    <div class="sticker">DO NOT TOUCH GLASS</div>
+  </div>
+  <h1>GALLERY OF ILLUSIONS &mdash; EST. 1995</h1>
+  <div class="panel">
+  <div class="led">
+    <span>TIME STARING AT POSTER: <span id="clock">00:00</span></span>
+    <span id="note"></span>
+  </div>
+  <p id="ticker" aria-live="polite"></p>
+  <p><button type="button" id="help">I STILL CAN'T SEE IT</button></p>
+  <p id="guessing" hidden>
+    <label>What is it? <input id="guess" maxlength="30"></label>
+    <button type="button" id="check">GUESS</button>
+    <span id="verdict" aria-live="polite"></span>
+  </p>
+  <form id="controls">
+    <label>Scene
+      <select id="scene">
+        <option value="boat">Schooner</option>
+        <option value="donut">Donut</option>
+        <option value="pretzel">Chocolate pretzel</option>
+        <option value="pyramid">Pyramid</option>
+        <option value="mystery1">Mystery #1</option>
+        <option value="mystery2">Mystery #2</option>
+        <option value="text">My message</option>
+      </select>
+    </label>
+    <label>Message <input id="msg" maxlength="24" placeholder="TYPE A SECRET"></label>
+    <label>Texture
+      <select id="tex"><option value="dots">Random dots</option><option value="confetti">90s confetti</option></select>
+    </label>
+    <label><input type="checkbox" id="cross"> Cross-eyed</label>
+    <label><input type="checkbox" id="guides" checked> Alignment dots</label>
+    <label>X-ray <input type="range" id="peek" min="0" max="100" value="0"></label>
+    <button type="button" id="save">Save PNG</button>
+  </form>
+  <p>Look <em>through</em> the screen until the two dots become three. Hold your eyes there and let the picture come into focus.</p>
+  </div>
+</main>
+
+<script id="engine">
+"use strict";
+// Pure functions only: no DOM, no clock, no Math.random.
+const Engine = (() => {
+  const EYE = 240;      // eye separation in pixels; background repeats every EYE / 2
+  const MU = 1 / 3;     // depth of field, as a fraction of viewing distance
+
+  const separation = z => Math.round(EYE * (1 - MU * z) / (2 - MU * z));
+
+  // mulberry32: small seeded PRNG
+  function rng(seed) {
+    return () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Colors are 0xAABBGGRR (little-endian canvas order).
+  const PALETTES = {
+    dots:     [0xff1a1410, 0xfff0f0f0, 0xffb0a000, 0xff7020c0],
+    confetti: [0xffa8a000, 0xff9020e0, 0xffc04080, 0xff30d0f0]
+  };
+
+  function texture(name, width, height, seed) {
+    const next = rng(seed);
+    const colors = PALETTES[name];
+    const pick = () => colors[(next() * colors.length) | 0];
+    const tile = new Uint32Array(width * height);
+    if (name === "dots") {
+      for (let i = 0; i < tile.length; i++) tile[i] = pick();
+      return tile;
+    }
+    // Dark speckled slate, then small bars that wrap at the tile edges.
+    for (let i = 0; i < tile.length; i++) tile[i] = next() < 0.5 ? 0xff382a24 : 0xff4c3c34;
+    for (let n = 0; n < 260; n++) {
+      const x = (next() * width) | 0, y = (next() * height) | 0;
+      const color = pick();
+      const dx = next() < 0.5 ? 1 : -1;
+      for (let i = 0; i < 10; i++) {
+        for (let t = 0; t < 3; t++) {
+          const px = (x + dx * i + t + width) % width;
+          const py = (y + i) % height;
+          tile[py * width + px] = color;
+        }
+      }
+    }
+    return tile;
+  }
+
+  // Thimbleby, Inglis & Witten (1994), with hidden-surface removal.
+  // depth: Float32Array, 0 = far, 1 = near.
+  function render(depth, width, height, tile, tileW) {
+    const out = new Uint32Array(width * height);
+    const same = new Int32Array(width);
+    const tileH = tile.length / tileW;
+
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      for (let x = 0; x < width; x++) same[x] = x;
+
+      for (let x = 0; x < width; x++) {
+        const z = depth[row + x];
+        const sep = separation(z);
+        let left = x - (sep >> 1);
+        let right = left + sep;
+        if (left < 0 || right >= width) continue;
+
+        const step = 2 * (2 - MU * z) / (MU * EYE);
+        let visible = true;
+        for (let t = 1, zt = z + step; visible && zt < 1; t++, zt += step) {
+          visible = depth[row + x - t] < zt && depth[row + x + t] < zt;
+        }
+        if (!visible) continue;
+
+        let linked = same[left];
+        while (linked !== left && linked !== right) {
+          if (linked < right) {
+            left = linked;
+          } else {
+            same[left] = right;
+            left = right;
+            right = linked;
+          }
+          linked = same[left];
+        }
+        same[left] = right;
+      }
+
+      const tileRow = (y % tileH) * tileW;
+      for (let x = width - 1; x >= 0; x--) {
+        out[row + x] = same[x] === x ? tile[tileRow + (x % tileW)] : out[row + same[x]];
+      }
+    }
+    return out;
+  }
+
+  // Dim a color by depth: far is dark, near is full strength.
+  function lit(color, z) {
+    const light = 0.2 + 0.8 * z;
+    const r = (color & 255) * light, g = ((color >>> 8) & 255) * light, b = ((color >>> 16) & 255) * light;
+    return 0xff000000 | (b << 16) | (g << 8) | r;
+  }
+
+  // One frame of the wiggle reveal: shade the texture by depth, then slide each
+  // pixel sideways in proportion to its depth. Nearer pixels win overlaps.
+  function wiggle(depth, width, height, tile, tileW, shift) {
+    const out = new Uint32Array(width * height);
+    const nearest = new Float32Array(width);
+    const tileH = tile.length / tileW;
+
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      const tileRow = (y % tileH) * tileW;
+      nearest.fill(-1);
+
+      for (let x = 0; x < width; x++) {
+        const z = depth[row + x];
+        const to = x + Math.round(shift * (z - 0.5));
+        if (to < 0 || to >= width || z < nearest[to]) continue;
+        out[row + to] = lit(tile[tileRow + (x % tileW)], z);
+        nearest[to] = z;
+      }
+      // Gaps opened by the shift show plain background.
+      for (let x = 0; x < width; x++) {
+        if (nearest[x] < 0) out[row + x] = lit(tile[tileRow + (x % tileW)], 0);
+      }
+    }
+    return out;
+  }
+
+  return { separation, rng, texture, render, wiggle };
+})();
+</script>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const view = $("view"), xray = $("xray");
+const W = view.width, H = view.height;
+const SEED = 1995;
+
+const scratch = document.createElement("canvas");
+scratch.width = W;
+scratch.height = H;
+const pen = scratch.getContext("2d", { willReadFrequently: true });
+
+const gray = v => `rgb(${v},${v},${v})`;
+
+function shade(x0, x1, from, to) {
+  const g = pen.createLinearGradient(x0, 0, x1, 0);
+  g.addColorStop(0, gray(from));
+  g.addColorStop(1, gray(to));
+  return g;
+}
+
+function shape(fill, path) {
+  pen.fillStyle = fill;
+  pen.fill(new Path2D(path));
+}
+
+// Two masts, fore-and-aft sails, bow to the left. Brighter = closer.
+function drawSchooner() {
+  shape(gray(120), "M318 70h14v310h-14z M488 40h14v340h-14z");           // masts
+  shape(shade(120, 310, 200, 120), "M310 80 Q170 200 120 335 L310 335Z"); // jib
+  shape(shade(335, 475, 210, 130), "M335 115 L450 95 Q500 220 475 335 L335 335Z"); // foresail
+  shape(shade(505, 690, 220, 130), "M505 80 L625 65 Q720 210 690 335 L505 335Z");  // mainsail
+  shape(shade(90, 720, 235, 190), "M80 355 L725 355 Q690 430 610 438 L220 438 Q130 420 80 355Z"); // hull
+  shape(gray(70), "M40 440 q45 -22 90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 t90 0 v30 H40Z");     // sea
+}
+
+// A rounded blob of depth. "lighten" keeps the nearer value, like a z-buffer.
+function stamp(x, y, radius, base, bulge) {
+  const g = pen.createRadialGradient(x, y, 0, x, y, radius);
+  g.addColorStop(0, gray(Math.round(base + bulge)));
+  g.addColorStop(0.7, gray(Math.round(base + bulge * 0.7)));
+  g.addColorStop(1, gray(Math.round(base)));
+  pen.fillStyle = g;
+  pen.beginPath();
+  pen.arc(x, y, radius, 0, 2 * Math.PI);
+  pen.fill();
+}
+
+// Sweep a round tube along a closed curve: t => [x, y, depth].
+function tube(curve, radius, samples) {
+  pen.globalCompositeOperation = "lighten";
+  for (let i = 0; i < samples; i++) {
+    const [x, y, z] = curve(2 * Math.PI * i / samples);
+    stamp(x, y, radius, z, 45);
+  }
+  pen.globalCompositeOperation = "source-over";
+}
+
+function drawDonut() {
+  tube(t => [400 + 190 * Math.cos(t), 250 + 120 * Math.sin(t), 140 + 70 * Math.sin(t)], 62, 360);
+}
+
+// Trefoil knot.
+function drawPretzel() {
+  tube(t => [
+    400 + 68 * (Math.sin(t) + 2 * Math.sin(2 * t)),
+    285 + 68 * (Math.cos(t) - 2 * Math.cos(2 * t)),
+    140 - 70 * Math.sin(3 * t)
+  ], 36, 600);
+}
+
+// Nested squares, each a little closer than the last.
+function drawPyramid() {
+  for (let i = 0; i < 195; i++) {
+    const half = 200 - i;
+    pen.fillStyle = gray(60 + i);
+    pen.fillRect(400 - half, 250 - half, 2 * half, 2 * half);
+  }
+}
+
+const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+
+function drawMystery1() {
+  shape(gray(150), "M110 260C110 160 190 130 250 165C285 185 310 175 350 150C365 175 345 215 320 225L320 295C345 305 365 345 350 370C310 345 285 335 250 355C190 390 110 360 110 260Z");
+  shape(gray(190), "M300 238H600V282H300Z M600 238L690 212L702 282L600 282Z");
+  shape(gray(230), "M215 215h22v90h-22z M262 215h22v90h-22z M165 228h20v64h-20z");
+  for (const [x, y] of [[190, 335], [235, 340], [625, 215], [652, 207], [679, 199]]) shape(gray(240), circle(x, y, 12));
+}
+
+function drawMystery2() {
+  shape(gray(120), "M150 100H650V400H150Z");
+  shape(gray(170), "M185 130H615V315H185Z");
+  shape(gray(190), "M215 400L250 330H550L585 400Z");
+  shape(gray(80), "M355 195H445V255H355Z");
+  for (const x of [285, 515]) {
+    shape(gray(240), circle(x, 225, 52));
+    shape(gray(80), circle(x, 225, 22));
+  }
+  for (const [x, y] of [[170, 120], [630, 120], [170, 380], [630, 380], [320, 368], [480, 368]]) shape(gray(240), circle(x, y, 10));
+}
+
+const SCENES = {
+  boat: drawSchooner,
+  donut: drawDonut,
+  pretzel: drawPretzel,
+  pyramid: drawPyramid,
+  mystery1: drawMystery1,
+  mystery2: drawMystery2,
+  text: () => drawText($("msg").value)
+};
+const ANSWERS = { mystery1: /guitar/i, mystery2: /cassette|tape/i };
+
+// Greedy word wrap at the largest font size that fits.
+function drawText(message) {
+  const words = (message.trim() || "TYPE A SECRET").toUpperCase().split(/\s+/);
+  const maxW = W - 120, maxH = H - 100;
+  let size = 200, lines;
+  for (; size > 20; size -= 4) {
+    pen.font = `900 ${size}px Arial, sans-serif`;
+    lines = [words[0]];
+    for (const word of words.slice(1)) {
+      const joined = `${lines[lines.length - 1]} ${word}`;
+      if (pen.measureText(joined).width <= maxW) lines[lines.length - 1] = joined;
+      else lines.push(word);
+    }
+    if (lines.length * size <= maxH && lines.every(l => pen.measureText(l).width <= maxW)) break;
+  }
+  pen.fillStyle = gray(220);
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  const top = H / 2 - (lines.length - 1) * size / 2;
+  lines.forEach((line, i) => pen.fillText(line, W / 2, top + i * size));
+}
+
+function depthMap() {
+  pen.fillStyle = "#000";
+  pen.fillRect(0, 0, W, H);
+  SCENES[$("scene").value]();
+  const rgba = pen.getImageData(0, 0, W, H).data;
+  const depth = new Float32Array(W * H);
+  for (let i = 0; i < depth.length; i++) depth[i] = rgba[i * 4] / 255;
+  return depth;
+}
+
+function drawGuides(ctx, spacing) {
+  for (const x of [W / 2 - spacing / 2, W / 2 + spacing / 2]) {
+    ctx.beginPath();
+    ctx.arc(x, 22, 8, 0, 2 * Math.PI);
+    ctx.fillStyle = "#000";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+  }
+}
+
+function paint(pixels) {
+  view.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), W, H), 0, 0);
+}
+
+let scene;   // what is on the glass: { depth, tile, tileW }
+
+function draw() {
+  stopReveal();
+  const truth = depthMap();
+  xray.getContext("2d").drawImage(scratch, 0, 0);   // always the un-inverted map
+
+  const cross = $("cross").checked;
+  const depth = cross ? truth.map(z => 1 - z) : truth;
+  const tileW = Engine.separation(cross ? 1 : 0);
+  const tile = Engine.texture($("tex").value, tileW, 128, SEED);
+  scene = { depth: truth, tile, tileW };
+
+  paint(Engine.render(depth, W, H, tile, tileW));
+  if ($("guides").checked) drawGuides(view.getContext("2d"), tileW);
+}
+
+// Mall bystanders, one per click. The last click throws the switch.
+const HECKLES = [
+  "Kid with a soft pretzel: \"You gotta look PAST it. Way past it.\"",
+  "Lady with nine shopping bags: \"Oh, that's lovely.\" She does not break stride.",
+  "Food court regular: \"Got it in one second. Not bragging. Little bit bragging.\"",
+  "Your buddy: \"Did you try crossing your eyes? Did you try NOT crossing them?\"",
+  "The kiosk guy sighs, reaches under the counter, and flips a switch."
+];
+const SWING = 30;     // peak wiggle shift in pixels
+const FRAMES = 16;    // frames per full rock
+let heckle = 0;
+let wiggling = null;
+
+function startReveal() {
+  let frame = 0;
+  const step = () => {
+    const shift = Math.round(SWING * Math.sin(2 * Math.PI * frame / FRAMES));
+    paint(Engine.wiggle(scene.depth, W, H, scene.tile, scene.tileW, shift));
+    frame = (frame + 1) % FRAMES;
+  };
+  step();
+  wiggling = setInterval(step, 70);
+  $("help").textContent = "BACK TO THE POSTER";
+}
+
+function stopReveal() {
+  clearInterval(wiggling);
+  wiggling = null;
+  heckle = 0;
+  $("ticker").textContent = "";
+  $("help").textContent = "I STILL CAN'T SEE IT";
+}
+
+function askForHelp() {
+  if (wiggling !== null) return draw();
+  $("ticker").textContent = HECKLES[heckle++];
+  if (heckle === HECKLES.length) startReveal();
+}
+
+// Staring timer: counts only while the tab is visible.
+let seconds = 0;
+setInterval(() => {
+  if (document.hidden) return;
+  seconds++;
+  const pad = n => String(n).padStart(2, "0");
+  $("clock").textContent = `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+  if (seconds === 60) $("note").textContent = "A full minute. Mall security has noticed you.";
+}, 1000);
+
+// Terrazzo floor, generated once from the same seeded PRNG.
+function laySeamlessFloor() {
+  const size = 256;
+  const floor = document.createElement("canvas");
+  floor.width = floor.height = size;
+  const ctx = floor.getContext("2d");
+  const next = Engine.rng(SEED);
+  const flecks = ["#1fa6a0", "#c2338a", "#6a45b0", "#8a90a3"];
+  ctx.fillStyle = "#232733";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 220; i++) {
+    const x = next() * size, y = next() * size, r = 1.5 + next() * 4, turn = next() * 6.28;
+    ctx.fillStyle = flecks[(next() * flecks.length) | 0];
+    // Draw each chip nine times so it wraps cleanly across tile edges.
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const a = turn + k * 2.09;
+          ctx.lineTo(x + dx + r * Math.cos(a), y + dy + r * Math.sin(a));
+        }
+        ctx.fill();
+      }
+    }
+  }
+  document.body.style.backgroundImage = `url(${floor.toDataURL()})`;
+}
+
+function newScene() {
+  $("guessing").hidden = !($("scene").value in ANSWERS);
+  $("guess").value = "";
+  $("verdict").textContent = "";
+  $("peek").value = 0;
+  xray.style.opacity = 0;
+}
+
+function checkGuess() {
+  const right = ANSWERS[$("scene").value].test($("guess").value);
+  $("verdict").textContent = right ? "That's it! You saw it." : "Nope. Look again.";
+}
+
+// Shareable link: #tex=dots&scene=donut or #tex=dots&msg=HELLO
+function readHash() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const msg = params.get("msg");
+  $("msg").value = (msg || "").slice(0, 24);
+  const name = params.get("scene");
+  $("scene").value = msg ? "text" : Object.hasOwn(SCENES, name) ? name : "boat";
+  $("tex").value = params.get("tex") === "confetti" ? "confetti" : "dots";
+  newScene();
+}
+
+function writeHash() {
+  const params = new URLSearchParams({ tex: $("tex").value });
+  if ($("scene").value === "text") params.set("msg", $("msg").value);
+  else params.set("scene", $("scene").value);
+  // Embedded previews (srcdoc frames) refuse URL changes; the poster must still redraw.
+  try {
+    history.replaceState(null, "", `#${params}`);
+  } catch {
+    // No shareable link here. Nothing else depends on it.
+  }
+}
+
+function save() {
+  if (wiggling !== null) draw();   // export the poster, not a wiggle frame
+  view.toBlob(blob => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "stereogram.png";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  });
+}
+
+$("controls").addEventListener("submit", e => e.preventDefault());
+$("peek").addEventListener("input", e => { xray.style.opacity = e.target.value / 100; });
+$("msg").addEventListener("input", () => { $("scene").value = "text"; newScene(); writeHash(); draw(); });
+$("scene").addEventListener("change", newScene);   // registered first, so it runs before the redraw
+$("check").addEventListener("click", checkGuess);
+$("guess").addEventListener("keydown", e => { if (e.key === "Enter") checkGuess(); });
+for (const id of ["scene", "tex", "cross", "guides"]) {
+  $(id).addEventListener("change", () => { writeHash(); draw(); });
+}
+$("save").addEventListener("click", save);
+$("help").addEventListener("click", askForHelp);
+window.addEventListener("hashchange", () => { readHash(); draw(); });
+
+laySeamlessFloor();
+readHash();
+draw();
+</script>
+</body>
+</html>
