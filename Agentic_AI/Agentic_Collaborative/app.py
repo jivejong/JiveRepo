@@ -254,7 +254,12 @@ def keyword_precheck(entities: list, poem: str) -> bool:
     This handles the obvious pass case cheaply.
     """
     poem_lower = poem.lower()
-    return any(str(e).lower() in poem_lower for e in entities)
+    # Match whole words only, so "cat" does not pass on "category".
+    return any(
+        re.search(rf"(?<!\w){re.escape(str(e).lower().strip())}(?!\w)", poem_lower)
+        for e in entities
+        if str(e).strip()
+    )
 
 
 def get_mood_music(mood: str):
@@ -515,8 +520,9 @@ def run_pipeline(image_file):
         try:
             voice_bytes = narrate_as_master_splinter(poem)
         except Exception as e:
-            st.error(f"Master Splinter's narration failed: {e}")
-            return None
+            # Keep the scene, poem, and mood: their model calls were already counted.
+            st.warning(f"Master Splinter's narration failed ({e}); showing the performance without voice.")
+            voice_bytes = None
 
         # ── MASTER SPLINTER: MAESTRO / local music lookup ──────────────────
         music_bytes = get_mood_music(mood)
@@ -685,7 +691,12 @@ if st.session_state.final_output:
         )
         st.caption(f"_{out['mood_reason']}_")
 
-    if out["music"]:
+    if not out["voice"]:
+        st.warning("⚠️ Master Splinter's narration is unavailable for this performance.")
+        if out["music"]:
+            st.write("**🐀 Master Splinter · Maestro**")
+            st.audio(out["music"], format="audio/mp3")
+    elif out["music"]:
         c1, c2 = st.columns(2)
         with c1:
             st.write("**🐀 Master Splinter · Narrator (male voice)**")
