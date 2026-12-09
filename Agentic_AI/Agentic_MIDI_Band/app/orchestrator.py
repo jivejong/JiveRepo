@@ -247,16 +247,6 @@ async def _run_stage_two(
         return None
 
 
-async def _close_client(client: Any) -> None:
-    aio = getattr(client, "aio", None)
-    aclose = getattr(aio, "aclose", None)
-    if callable(aclose):
-        await aclose()
-    close = getattr(client, "close", None)
-    if callable(close):
-        close()
-
-
 async def stream_cycle_events(req: BlackboardRequest) -> AsyncIterator[tuple[str, dict[str, Any]]]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -293,4 +283,5 @@ async def stream_cycle_events(req: BlackboardRequest) -> AsyncIterator[tuple[str
         )
         yield "cycle_ready", ready.model_dump()
     finally:
-        await _close_client(client)
+        await client.aio.aclose()
+        client.close()
