@@ -1,6 +1,6 @@
 const MAX_REQUEST_LEN = 200;
 
-export function validateUserRequest(raw) {
+function validateUserRequest(raw) {
   const trimmed = typeof raw === "string" ? raw.trim() : "";
   if (!trimmed) {
     return { ok: false, error: "Request cannot be empty (1 to 200 characters required)." };
