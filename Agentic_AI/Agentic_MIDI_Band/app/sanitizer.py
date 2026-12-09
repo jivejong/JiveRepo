@@ -16,7 +16,6 @@ MAX_REQUEST_LEN = 200
 MAX_BAND_NOTE_LEN = 160
 VALID_KEYS_STYLES = ("stabs", "pad", "arp")
 PITCH_RE = re.compile(r"^[A-G](#|b)?[1-7]$")
-_MISSING = object()
 
 
 class DrumBar(BaseModel):
@@ -87,11 +86,7 @@ TTrack = TypeVar("TTrack", DrumsTrack, BassTrack, KeysTrack)
 
 
 def _read_field(obj: Any, name: str) -> Any:
-    if isinstance(obj, BaseModel):
-        return getattr(obj, name, _MISSING)
-    if isinstance(obj, dict):
-        return obj.get(name, _MISSING)
-    return _MISSING
+    return obj.get(name) if isinstance(obj, dict) else None
 
 
 def _is_valid_step(value: Any) -> bool:
