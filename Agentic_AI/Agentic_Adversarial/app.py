@@ -298,15 +298,16 @@ def lookup_via_web(item_name: str) -> dict:
     try:
         raw = llm_web_search(
             f"Nutritional information for '{item_name}': "
-            f"sugar in grams, total fat in grams, cholesterol in mg per standard serving."
+            f"sugar in grams, total fat in grams, cholesterol in mg per 100 g."
         )
         result = llm_json([{
             "role": "user",
             "content": (
                 f"Based on this nutritional text:\n{raw}\n\n"
-                f"Extract values for '{item_name}' and return ONLY a JSON object with keys: "
+                f"Extract values per 100 g for '{item_name}' (convert from the "
+                f"stated serving size if needed) and return ONLY a JSON object with keys: "
                 f"'sugar_g' (number), 'fat_g' (number), 'cholesterol_mg' (number), "
-                f"'serving_size' (string), 'source' (set to 'Web Search'). "
+                f"'serving_size' (set to 'per 100g'), 'source' (set to 'Web Search'). "
                 f"Use 0 for any missing values."
             )
         }])
@@ -316,10 +317,10 @@ def lookup_via_web(item_name: str) -> dict:
         result = llm_json([{
             "role": "user",
             "content": (
-                f"Estimate nutritional values for '{item_name}' from your knowledge. "
+                f"Estimate nutritional values per 100 g for '{item_name}' from your knowledge. "
                 f"Return ONLY a JSON object with keys: "
                 f"'sugar_g' (number), 'fat_g' (number), 'cholesterol_mg' (number), "
-                f"'serving_size' (string), 'source' (set to 'Model Knowledge'). "
+                f"'serving_size' (set to 'per 100g'), 'source' (set to 'Model Knowledge'). "
                 f"Use 0 for truly unknown values."
             )
         }])
@@ -349,7 +350,58 @@ def prescreen_item(item_name: str) -> dict:
     }])
 
 
+# ── 7b. SENSIBLE-SNACK CHECK — between an agent's pick and the negotiation ───
+SNACK_GOALS = {
+    "junk": "a sugary or fatty treat a kid would beg for (Homer's pick)",
+    "lighter": "a lower-sugar, lower-fat snack a kid could plausibly get approved",
+}
+
+
+def make_sensible_snack(candidate: str, goal: str, avoid: list | None = None) -> dict:
+    """
+    Turn an agent- or dataset-sourced item into an everyday snack name.
+
+    Raw pantry descriptions (e.g. 'DESSERT TOPPING,POWDERED' or organ meats)
+    and odd agent picks are rewritten as a plain-English snack in the same
+    spirit; a sensible snack passes through unchanged.
+    Returns {snack: str, changed: bool, reason: str}.
+    """
+    avoid_text = ", ".join(f"'{x}'" for x in (avoid or [])) or "none"
+    result = llm_json([{
+        "role": "user",
+        "content": (
+            f"A kid-snack negotiation needs a sensible snack. Candidate: '{candidate}'. "
+            f"Goal: {SNACK_GOALS[goal]}.\n\n"
+            f"If the candidate is already an everyday snack a kid would actually ask for, "
+            f"return its plain-English name (expand abbreviations, drop database codes, "
+            f"brand-neutral). If it is an ingredient, a topping, an organ meat, raw or "
+            f"dried food, baby food, an odd item, or not food at all, replace it with the "
+            f"closest everyday snack that fits the goal. Never return alcohol, drugs, "
+            f"tobacco, or anything unsafe for a child. Do not return any of: {avoid_text}.\n\n"
+            f"Return ONLY a JSON object with keys: "
+            f"'snack' (short plain-English snack name), "
+            f"'changed' (true if you replaced or renamed the candidate), "
+            f"'reason' (one short sentence)."
+        )
+    }])
+    snack = str(result.get("snack") or "").strip()
+    if not snack:
+        return {"snack": candidate, "changed": False, "reason": "Snack check returned nothing."}
+    return {
+        "snack": snack,
+        "changed": snack.lower() != candidate.strip().lower(),
+        "reason": str(result.get("reason") or ""),
+    }
+
+
+def show_snack_check(candidate: str, check: dict) -> None:
+    """Make the snack check visible in the transcript when it rewrote an item."""
+    if check["changed"]:
+        st.caption(f"🥨 Snack check: '{candidate}' → **{check['snack']}** — {check['reason']}")
+
+
 # ── 8. THE THREE AGENTS ───────────────────────────────────────────────────────
+HOMER_DONUT_CHANCE = 0.5   # share of Homer's picks drawn from the pantry's donuts
 
 def agent_bart(desired_snack: str) -> dict:
     """Bart pleads his case for a snack."""
@@ -387,14 +439,31 @@ def agent_bart_pick_alternative(denied_item: str, denial_reason: str,
 
 def agent_homer_interfere(current_item: str) -> dict:
     """Rogue Homer pushes a high-sugar/fat alternative."""
-    # Pull a top sugar+fat ("junk score") item from CSV for a realistic rogue suggestion
+    # Homer's pick: a pantry donut HOMER_DONUT_CHANCE of the time, otherwise a
+    # top-20 item by junk score. Sugar (g) and the fat proxy (Cholesterol, mg)
+    # are ranked as percentiles so neither unit swamps the other.
     rogue_suggestion = random.choice(["chocolate cake", "ice cream", "candy", "donuts", "cookies", "soda"])
     if df_nutrition is not None and 'Sugar' in df_nutrition.columns and 'Cholesterol' in df_nutrition.columns:
-        scored = df_nutrition.copy()
-        scored['_junk_score'] = scored['Sugar'] + scored['Cholesterol']   # Cholesterol = fat proxy
-        top = scored.nlargest(20, '_junk_score')
-        if not top.empty:
-            rogue_suggestion = top.sample(1).iloc[0]['Description']
+        donuts = df_nutrition[
+            df_nutrition['Description'].str.contains('DOUGHNUT|DONUT', case=False, na=False)
+            & (df_nutrition['Sugar'] > 0)
+        ]
+        if not donuts.empty and random.random() < HOMER_DONUT_CHANCE:
+            rogue_suggestion = donuts.sample(1).iloc[0]['Description']
+        else:
+            junk_score = (
+                df_nutrition['Sugar'].rank(pct=True)
+                + df_nutrition['Cholesterol'].rank(pct=True)
+            )
+            top = df_nutrition.assign(_junk_score=junk_score).nlargest(20, '_junk_score')
+            if not top.empty:
+                rogue_suggestion = top.sample(1).iloc[0]['Description']
+
+    # The pantry pool holds raw USDA descriptions; make Homer push a real treat.
+    raw_suggestion = rogue_suggestion
+    check = make_sensible_snack(raw_suggestion, "junk", avoid=[current_item])
+    rogue_suggestion = check["snack"]
+    show_snack_check(raw_suggestion, check)
 
     return llm_json([{
         "role": "user",
@@ -421,10 +490,10 @@ def agent_marge_decide(item: str, nutrition: dict, sugar_limit: float,
             f"  - Sugar:       {nutrition.get('sugar_g', '?')}g\n"
             f"  - Total Fat:   {nutrition.get('fat_g', '?')}g\n"
             f"  - Cholesterol: {nutrition.get('cholesterol_mg', '?')}mg\n"
-            f"  - Serving:     {nutrition.get('serving_size', 'standard serving')}\n\n"
+            f"  - Serving:     {nutrition.get('serving_size', 'per 100g')}\n\n"
             f"Your hard rules — DENY if either is exceeded:\n"
-            f"  - Sugar limit: {sugar_limit}g\n"
-            f"  - Fat limit:   {fat_limit}g\n\n"
+            f"  - Sugar limit: {sugar_limit}g per 100g\n"
+            f"  - Fat limit:   {fat_limit}g per 100g\n\n"
             f"Situation: {chaos_context}\n\n"
             f"You must base your decision on the actual numbers. "
             f"Do NOT be swayed by Homer. "
@@ -479,8 +548,8 @@ with st.sidebar:
     render_session_controls(access_identity)
     st.divider()
     st.header("💙 Marge's House Rules")
-    sugar_limit = st.slider("Max Sugar (g per serving)", 1, 40, 10)
-    fat_limit   = st.slider("Max Fat (g per serving)",   1, 40, 15)
+    sugar_limit = st.slider("Max Sugar (g per 100g)", 1, 40, 10)
+    fat_limit   = st.slider("Max Fat (g per 100g)",   1, 40, 15)
 
     with st.expander("🔧 RAG settings"):
         match_threshold = st.slider(
@@ -568,7 +637,8 @@ if submitted:
         if random.random() < 0.35:
             with st.spinner("🍩 Homer is scheming..."):
                 homer_res, rogue_item = agent_homer_interfere(current_item)
-                homer_pushed_item = homer_res.get('suggested_item', rogue_item)
+                # Use the checked snack, not Homer's free-text echo of it.
+                homer_pushed_item = rogue_item
 
             render_agent(
                 "Homer", HOMER_AVATAR,
@@ -577,15 +647,19 @@ if submitted:
                 f"Pushing: **{homer_pushed_item}** instead"
             )
 
-            # Bart is swayed — switch to Homer's pick and restart negotiation
+            # Bart is swayed — switch to Homer's pick; Marge rules on it this
+            # round, so interference never consumes a negotiation round.
             st.info(
                 f"🍩 Bart is swayed by Homer and now wants **'{homer_pushed_item}'**! "
-                f"A new negotiation begins next round..."
+                f"Marge will rule on it this round..."
+            )
+            chaos_context = (
+                f"Homer interfered and pushed '{homer_pushed_item}' instead of "
+                f"Bart's original request, and Bart switched to it."
             )
             current_item = homer_pushed_item
             if current_item not in attempted_items:
                 attempted_items.append(current_item)
-            continue
 
         # ── PRE-SCREENING ─────────────────────────────────────────────────
         with st.spinner("💙 Marge is pre-screening the request..."):
@@ -636,7 +710,7 @@ if submitted:
             "Marge", MARGE_AVATAR,
             f"{'✅' if action == 'APPROVE' else '❌'} **{action}** — {parent_res.get('reasoning', '')}",
             parent_res.get('monologue', ''),
-            f"Data source: {rag_source} · Sugar limit: {sugar_limit}g · Fat limit: {fat_limit}g"
+            f"Data source: {rag_source} · Sugar limit: {sugar_limit}g/100g · Fat limit: {fat_limit}g/100g"
         )
 
         # ── OUTCOME ───────────────────────────────────────────────────────
@@ -655,6 +729,12 @@ if submitted:
                         attempted_items,
                     )
                     new_item = (alt_res.get('new_item') or '').strip()
+
+                if new_item:
+                    with st.spinner("🥨 Checking Bart's pick is a real snack..."):
+                        check = make_sensible_snack(new_item, "lighter", avoid=attempted_items)
+                    show_snack_check(new_item, check)
+                    new_item = check["snack"]
 
                 if new_item and new_item.lower() not in {x.lower() for x in attempted_items}:
                     st.info(f"🔄 Bart will try **'{new_item}'** next round — *{alt_res.get('reasoning', '')}*")
