@@ -17,7 +17,7 @@ The application parses the response, handles provider and malformed-JSON errors 
 ## Setup
 
 ```powershell
-pip install streamlit requests
+pip install -r requirements.txt
 Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml
 streamlit run nocap.py
 ```
@@ -46,6 +46,7 @@ This is lightweight portfolio-demo protection, not a full authentication or bill
 ```text
 nocap.py                Streamlit UI, REST request, parsing, and rendering
 security.py             access gate and session quota helpers
+requirements.txt        Streamlit and requests dependencies
 .streamlit/             local secrets and the tracked safe template
 ```
 

@@ -1,3 +1,4 @@
+import html
 import streamlit as st
 import requests
 import json
@@ -15,6 +16,23 @@ from security import (
 
 GEMINI_MODEL = "gemini-3.1-flash-lite"
 GROQ_MODEL = "openai/gpt-oss-120b"
+
+# Score band for each verdict, as defined in the classifier prompt.
+VERDICT_BANDS = {"bussin": (70, 100), "mid": (35, 69), "unc": (0, 34)}
+
+
+def clamp_score(raw_score: object, verdict: str) -> int:
+    """Return an integer score inside the verdict's band.
+
+    The verdict is the classifier's categorical decision, so a missing,
+    non-numeric, or out-of-band score is pulled into that verdict's band.
+    """
+    low, high = VERDICT_BANDS[verdict]
+    try:
+        score = int(round(float(raw_score)))
+    except (TypeError, ValueError):
+        return (low + high) // 2
+    return max(low, min(high, score))
 
 
 def use_gemini() -> bool:
@@ -535,13 +553,16 @@ if do_check:
 
 if st.session_state.result:
     result = st.session_state.result
-    verdict = result.get("verdict", "mid").lower()
-    score = result.get("score", 50)
-    summary = result.get("summary", "")
-    origin = result.get("origin", "")
-    example = result.get("example", "")
-    warning = result.get("warning")
-    term = result.get("_term", "")
+    verdict = str(result.get("verdict") or "mid").strip().lower()
+    if verdict not in VERDICT_BANDS:
+        verdict = "mid"
+    score = clamp_score(result.get("score"), verdict)
+    # Everything below is model output or user input rendered as HTML: escape it.
+    summary = html.escape(str(result.get("summary") or ""))
+    origin = html.escape(str(result.get("origin") or ""))
+    example = html.escape(str(result.get("example") or ""))
+    warning = html.escape(str(result.get("warning") or ""))
+    term = html.escape(str(result.get("_term") or ""))
 
     if verdict == "bussin":
         bar_color = "#4ade80"
