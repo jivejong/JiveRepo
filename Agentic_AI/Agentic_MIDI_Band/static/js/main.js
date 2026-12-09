@@ -153,7 +153,9 @@ const scheduler = createScheduler({
 
 function renderCycleState({ inFlight, staged, queuedRequest, autoJamEnabled, autoJamRemaining }) {
   evolveBtn.disabled = !scheduler.isPlaying() || inFlight || staged;
-  evolveBtn.textContent = inFlight ? "EVOLVING..." : (staged ? "STAGED..." : "EVOLVE");
+  if (inFlight) evolveBtn.textContent = "EVOLVING...";
+  else if (staged) evolveBtn.textContent = "STAGED...";
+  else evolveBtn.textContent = "EVOLVE";
   autoJamBtn.textContent = `AUTO-JAM: ${autoJamEnabled ? "ON" : "OFF"} (${autoJamRemaining})`;
   autoJamBtn.setAttribute("aria-pressed", String(autoJamEnabled));
   autoJamBtn.classList.toggle("active", autoJamEnabled);
