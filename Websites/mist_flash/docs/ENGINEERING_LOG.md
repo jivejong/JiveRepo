@@ -664,4 +664,40 @@ Why: A keyboard-only player cannot get back to the switch.
 Basis: ACTUAL
 Evidence: Reproduced in headless Chrome on 2026-12-08: Tab and Shift+Tab leave focus on "← Foyer"; js/killswitch.js `guardEvent` cancels every keydown.
 Traces: R-010, R-011, D-007
+Status: accepted
+
+## L-056 Tab passes the kill-switch guard
+
+Date: 2026-12-08
+Stage: trim
+Type: CHANGE
+What: The kill-switch guard now lets the Tab key through, as proposed in L-055. Enter, Space and clicks on dead controls are still cancelled.
+Why: Keyboard focus stuck on "← Foyer" while the switch was flipped.
+Basis: ACTUAL
+Evidence: User instruction 2026-12-08 ("You can make that fix"); js/killswitch.js `guardEvent`. In headless Chrome, Tab and Shift+Tab reached the switch again and Enter on "← Foyer" did nothing.
+Traces: R-010, R-011, D-007, L-055
+Status: active
+
+## L-057 Unreachable audio guard
+
+Date: 2026-12-08
+Stage: trim
+Type: PROPOSAL
+What: The `!ctx` check in `voice()` can now be removed, because audio unlocks on the first click before any voice is requested.
+Why: It no longer covers a reachable case.
+Basis: SPECULATIVE
+Evidence: js/audio.js `voice`; js/main.js registers `unlock` on `click` in the capture phase.
+Traces: R-019, L-033, L-042
 Status: open
+
+## L-058 Close-out of SPEC 0.2
+
+Date: 2026-12-08
+Stage: close
+Type: CLOSE
+What: Closed out SPEC 0.2 with 20 of 22 trim findings applied.
+Why: The user asked to close out after the approved findings and fixes.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; a headless Chrome behaviour check run outside the repository passed 94 of 94 on 2026-12-08.
+Traces: L-057
+Status: active

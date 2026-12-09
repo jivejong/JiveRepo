@@ -1,7 +1,8 @@
 import { state, onChange } from './state.js';
 
 function guardEvent(event) {
-  if (!state.switchFlipped) return;
+  // Tab passes so keyboard focus can leave a dead control and reach the switch again
+  if (!state.switchFlipped || event.key === 'Tab') return;
   const target = event.target.closest('button, input');
   if (!target || target.hasAttribute('data-keep')) return;
   event.preventDefault();

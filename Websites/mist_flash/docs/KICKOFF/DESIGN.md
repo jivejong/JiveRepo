@@ -80,7 +80,7 @@ Status: active
 
 Decision: every interactive element is a native `<button>` or `<input>`, except the Memo Study letter link (`<a>`), which is never on screen while the switch is flipped. Exempt controls carry `data-keep`: the vault switch, mute and reduced motion. While the switch is flipped:
 - `.killed` on the root hides each other control's contents and shows the dead-plugin icon;
-- a capture-phase listener on document cancels pointer and key events aimed at controls without `data-keep`.
+- a capture-phase listener on document cancels pointer and key events aimed at controls without `data-keep`. Tab is let through, so keyboard focus can move on.
 
 Options: re-render every scene in a dead mode, rejected because it duplicates every scene.
 Why: one class and one listener cover every current and future control. Back is a control, so it dies too, which matches R-027.

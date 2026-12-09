@@ -391,7 +391,7 @@ Builds:
 - **R-010** (`switch` is a button with `data-keep`):
   - Flipping it sets `switchFlipped`, swaps the image to 08 and adds `.killed` to the root (D-007).
   - Every button or input without `data-keep` has its contents hidden and the dead-plugin icon (D-008) centred, about 48 px or the control's size.
-  - A capture-phase listener cancels pointerdown, click and keydown aimed at those controls.
+  - A capture-phase listener cancels pointerdown, click and keydown aimed at those controls. Tab is let through, so keyboard focus can move on.
   - The exempt controls are the switch, Sound and Motion.
 - **R-011:** flipping the switch back:
   - clears `.killed`;
