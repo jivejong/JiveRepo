@@ -1,0 +1,104 @@
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class BaseStrategy(BaseModel):
+    tightness: float = Field(ge=0, le=1)
+    aggression: float = Field(ge=0, le=1)
+    bluff_frequency: float = Field(ge=0, le=1)
+    archetype_label: str
+
+
+class CharacterProfile(BaseModel):  # DC-02
+    character_id: str
+    name: str
+    roster: Literal["gi_joe", "custom"]
+    persona_prompt: str
+    speech_constraints: str
+    base_strategy: BaseStrategy
+    sample_table_talk: str
+    hooks: list[str]
+    hook_config: dict[str, Any]
+
+
+class TableConfig(BaseModel):  # DC-01
+    variant: Literal["texas_holdem", "five_card_draw"]
+    mode: Literal["play", "spectate"]
+    human_name: str | None
+    seats: list[CharacterProfile] = Field(min_length=3, max_length=4)
+    hand_limit: int = Field(default=5, gt=0)
+    starting_chips: int = Field(default=1000, gt=0)
+    small_blind: int = Field(default=10, gt=0)
+    big_blind: int = Field(default=20, gt=0)
+
+
+class LegalActionOption(BaseModel):  # DC-03
+    action_id: str
+    action_type: Literal["fold", "check", "call", "bet", "raise", "all_in"]
+    amount: int = Field(ge=0)
+    description: str
+
+
+class PublicTableEvent(BaseModel):  # DC-06
+    event_id: int
+    hand_number: int
+    phase: str
+    actor_name: str
+    event_type: Literal[
+        "deal", "action", "draw_count", "table_talk", "tell", "showdown", "pot_award", "match_end"
+    ]
+    message: str
+    table_snapshot: dict[str, Any]
+
+
+class OmniscientAuditEvent(BaseModel):  # DC-06
+    public_event: PublicTableEvent
+    private_thought: str | None = None
+    bluffing: bool | None = None
+    actor_hole_cards: list[str] | None = None
+    opponent_reads_snapshot: dict[str, dict[str, str]] | None = None
+
+
+class SeatSummary(BaseModel):  # DC-05 players[]
+    seat_index: int
+    name: str
+    chips: int
+    current_bet: int
+    is_folded: bool
+    is_all_in: bool
+    is_dealer: bool
+    cards_in_hand: int
+
+
+class AgentContextView(BaseModel):  # DC-05
+    variant: str
+    hand_number: int
+    phase: str
+    your_name: str
+    your_hole_cards: list[str]
+    community_cards: list[str]
+    your_chips: int
+    pot_total: int
+    to_call: int
+    players: list[SeatSummary]
+    legal_actions: list[LegalActionOption]
+    public_history: list[PublicTableEvent]
+    your_opponent_reads: dict[str, str] = {}
+
+
+class BettingDecision(BaseModel):  # DC-04
+    private_thought: str
+    bluffing: bool
+    action_id: str
+    table_talk: str
+
+
+class DrawDecision(BaseModel):  # DC-04
+    private_thought: str
+    discard_indices: list[int]
+    table_talk: str
+
+
+class OpponentReadUpdate(BaseModel):  # DC-04
+    updated_reads: dict[str, str]
