@@ -13,7 +13,6 @@ from app.sanitizer import (
     BARS_COUNT,
     AgentUpdateEvent,
     BassNoteEvent,
-    BassTrack,
     BlackboardRequest,
     CycleReadyEvent,
     DrumBar,
