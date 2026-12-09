@@ -85,9 +85,9 @@ function pitchToHz(pitch) {
 
 function buildNoiseBuffer(ctx) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) {
-    data[i] = Math.random() * 2 - 1;
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i += 1) {
+    samples[i] = Math.random() * 2 - 1;
   }
   return buffer;
 }

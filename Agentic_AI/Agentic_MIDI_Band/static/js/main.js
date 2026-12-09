@@ -148,7 +148,7 @@ const scheduler = createScheduler({
   synth,
   midi,
   onVisualStep: renderTelemetry,
-  onBarOneStepZero: (info) => session.handleBarOneStepZero(info),
+  onBarOneStepZero: (downbeat) => session.handleBarOneStepZero(downbeat),
 });
 
 function renderCycleState({ inFlight, staged, queuedRequest, autoJamEnabled, autoJamRemaining }) {
