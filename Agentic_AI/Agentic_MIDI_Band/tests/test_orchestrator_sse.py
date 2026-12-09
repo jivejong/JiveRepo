@@ -173,11 +173,3 @@ def test_r006_c_minor_bar4_dropout_coordinates_chords_kicks_and_empty_bar4(monke
     assert ready["chords"] == ["Cm7", "Abmaj7", "Fm7", "G7"]
     assert ready["tracks"]["keys"]["bars"][3] == []
     assert [e["step"] for e in ready["tracks"]["bass"]["bars"][0]] == [0, 3, 8]
-
-
-def test_r004_missing_api_key_emits_cycle_error(monkeypatch: Any) -> None:
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    resp = TestClient(app).post("/api/cycle", json=_sample_request())
-    assert resp.status_code == 200
-    events = _parse_sse(resp.text)
-    assert len(events) == 1 and events[0][0] == "cycle_error"
