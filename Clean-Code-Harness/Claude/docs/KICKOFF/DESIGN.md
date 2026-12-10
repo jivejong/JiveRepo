@@ -216,7 +216,24 @@ Exit:
 - On Windows, a recorded observation of which shell runs hook commands and that `python` resolves there.
 - Whether a command the agent runs through its shell tool can read its own session ID (the variable name, or "no").
 - With Claude Code launched in a project subfolder of a git repo: whether `CLAUDE_PROJECT_DIR` names that subfolder and whether the subfolder's `.claude/settings.json` hooks load.
-Result: (filled when done)
+Result (2026-12-09; probe hooks in an uncommitted scratch repo, Claude Code 2.1.114 CLI on Windows 11, launched in the project subfolder `proj/`):
+
+| Channel | `PreToolUse` Bash hook fires | Stand-in `python -c "print('approve…')"` |
+| ------- | ---------------------------- | ----------------------------------------- |
+| `!` shell mode, local | no | ran |
+| `.claude/commands/` slash command with embedded bash, local | no | ran |
+| Separate local terminal | no (outside Claude Code) | ran |
+| Remote Control from mobile, `!` | yes | passes through the agent's Bash hook, so the D-005 guard would block it |
+| Remote Control from mobile, slash command | no | ran |
+| Agent's Bash tool | yes | ran |
+
+- **Selected channel.** One channel serves local and mobile: a slash command under `.claude/commands/` with embedded bash, which no `PreToolUse` hook sees on either. `!` is rejected because on mobile it is turned into an agent Bash call. The slash command needs `allowed-tools` frontmatter for its embedded command (S-010).
+- **Hook shell on Windows.** Git Bash (bash 5.2.37); `python` resolved to Python 3.10.6; `python3` is the Microsoft Store stub, which the agent's own `python3` calls also hit.
+- **Tool names.** `Bash` and `Write` fired. `Edit`, `MultiEdit`, `NotebookEdit`, and the `PowerShell` tool (present in the VS Code extension session) were not probed; S-003 and S-010 matchers list them by name.
+- **Hook stdin.** `session_id`, `transcript_path`, `cwd`, and `hook_event_name`; `PreToolUse` adds `tool_name`, `tool_input`, and `tool_use_id`. `tool_input.file_path` uses backslashes (`C:\Users\…\hello.txt`), while `CLAUDE_PROJECT_DIR` uses forward slashes.
+- **`SessionStart` sources.** `startup`, `clear` (new `session_id`), and `resume` observed. `/compact` produced no `SessionStart` record.
+- **Session ID.** The agent's Bash shell sees `CLAUDE_CODE_SESSION_ID`, equal to the hook's stdin `session_id`. The hook's own environment does not have it. A slash command's embedded bash was not checked.
+- **Project subfolder.** `CLAUDE_PROJECT_DIR` named `proj/`, the launch folder, and `proj/.claude/settings.json` hooks loaded.
 
 ## Assumptions
 

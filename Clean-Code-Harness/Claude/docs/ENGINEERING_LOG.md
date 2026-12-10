@@ -208,3 +208,51 @@ Basis: ACTUAL
 Evidence: Developer instruction of 2026-12-09; SPEC.md change_log entries 0.9 and 0.10; PLAN.md S-007 detail block.
 Traces: S-007, S-002, S-013, R-004, L-010, L-016
 Status: active
+
+## L-018 SP-001 answered: slash command is the human channel
+
+Date: 2026-12-09
+Stage: build
+Type: SPIKE
+What: A `.claude/commands/` slash command with embedded bash runs on desktop and mobile without firing the `PreToolUse` Bash hook, while mobile `!` does fire it. Hooks run in Git Bash with `python` resolving, `CLAUDE_PROJECT_DIR` names the launch subfolder, and the agent's shell can read `CLAUDE_CODE_SESSION_ID`.
+Why: R-009 needs a human channel on desktop and mobile that the D-005 guard does not block, and D-010 and D-011 depend on the session and project facts.
+Basis: ACTUAL
+Evidence: DESIGN.md SP-001 Result table; probe run of 2026-12-09 in a scratch repo, with the user's reports for the terminal, `!`, and mobile rows.
+Traces: S-001, SP-001, R-007, R-009, D-005, D-010, D-011
+Status: active
+
+## L-019 Agent shell can read its session ID, so D-010 may be simplified
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: SP-001 met D-010's revisit condition, because the agent's Bash shell reads `CLAUDE_CODE_SESSION_ID` equal to the hook's `session_id`. Reading it in `start` would remove the `SessionStart` write of `session_id` for the cross-stage lock; nothing was changed.
+Why: D-010 chose the hook write only because it was unconfirmed that agent-run commands see a session ID.
+Basis: SPECULATIVE
+Evidence: DESIGN.md SP-001 Result, Session ID line; DESIGN.md D-010 Revisit when.
+Traces: D-010, SP-001, R-004, L-018
+Status: open
+
+## L-020 Skeleton leaves two interface items for the slices that use them
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: S-003 builds no `--prompts` option and no status.log writer, because nothing reads them before S-004 and S-007. The exit-code translation for the Stop event sits in `cmd_hook` in cli.py, not in hook.py, because hook.py cannot import cli.py while cli.py imports it.
+Why: B5 and B7 forbid an option and a function with no caller, and a cli and hook import cycle would be fragile. S-003 detail block lists both items, and D-011 gives the translation to hook.
+Basis: ACTUAL
+Evidence: harness/cli.py has no `--prompts` and `cmd_hook` holds the translation; `python -m unittest tests.test_skeleton` passes.
+Traces: S-003, S-004, S-007, D-011, R-007
+Status: active
+
+## L-021 Walking skeleton: install, start 4, check, and the Stop and pre-edit hooks
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `install`, `start 4`, `check` with the Stage 4 SPEC.md rule, `hook pre-edit`, `hook stop`, and the Claude Code settings template work end to end in temp repos, including a project folder below the git top level.
+Why: The first end-to-end path proves the git, state, gates, machine, and hook components fit together before the other rules are added.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_skeleton` passes (4 tests); `python -m unittest discover -s tests` passes (4 tests); RATIO prints 0.347.
+Traces: S-003, R-001, R-007, R-010, L-020
+Status: active
