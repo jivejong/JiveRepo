@@ -688,3 +688,15 @@ Basis: ACTUAL
 Evidence: `python -m unittest tests.test_execute` passes (5 tests); `python -m unittest discover -s tests` passes (41 tests); RATIO prints 0.589, within the 0.60 of L-046.
 Traces: S-012, R-004, R-008, R-010, L-046, L-055
 Status: active
+
+## L-058 Close out clean_code_harness at SPEC 0.12
+
+Date: 2026-12-09
+Stage: close
+Type: CLOSE
+What: Closed out SPEC version 0.12 with all review findings waived at review close-out (0 applied of 17 reported in TRIM-REPORT.md).
+Why: The user issued CLOSE OUT to waive the 8 code, 5 test, and 4 clarity findings and finish with the green suite at HEAD.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, docs/trim/TRIM-REPORT.md, README.md, and python -B -m unittest discover -s tests -v (41 passed, 0 failed, 0 skipped in 88.874s); user instruction "CLOSE OUT" on 2026-12-09.
+Traces: L-057
+Status: active
