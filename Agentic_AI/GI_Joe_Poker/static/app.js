@@ -106,14 +106,10 @@ async function generateCharacter() {
   forgeGenerateButton.disabled = true;
   forgePreview.hidden = true;
   forgeStatus.textContent = "Generating...";
-  const response = await fetch("/forge", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: forgeNameInput.value,
-      short_description: forgeDescriptionInput.value,
-      archetype_override: null,
-    }),
+  const response = await postJson("/forge", {
+    name: forgeNameInput.value,
+    short_description: forgeDescriptionInput.value,
+    archetype_override: null,
   });
   forgeGenerateButton.disabled = response.status === 503; // no API key: the Forge cannot work
   if (!response.ok) {
@@ -190,15 +186,11 @@ async function startMatch() {
   statusLine.textContent = "Starting...";
   const playing = selectedMode() === "play";
   const chosen = [...seatPickers.querySelectorAll("select")].map((picker) => choices[picker.selectedIndex]);
-  const response = await fetch("/tables", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      variant: document.querySelector('input[name="variant"]:checked').value,
-      mode: selectedMode(),
-      human_name: playing ? humanNameInput.value : null,
-      seats: playing ? chosen.slice(1) : chosen,
-    }),
+  const response = await postJson("/tables", {
+    variant: document.querySelector('input[name="variant"]:checked').value,
+    mode: selectedMode(),
+    human_name: playing ? humanNameInput.value : null,
+    seats: playing ? chosen.slice(1) : chosen,
   });
   if (!response.ok) {
     statusLine.textContent = `Could not start the match: ${await response.text()}`;
@@ -330,11 +322,7 @@ function makeButton(text, onClick) {
 async function submitAction(body) {
   const controls = controlsView.querySelectorAll("button, input");
   controls.forEach((control) => (control.disabled = true));
-  const response = await fetch(`/tables/${currentTableId}/action`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const response = await postJson(`/tables/${currentTableId}/action`, body);
   if (!response.ok) {
     statusLine.textContent = `Action rejected: ${await response.text()}`;
     controls.forEach((control) => (control.disabled = false));
@@ -342,12 +330,16 @@ async function submitAction(body) {
 }
 
 async function sendControl(command) {
-  const response = await fetch(`/tables/${currentTableId}/control`, {
+  const response = await postJson(`/tables/${currentTableId}/control`, { command });
+  if (!response.ok) statusLine.textContent = `Control rejected: ${await response.text()}`;
+}
+
+function postJson(url, body) {
+  return fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ command }),
+    body: JSON.stringify(body),
   });
-  if (!response.ok) statusLine.textContent = `Control rejected: ${await response.text()}`;
 }
 
 // Spectate only: the stream carries every seat's cards and thoughts; X-Ray just shows them.
