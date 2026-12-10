@@ -65,7 +65,8 @@ function selectedMode() {
 }
 
 async function loadRoster() {
-  const roster = await (await fetch("gi_joe.json")).json();
+  const response = await fetch("gi_joe.json");
+  const roster = await response.json();
   builtInCount = roster.length;
   choices = isUnlocked() ? [...roster, ...JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? "[]")] : roster;
   for (let seat = 0; seat < SEATS_AT_TABLE; seat++) {
