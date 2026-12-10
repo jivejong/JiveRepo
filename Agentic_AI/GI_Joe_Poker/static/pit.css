@@ -246,7 +246,6 @@ button:disabled {
 
 /* Public table talk: a speech bubble in cyan */
 .bubble {
-  position: relative;
   min-height: 3.4em;
   padding: 6px 10px;
   border: 1px solid var(--cyan);
