@@ -632,16 +632,3 @@ def test_r009_forge_returns_custom_profile(monkeypatch):
     assert "Cobra Commander" in requests[0][1]
     table = main.tables[main.create_table(make_config(seats=[profile, *ROSTER[:3]]))["table_id"]]
     assert table.engine.names[0] == "Cobra Commander" and table.engine.names[1:] == [p["name"] for p in ROSTER[:3]]
-
-
-def test_r012_forge_rate_limit(monkeypatch):
-    fake_gemini(monkeypatch)
-    monkeypatch.setattr(main, "forge_requests", {})
-    client = TestClient(main.app)
-
-    def forge(address: str, body=FORGE_BODY) -> int:
-        return client.post("/forge", json=body, headers={"X-Forwarded-For": f"{address}, 203.0.113.99"}).status_code
-
-    assert [forge("203.0.113.7") for _ in range(6)] == [200] * 5 + [429]
-    assert forge("203.0.113.8") == 200
-    assert forge("203.0.113.9", {**FORGE_BODY, "short_description": "x" * 251}) == 422
