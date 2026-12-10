@@ -676,3 +676,133 @@ Basis: ACTUAL
 Evidence: static/index.html and static/app.js checkUnlock; headless Chrome: the name field unlocked, a near-miss and the default name did not, and the unlock survived a reload; user instruction on 2026-12-09.
 Traces: L-055, L-044, R-009
 Status: active
+
+
+## L-057 Trim T-001: remove leftover throwaway spike script
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Removed leftover throwaway spike script spikes/sp001_gemini.py (T-001).
+Why: Broke B7 and B1; SP-001 findings were already recorded in DESIGN.md and L-011, and production Gemini calls live in app/llm_client.py.
+Basis: ACTUAL
+Evidence: commit 5891a15; 41 lines removed; python -m pytest -> 52 passed in 3.35s.
+Traces: T-001, L-011, SP-001
+Status: active
+
+
+## L-058 Trim T-002: remove stray un-dotted gitignore file
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Removed stray root-level file gitignore containing "*.env" (T-002).
+Why: Broke B7 and B1; git ignores files without a leading dot and .gitignore already lists .env.
+Basis: ACTUAL
+Evidence: commit dfadcde; 1 line removed; python -m pytest -> 52 passed in 3.16s.
+Traces: T-002, 5d90944
+Status: active
+
+
+## L-059 Trim T-003: remove unused position relative on bubble
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Removed unused position: relative; declaration from .bubble in static/pit.css (T-003).
+Why: Broke B7; no descendant or pseudo-element uses absolute positioning or z-index.
+Basis: ACTUAL
+Evidence: commit b253b3f; 1 line removed; python -m pytest -> 52 passed in 3.17s.
+Traces: T-003, L-048, R-013
+Status: active
+
+
+## L-060 Trim TT-001: drop test_r012_server_limits_submitted_profiles
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Dropped test_r012_server_limits_submitted_profiles and its unused CharacterProfile import from tests/test_table.py (TT-001).
+Why: Broke T1 test-depth rule and B10 by testing Should item R-012, non-criterion failure modes, internal seat config, and Pydantic max_length.
+Basis: ACTUAL
+Evidence: commit adca50e; 26 lines removed; python -m pytest -> 51 passed in 3.32s.
+Traces: TT-001, L-052, R-012
+Status: active
+
+
+## L-061 Trim TT-002: drop test_r012_adversarial_persona_stays_legal
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Dropped test_r012_adversarial_persona_stays_legal and its dead 999999 branch in fake_gemini from tests/test_table.py (TT-002).
+Why: Broke T1 test-depth rule and B11 by testing Should item R-012 and duplicating illegal-action fallback coverage.
+Basis: ACTUAL
+Evidence: commit 290735f; 23 lines removed; python -m pytest -> 50 passed in 3.36s.
+Traces: TT-002, L-044, R-012
+Status: active
+
+
+## L-062 Trim TT-003: drop test_r012_forge_rate_limit
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Dropped test_r012_forge_rate_limit from tests/test_table.py (TT-003).
+Why: Broke T1 test-depth rule and B10 by testing Should item R-012 failure modes, internal forge_requests dict, and Pydantic max_length.
+Basis: ACTUAL
+Evidence: commit 7800333; 13 lines removed; python -m pytest -> 49 passed in 3.38s.
+Traces: TT-003, L-044, R-012
+Status: active
+
+
+## L-063 Trim TC-001: deduplicate JSON POST fetch calls in app.js
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Extracted postJson(url, body) in static/app.js replacing four duplicate JSON POST fetch blocks (TC-001).
+Why: Broke CL5 by repeating identical POST fetch logic across four functions.
+Basis: ACTUAL
+Evidence: commit a3fe25a; 8 net lines removed; node --check static/app.js clean and python -m pytest -> 49 passed in 3.09s.
+Traces: TC-001, R-002, R-009
+Status: active
+
+
+## L-064 Trim TC-002: replace nested ternary in replayLine
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Replaced the nested ternary in static/app.js replayLine with a plain if block (TC-002).
+Why: Broke CL6 by nesting a ternary inside a template literal inside a ternary.
+Basis: ACTUAL
+Evidence: commit 68ba22f; +4 net lines; node --check static/app.js clean and python -m pytest -> 49 passed in 2.94s.
+Traces: TC-002, R-008, R-011
+Status: active
+
+
+## L-065 Trim TC-003: split double-await one-liner in loadRoster
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Split await (await fetch("gi_joe.json")).json() in static/app.js loadRoster into two statements (TC-003).
+Why: Broke CL6 by chaining two asynchronous steps in a single expression.
+Basis: ACTUAL
+Evidence: commit 24300f7; +1 net line; node --check static/app.js clean and python -m pytest -> 49 passed in 3.00s.
+Traces: TC-003, R-006
+Status: active
+
+
+## L-066 Trim TC-004: rewrite GI_JOE_ROSTER loader plainly
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Replaced the four-step nested one-liner loading GI_JOE_ROSTER in app/roster.py with a plain for loop (TC-004).
+Why: Broke CL6 by nesting read_text, json.loads, map, and a dict comprehension in one expression.
+Basis: ACTUAL
+Evidence: commit 831de47; 0 net lines changed; python -m pytest -> 49 passed in 3.17s.
+Traces: TC-004, R-006, R-012
+Status: active
