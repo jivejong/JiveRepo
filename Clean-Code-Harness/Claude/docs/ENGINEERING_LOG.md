@@ -256,3 +256,27 @@ Basis: ACTUAL
 Evidence: `python -m unittest tests.test_skeleton` passes (4 tests); `python -m unittest discover -s tests` passes (4 tests); RATIO prints 0.347.
 Traces: S-003, R-001, R-007, R-010, L-020
 Status: active
+
+## L-022 Engineering log lint, rules 1 to 9, runs in every armed check
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `check` and `hook stop` lint docs/ENGINEERING_LOG.md against rules 1 to 9, reading Stage, Type, and Basis values from the standard in the prompt directory, and print rule 10 as not applicable. The chuck-norris fixture fails only rule 3, for L-054 to L-067.
+Why: R-002 needs a deterministic log gate, and the dynamic schema means a new Stage value in the standard needs no code change.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_loglint` passes (4 tests); `python -m unittest discover -s tests` passes (8 tests); RATIO prints 0.346.
+Traces: S-004, R-002, L-020
+Status: active
+
+## L-023 State what check does when docs/ENGINEERING_LOG.md is missing
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: DC-04 and R-002 do not say what an armed check does when the log file is absent; S-004 reports it as a rule 1 violation, `LOG-1 docs/ENGINEERING_LOG.md: file not found`. A sentence in DC-04 would confirm or change that reading; nothing else was built for it.
+Why: Skipping the lint would let a project without a log pass every gate, and the spec gives no other reading of rule 1.
+Basis: SPECULATIVE
+Evidence: harness/cli.py `lint_log_file`; SPEC.md DC-04 and R-002 statement are silent on a missing file.
+Traces: S-004, R-002, L-022
+Status: open

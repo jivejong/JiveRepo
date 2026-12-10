@@ -1,9 +1,7 @@
 import json
 import unittest
 
-from tests.repo import HARNESS_DIR, make_repo, run_harness, write_files
-
-PROMPTS_DIR = HARNESS_DIR.parents[1] / "prompts"
+from tests.repo import HARNESS_DIR, PROMPTS_DIR, make_repo, run_harness, write_files
 
 
 def long_lines(path):
@@ -17,9 +15,9 @@ class SkeletonTest(unittest.TestCase):
         run_harness("start", "4", "--repo", str(repo))
         write_files(repo, {"SPEC.md": "v2"})
         event = json.dumps({"tool_input": {"file_path": str(repo / "SPEC.md")}, "cwd": str(repo)})
-        checked = run_harness("check", "--repo", str(repo))
+        checked = run_harness("check", "--repo", str(repo), "--prompts", str(PROMPTS_DIR))
         edited = run_harness("hook", "pre-edit", stdin=event)
-        stopped = run_harness("hook", "stop", stdin=event)
+        stopped = run_harness("hook", "stop", "--prompts", str(PROMPTS_DIR), stdin=event)
         for result, exit_code in ((checked, 1), (edited, 2), (stopped, 2)):
             self.assertEqual(result.returncode, exit_code)
             self.assertIn("SPEC.md", result.stderr)

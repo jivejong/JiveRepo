@@ -1,10 +1,13 @@
 import argparse
 import sys
+from pathlib import Path
 
 from harness import gates, git, hook, machine, state
 
 STAGES = ("4", "5a", "5b", "6a", "6b")
 PREFLIGHT_STAGES = ("4", "5b", "6b")
+LOG_PATH = "docs/ENGINEERING_LOG.md"
+LOG_RULE_10_NOTE = "LOG-10 na: PLAN.md carries no completion state (DC-06)"
 
 
 def report(lines):
@@ -30,12 +33,39 @@ def cmd_start(args):
     return 0
 
 
-def run_check(project):
+def read_optional(path):
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+def prompts_dir(project, option):
+    return Path(option) if option else project.root / "prompts"
+
+
+def lint_log_file(project, prompts):
+    log_text = read_optional(project.root / LOG_PATH)
+    if log_text is None:
+        return [f"LOG-1 {LOG_PATH}: file not found"]
+    standard = read_optional(prompts / "engineering-log-standard.md")
+    if standard is None:
+        raise SystemExit(f"LOG-SCHEMA {prompts}: engineering-log-standard.md not found")
+    spec, derived, design, plan = (
+        read_optional(project.root / name)
+        for name in ("SPEC.md", "docs/trim/REQUIREMENTS-DERIVED.md", "docs/KICKOFF/DESIGN.md", "docs/KICKOFF/PLAN.md")
+    )
+    return gates.lint_log(
+        gates.parse_schema(standard), log_text, git.show_head(project, LOG_PATH),
+        gates.trace_ids(spec, derived, design, plan),
+    )
+
+
+def run_check(project, prompts):
     current = state.load(project)
     if current["status"] == "IDLE":
         print("IDLE")
         return 0
     violations = gates.check(current["active_stage"], git.changed_paths(project))
+    violations += lint_log_file(project, prompts)
+    print(LOG_RULE_10_NOTE)
     new_state, exit_code = machine.after_check(current, violations)
     state.save(project, new_state)
     report(violations)
@@ -43,7 +73,8 @@ def run_check(project):
 
 
 def cmd_check(args):
-    return run_check(git.open_project(args.repo))
+    project = git.open_project(args.repo)
+    return run_check(project, prompts_dir(project, args.prompts))
 
 
 def run_pre_edit(project, target):
@@ -63,7 +94,7 @@ def cmd_hook(args):
         print(f"hook {args.event}: unreadable input: {error!r}", file=sys.stderr)
         return 1
     if args.event == "stop":
-        exit_code = run_check(project)
+        exit_code = run_check(project, prompts_dir(project, args.prompts))
         return 2 if exit_code == 1 else exit_code
     return run_pre_edit(project, target)
 
@@ -76,11 +107,13 @@ def build_parser():
     start = commands.add_parser("start")
     start.add_argument("stage", choices=STAGES)
     check = commands.add_parser("check")
+    check.add_argument("--prompts")
     for command, handler in ((install, cmd_install), (start, cmd_start), (check, cmd_check)):
         command.add_argument("--repo", default=".")
         command.set_defaults(handler=handler)
     hook_command = commands.add_parser("hook")
     hook_command.add_argument("event", choices=("pre-edit", "stop"))
+    hook_command.add_argument("--prompts")
     hook_command.set_defaults(handler=cmd_hook)
     return parser
 

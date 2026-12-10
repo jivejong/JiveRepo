@@ -9,10 +9,14 @@ class Project(NamedTuple):
     prefix: str  # "" when the project is the git top level, else "proj/"
 
 
-def _git(directory, *args):
-    result = subprocess.run(
+def _run(directory, *args):
+    return subprocess.run(
         ["git", "-C", str(directory), *args], capture_output=True, text=True, encoding="utf-8"
     )
+
+
+def _git(directory, *args):
+    result = _run(directory, *args)
     if result.returncode != 0:
         raise SystemExit(f"{directory}: git {args[0]} failed: {result.stderr.strip()}")
     return result.stdout
@@ -27,6 +31,12 @@ def open_project(repo):
 
 def exclude_file(project):
     return Path(project.top, _git(project.top, "rev-parse", "--git-path", "info/exclude").strip())
+
+
+def show_head(project, relative):
+    """The file's text at HEAD, or None when there is no HEAD or the file is not in it."""
+    result = _run(project.top, "show", f"HEAD:{project.prefix}{relative}")
+    return result.stdout if result.returncode == 0 else None
 
 
 def changed_paths(project):

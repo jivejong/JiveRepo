@@ -1,4 +1,29 @@
+import re
+from datetime import date
+from typing import NamedTuple
+
 PROTECTED_IN_STAGE_4 = "SPEC.md"
+
+FIELDS = ("Date", "Stage", "Type", "What", "Why", "Basis", "Evidence", "Traces", "Status")
+ENUM_FIELDS = ("Stage", "Type", "Basis")
+PROPOSAL_STATUSES = ("open", "accepted", "rejected")
+PLACEHOLDERS = {"", "tbd", "todo", "n/a", "none", "-", "...", "…"}
+ENTRY_HEADING = re.compile(r"^## (L-\d{3}) ")
+FIELD_LINE = re.compile(rf"^({'|'.join(FIELDS)}):\s*(.*?)\s*$")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+CODE_SPAN = re.compile(r"`[^`]*`")
+SENTENCE_END = re.compile(r"""[.!?](?=\s+[A-Z0-9"'`(]|\s*$)""")
+TRACE_ID = re.compile(r"\b(?:R|RD|D|SP|S|L)-\d{3}\b")
+
+
+class Schema(NamedTuple):
+    header_prefixes: list
+    allowed: dict  # field name -> allowed values
+
+
+class Entry(NamedTuple):
+    id: str
+    fields: dict
 
 
 def check(stage, changed_paths):
@@ -10,3 +35,156 @@ def check(stage, changed_paths):
         for path in changed_paths
         if path == PROTECTED_IN_STAGE_4
     ]
+
+
+def _block(text, tag):
+    match = re.search(rf"<{tag}>(.*?)</{tag}>", text, re.S)
+    if not match:
+        raise SystemExit(f"LOG-SCHEMA <{tag}>: cannot parse")
+    return match.group(1)
+
+
+def parse_schema(standard_text):
+    header = _block(standard_text, "header_schema")
+    prefixes = [line.split("{")[0] for line in header.splitlines() if line.strip()]
+    entry = _block(standard_text, "entry_schema")
+    allowed = {}
+    for name in ENUM_FIELDS:
+        match = re.search(rf"^{name}: \{{(.*)\}}\s*$", entry, re.M)
+        if not match:
+            raise SystemExit(f"LOG-SCHEMA {name}: cannot parse")
+        allowed[name] = [item.strip() for item in re.split(r",|\bor\b", match.group(1)) if item.strip()]
+    return Schema(prefixes, allowed)
+
+
+def parse_log(text):
+    header, entries = [], []
+    for line in text.splitlines():
+        heading = ENTRY_HEADING.match(line)
+        field = FIELD_LINE.match(line)
+        if heading:
+            entries.append(Entry(heading.group(1), {}))
+        elif entries and field:
+            entries[-1].fields[field.group(1)] = field.group(2)
+        elif not entries and line.strip():
+            header.append(line)
+    return header, entries
+
+
+def trace_ids(spec, derived, design, plan):
+    """Every ID a log entry may trace to; each argument is a file's text or None when absent."""
+    ids = set(re.findall(r'\bid="([^"]+)"', spec or ""))
+    if spec is None:
+        ids |= set(re.findall(r"^\|\s*(RD-\d{3})", derived or "", re.M))
+    ids |= set(re.findall(r"^### ((?:D|SP)-\d{3})\b", design or "", re.M))
+    ids |= set(re.findall(r"^(?:\|\s*|##\s+)(S-\d{3})\b", plan or "", re.M))
+    return ids
+
+
+def _rule_3(schema, fields):
+    problems = [f"missing {name}" for name in FIELDS if name not in fields]
+    for name in ENUM_FIELDS:
+        if name in fields and fields[name] not in schema.allowed[name]:
+            problems.append(f"{name} {fields[name]!r} is not allowed")
+    status = fields.get("Status", "")
+    if fields.get("Type") == "PROPOSAL":
+        status_ok = status in PROPOSAL_STATUSES
+    else:
+        status_ok = re.fullmatch(r"active|superseded by L-\d{3}", status)
+    if "Status" in fields and not status_ok:
+        problems.append(f"Status {status!r} is not valid for Type {fields.get('Type')}")
+    return ["; ".join(problems)] if problems else []
+
+
+def _rule_5(fields):
+    speculative = fields.get("Basis") == "SPECULATIVE" and fields.get("Type") != "PROPOSAL"
+    return ["SPECULATIVE is allowed only on PROPOSAL"] if speculative else []
+
+
+def _rule_6(fields):
+    if "Evidence" not in fields:
+        return []
+    evidence = fields["Evidence"].strip()
+    placeholder = evidence.lower() in PLACEHOLDERS or re.fullmatch(r"\{.*\}", evidence)
+    return ["Evidence is empty or a placeholder"] if placeholder else []
+
+
+def _rule_7(fields):
+    long_fields = [
+        name for name, value in fields.items()
+        if len(SENTENCE_END.findall(CODE_SPAN.sub("", value))) > 2
+    ]
+    return [f"{', '.join(long_fields)} run past two sentences"] if long_fields else []
+
+
+def _rule_9(known_ids, index, fields):
+    traces = fields.get("Traces", "").strip()
+    if traces.lower() == "none":
+        return [] if index == 0 and fields.get("Type") == "CLOSE" else ['"none" is valid only on a first CLOSE entry']
+    unresolved = [trace for trace in TRACE_ID.findall(traces) if trace not in known_ids]
+    return [f"unresolved {', '.join(unresolved)}"] if unresolved else []
+
+
+def _parse_date(text):
+    try:
+        return date.fromisoformat(text) if ISO_DATE.fullmatch(text) else None
+    except ValueError:
+        return None
+
+
+def _rule_4(entries):
+    problems, previous = [], None
+    for entry in entries:
+        text = entry.fields.get("Date", "")
+        when = _parse_date(text)
+        if when is None:
+            problems.append((4, entry.id, f"{text!r} is not an ISO date"))
+        elif previous and when < previous:
+            problems.append((4, entry.id, f"{text} is earlier than the previous entry"))
+        previous = when or previous
+    return problems
+
+
+def _rule_2(entries):
+    problems, previous = [], 0
+    for entry in entries:
+        number = int(entry.id[2:])
+        if number != previous + 1:
+            problems.append((2, entry.id, f"expected L-{previous + 1:03d} here"))
+        previous = number
+    return problems
+
+
+def _rule_8(entries, head_entries):
+    now = {entry.id: entry.fields for entry in entries}
+    problems = []
+    for head in head_entries:
+        if head.id not in now:
+            problems.append((8, head.id, "entry removed since HEAD"))
+            continue
+        edited = [name for name in FIELDS if name != "Status" and head.fields.get(name) != now[head.id].get(name)]
+        if edited:
+            problems.append((8, head.id, f"{', '.join(edited)} edited since HEAD"))
+    return problems
+
+
+def lint_log(schema, log_text, head_log_text, known_ids):
+    """Rules 1 to 9 of the log standard as `LOG-<n> <subject>: <message>` lines (DC-04)."""
+    header, entries = parse_log(log_text)
+    known_ids = known_ids | {entry.id for entry in entries}
+    problems = [
+        (1, "header", f'no line starts with "{prefix}"')
+        for prefix in schema.header_prefixes
+        if not any(line.startswith(prefix) for line in header)
+    ]
+    problems += _rule_2(entries) + _rule_4(entries)
+    for index, entry in enumerate(entries):
+        fields = entry.fields
+        by_rule = {
+            3: _rule_3(schema, fields), 5: _rule_5(fields), 6: _rule_6(fields),
+            7: _rule_7(fields), 9: _rule_9(known_ids, index, fields),
+        }
+        problems += [(rule, entry.id, message) for rule, messages in by_rule.items() for message in messages]
+    if head_log_text is not None:
+        problems += _rule_8(entries, parse_log(head_log_text)[1])
+    return [f"LOG-{rule} {subject}: {message}" for rule, subject, message in sorted(problems, key=lambda p: p[0])]

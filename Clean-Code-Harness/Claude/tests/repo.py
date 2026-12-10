@@ -6,6 +6,8 @@ import tempfile
 from pathlib import Path
 
 HARNESS_DIR = Path(__file__).resolve().parent.parent / "harness"
+PROMPTS_DIR = HARNESS_DIR.parents[1] / "prompts"
+FIXTURES_DIR = HARNESS_DIR.parents[1] / "fixtures"
 COMMIT = ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--no-gpg-sign", "-m", "c"]
 
 
