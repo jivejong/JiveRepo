@@ -63,6 +63,11 @@ class Stage4HandoffTest(unittest.TestCase):
         self.assertEqual(run("check", repo, *PROMPTS).returncode, 0)
         self.assertEqual((repo / STATE).read_bytes(), locked)
 
+    def test_R004_next_under_idle_prints_idle_and_writes_no_state(self):
+        repo = make_repo({}, [{"a.txt": "x"}])
+        result = run("next", repo)
+        self.assertEqual((result.returncode, result.stdout.strip(), (repo / STATE).exists()), (0, "IDLE", False))
+
     def test_R004_new_session_and_session_start_sources_release_or_keep_the_lock(self):
         repo = make_repo({}, [{"a.txt": "x"}])
         locked = json.dumps({"status": "HANDOFF_REQUIRED", "active_stage": "4", "slices_in_session": 3, "session_id": "s1"})

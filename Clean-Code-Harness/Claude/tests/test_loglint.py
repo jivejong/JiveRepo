@@ -44,15 +44,20 @@ CASES = [
 
 class LogLintTest(unittest.TestCase):
     def test_R002_each_rule_reports_its_rule_number_and_entry(self):
-        repo = armed_repo([DOCS])
         for expected, build_args in CASES:
             with self.subTest(expected=expected, build_args=build_args):
+                repo = armed_repo([DOCS])  # a fresh repo, so the cases add no strikes to each other
                 write_files(repo, {LOG: build_log(**build_args)})
                 result = check(repo)
                 self.assertIn("LOG-10 na", result.stdout)
                 self.assertEqual(result.returncode, 1 if expected else 0, result.stderr)
                 for line in expected:
                     self.assertIn(line, result.stderr)
+
+    def test_R002_a_missing_log_fails_rule_1(self):
+        result = check(armed_repo([DOCS]))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"LOG-1 {LOG}: file not found", result.stderr)
 
     def test_R002_edited_past_entry_fails_rule_8(self):
         repo = armed_repo([DOCS, {LOG: build_log()}])

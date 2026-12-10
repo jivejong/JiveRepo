@@ -1,4 +1,4 @@
-# PLAN: clean_code_harness (SPEC version: 0.10)
+# PLAN: clean_code_harness (SPEC version: 0.12)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
@@ -12,9 +12,10 @@
 | S-008 | Fingerprint, 3-strike breaker, reset, and the full Stop translation | R-005, R-007, R-008 | Three failing checks on changed trees escalate; an unchanged tree or a pause stops the agent | `python -m unittest tests.test_strikes` passes; RATIO ≤ 0.55 | M | S-005, S-007 |
 | S-009 | Test command, commit command, pre-commit hook install | R-006, R-012, R-003, R-008, R-005 | Failing gates or tests block harness and git commits; propose mode prints the message; `--auto` commits only this project; IDLE hand commits pass | `python -m unittest tests.test_commit` passes; RATIO ≤ 0.55 | M | S-006, S-008 |
 | S-010 | Shell guard and human-only command channel | R-006, R-009 | The agent's shell cannot bypass hooks or run approve, reset, or new-session; the developer can, through the SP-001 channel | `python -m unittest tests.test_guard` passes; manual SP-001-channel reset run recorded; RATIO ≤ 0.55 | S | S-001, S-009 |
-| S-011 | Review stages 5a and 6a: cross-stage lock, approval pause, approve, close-out to IDLE | R-004, R-011, R-012, R-008 | A Gate report section pauses for approval; approve unlocks 5b or 6b; a close-out commit returns to IDLE | `python -m unittest tests.test_review` passes; manual SP-001-channel approve run recorded; RATIO ≤ 0.55 | M | S-007, S-009 |
-| S-012 | Execute stages 5b and 6b: batch resolver, block, batch-end handoff | R-004, R-010, R-008 | `next` walks approved IDs in report order, skipping applied and blocked ones; the batch ends after the log commit | `python -m unittest tests.test_execute` passes; RATIO ≤ 0.55 | M | S-011 |
+| S-011 | Review stages 5a and 6a: cross-stage lock, approval pause, approve, close-out to IDLE | R-004, R-011, R-012, R-008 | A Gate report section pauses for approval; approve unlocks 5b or 6b; a close-out commit returns to IDLE | `python -m unittest tests.test_review` passes; manual SP-001-channel approve run recorded; RATIO ≤ 0.60 | M | S-007, S-009, S-014 |
+| S-012 | Execute stages 5b and 6b: batch resolver, block, batch-end handoff | R-004, R-010, R-008 | `next` walks approved IDs in report order, skipping applied and blocked ones; the batch ends after the log commit | `python -m unittest tests.test_execute` passes; RATIO ≤ 0.60 | M | S-011 |
 | S-013 | Withdrawn (L-010): Antigravity bindings | R-007, R-009 | none; withdrawn | none; withdrawn | — | — |
+| S-014 | SPEC 0.11 catch-up: tests for L-023, L-028, and L-037, and the fingerprint fix for L-029 | R-002, R-004, R-005, R-006 | A missing log, `next` under IDLE, and an unparseable shell command each have a test; editing an untracked file changes the fingerprint and adds a strike | `python -m unittest discover -s tests` passes; RATIO ≤ 0.60 | S | S-010 |
 
 Notes:
 
@@ -23,7 +24,7 @@ Notes:
 - When README.md is written, its setup section includes the step "launch Claude Code from the project folder" (D-011).
 - During the bake-off neither harness is installed on the monorepo; every done check runs in temp repos (DESIGN.md Assumptions).
 - Working directory: all done-check commands run from `Claude/`. The package is `Claude/harness/`, the tests are `Claude/tests/`, and the bindings are `Claude/bindings/claude/`.
-- RATIO: the harness's own B12 check (constraint: anti-bloat). It is defined as `python -c "import pathlib as p;n=lambda d:sum(1 for f in p.Path(d).rglob('*.py') for l in f.read_text(encoding='utf-8').splitlines() if l.strip());print(round(n('tests')/n('harness'),3))"`, and it must print ≤ 0.35 for S-003 and S-004 and ≤ 0.45 for S-005 to S-007 (L-024), and ≤ 0.55 for S-008 to S-012 (L-030).
+- RATIO: the harness's own B12 check (constraint: anti-bloat). It is defined as `python -c "import pathlib as p;n=lambda d:sum(1 for f in p.Path(d).rglob('*.py') for l in f.read_text(encoding='utf-8').splitlines() if l.strip());print(round(n('tests')/n('harness'),3))"`, and it must print ≤ 0.35 for S-003 and S-004 and ≤ 0.45 for S-005 to S-007 (L-024), and ≤ 0.55 for S-008 to S-010 (L-030), and ≤ 0.60 for S-011, S-012, and S-014 (L-046).
 - Every later slice's done check includes all earlier test modules: `python -m unittest discover -s tests` passes.
 - The S-004 fixture test checks the SPEC's claim that only rule 3 fails. If it reports any other rule, stop and ask; do not change the lint rules to fit the fixture.
 - Confirmed by the user, 2026-12-09:
@@ -31,6 +32,9 @@ Notes:
   - A close-out commit is detected from the latest commit that touches the project (D-013).
   - The pre-commit path reads each armed project's working tree (D-006).
 - Project scope (D-013): "repo" in the slices below means the project folder given by `--repo`. Every git query and commit is limited to it, and every path is project-relative. Each sibling-isolation criterion in SPEC 0.9 has a test in the slice that owns the behavior.
+- SPEC 0.11 (L-041) wrote four accepted proposals into the spec, and S-014 (L-044) covers them. S-014 sits ahead of S-011 because S-011's Depends cell names it (developer choice, 2026-12-09), so `next` offers S-014 first.
+- S-014 is size S (0.5), so the total above becomes 4 S (2) + 8 M (8) = 10 sessions. The line above is left as written.
+- The cli.py split (D-016, L-043) is a CHANGE outside any slice (L-045): `checks` and `hook` take over the pipeline and the hook handlers, and behavior is unchanged.
 
 ## S-001 Spike SP-001: Claude Code human channel and Windows hook shell
 
@@ -381,6 +385,26 @@ Builds: nothing. Withdrawn by L-010 because SPEC 0.9 makes Antigravity bindings 
 Interfaces: none (R-007 non_goal for Antigravity, SPEC 0.9).
 Not in this slice: everything; Antigravity belongs to gemini/.
 
+## S-014 SPEC 0.11 catch-up
+
+Builds: the four SPEC 0.11 criteria that the accepted proposals added, and the one defect among them.
+- R-002 criterion 7 (L-023): `check` in an armed stage with no `docs/ENGINEERING_LOG.md` exits 1 with `LOG-1 docs/ENGINEERING_LOG.md: file not found`. The code exists; this adds its test.
+- R-004 criterion 13 (L-028): `next` under IDLE prints `IDLE`, exits 0, and leaves state.json unchanged. The code exists; this adds its test.
+- R-006 criterion 8 (L-037): the shell guard blocks a command that `shlex` cannot parse with `GUARD command: cannot parse it`. The code exists; this adds one row to the S-010 table.
+- R-005 criterion 5 (L-029): a defect (BD9). The failing test comes first, then `git.fingerprint` also hashes the bytes of each untracked non-ignored project file (D-015).
+
+Touches: git (fingerprint), tests (test_loglint, test_stage4, test_guard, test_strikes).
+Interfaces:
+- **Fingerprint (D-015, DC-02).** SHA-256 hex over the `status --porcelain=v1 -z --untracked-files=all` output, a NUL, the `diff HEAD` output, and then, for each `?? ` entry of that status output in order, a NUL and the file's bytes. Every query stays limited to the project folder (D-013).
+- No other command, option, or output line changes.
+
+Tests: one case for each criterion, added as a row to an existing table-driven test where one fits:
+- `tests/test_loglint.py`: an armed repo with no log exits 1 with the LOG-1 line.
+- `tests/test_stage4.py`: `next` under IDLE prints IDLE, exits 0, and leaves state.json byte-identical.
+- `tests/test_guard.py`: a command with an unclosed quote is blocked.
+- `tests/test_strikes.py`: two failing checks with an untracked file edited between them give different fingerprints and 2 strikes.
+Not in this slice: the shell guard's PowerShell path parsing (L-036, open); the review-stage resolver for `next` (S-011); any change to the lint rules.
+
 ## Gate report (2026-12-09, re-run for SPEC 0.9)
 
 1. pass: All 12 active R-IDs appear in at least one active slice; R-007 maps to S-001, S-003, S-005, and S-008 for Claude Code only.
@@ -393,3 +417,16 @@ Not in this slice: everything; Antigravity belongs to gemini/.
 8. pass: The log gained L-010 and L-016 (PLAN_CHANGE) and L-011 to L-015 (DECISION for D-010, D-011, D-012, D-013, D-014); superseded entries are marked by Status only.
 9. pass: Every slice, including the two withdrawn ones, has a detail block; every new or changed Interfaces bullet names a D-ID, R-ID, or DC-ID; every new SPEC 0.9 criterion has a test in S-003, S-005, S-008, S-009, S-011, or S-012.
 Summary: SPEC 0.9 scopes the harness to one project folder in a shared monorepo and to Claude Code only. Every git query and commit is limited to the project folder (D-013). The SessionStart hook records the session for every source, so a start from the agent's shell still meets the cross-stage lock (D-010). The template has one placeholder and takes the test command from state (D-011). Only routine end-of-turn checks reuse a cached test result (D-014). Eleven active slices total 9.5 sessions, and S-002 and S-013 are withdrawn. Deferred: two agents in one project, the lint rule 10 rewording, and the monorepo pre-commit entry, since no harness is installed there during the bake-off.
+
+## Gate report (2026-12-09, change mode for SPEC 0.11)
+
+1. pass: R-002, R-004, R-005, and R-006 each gain a SPEC 0.11 criterion, and S-014 builds or tests each one.
+2. pass: S-014 traces R-002, R-004, R-005, and R-006.
+3. pass: D-015 and D-016 are active with Basis ACTUAL and traces; D-001 is superseded by D-016, and D-003 stays active with its fingerprint line replaced by D-015.
+4. pass: no open question blocks design.
+5. na: SPEC 0.11 changed no constraint.
+6. pass: S-014 is size S.
+7. na: Greenfield; no to_delete or invariants_to_preserve.
+8. pass: The log gained L-041 to L-045 for the SPEC bump, D-015, D-016, S-014, and the cli.py split.
+9. pass: S-014 has a detail block, and its Interfaces line names D-015 and DC-02.
+Summary: SPEC 0.11 writes four accepted proposals into the spec. S-014 adds their tests and fixes the fingerprint defect, and runs before S-011. D-015 makes the fingerprint hash untracked file contents, and D-016 splits cli.py into cli, checks, and hook so the review and execute slices have room. Deferred: the L-036 PowerShell guard parse, and the stale human-channel open question in the SPEC.

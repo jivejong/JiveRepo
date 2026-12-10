@@ -52,6 +52,7 @@ class StrikeTest(unittest.TestCase):
     def test_R005_unchanged_or_sibling_only_edits_add_no_strike(self):
         repo = make_repo({}, [{**committed_files("proj/"), "other/x.py": "1"}])
         project = repo / "proj"
+        run("install", project)
         run("start 4", project)
         write_files(project, {"SPEC.md": "v1"})
         seen = []
@@ -61,10 +62,23 @@ class StrikeTest(unittest.TestCase):
             seen.append((read_state(project)["consecutive_failures"], read_state(project)["tree_fingerprint"]))
         self.assertEqual((len(set(seen)), seen[0][0]), (1, 1))
 
+    def test_R005_editing_an_untracked_file_changes_the_fingerprint_and_adds_a_strike(self):
+        repo = make_repo({}, [committed_files()])
+        run("install", repo)
+        run("start 4", repo)
+        seen = []
+        for text in ("v1", "v2"):  # the untracked protected file keeps the check failing
+            write_files(repo, {"docs/KICKOFF/BRAINSTORM.md": text})
+            run("check", repo, *PROMPTS)
+            seen.append((read_state(repo)["consecutive_failures"], read_state(repo)["tree_fingerprint"]))
+        self.assertEqual([failures for failures, _ in seen], [1, 2])
+        self.assertNotEqual(seen[0][1], seen[1][1])
+
 
 class StopHookTest(unittest.TestCase):
     def test_R007_stop_gives_feedback_on_a_strike_and_stops_on_a_pause_or_an_unchanged_failure(self):
         repo = make_repo({}, [committed_files()])
+        run("install", repo)
         run("start 4", repo)
         replies = [stop(repo)]  # clean tree
         for version in ("v1", "v1", "v2", "v3"):  # strike, unchanged, strike, third strike

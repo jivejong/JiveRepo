@@ -40,6 +40,12 @@ def show_head(project, relative):
     return result.stdout if result.returncode == 0 else None
 
 
+def commit_log(project):
+    """(short hash, subject) of each commit that touches the project, newest first (D-013)."""
+    result = _run(project.top, "log", "--format=%h %s", "--", _pathspec(project))
+    return [tuple(line.split(" ", 1)) for line in result.stdout.splitlines()] if result.returncode == 0 else []
+
+
 def short_head(project):
     result = _run(project.top, "rev-parse", "--short", "HEAD")
     return result.stdout.strip() if result.returncode == 0 else "-"
@@ -47,6 +53,12 @@ def short_head(project):
 
 def _pathspec(project):
     return project.prefix or "."
+
+
+def latest_subject(project):
+    """Subject of the latest commit that touches the project, or "" when there is none (D-013)."""
+    result = _run(project.top, "log", "-1", "--format=%s", "--", _pathspec(project))
+    return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def project_files(project):
@@ -62,9 +74,14 @@ def _status_output(project):
 
 
 def fingerprint(project):
-    """SHA-256 over the project's status and diff output (DC-02); changes outside the project never alter it (D-013)."""
+    """SHA-256 over the project's status, diff, and untracked file bytes (DC-02, D-015); changes outside the project never alter it (D-013)."""
+    status = _status_output(project)
     diff = _run(project.top, "diff", "HEAD", "--", _pathspec(project)).stdout  # empty before the first commit
-    return hashlib.sha256((_status_output(project) + "\0" + diff).encode("utf-8")).hexdigest()
+    digest = hashlib.sha256((status + "\0" + diff).encode("utf-8"))
+    for entry in status.split("\0"):
+        if entry.startswith("?? "):  # status lists an untracked file by path only
+            digest.update(b"\0" + (project.root / entry[3:][len(project.prefix):]).read_bytes())
+    return digest.hexdigest()
 
 
 def changed_paths(project):

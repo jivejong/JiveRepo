@@ -15,7 +15,7 @@ Why: Stdlib only (B8) and readability@1 rule out a third-party stack and a singl
 Basis: ACTUAL
 Evidence: DESIGN.md D-001; constraint "Standard library only (rule B8)"; user accepted on 2026-12-09.
 Traces: D-001, R-001, R-002, R-003, R-004
-Status: active
+Status: superseded by L-043
 
 ## L-002 One transition function owns every state change
 
@@ -483,4 +483,208 @@ Why: The SessionStart write works and is tested, and reading the environment ins
 Basis: ACTUAL
 Evidence: Developer instruction "L-019 reject, L-036 leave open" on 2026-12-09.
 Traces: L-019, L-036, D-010
+Status: active
+
+## L-041 SPEC 0.11 writes four accepted proposals into the spec
+
+Date: 2026-12-09
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC moved from 0.10 to 0.11, adding one criterion each to R-002, R-004, R-005, and R-006 and a sentence each to DC-02, DC-04, and DC-06. DESIGN.md and PLAN.md now name 0.11.
+Why: The developer accepted proposals L-023, L-028, L-029, and L-037, and L-039 put a SPEC pass ahead of S-011.
+Basis: ACTUAL
+Evidence: SPEC.md change_log entry 0.11; developer instruction "run steps 1 and 2" on 2026-12-09.
+Traces: R-002, R-004, R-005, R-006, L-023, L-028, L-029, L-037, L-039
+Status: active
+
+## L-042 The fingerprint also hashes untracked file contents
+
+Date: 2026-12-09
+Stage: design
+Type: DECISION
+What: The fingerprint hashes the bytes of each untracked non-ignored project file after the status and diff output, and this replaces the fingerprint line of D-003.
+Why: Status and diff list an untracked file by path only, so editing a new file changed nothing and the Stop binding stopped the agent instead of adding a strike.
+Basis: ACTUAL
+Evidence: DESIGN.md D-015; SPEC.md R-005 criterion 5; developer acceptance of L-029 on 2026-12-09 (L-039).
+Traces: D-015, D-003, R-005, L-029
+Status: active
+
+## L-043 Split cli.py into cli, checks, and hook
+
+Date: 2026-12-09
+Stage: design
+Type: DECISION
+What: The check pipeline moves into a new checks module and the hook event handlers move into hook, which leaves cli with the parser and the subcommand handlers. D-016 supersedes D-001.
+Why: cli.py reached 394 lines, past the 300 that D-001 names as its revisit point, and S-011 and S-012 add about 130 more.
+Basis: ACTUAL
+Evidence: DESIGN.md D-016; developer choice of "checks.py + hook handlers into hook.py" on 2026-12-09.
+Traces: D-016, D-001, D-011, L-032
+Status: active
+
+## L-044 Add S-014 ahead of S-011
+
+Date: 2026-12-09
+Stage: design
+Type: PLAN_CHANGE
+What: S-014 (size S) is appended to PLAN.md for the SPEC 0.11 tests and the fingerprint fix, and S-011 now Depends on S-014 so the resolver offers it first.
+Why: The four new criteria have no tests and L-029 is a defect, and the developer chose to run S-014 before the review stages.
+Basis: ACTUAL
+Evidence: PLAN.md S-014 row and S-011 Depends cell; developer choice of "Before S-011" on 2026-12-09.
+Traces: S-014, S-011, R-002, R-004, R-005, R-006, L-041
+Status: active
+
+## L-045 cli.py split applied with no behavior change
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: cli.py was split into cli.py, checks.py, and hook.py, and the pause wording moved to machine.py. The Stop translation now sits in hook.py, which ends the cycle that L-020 worked around.
+Why: D-016 requires the split before S-011 and S-012 add their commands.
+Basis: ACTUAL
+Evidence: `python -m unittest discover -s tests` passes (28 tests) before and after; RATIO prints 0.539, from 0.541; cli.py holds 132 non-empty lines.
+Traces: D-016, D-011, L-020, L-043
+Status: active
+
+## L-046 Raise the harness's own RATIO cap to 0.60 for S-011, S-012, and S-014
+
+Date: 2026-12-09
+Stage: design
+Type: PLAN_CHANGE
+What: The RATIO done check in PLAN.md rows S-011, S-012, and S-014 and its definition note changed from at most 0.55 to at most 0.60; S-008 to S-010 keep 0.55. The cap the harness enforces on target projects (R-003, DC-07) is unchanged.
+Why: S-014's four tests would take the ratio past 0.55 from 0.539, and S-011 and S-012 add the review and execute tests.
+Basis: ACTUAL
+Evidence: Developer instruction "raise the test cap" on 2026-12-09, with the agent choosing 0.60; PLAN.md rows S-011, S-012, and S-014.
+Traces: S-011, S-012, S-014, R-003, L-030
+Status: active
+
+## L-047 SPEC 0.11 drops leftovers that contradicted SPEC 0.9
+
+Date: 2026-12-09
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC 0.11 lost its Antigravity mentions in the goal, actors, a non_goal, and a constraint, the open Antigravity assumption, the answered human-channel question, and the optional session ID in DC-01. Its gate report was refreshed, and no requirement or criterion changed.
+Why: These items contradicted SPEC 0.9, the SP-001 result, and D-010.
+Basis: ACTUAL
+Evidence: SPEC.md change_log entry 0.11; developer instruction "Fix the SPEC.md in claude" on 2026-12-09.
+Traces: R-007, R-009, D-010, SP-001, L-018, L-041
+Status: active
+
+## L-048 S-014 adds no guard-table row
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: S-014 adds no row to the S-010 guard table, because BLOCKED already holds the unclosed-quote command `git commit -m "x`. That existing row is the R-006 criterion 8 test.
+Why: A second unclosed-quote row would test the same rule twice, which B11 rules out.
+Basis: ACTUAL
+Evidence: tests/test_guard.py BLOCKED holds the row; `python -m unittest tests.test_guard` passes.
+Traces: S-014, S-010, R-006, L-037
+Status: active
+
+## L-049 SPEC 0.11 catch-up: four criteria tested and the fingerprint fixed
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Tests now cover a missing log, `next` under IDLE, and an untracked-file edit, and the fingerprint hashes untracked file bytes so that edit adds a strike. The older strike and log tests now install first or use a fresh repo, because an untracked `.harness/` would otherwise move the fingerprint.
+Why: R-005 needs edits to new files to count as changed work, and the other three criteria had code but no test.
+Basis: ACTUAL
+Evidence: `python -m unittest discover -s tests` passes (31 tests, the new strike test failing before the fix); RATIO prints 0.561, within the 0.60 of L-046.
+Traces: S-014, R-002, R-004, R-005, R-006, D-015, L-046, L-048
+Status: active
+
+## L-050 State what check does after approve in a review stage
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: After approve the status is READY and the report still has its Gate report section, so the next 5a or 6a check sets APPROVAL_REQUIRED again, and the end-of-turn check after a slash-command approve does so at once. S-011 builds R-011 as written and changed nothing; skipping the pause while approved_ids is non-empty would stop it.
+Why: start 5b exits 2 under APPROVAL_REQUIRED, so the developer can be sent round the approve step again.
+Basis: SPECULATIVE
+Evidence: harness/machine.py after_check; a check after approve T-001 returned exit 2 and APPROVAL_REQUIRED on 2026-12-09; SPEC.md R-011 criterion 1 is silent on a check after approve.
+Traces: S-011, R-011, R-009, L-049
+Status: accepted
+
+## L-051 Review stages and approval
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `start` locks a same-session stage change, refuses 5b and 6b without approved IDs, and gives 5a and 6a their review unit. `check` pauses for approval at a Gate report section, `approve` takes report IDs or --close-out, and a close-out commit returns to IDLE.
+Why: R-004 and R-011 need the review stages to pause for the developer, and R-009 needs approve to run only through the human channel.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_review` passes (5 tests); `python -m unittest discover -s tests` passes (36 tests); RATIO prints 0.581, within the 0.60 of L-046; a manual /approve T-001 in a scratch project showed status READY.
+Traces: S-011, R-004, R-008, R-009, R-011, L-046, L-050
+Status: active
+
+## L-052 Accept proposal L-050 and stop the second approval pause
+
+Date: 2026-12-09
+Stage: design
+Type: DECISION
+What: Proposal L-050 is accepted: a passing review check stays READY while approved_ids is non-empty. Arming 5a or 6a also clears approved_ids.
+Why: Without the first rule the end-of-turn check after approve pauses again and start 5b exits 2. Without the second, IDs from an old batch would skip the pause of a new review.
+Basis: ACTUAL
+Evidence: Developer instruction "L-50 fix" on 2026-12-09.
+Traces: L-050, R-011
+Status: active
+
+## L-053 SPEC 0.12 adds two R-011 criteria
+
+Date: 2026-12-09
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC moved from 0.11 to 0.12, adding two criteria to R-011 and a clause to the DC-01 start entry. DESIGN.md and PLAN.md now name 0.12.
+Why: L-052 puts the L-050 fix in the spec before any code changes.
+Basis: ACTUAL
+Evidence: SPEC.md change_log entry 0.12.
+Traces: R-011, L-052, L-050
+Status: active
+
+## L-054 Review approval no longer pauses twice
+
+Date: 2026-12-09
+Stage: build
+Type: CHANGE
+What: check no longer sets APPROVAL_REQUIRED while approved_ids is non-empty, and arm clears approved_ids for 5a and 6a.
+Why: The S-011 code broke R-011 criteria 5 and 6 of SPEC 0.12.
+Basis: ACTUAL
+Evidence: test_R011_a_gate_report_pauses_for_approval_and_approve_takes_only_report_ids failed before the change and passes after it; `python -m unittest discover -s tests` passes (36 tests); RATIO prints 0.583.
+Traces: R-011, S-011, L-052, L-053
+Status: active
+
+## L-055 S-012 moves the target on after a block as well as after an applied finding
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: A passing 5b or 6b check moves target_id to the next unit when the target is applied or blocked, where the S-012 block says applied only. Only an applied target gets a FINDING_DONE line.
+Why: After block the target would stay on the blocked ID, so the next applied finding would log no line and the batch would never move on.
+Basis: ACTUAL
+Evidence: harness/machine.py finish_finding and harness/checks.py unit_progress; PLAN.md S-012 block, check bullet.
+Traces: S-012, R-004, R-008
+Status: active
+
+## L-056 State whether findings applied together each get a FINDING_DONE line
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: check logs FINDING_DONE only for the current target, so findings applied between two checks, such as a TT with its tied T, add no line of their own. R-008 asks for a line on every completed finding, and nothing was changed.
+Why: The agent normally runs check after each commit, so the gap shows only when several findings land between two checks.
+Basis: SPECULATIVE
+Evidence: harness/machine.py finish_finding; tests/test_execute.py logs one FINDING_DONE line for the three IDs of R-004 criterion 5.
+Traces: S-012, R-004, R-008, L-055
+Status: open
+
+## L-057 Execute stages: batch resolver, block, and batch end
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `start` and `next` resolve 5b and 6b batches from approved IDs, commit subjects, and Tied to lines, skipping blocked IDs, and `block` records a reverted finding. `check` logs a finished finding and ends the batch with HANDOFF_REQUIRED once no unit is left and the log is committed.
+Why: R-004 needs a disk-backed batch resolver and a batch-end lock, and R-010 needs preflight to ignore each execute stage's own report and log.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_execute` passes (5 tests); `python -m unittest discover -s tests` passes (41 tests); RATIO prints 0.589, within the 0.60 of L-046.
+Traces: S-012, R-004, R-008, R-010, L-046, L-055
 Status: active

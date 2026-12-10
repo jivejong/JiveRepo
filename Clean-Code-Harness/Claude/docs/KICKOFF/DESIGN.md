@@ -1,16 +1,17 @@
-# DESIGN: clean_code_harness (SPEC version: 0.9)
+# DESIGN: clean_code_harness (SPEC version: 0.12)
 
 ## Shape
 
 - One stdlib Python package, `harness`, run as `python -m harness <subcommand>` against a target project folder, which may sit inside a larger git repo (DC-01, D-009). Components:
-  - `cli`: parses DC-01 arguments, dispatches, and owns exit codes 0, 1, and 2.
+  - `cli`: parses DC-01 arguments, dispatches the subcommands, and owns exit codes 0, 1, and 2.
+  - `checks`: the check pipeline that `check`, `commit`, the pre-commit path, and the Stop hook share. It runs the gates and the recorded test command, calls `machine`, and writes the new state (D-016).
   - `git`: the only module that runs `git`. Every query is limited to the project folder. It provides the changed paths, the fingerprint, files at HEAD, and commit subjects.
   - `state`: reads and writes `.harness/state.json`, appends to `.harness/status.log`, and registers `.git/info/exclude` (DC-02).
   - `gates`: pure checks over a repo snapshot. These are the write boundary (DC-05), log lint (DC-04), B12 ratio (DC-07), and the shell-command guard.
   - `resolver`: next work unit and prompt path (DC-06). It reads only.
   - `machine`: one transition function, (state, gate results, repo facts) → (new state, exit code, status line), for every R-004, R-005, and R-011 transition.
-  - `hook`: adapter that turns runtime hook input into a CLI call and turns the DC-01 exit code into the runtime's reply (R-007).
-- Data flow: a runtime hook or the git pre-commit hook calls `hook` or `cli`. `cli` builds a snapshot through `git` and `state`, runs `gates` and `resolver`, and passes the results to `machine`. Only `cli` writes the new state and status line.
+  - `hook`: adapter that reads the runtime's hook input, runs the matching check or guard, and turns the DC-01 exit code into the runtime's reply (R-007, D-016).
+- Data flow: a runtime hook or the git pre-commit hook calls `hook` or `cli`. Both go through `checks`, which builds a snapshot through `git` and `state`, runs `gates` and `resolver`, and passes the results to `machine`. Only `checks` and `cli` write the new state and status line.
 - Bindings: static Claude Code templates under `bindings/claude/`, plus the `pre-commit` script that `install` writes. Antigravity is a non_goal for this folder (SPEC 0.9).
 
 ## Decisions
@@ -23,7 +24,7 @@ Why: The constraints require stdlib only (B8) and T1 readability, and every DC-0
 Basis: ACTUAL
 Traces: R-001, R-002, R-003, R-004 | constraint: standard library only (B8); anti-bloat and readability
 Revisit when: one module passes about 300 lines, or a second language becomes necessary.
-Status: active
+Status: superseded by D-016
 
 ### D-002 One transition function owns every state change
 
@@ -48,7 +49,7 @@ Why: R-001 needs both tracked and untracked non-ignored paths, DC-02 defines the
 Basis: ACTUAL
 Traces: R-001, R-002, R-003, R-004, R-005, R-010 | DC-02, DC-04, DC-06, DC-07
 Revisit when: a target repo has no commits (no HEAD); this is handled as "every log entry is new" and "no commit subjects".
-Status: active
+Status: active; the fingerprint line is replaced by D-015
 
 ### D-004 One hook adapter with static runtime templates
 
@@ -199,6 +200,26 @@ Traces: R-005, R-006, R-012 | DC-02
 Revisit when: a project's tests depend on state outside the working tree.
 Status: active
 
+### D-015 The fingerprint also hashes the contents of untracked files
+
+Decision: `git.fingerprint` hashes the status output, the `diff HEAD` output, and the bytes of each untracked non-ignored project file, read in status order. This replaces the fingerprint line of D-003.
+Options: Mark untracked files intent-to-add so `diff HEAD` lists them; why not: it writes to the index, which the developer's `git status` and a sibling agent's commit would see | Hash each file's size and modification time; why not: a touch changes it without a content change, and a same-size edit within one timestamp tick does not change it.
+Why: `git status` and `git diff HEAD` list an untracked file by path only, so editing a new file changed neither. R-005 (SPEC 0.11) requires that edit to count as changed work, and greenfield slices mostly create new files.
+Basis: ACTUAL
+Traces: R-005, R-007 | DC-02 | proposal L-029
+Revisit when: a project holds untracked non-ignored files large enough to slow a check.
+Status: active
+
+### D-016 The check pipeline moves out of cli, and the hook handlers move into hook
+
+Decision: `checks` holds the pipeline that every check path shares: log lint, boundary, B12 ratio, the test command, the fingerprint and transition call, and the state write. `hook` holds the runtime event handlers and the Stop translation. `cli` keeps the argument parser, the subcommand handlers, and `install`. The package has nine modules, and none passes about 300 lines.
+Options: Move only the check pipeline out; why not: `cli` falls to about 270 lines, and S-011 and S-012 add about 130, which passes 300 again | Split each subcommand into its own module; why not: eleven small modules, each with one or two call sites, break B2.
+Why: D-001's revisit trigger fired, because `cli` reached 394 lines after S-009 (proposal L-032). D-011 gives the Stop translation to `hook`, and L-020 left it in `cli` only because `hook` could not import `cli`; with the pipeline in `checks`, both import `checks` and the cycle is gone.
+Basis: ACTUAL
+Traces: D-001, D-011, R-007 | constraint: anti-bloat and readability (CL3)
+Revisit when: one module passes about 300 lines.
+Status: active
+
 ## Spikes
 
 ### SP-001 Claude Code human channel and Windows hook execution
@@ -246,6 +267,7 @@ Result (2026-12-09; probe hooks in an uncommitted scratch repo, Claude Code 2.1.
 - `check --pre-commit` was accepted as a design addition on 2026-12-09 and is part of DC-01 from SPEC 0.9.
 - The package is self-contained under `Claude/`. `Claude/SPEC.md` started as a copy of the root SPEC.md v0.8 and is edited here from v0.9 on, per the user's review of 2026-12-09, so log rule 9 resolves trace IDs inside the package.
 - During the bake-off neither harness is installed on the monorepo, and every test runs in a temp repo: a pre-commit entry in the monorepo's pre-commit framework is decided after one harness is finished (user, 2026-12-09).
+- The shell guard blocks a command that `shlex` cannot parse, so it never fails open on its own parser's rejection (proposal L-037, accepted by the user 2026-12-09).
 - Bindings call `python`, not `python3`: on the development machine `python3` is the Microsoft Store stub (observed 2026-12-09).
 
 ## Open questions
