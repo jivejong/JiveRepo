@@ -231,7 +231,7 @@ Why: D-010 chose the hook write only because it was unconfirmed that agent-run c
 Basis: SPECULATIVE
 Evidence: DESIGN.md SP-001 Result, Session ID line; DESIGN.md D-010 Revisit when.
 Traces: D-010, SP-001, R-004, L-018
-Status: open
+Status: rejected
 
 ## L-020 Skeleton leaves two interface items for the slices that use them
 
@@ -279,7 +279,7 @@ Why: Skipping the lint would let a project without a log pass every gate, and th
 Basis: SPECULATIVE
 Evidence: harness/cli.py `lint_log_file`; SPEC.md DC-04 and R-002 statement are silent on a missing file.
 Traces: S-004, R-002, L-022
-Status: open
+Status: accepted
 
 ## L-024 Raise the harness's own RATIO cap to 0.45 for S-005 to S-012
 
@@ -339,4 +339,148 @@ Why: Printing nothing or a slice ID under IDLE would send a conversational turn 
 Basis: SPECULATIVE
 Evidence: harness/cli.py `cmd_next`; SPEC.md DC-06 and R-004 are silent on IDLE.
 Traces: S-007, R-004, L-027
+Status: accepted
+
+## L-029 Fingerprint ignores edits to untracked files
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: DC-02 defines `tree_fingerprint` over `git status` and `git diff HEAD` output, and S-008 builds exactly that. Editing an already untracked file changes neither, so a failing check on new-file work adds no strike and the Stop binding stops the agent instead of giving it another turn; nothing was changed.
+Why: Greenfield slices mostly create new files, so the unchanged-fingerprint rule would fire on real edits. Hashing the contents of untracked files into the fingerprint would fix it.
+Basis: SPECULATIVE
+Evidence: harness/git.py `fingerprint`; SPEC.md DC-02 and R-005 criterion 2; `git status` lists an edited untracked file by path only.
+Traces: S-008, R-005, R-007, L-027
+Status: accepted
+
+## L-030 Raise the harness's own RATIO cap to 0.55 for S-008 to S-012
+
+Date: 2026-12-09
+Stage: build
+Type: PLAN_CHANGE
+What: The RATIO done check in PLAN.md rows S-008 to S-012 and its definition note changed from at most 0.45 to at most 0.55; S-005 to S-007 keep 0.45. The cap the harness enforces on target projects (R-003, DC-07) is unchanged.
+Why: S-008's tests for the R-005 and R-007 criteria added 68 test lines on 62 source lines, which brought the ratio to 0.509 from 0.448, and S-009 to S-012 need similar room.
+Basis: ACTUAL
+Evidence: Developer choice of "Raise cap to 0.55 for S-008 to S-012" on 2026-12-09; RATIO printed 0.509 after S-008's tests.
+Traces: S-008, S-009, S-010, S-011, S-012, L-024
+Status: active
+
+## L-031 Fingerprint, 3-strike breaker, reset, and the full Stop translation
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `check` fingerprints the project's status and diff, adds a strike only for a failing check on a changed tree, escalates on the third, and refuses further checks until `reset`. `hook stop` gives the agent rule IDs on a strike and stops it on a pause, an escalation, or an unchanged failing tree.
+Why: R-005 needs a disk-backed breaker that ignores conversational turns and sibling-folder edits, and R-007 needs the Stop binding to tell feedback from a hard stop.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_strikes` passes (4 tests); `python -m unittest discover -s tests` passes (21 tests); RATIO prints 0.509, within the 0.55 of L-030.
+Traces: S-008, R-005, R-007, R-008, L-030
+Status: active
+
+## L-032 cli.py passed the 300-line revisit point of D-001
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: After S-009, harness/cli.py holds 312 non-empty lines, past the 300 that D-001 names as its revisit point; nothing was moved. Moving the gate, test-command, and commit functions into one new module would bring it back under 300.
+Why: S-010 to S-012 each add commands or hook events to cli.py, so it would keep growing.
+Basis: SPECULATIVE
+Evidence: harness/cli.py has 312 non-empty lines; DESIGN.md D-001 "Revisit when".
+Traces: S-009, D-001, L-031
+Status: accepted
+
+## L-033 S-009 departs from PLAN in two small ways
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: The pre-commit B12 warning test runs in Stage 5a, folded into the review-pass test, where the S-009 detail block names Stage 5b. The COMMIT line in status.log is written only when a stage is armed.
+Why: R-003 criterion 5 names 5a, 5b, and 6a alike, and the merge keeps the test ratio inside the 0.55 cap of L-030. An IDLE project may have no .harness folder to log into, and the S-009 block does not say what an IDLE commit logs.
+Basis: ACTUAL
+Evidence: tests/test_commit.py `test_R012_R003_review_passes_run_no_tests_until_close_out_and_the_hook_only_warns_on_b12`; harness/cli.py `cmd_commit`.
+Traces: S-009, R-003, R-008, L-030
+Status: active
+
+## L-034 Test command, commit command, and pre-commit hook install
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `check` runs the recorded test command, skips it in review passes, and reuses its result on a routine Stop check of an unchanged tree. `check --pre-commit` gates each armed project that a staged path reaches, `commit` proposes or commits only this project's paths, and `install` writes the pre-commit hook without changing a foreign one.
+Why: R-006 needs commits blocked while the gates or tests fail, with no strike side effects and no overwritten hooks, and R-012 needs review passes to run no tests.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_commit` passes (4 tests); `python -m unittest discover -s tests` passes (25 tests); RATIO prints 0.549, within the 0.55 of L-030.
+Traces: S-009, R-006, R-012, R-003, R-008, R-005, L-030, L-033
+Status: active
+
+## L-035 Move R-009 criterion 3 and the manual approve run from S-010 to S-011
+
+Date: 2026-12-09
+Stage: build
+Type: PLAN_CHANGE
+What: S-010 now builds R-009 criteria 1 and 2 and records a manual `reset` run through the SP-001 channel. R-009 criterion 3 and the manual `approve` run move to S-011, whose done check gains that run.
+Why: The `approve` subcommand is built in S-011, so S-010's done check could not run it.
+Basis: ACTUAL
+Evidence: Developer choice of "Move R-009 #3 to S-011" on 2026-12-09; PLAN.md S-010 and S-011 rows and detail blocks.
+Traces: S-010, S-011, R-009
+Status: active
+
+## L-036 The shell guard misreads unquoted backslash paths in PowerShell commands
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: `shell_guard` parses with `shlex` in POSIX mode, which drops the backslashes of an unquoted Windows path, so a PowerShell call such as `python <backslash path>/harness approve T-001` is not recognised as a harness call. Quoted paths and forward slashes are recognised; nothing was changed.
+Why: SP-001 did not probe the PowerShell tool, and the PLAN names `posix=True`, so a different parse would change D-005.
+Basis: SPECULATIVE
+Evidence: harness/gates.py `_command_segments`; DESIGN.md SP-001 Result, Tool names line.
+Traces: S-010, D-005, SP-001, R-009
 Status: open
+
+## L-037 State what the shell guard does with a command it cannot parse
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: D-005 and S-010 do not say what the guard does when `shlex` cannot parse a command, such as an unclosed quote. S-010 blocks it with `GUARD command: cannot parse it`.
+Why: Letting it through would make the guard fail open on any command its parser rejects.
+Basis: SPECULATIVE
+Evidence: harness/gates.py `shell_guard`; DESIGN.md D-005 and PLAN.md S-010 are silent on a parse error.
+Traces: S-010, D-005, R-006
+Status: accepted
+
+## L-038 Shell guard, pre-bash hook, and human-only command files
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `gates.shell_guard` blocks commit-hook bypasses and the approve, reset, and new-session harness commands, and `hook pre-bash` exits 2 with the GUARD lines for the Bash and PowerShell tools. The settings template gained the matcher, and `bindings/claude/commands/` holds one slash-command file per human-only command.
+Why: R-006 and R-009 need the agent's shell to be unable to skip the hooks or run the human-only commands, while the developer keeps a channel that the guard does not see.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_guard` passes (3 tests), `python -m unittest discover -s tests` passes (28 tests), and RATIO prints 0.541, within the 0.55 of L-030; a manual `/reset` in a scratch project on desktop took state.json from ESCALATED with 3 failures to READY with the agent's Bash hook not firing.
+Traces: S-010, R-006, R-009, L-035
+Status: active
+
+## L-039 Accept proposals L-023, L-028, L-029, L-032, and L-037
+
+Date: 2026-12-09
+Stage: build
+Type: DECISION
+What: The developer accepted these five proposals. Work order: a SPEC 0.11 pass for L-029, L-023, L-028, and L-037, then a DESIGN decision and refactor that split cli.py (L-032), then S-011.
+Why: L-029 makes the strike breaker misfire on new-file work, and the other four are spec or design gaps that the build already assumes an answer to.
+Basis: ACTUAL
+Evidence: Developer instruction "I accept the proposed" on 2026-12-09, given after the recommendation to accept these five and to defer L-036 and reject L-019.
+Traces: L-023, L-028, L-029, L-032, L-037
+Status: active
+
+## L-040 Reject proposal L-019 and keep L-036 open
+
+Date: 2026-12-09
+Stage: build
+Type: DECISION
+What: The developer rejected L-019, so D-010 keeps the SessionStart write of `session_id`, and left L-036 open until the PowerShell tool is probed.
+Why: The SessionStart write works and is tested, and reading the environment instead would only remove a few lines.
+Basis: ACTUAL
+Evidence: Developer instruction "L-019 reject, L-036 leave open" on 2026-12-09.
+Traces: L-019, L-036, D-010
+Status: active

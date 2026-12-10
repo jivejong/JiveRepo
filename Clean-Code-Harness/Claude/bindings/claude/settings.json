@@ -4,6 +4,10 @@
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [{ "type": "command", "command": "python \"<HARNESS_DIR>\" hook pre-edit" }]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [{ "type": "command", "command": "python \"<HARNESS_DIR>\" hook pre-bash" }]
       }
     ],
     "SessionStart": [

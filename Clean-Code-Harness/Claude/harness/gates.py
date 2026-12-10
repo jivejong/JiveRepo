@@ -1,6 +1,8 @@
 import fnmatch
 import re
+import shlex
 from datetime import date
+from pathlib import PureWindowsPath
 from typing import NamedTuple
 
 LOG_PATH = "docs/ENGINEERING_LOG.md"
@@ -284,3 +286,69 @@ def lint_log(schema, log_text, head_log_text, known_ids):
     if head_log_text is not None:
         problems += _rule_8(entries, parse_log(head_log_text)[1])
     return [f"LOG-{rule} {subject}: {message}" for rule, subject, message in sorted(problems, key=lambda p: p[0])]
+
+
+HUMAN_ONLY_COMMANDS = ("approve", "reset", "new-session")
+SHELL_PUNCTUATION = set("();<>|&")
+SHORT_FLAGS = re.compile(r"-[A-Za-z]+")
+VALUE_FLAGS = "mFCc"  # short `git commit` flags whose next token is a value
+
+
+def _command_segments(command):
+    """Token lists of a shell command, cut at && || ; | and newlines. Raises ValueError on a bad quote."""
+    segments = []
+    for line in command.splitlines():
+        lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        segment = []
+        for token in lexer:
+            if set(token) <= SHELL_PUNCTUATION:
+                segments.append(segment)
+                segment = []
+            else:
+                segment.append(token)
+        segments.append(segment)
+    return [segment for segment in segments if segment]
+
+
+def _git_violations(tokens):
+    """GUARD lines for a git call that moves core.hooksPath or a `git commit` that skips the hooks (D-005)."""
+    violations, index = [], 1
+    while index < len(tokens) and tokens[index].startswith("-"):
+        if tokens[index] == "-c" and tokens[index + 1:index + 2] and tokens[index + 1].lower().startswith("core.hookspath"):
+            violations.append("GUARD git -c: core.hooksPath moves the git hooks")
+        index += 2 if tokens[index] in ("-c", "-C") else 1
+    if tokens[index:index + 1] != ["commit"]:
+        return violations
+    arguments = iter(tokens[index + 1:])
+    for argument in arguments:
+        is_cluster = SHORT_FLAGS.fullmatch(argument)
+        if argument == "--no-verify" or (is_cluster and "n" in argument):
+            violations.append(f"GUARD git commit {argument}: skips the pre-commit hook")
+        elif is_cluster and argument[-1] in VALUE_FLAGS:
+            next(arguments, None)
+    return violations
+
+
+def _human_only_violations(tokens):
+    """GUARD lines when a harness invocation (`-m harness` or a path ending in harness) runs a human-only command."""
+    for index, token in enumerate(tokens):
+        path = PureWindowsPath(token)  # reads / and \ alike
+        if path.name == "harness" or (path.name == "__main__.py" and path.parent.name == "harness"):
+            following = tokens[index + 1:index + 2]
+            return [f"GUARD {following[0]}: human-only command"] if following and following[0] in HUMAN_ONLY_COMMANDS else []
+    return []
+
+
+def shell_guard(command):
+    """GUARD violations in an agent's shell command: hook bypasses and human-only harness commands (D-005)."""
+    try:
+        segments = _command_segments(command)
+    except ValueError as error:
+        return [f"GUARD command: cannot parse it ({error})"]
+    violations = []
+    for tokens in segments:
+        if tokens[0] == "git":
+            violations += _git_violations(tokens)
+        violations += _human_only_violations(tokens)
+    return violations

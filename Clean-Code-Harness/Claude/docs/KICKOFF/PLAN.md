@@ -9,11 +9,11 @@
 | S-005 | Full DC-05 write boundary for every stage, in check and pre-edit | R-001, R-007 | `check` and the pre-edit hook enforce TR1, FR1, close-out paths, and the Stage 4 DESIGN/PLAN log condition | `python -m unittest tests.test_boundary` passes; RATIO ≤ 0.45 | M | S-004 |
 | S-006 | B12 ratio gate | R-003 | `check` fails over 35% in Stages 4 and 6b, warns in 5a, 5b, and 6a, and passes with a B12 DEVIATION | `python -m unittest tests.test_ratio` passes; RATIO ≤ 0.45 | S | S-004 |
 | S-007 | Stage 4 resolver, next, 3-slice handoff, new-session, SessionStart binding | R-004, R-008 | `next` prints the next slice and 04-build.md; a third completed slice locks start and next until new-session | `python -m unittest tests.test_stage4` passes; RATIO ≤ 0.45 | M | S-004 |
-| S-008 | Fingerprint, 3-strike breaker, reset, and the full Stop translation | R-005, R-007, R-008 | Three failing checks on changed trees escalate; an unchanged tree or a pause stops the agent | `python -m unittest tests.test_strikes` passes; RATIO ≤ 0.45 | M | S-005, S-007 |
-| S-009 | Test command, commit command, pre-commit hook install | R-006, R-012, R-003, R-008, R-005 | Failing gates or tests block harness and git commits; propose mode prints the message; `--auto` commits only this project; IDLE hand commits pass | `python -m unittest tests.test_commit` passes; RATIO ≤ 0.45 | M | S-006, S-008 |
-| S-010 | Shell guard and human-only command channel | R-006, R-009 | The agent's shell cannot bypass hooks or run approve, reset, or new-session; the developer can, through the SP-001 channel | `python -m unittest tests.test_guard` passes; manual SP-001-channel approve run recorded; RATIO ≤ 0.45 | S | S-001, S-009 |
-| S-011 | Review stages 5a and 6a: cross-stage lock, approval pause, approve, close-out to IDLE | R-004, R-011, R-012, R-008 | A Gate report section pauses for approval; approve unlocks 5b or 6b; a close-out commit returns to IDLE | `python -m unittest tests.test_review` passes; RATIO ≤ 0.45 | M | S-007, S-009 |
-| S-012 | Execute stages 5b and 6b: batch resolver, block, batch-end handoff | R-004, R-010, R-008 | `next` walks approved IDs in report order, skipping applied and blocked ones; the batch ends after the log commit | `python -m unittest tests.test_execute` passes; RATIO ≤ 0.45 | M | S-011 |
+| S-008 | Fingerprint, 3-strike breaker, reset, and the full Stop translation | R-005, R-007, R-008 | Three failing checks on changed trees escalate; an unchanged tree or a pause stops the agent | `python -m unittest tests.test_strikes` passes; RATIO ≤ 0.55 | M | S-005, S-007 |
+| S-009 | Test command, commit command, pre-commit hook install | R-006, R-012, R-003, R-008, R-005 | Failing gates or tests block harness and git commits; propose mode prints the message; `--auto` commits only this project; IDLE hand commits pass | `python -m unittest tests.test_commit` passes; RATIO ≤ 0.55 | M | S-006, S-008 |
+| S-010 | Shell guard and human-only command channel | R-006, R-009 | The agent's shell cannot bypass hooks or run approve, reset, or new-session; the developer can, through the SP-001 channel | `python -m unittest tests.test_guard` passes; manual SP-001-channel reset run recorded; RATIO ≤ 0.55 | S | S-001, S-009 |
+| S-011 | Review stages 5a and 6a: cross-stage lock, approval pause, approve, close-out to IDLE | R-004, R-011, R-012, R-008 | A Gate report section pauses for approval; approve unlocks 5b or 6b; a close-out commit returns to IDLE | `python -m unittest tests.test_review` passes; manual SP-001-channel approve run recorded; RATIO ≤ 0.55 | M | S-007, S-009 |
+| S-012 | Execute stages 5b and 6b: batch resolver, block, batch-end handoff | R-004, R-010, R-008 | `next` walks approved IDs in report order, skipping applied and blocked ones; the batch ends after the log commit | `python -m unittest tests.test_execute` passes; RATIO ≤ 0.55 | M | S-011 |
 | S-013 | Withdrawn (L-010): Antigravity bindings | R-007, R-009 | none; withdrawn | none; withdrawn | — | — |
 
 Notes:
@@ -23,7 +23,7 @@ Notes:
 - When README.md is written, its setup section includes the step "launch Claude Code from the project folder" (D-011).
 - During the bake-off neither harness is installed on the monorepo; every done check runs in temp repos (DESIGN.md Assumptions).
 - Working directory: all done-check commands run from `Claude/`. The package is `Claude/harness/`, the tests are `Claude/tests/`, and the bindings are `Claude/bindings/claude/`.
-- RATIO: the harness's own B12 check (constraint: anti-bloat). It is defined as `python -c "import pathlib as p;n=lambda d:sum(1 for f in p.Path(d).rglob('*.py') for l in f.read_text(encoding='utf-8').splitlines() if l.strip());print(round(n('tests')/n('harness'),3))"`, and it must print ≤ 0.35 for S-003 and S-004 and ≤ 0.45 for S-005 to S-012 (L-024).
+- RATIO: the harness's own B12 check (constraint: anti-bloat). It is defined as `python -c "import pathlib as p;n=lambda d:sum(1 for f in p.Path(d).rglob('*.py') for l in f.read_text(encoding='utf-8').splitlines() if l.strip());print(round(n('tests')/n('harness'),3))"`, and it must print ≤ 0.35 for S-003 and S-004 and ≤ 0.45 for S-005 to S-007 (L-024), and ≤ 0.55 for S-008 to S-012 (L-030).
 - Every later slice's done check includes all earlier test modules: `python -m unittest discover -s tests` passes.
 - The S-004 fixture test checks the SPEC's claim that only rule 3 fails. If it reports any other rule, stop and ask; do not change the lint rules to fit the fixture.
 - Confirmed by the user, 2026-12-09:
@@ -290,7 +290,7 @@ Not in this slice: blocking `--no-verify` in the agent's shell (S-010).
 
 ## S-010 Shell guard and human channel
 
-Builds: R-006 criterion 4 and R-009 criteria 1 to 3.
+Builds: R-006 criterion 4 and R-009 criteria 1 and 2. Criterion 3 and the manual `approve` run move to S-011 (L-035), because `approve` is built there.
 Touches: gates (shell guard), hook (`pre-bash`), bindings/claude (shell-tool matcher, human-channel files per SP-001).
 Interfaces:
 - **Shell guard (D-005).** `gates.shell_guard(command: str) -> list[violation]`.
@@ -319,12 +319,12 @@ Allowed:
 - `python -m harness commit -m x`;
 - `python -m harness next`.
 
-Also check that state.json is unchanged after a blocked hook. Record the manual R-009 criterion 3 run in the SLICE entry's Evidence.
+Also check that state.json is unchanged after a blocked hook. Record a manual run of `reset` through the SP-001 channel in the SLICE entry's Evidence. The `approve` command file is written here, and its manual run is recorded by S-011.
 Not in this slice: Antigravity bindings (non_goal, SPEC 0.9).
 
 ## S-011 Review stages and approval
 
-Builds: R-004 criteria 4 and 11 (cross-stage lock, including a start from the agent's shell with no session ID), R-011 criteria 1 to 4, and the R-008 approval line.
+Builds: R-004 criteria 4 and 11 (cross-stage lock, including a start from the agent's shell with no session ID), R-009 criterion 3 (the developer's approve through the SP-001 channel, with the manual run recorded in the SLICE entry's Evidence), R-011 criteria 1 to 4, and the R-008 approval line.
 Touches: machine, cli (start, check, approve), resolver (review unit, report IDs).
 Interfaces:
 - **start 5a, 5b, 6a, or 6b (R-004, R-011).**

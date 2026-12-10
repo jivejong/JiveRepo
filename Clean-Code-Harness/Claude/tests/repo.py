@@ -34,6 +34,8 @@ def make_repo(files, commits):  # each commit is a path -> text dict; `files` st
     return repo
 
 
-def run_harness(*args, stdin=None):
+def run_harness(*args, stdin=None, cwd=None):
     env = {**os.environ, "CLAUDE_PROJECT_DIR": ""}  # empty falls back to the event's cwd
-    return subprocess.run([sys.executable, str(HARNESS_DIR), *args], input=stdin, capture_output=True, text=True, env=env)
+    return subprocess.run(
+        [sys.executable, str(HARNESS_DIR), *args], input=stdin, capture_output=True, text=True, env=env, cwd=cwd
+    )
