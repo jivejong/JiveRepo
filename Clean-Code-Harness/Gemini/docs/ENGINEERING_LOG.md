@@ -304,3 +304,15 @@ Basis: ACTUAL
 Evidence: `test_R001_R006_R007_R009_pre_tool_guards` cases `git commit -S -n` and `git commit -u -n` returned `allow` before the change and `deny` after; full suite ran 16 tests and passed (`OK`).
 Traces: R-006, S-009
 Status: active
+
+## L-026 Close out SPEC v0.10 with trim findings waived
+
+Date: 2026-12-09
+Stage: close
+Type: CLOSE
+What: Closed out SPEC v0.10; findings were waived at review close-out (0 applied of 13 reported in TRIM-REPORT.md).
+Why: User instruction on 2026-12-09 ("CLOSE OUT. The code removal would be minimal").
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`, `docs/trim/TRIM-REPORT.md`, and `python -m unittest discover -s tests -t .` ran 16 tests in 84.6s (`OK`).
+Traces: L-025
+Status: active
