@@ -404,6 +404,14 @@ def check_write_boundary(ctx: ProjectContext, stage: str, close_out: bool) -> li
     return violations
 
 
+def check_path_write_boundary(ctx: ProjectContext, stage: str, close_out: bool, rel_path: str) -> str | None:
+    if _is_harness_path(rel_path):
+        return None
+    prompt_rel = _prompt_rel_in_project(ctx)
+    has_log = _has_stage4_design_log_entry(ctx) if stage == "4" and rel_path in STAGE4_LOG_GUARDED else False
+    return _check_single_path(rel_path, stage, close_out, prompt_rel, has_log)
+
+
 def _is_test_file(rel_path: Path) -> bool:
     for part in rel_path.parts[:-1]:
         if part in B12_TEST_DIR_NAMES or part.endswith(B12_TEST_DIR_SUFFIXES):
@@ -492,3 +500,20 @@ def run_test_command(ctx: ProjectContext, stage: str, close_out: bool, test_cmd:
     detail = (proc.stderr or proc.stdout).strip()
     suffix = f": {detail.splitlines()[-1]}" if detail else ""
     return f"R-012: test command failed (exit {proc.returncode}) `{test_cmd}`{suffix}"
+
+
+def run_read_only_gates(
+    ctx: ProjectContext, stage: str, state: dict, test_cmd_override: str | None = None
+) -> tuple[list[str], list[str], str, bool]:
+    close_out = bool(state.get("close_out"))
+    violations = check_write_boundary(ctx, stage, close_out)
+    log_errors, log_linted = check_engineering_log(ctx)
+    b12_errors, b12_warnings, b12_ratio = check_b12_ratio(ctx, stage)
+    violations.extend(log_errors)
+    violations.extend(b12_errors)
+    if not violations:
+        test_cmd = test_cmd_override if test_cmd_override is not None else (state.get("test_cmd") or "")
+        test_err = run_test_command(ctx, stage, close_out, test_cmd)
+        if test_err:
+            violations.append(test_err)
+    return violations, b12_warnings, b12_ratio, log_linted

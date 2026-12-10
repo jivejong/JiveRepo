@@ -16,6 +16,13 @@ FINDING_HEADING_RE = re.compile(r"^###\s+((?:T|TT|TC|FU)-\d{3})\b")
 FINDING_ID_RE = re.compile(r"\b(?:T|TT|TC|FU)-\d{3}\b")
 TIED_TO_RE = re.compile(r"^Tied to:\s*(.*)$")
 T_ID_RE = re.compile(r"\b(T-\d{3})\b")
+GATE_REPORT_RE = re.compile(r"^#{1,6}\s+Gate report\b", re.I | re.M)
+CLOSE_OUT_SUBJECTS = {
+    "5a": "trim: close-out",
+    "5b": "trim: close-out",
+    "6a": "followup: close-out",
+    "6b": "followup: close-out",
+}
 
 
 def completed_stage4_slices_ordered(project_root: Path) -> list[str]:
@@ -121,3 +128,19 @@ def resolve_next_work_unit(ctx: ProjectContext, stage: str, state: dict) -> tupl
         return "followup-review", prompt_path
     remaining = remaining_approved_ids(ctx, stage, state)
     return (remaining[0] if remaining else None), prompt_path
+
+
+def report_has_gate_report(project_root: Path, stage: str) -> bool:
+    path = _report_path(project_root, stage)
+    if not path.is_file():
+        return False
+    return bool(GATE_REPORT_RE.search(path.read_text(encoding="utf-8", errors="replace")))
+
+
+def is_close_out_committed(ctx: ProjectContext, stage: str) -> bool:
+    expected = CLOSE_OUT_SUBJECTS.get(stage)
+    if not expected:
+        return False
+    scope = ["--", ctx.project_rel] if ctx.project_rel else []
+    proc = run_git(ctx.repo_root, "log", "-n", "1", "--format=%s", *scope, check=False)
+    return proc.returncode == 0 and proc.stdout.strip() == expected

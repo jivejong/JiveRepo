@@ -27,7 +27,14 @@ def init_repo(root: Path, files: dict[str, str] | None = None) -> Path:
     return root
 
 
-def run_cli(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
+def run_cli(*args: str, cwd: Path | None = None, input_text: str | None = None) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(GEMINI_ROOT) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-    return subprocess.run([sys.executable, "-m", "harness", *args], cwd=cwd or GEMINI_ROOT, env=env, capture_output=True, text=True)
+    return subprocess.run(
+        [sys.executable, "-m", "harness", *args],
+        cwd=cwd or GEMINI_ROOT,
+        env=env,
+        input=input_text,
+        capture_output=True,
+        text=True,
+    )

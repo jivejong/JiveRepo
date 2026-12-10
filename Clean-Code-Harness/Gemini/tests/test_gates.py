@@ -54,7 +54,7 @@ class TestGates(unittest.TestCase):
                     git(repo, "clean", "-fdx")
                     self._arm(repo, stage, close_out)
                     write_files(repo, edits)
-                    res = run_cli("--project", str(repo), "check")
+                    res = run_cli("--project", str(repo), "check", "--no-state")
                     self.assertEqual(res.returncode, code, res.stderr)
                     self.assertTrue(all(n in res.stderr for n in needles), res.stderr)
         with self.subTest(name="ext_prompt_monorepo"), tempfile.TemporaryDirectory() as td:
@@ -101,11 +101,11 @@ class TestGates(unittest.TestCase):
             for name, content, needles in bad:
                 with self.subTest(name=name):
                     write_files(repo, {"docs/ENGINEERING_LOG.md": content})
-                    res = run_cli("--project", str(repo), "check")
+                    res = run_cli("--project", str(repo), "check", "--no-state")
                     self.assertTrue(res.returncode == 1 and all(n in res.stderr for n in needles), res.stderr)
             for mod in (LOG_HDR + _entry("L-001", what="Changed."), LOG_HDR + _entry("L-002", tr="R-001")):
                 write_files(repo, {"docs/ENGINEERING_LOG.md": mod})
-                r8 = run_cli("--project", str(repo), "check")
+                r8 = run_cli("--project", str(repo), "check", "--no-state")
                 self.assertTrue(r8.returncode == 1 and "rule 8" in r8.stderr and "L-001" in r8.stderr, r8.stderr)
             git(repo, "checkout", "--", "docs/ENGINEERING_LOG.md")
             alt = root / "alt_prompts"
@@ -113,7 +113,7 @@ class TestGates(unittest.TestCase):
             write_files(repo, {"docs/ENGINEERING_LOG.md": LOG_HDR + _entry("L-001", ev=s2) + _entry("L-002", stage="followup", tr="L-001")})
             self.assertEqual(run_cli("--project", str(repo), "--prompt-dir", str(alt), "check").returncode, 0)
             write_files(alt, {"engineering-log-standard.md": STD_LOG.replace("Stage: {design, build, trim, or close}", "Stage: broken")})
-            bad_std = run_cli("--project", str(repo), "--prompt-dir", str(alt), "check")
+            bad_std = run_cli("--project", str(repo), "--prompt-dir", str(alt), "check", "--no-state")
             self.assertTrue(bad_std.returncode == 1 and "Stage: broken" in bad_std.stderr, bad_std.stderr)
             rd_repo = init_repo(root / "rd", {k: v for k, v in BASE.items() if k != "SPEC.md"} | {"docs/trim/REQUIREMENTS-DERIVED.md": "| RD-001 | x |\n", "docs/ENGINEERING_LOG.md": LOG_HDR + _entry("L-001", tr="RD-001")})
             run_cli("--project", str(rd_repo), "start", "4")

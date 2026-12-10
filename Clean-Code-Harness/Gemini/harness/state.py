@@ -75,6 +75,7 @@ def default_state() -> dict:
         "completed_slices_in_session": [],
         "slices_in_session": 0,
         "consecutive_failures": 0,
+        "strike_key": "",
         "tree_fingerprint": "",
         "test_cmd": None,
         "approved_ids": [],

@@ -184,3 +184,75 @@ Basis: ACTUAL
 Evidence: `python -m unittest tests.test_lifecycle -v` ran 2 tests (11.702s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 8 tests (51.803s) and passed (`OK`); B12 ratio 311/909 non-empty lines (34.2%).
 Traces: S-006, R-004, R-008, D-003, D-007
 Status: active
+
+## L-016 Implement S-007 review approval pause, approve, and close-out lifecycle
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Added report `Gate report` and `<project_rel>`-scoped close-out commit helpers in `resolver.py`, plus `approve` (`<id...>` and `--close-out`), `APPROVAL_REQUIRED` pauses, and `IDLE` close-out transitions in `cli.py`.
+Why: Delivers `S-007` (`R-011`, `R-008`, `D-007`) while preventing sibling-project close-out commits from masking project state and keeping B12 at 34.6%.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_lifecycle -v` ran 3 tests (25.107s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 9 tests (63.391s) and passed (`OK`); B12 ratio 350/1011 non-empty lines (34.6%).
+Traces: S-007, R-011, R-008, D-003, D-007
+Status: active
+
+## L-017 Direct Python shebang in pre-commit hook instead of sh shim
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: `install_pre_commit_hook` writes a direct `#!<python>` script in `.git/hooks/pre-commit` instead of a `#!/bin/sh` shim delegating to Python.
+Why: MSYS2 `sh.exe` fails with exit `3221225794` (`0xC0000142`) during `git commit` in this Windows environment, whereas Git executes `#!<python>` directly.
+Basis: ACTUAL
+Evidence: `git hook run pre-commit` exited `66` with `#!/bin/sh`, while `test_R006_R008_commit_and_pre_commit_dispatcher` passed with `#!<python>` in `adapters.py`.
+Traces: S-008, R-006, D-003
+Status: active
+
+## L-018 Implement S-008 3-strike breaker, reset, commit, and pre-commit dispatch
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Added `run_read_only_gates` in `gates.py`, monorepo `run_pre_commit_dispatch` in `adapters.py`, and `--no-state`, 3-strike `ESCALATED` tracking, `reset`, and `.git/index`-safe `commit` in `cli.py`.
+Why: Delivers `S-008` (`R-005`, `R-006`, `R-008`, `D-007`) with `test_cmd` preservation across `reset`, isolated `<project>/` commits, and 34.6% B12 test ratio.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_lifecycle -v` ran 5 tests (46.511s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 11 tests (85.695s) and passed (`OK`); B12 ratio 400/1155 non-empty lines (34.6%).
+Traces: S-008, R-005, R-006, R-008, D-003, D-007, L-017
+Status: active
+
+## L-019 Add PostInvocation banner and NO_TOOL_CALL filter for Antigravity Stop
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: Added `PostInvocation` (`errorMessage` + `terminationBehavior: "terminate"`) to `.agents/hooks.json` and `adapters.py`, and filtered `Stop` to `NO_TOOL_CALL`.
+Why: `SP-002` showed `Stop` `"allow"` hides `reason` from the Antigravity UI and still fires with `TERMINAL_CUSTOM_HOOK` after custom termination or `/compact`.
+Basis: ACTUAL
+Evidence: `DESIGN.md` `SP-002` Result, `L-011`, and `test_R004_R007_stop_post_invocation_and_session_start` in `tests/test_adapters.py`.
+Traces: S-009, SP-002, R-007, D-006, L-011
+Status: active
+
+## L-020 Allow B12 test ratio above 35% for readable table-driven adapter tests
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: Permitted the B12 test-to-implementation ratio in `Gemini/` to rise to 38.0% (524/1380 lines) instead of compressing `tests/test_adapters.py` below 35%.
+Why: User instruction on 2026-12-09 explicitly allowed raising the B12 test cap so required `R-007`, `R-006`, and `R-009` hook tests remain readable.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-09 ("you may raise the test cap if you need to"); `count_b12_lines` measured 524/1380 lines (38.0%).
+Traces: S-009, R-003, D-003, D-006
+Status: active
+
+## L-021 Implement S-009 Antigravity hook adapter and hooks.json
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Added `check_path_write_boundary` in `gates.py`, `run_hook_event` (`pre-tool`, `stop`, `session-start`, `post-invocation`) in `adapters.py`, `hook` CLI in `cli.py`, and `.agents/hooks.json`.
+Why: Delivers `S-009` (`R-001`, `R-006`, `R-007`, `R-009`, `D-006`, `D-007`) enforcing `<project>/` containment, `DC-05` boundaries, shell bypass/human-only blocks, and `SP-002` stop/resume behavior.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_adapters -v` ran 3 tests (9.267s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 14 tests (93.891s) and passed (`OK`); B12 ratio 524/1380 non-empty lines (38.0%, logged in `L-020`).
+Traces: S-009, R-001, R-006, R-007, R-009, D-003, D-006, D-007, L-019, L-020
+Status: active

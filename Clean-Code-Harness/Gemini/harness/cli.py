@@ -1,18 +1,17 @@
 import argparse
+import contextlib
+import io
+from pathlib import Path
 import sys
 
-from harness.adapters import install_pre_commit_hook
-from harness.gates import (
-    check_b12_ratio,
-    check_engineering_log,
-    check_preflight,
-    check_write_boundary,
-    list_changed_paths,
-    run_test_command,
-)
+from harness.adapters import install_pre_commit_hook, run_hook_event, run_pre_commit_dispatch
+from harness.gates import check_preflight, list_changed_paths, run_read_only_gates
 from harness.resolver import (
     completed_stage4_slices_ordered,
+    is_close_out_committed,
+    parse_report_findings,
     remaining_approved_ids,
+    report_has_gate_report,
     resolve_next_work_unit,
     resolve_stage4_next,
 )
@@ -22,9 +21,11 @@ from harness.state import (
     VALID_STAGES,
     append_status_log,
     compute_tree_fingerprint,
+    default_state,
     ensure_harness_exclude,
     load_state,
     resolve_project,
+    run_git,
     save_state,
 )
 
@@ -45,11 +46,23 @@ def _build_parser() -> argparse.ArgumentParser:
     p_start.add_argument("target_stage", choices=VALID_STAGES)
     p_check = sub.add_parser("check", parents=[common])
     p_check.add_argument("--test-cmd", default=None)
+    p_check.add_argument("--no-state", action="store_true", dest="no_state")
     sub.add_parser("next", parents=[common])
     p_block = sub.add_parser("block", parents=[common])
     p_block.add_argument("finding_id")
     p_block.add_argument("-m", "--message", required=True)
     sub.add_parser("new-session", parents=[common])
+    p_approve = sub.add_parser("approve", parents=[common])
+    p_approve.add_argument("--close-out", action="store_true", dest="close_out")
+    p_approve.add_argument("finding_ids", nargs="*")
+    sub.add_parser("reset", parents=[common])
+    p_commit = sub.add_parser("commit", parents=[common])
+    p_commit.add_argument("-m", "--message", required=True)
+    p_commit.add_argument("--auto", action="store_true")
+    p_commit.add_argument("--test-cmd", default=None)
+    sub.add_parser("pre-commit", parents=[common])
+    p_hook = sub.add_parser("hook", parents=[common])
+    p_hook.add_argument("--event", required=True, choices=("pre-tool", "stop", "session-start", "post-invocation"))
     return parser
 
 
@@ -94,11 +107,13 @@ def _cmd_start(ctx: ProjectContext, args: argparse.Namespace) -> int:
     state["status"] = "READY"
     state["close_out"] = False
     state["last_error"] = ""
+    state["consecutive_failures"] = 0
     if hasattr(args, "session_id"):
         state["session_id"] = args.session_id
     if state.get("session_baseline_slices") is None and not state.get("completed_slices_in_session"):
         state["session_baseline_slices"] = completed_stage4_slices_ordered(ctx.project_root)
     state["target_id"] = resolve_next_work_unit(ctx, stage, state)[0]
+    state["strike_key"] = f"{stage}:{state['target_id'] or ''}"
     state["tree_fingerprint"] = compute_tree_fingerprint(ctx)
     save_state(ctx.project_root, state)
     print(f"Armed stage {stage} (READY) for {ctx.project_root}")
@@ -164,6 +179,56 @@ def _cmd_new_session(ctx: ProjectContext, args: argparse.Namespace) -> int:
     return 0
 
 
+def _approve_close_out(ctx: ProjectContext, state: dict) -> int:
+    stage, status = state.get("active_stage"), state.get("status")
+    valid_review = stage in ("5a", "6a") and status == "APPROVAL_REQUIRED"
+    valid_exec = stage in ("5b", "6b") and status in ("HANDOFF_REQUIRED", "READY")
+    if not (valid_review or valid_exec):
+        print(f"R-011: approve --close-out is not valid in stage {stage or 'IDLE'} with status {status}", file=sys.stderr)
+        return 1
+    state["close_out"] = True
+    state["status"] = "READY"
+    state["last_error"] = ""
+    save_state(ctx.project_root, state)
+    append_status_log(ctx.project_root, stage, "-", "CLOSE_OUT_APPROVED", f"Close-out approved for stage {stage}")
+    print(f"Approved close-out for stage {stage} (READY)")
+    return 0
+
+
+def _cmd_approve(ctx: ProjectContext, args: argparse.Namespace) -> int:
+    if bool(args.close_out) == bool(args.finding_ids):
+        print("R-011: specify finding IDs or --close-out (not both)", file=sys.stderr)
+        return 1
+    state = load_state(ctx.project_root)
+    if args.close_out:
+        return _approve_close_out(ctx, state)
+    stage = getattr(args, "stage", None) or state.get("active_stage")
+    if stage not in ("5a", "5b", "6a", "6b"):
+        print(f"R-011: approve requires stage 5a, 5b, 6a, or 6b (got {stage or 'IDLE'})", file=sys.stderr)
+        return 1
+    if state.get("status") == "ESCALATED":
+        print("R-011: cannot approve while ESCALATED; run reset first", file=sys.stderr)
+        return 1
+    known_ids, _ = parse_report_findings(ctx.project_root, stage)
+    missing = [fid for fid in args.finding_ids if fid not in set(known_ids)]
+    if missing:
+        print(f"R-011: finding ID not found in report headings: {', '.join(missing)}", file=sys.stderr)
+        return 1
+    approved = list(dict.fromkeys(args.finding_ids))
+    state["approved_ids"] = approved
+    state["blocked_ids"] = {}
+    state["close_out"] = False
+    state["status"] = "READY"
+    state["last_error"] = ""
+    if stage in ("5b", "6b"):
+        remaining = remaining_approved_ids(ctx, stage, state)
+        state["target_id"] = remaining[0] if remaining else None
+    save_state(ctx.project_root, state)
+    append_status_log(ctx.project_root, stage, approved[0], "APPROVED", f"Approved {', '.join(approved)}")
+    print(f"Approved {', '.join(approved)} for stage {stage}")
+    return 0
+
+
 def _record_stage4_progress(ctx: ProjectContext, state: dict) -> None:
     baseline = set(state.get("session_baseline_slices") or [])
     completed = list(state.get("completed_slices_in_session") or [])
@@ -194,42 +259,113 @@ def _record_batch_handoff(ctx: ProjectContext, stage: str, state: dict) -> None:
     save_state(ctx.project_root, state)
 
 
-def _update_stage_progress(ctx: ProjectContext, stage: str, state: dict) -> None:
+def _complete_close_out(ctx: ProjectContext, stage: str, state: dict) -> None:
+    state["active_stage"] = None
+    state["target_id"] = None
+    state["close_out"] = False
+    state["approved_ids"] = []
+    state["blocked_ids"] = {}
+    state["status"] = "IDLE"
+    state["last_error"] = ""
+    save_state(ctx.project_root, state)
+    append_status_log(ctx.project_root, stage, "-", "IDLE", f"Stage {stage} close-out complete")
+
+
+def _record_review_gate(ctx: ProjectContext, stage: str, state: dict) -> int:
+    if not report_has_gate_report(ctx.project_root, stage):
+        return 0
+    reason = f"Stage {stage} review complete; approve finding IDs or run approve --close-out"
+    if state["status"] != "APPROVAL_REQUIRED":
+        state["status"] = "APPROVAL_REQUIRED"
+        state["last_error"] = reason
+        save_state(ctx.project_root, state)
+        append_status_log(ctx.project_root, stage, state.get("target_id") or "-", "APPROVAL_REQUIRED", reason)
+    return 2
+
+
+def _update_stage_progress(ctx: ProjectContext, stage: str, state: dict) -> int:
     if state["status"] == "IDLE":
-        return
+        return 0
+    if bool(state.get("close_out")):
+        if is_close_out_committed(ctx, stage):
+            _complete_close_out(ctx, stage, state)
+        return 0
     if stage == "4":
         _record_stage4_progress(ctx, state)
-        return
+        return 0
     if stage in ("5b", "6b"):
         _record_batch_handoff(ctx, stage, state)
+        return 0
+    if stage in ("5a", "6a"):
+        return _record_review_gate(ctx, stage, state)
+    return 0
+
+
+def _record_failure_strike(ctx: ProjectContext, stage: str, state: dict, violations: list[str]) -> int:
+    resolved = resolve_next_work_unit(ctx, stage, state)[0]
+    target = resolved if resolved is not None else state.get("target_id")
+    key = f"{stage}:{target or ''}"
+    prev_key = state.get("strike_key") or f"{state.get('active_stage') or ''}:{state.get('target_id') or ''}"
+    if key != prev_key:
+        state["consecutive_failures"] = 0
+        state["strike_key"] = key
+        state["target_id"] = target
+    fp = compute_tree_fingerprint(ctx)
+    if fp == state.get("tree_fingerprint", ""):
+        if key != prev_key:
+            save_state(ctx.project_root, state)
+        return 1
+    strikes = int(state.get("consecutive_failures") or 0) + 1
+    state["consecutive_failures"] = strikes
+    state["strike_key"] = key
+    state["target_id"] = target
+    state["tree_fingerprint"] = fp
+    state["last_error"] = violations[0]
+    if strikes >= 3:
+        summary = f"ESCALATED (stage={stage}, target={target or '-'}): 3 consecutive failures; last failure: {violations[0]}"
+        state["status"] = "ESCALATED"
+        state["last_error"] = summary
+        save_state(ctx.project_root, state)
+        append_status_log(ctx.project_root, stage, target or "-", "ESCALATED", summary)
+        print(summary, file=sys.stderr)
+        return 2
+    save_state(ctx.project_root, state)
+    return 1
 
 
 def _cmd_check(ctx: ProjectContext, args: argparse.Namespace) -> int:
     state = load_state(ctx.project_root)
+    no_state = bool(getattr(args, "no_state", False))
+    if not no_state and state["status"] == "ESCALATED":
+        print(_pause_message(state), file=sys.stderr)
+        return 2
     stage = getattr(args, "stage", None) or state.get("active_stage")
     if not stage:
         print("IDLE: no active stage")
         return 0
     if stage not in VALID_STAGES:
         raise HarnessError(f"Invalid stage: {stage}")
-    close_out = bool(state.get("close_out"))
-    violations = check_write_boundary(ctx, stage, close_out)
-    log_errors, log_linted = check_engineering_log(ctx)
-    b12_errors, b12_warnings, b12_ratio = check_b12_ratio(ctx, stage)
-    violations.extend(log_errors)
-    violations.extend(b12_errors)
+    violations, b12_warnings, b12_ratio, log_linted = run_read_only_gates(ctx, stage, state, args.test_cmd)
     for warning in b12_warnings:
         print(warning, file=sys.stderr)
-    if not violations:
-        test_cmd = args.test_cmd if args.test_cmd is not None else (state.get("test_cmd") or "")
-        test_err = run_test_command(ctx, stage, close_out, test_cmd)
-        if test_err:
-            violations.append(test_err)
     if violations:
         for item in violations:
             print(item, file=sys.stderr)
-        return 1
-    _update_stage_progress(ctx, stage, state)
+        if no_state or state["status"] == "IDLE":
+            return 1
+        return _record_failure_strike(ctx, stage, state, violations)
+    if not no_state and state["status"] != "IDLE":
+        state["consecutive_failures"] = 0
+        state["tree_fingerprint"] = compute_tree_fingerprint(ctx)
+        resolved = resolve_next_work_unit(ctx, stage, state)[0]
+        target = resolved if resolved is not None else state.get("target_id")
+        state["strike_key"] = f"{stage}:{target or ''}"
+        if state["status"] == "READY":
+            state["last_error"] = ""
+        save_state(ctx.project_root, state)
+        if _update_stage_progress(ctx, stage, state) == 2:
+            print(_pause_message(state), file=sys.stderr)
+            return 2
     details = [f"B12: {b12_ratio}"]
     if log_linted:
         details.append("R-002 rule 10: na")
@@ -239,13 +375,84 @@ def _cmd_check(ctx: ProjectContext, args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_reset(ctx: ProjectContext, args: argparse.Namespace) -> int:
+    old_state = load_state(ctx.project_root)
+    fresh = default_state()
+    fresh["test_cmd"] = old_state.get("test_cmd")
+    save_state(ctx.project_root, fresh)
+    append_status_log(ctx.project_root, old_state.get("active_stage") or "-", old_state.get("target_id") or "-", "RESET", "Cleared run state to IDLE")
+    print(f"Reset state to IDLE for {ctx.project_root}")
+    return 0
+
+
+def _cmd_commit(ctx: ProjectContext, args: argparse.Namespace) -> int:
+    message = args.message.strip()
+    if not message:
+        print("R-006: commit message must not be empty", file=sys.stderr)
+        return 1
+    staged = [p.strip() for p in run_git(ctx.repo_root, "-c", "core.quotepath=false", "diff", "--cached", "--name-only").stdout.splitlines() if p.strip()]
+    if ctx.project_rel:
+        foreign = [p for p in staged if not p.startswith(ctx.project_rel_prefix)]
+        if foreign:
+            print(f"R-006: staged files outside {ctx.project_rel}/ block commit: {', '.join(foreign)}", file=sys.stderr)
+            return 1
+    state = load_state(ctx.project_root)
+    explicit_stage = getattr(args, "stage", None)
+    stage = explicit_stage or state.get("active_stage")
+    if stage and (explicit_stage or state["status"] != "IDLE"):
+        violations, warnings, _, _ = run_read_only_gates(ctx, stage, state, args.test_cmd)
+        for warning in warnings:
+            print(warning, file=sys.stderr)
+        if violations:
+            for item in violations:
+                print(item, file=sys.stderr)
+            return 1
+    if not args.auto:
+        print(f"PROPOSED COMMIT: {message}")
+        return 0
+    run_git(ctx.repo_root, "add", "--", ctx.project_rel or ".")
+    if not run_git(ctx.repo_root, "diff", "--cached", "--name-only").stdout.strip():
+        print("R-006: no project changes staged to commit", file=sys.stderr)
+        return 1
+    proc = run_git(ctx.repo_root, "commit", "-m", message, check=False)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        print(detail or "R-006: git commit failed", file=sys.stderr)
+        return 1
+    sha = run_git(ctx.repo_root, "rev-parse", "--short", "HEAD").stdout.strip()
+    append_status_log(ctx.project_root, stage or "-", state.get("target_id") or "-", "COMMITTED", f"{sha} {message}")
+    print(f"Committed {sha}: {message}")
+    return 0
+
+
+def _run_check_captured(ctx: ProjectContext) -> tuple[int, str]:
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        rc = _cmd_check(ctx, argparse.Namespace(test_cmd=None, no_state=False))
+    return rc, buf.getvalue().strip()
+
+
+def _run_new_session_quiet(ctx: ProjectContext, session_id: str | None) -> int:
+    ns = argparse.Namespace(session_id=session_id) if session_id else argparse.Namespace()
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return _cmd_new_session(ctx, ns)
+
+
+def _cmd_hook(ctx: ProjectContext, args: argparse.Namespace) -> int:
+    return run_hook_event(ctx, args.event, _run_check_captured, _run_new_session_quiet)
+
+
 HANDLERS = {
     "install": _cmd_install,
     "start": _cmd_start,
     "next": _cmd_next,
     "block": _cmd_block,
+    "approve": _cmd_approve,
     "new-session": _cmd_new_session,
     "check": _cmd_check,
+    "reset": _cmd_reset,
+    "commit": _cmd_commit,
+    "hook": _cmd_hook,
 }
 
 
@@ -253,6 +460,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "pre-commit":
+            return run_pre_commit_dispatch(Path(getattr(args, "project", None) or Path.cwd()))
         ctx = resolve_project(getattr(args, "project", None), getattr(args, "prompt_dir", None))
         return HANDLERS[args.command](ctx, args)
     except HarnessError as exc:

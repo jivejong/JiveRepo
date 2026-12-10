@@ -1,0 +1,45 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m harness hook --event pre-tool --project . --prompt-dir ../prompts"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m harness hook --event session-start --project . --prompt-dir ../prompts"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m harness hook --event stop --project . --prompt-dir ../prompts"
+          }
+        ]
+      }
+    ],
+    "PostInvocation": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m harness hook --event post-invocation --project . --prompt-dir ../prompts"
+          }
+        ]
+      }
+    ]
+  }
+}
