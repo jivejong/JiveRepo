@@ -1,4 +1,4 @@
-import json, shutil, sys, tempfile, unittest
+import json, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 from tests.fixtures import git, init_repo, run_cli, write_files
@@ -173,6 +173,17 @@ class TestGates(unittest.TestCase):
             self.assertEqual(json.loads((repo / "proj_b/.harness/state.json").read_text())["test_cmd"], "unittest")
             self.assertIn(".harness/", (repo / ".git/info/exclude").read_text())
             self.assertFalse((repo / ".gitignore").exists())
+
+    def test_R006_pre_commit_uses_installed_prompt_dir(self) -> None:
+        files = {f"proj_a/{k}": v for k, v in BASE.items() if not k.startswith("prompts/")} | {"shared_prompts/engineering-log-standard.md": STD_LOG}
+        with tempfile.TemporaryDirectory() as td:
+            repo = init_repo(Path(td), files)
+            cli = lambda *a: run_cli("--project", str(repo / "proj_a"), "--prompt-dir", str(repo / "shared_prompts"), *a)
+            self.assertEqual((cli("install").returncode, cli("start", "4").returncode), (0, 0))
+            write_files(repo, {"proj_a/src/app.py": "x=2\n"})
+            git(repo, "add", "proj_a/src/app.py")
+            res = subprocess.run(["git", "commit", "-m", "S-001"], cwd=repo, capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
 
     def test_R003_b12_ratio(self) -> None:
         lines = lambda n: "".join(f"x{i}={i}\n" for i in range(n))

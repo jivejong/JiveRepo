@@ -280,3 +280,27 @@ Basis: ACTUAL
 Evidence: `python -m unittest discover -s tests -v` ran 15 tests (99.749s) and passed (`OK`); `python -m harness check --stage 4 --no-state --project . --prompt-dir ../prompts` exited 0 with B12 ratio 39.0% (552/1417 lines, logged in `L-022`).
 Traces: S-010, R-009, R-003, D-005, D-006, L-010, L-022
 Status: active
+
+## L-024 Pre-commit dispatcher reads the installed prompt directory
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: `install` now stores the resolved `--prompt-dir` as `prompt_dir` in `.harness/state.json`, `reset` preserves it, and `run_pre_commit_dispatch` passes it to `resolve_project`.
+Why: Git runs pre-commit with no arguments, so the dispatcher linted against `<project>/prompts/` and rejected every armed commit when prompts live at the monorepo root (DC-01, DC-03).
+Basis: ACTUAL
+Evidence: `test_R006_pre_commit_uses_installed_prompt_dir` failed before the change (R-002 missing `proj_a/prompts/engineering-log-standard.md`) and passes after; `python -m unittest discover -s tests -t .` ran 16 tests and passed (`OK`).
+Traces: R-006, R-002, S-008
+Status: active
+
+## L-025 Shell guard no longer skips the token after -S or -u
+
+Date: 2026-12-09
+Stage: trim
+Type: CHANGE
+What: Removed `-S` and `-u` from `COMMIT_VALUE_FLAGS` in `adapters.py`, because git takes their optional values attached (`-S<keyid>`, `-u<mode>`), never as the next token.
+Why: The guard skipped the following token, so `git commit -S -n` and `git commit -u -n` bypassed the R-006 no-verify block.
+Basis: ACTUAL
+Evidence: `test_R001_R006_R007_R009_pre_tool_guards` cases `git commit -S -n` and `git commit -u -n` returned `allow` before the change and `deny` after; full suite ran 16 tests and passed (`OK`).
+Traces: R-006, S-009
+Status: active

@@ -29,7 +29,7 @@ PAUSE_STATUSES = frozenset({"HANDOFF_REQUIRED", "APPROVAL_REQUIRED", "ESCALATED"
 PATH_INPUT_KEYS = ("Path", "path", "TargetFile", "target_file", "file_path", "filePath")
 CMD_INPUT_KEYS = ("CommandLine", "command_line", "command", "cmd")
 COMMIT_VALUE_FLAGS = frozenset({
-    "-m", "-F", "-C", "-c", "-t", "-u", "-S",
+    "-m", "-F", "-C", "-c", "-t",
     "--message", "--file", "--reuse-message", "--reedit-message", "--template", "--author", "--date",
 })
 HARNESS_VALUE_FLAGS = frozenset({"--project", "--repo", "--prompt-dir", "--stage", "--session-id"})
@@ -90,7 +90,7 @@ def run_pre_commit_dispatch(cwd: Path) -> int:
         print("R-006: refusing mixed commit spanning multiple projects while armed", file=sys.stderr)
         return 1
     proj, state = next(iter(armed.items()))
-    ctx = resolve_project(str(proj), None)
+    ctx = resolve_project(str(proj), state.get("prompt_dir"))
     violations, warnings, _, _ = run_read_only_gates(ctx, state["active_stage"], state)
     for warning in warnings:
         print(warning, file=sys.stderr)

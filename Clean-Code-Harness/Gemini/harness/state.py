@@ -78,6 +78,7 @@ def default_state() -> dict:
         "strike_key": "",
         "tree_fingerprint": "",
         "test_cmd": None,
+        "prompt_dir": None,
         "approved_ids": [],
         "blocked_ids": {},
         "close_out": False,

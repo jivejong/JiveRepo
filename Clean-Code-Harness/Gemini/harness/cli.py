@@ -79,6 +79,8 @@ def _cmd_install(ctx: ProjectContext, args: argparse.Namespace) -> int:
     ensure_harness_exclude(ctx.git_dir)
     state = load_state(ctx.project_root)
     state["test_cmd"] = args.test_cmd
+    # git runs pre-commit with no arguments, so it reads the prompt dir from here.
+    state["prompt_dir"] = str(ctx.prompt_dir)
     save_state(ctx.project_root, state)
     print(f"Installed harness for {ctx.project_root} (hook: {hook_path})")
     return 0
@@ -379,6 +381,7 @@ def _cmd_reset(ctx: ProjectContext, args: argparse.Namespace) -> int:
     old_state = load_state(ctx.project_root)
     fresh = default_state()
     fresh["test_cmd"] = old_state.get("test_cmd")
+    fresh["prompt_dir"] = old_state.get("prompt_dir")
     save_state(ctx.project_root, fresh)
     append_status_log(ctx.project_root, old_state.get("active_stage") or "-", old_state.get("target_id") or "-", "RESET", "Cleared run state to IDLE")
     print(f"Reset state to IDLE for {ctx.project_root}")

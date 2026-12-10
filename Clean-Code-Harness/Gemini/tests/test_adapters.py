@@ -58,6 +58,8 @@ class TestAdapters(unittest.TestCase):
                 ("git commit --no-verify", "deny", "R-006"),
                 ("git commit -n", "deny", "R-006"),
                 ("git commit -an", "deny", "R-006"),
+                ("git commit -S -n", "deny", "R-006"),
+                ("git commit -u -n", "deny", "R-006"),
                 ("git -c core.hooksPath=/dev/null commit", "deny", "R-006"),
                 ('git commit -m "no-verify"', "allow", ""),
             ]
