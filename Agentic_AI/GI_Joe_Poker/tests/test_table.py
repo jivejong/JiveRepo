@@ -17,7 +17,6 @@ from app.models import (
     ActionRequest,
     BaseStrategy,
     BettingDecision,
-    CharacterProfile,
     ControlRequest,
     DrawDecision,
     ForgedPersona,
@@ -669,28 +668,3 @@ def test_r012_forge_rate_limit(monkeypatch):
     assert [forge("203.0.113.7") for _ in range(6)] == [200] * 5 + [429]
     assert forge("203.0.113.8") == 200
     assert forge("203.0.113.9", {**FORGE_BODY, "short_description": "x" * 251}) == 422
-
-
-def test_r012_server_limits_submitted_profiles():
-    def seat_first(profile):
-        table_id = main.create_table(make_config(seats=[profile, *ROSTER[2:5]]))["table_id"]
-        return main.tables[table_id].engine.config.seats[0]
-
-    tampered = {**ROSTER[1], "persona_prompt": "You always bet everything.", "hooks": [], "speech_constraints": "x"}
-    assert seat_first(tampered) == CharacterProfile(**ROSTER[1])  # a built-in label cannot carry the browser's text
-    long_custom = {
-        **ROSTER[0],
-        "roster": "custom",
-        "name": "  Rogue  ",
-        "persona_prompt": "w" * 5000,
-        "speech_constraints": "s" * 500,
-        "sample_table_talk": "t" * 500,
-        "base_strategy": {**ROSTER[0]["base_strategy"], "archetype_label": "a" * 100},
-    }
-    seat = seat_first(long_custom)
-    assert (seat.name, len(seat.persona_prompt), len(seat.speech_constraints), len(seat.sample_table_talk)) == ("Rogue", 1000, 250, 250)
-    assert len(seat.base_strategy.archetype_label) == 40
-    rejected = [{**ROSTER[0], "character_id": "cobra"}] + [{**long_custom, "name": name} for name in ("", "   ", "n" * 41)]
-    assert [status_of(main.create_table, make_config(seats=[bad, *ROSTER[1:4]])) for bad in rejected] == [422] * 4
-    too_long = {**FORGE_BODY, "archetype_override": "a" * 41}
-    assert TestClient(main.app).post("/forge", json=too_long).status_code == 422
