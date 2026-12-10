@@ -90,14 +90,14 @@ Status: active
 Blocks: R-009 / D-005
 Timebox: one session
 Exit: Live test in Antigravity (`PreInvocation` at `invocationNum == 0` with `terminationBehavior: "terminate"`), locally and from Antigravity mobile Remote Control, confirming `!harness approve|reset|new-session` executes outside agent tool calls, displays output to the developer, and skips the model turn (or records the verified fallback channel).
-Result: (filled when done)
+Result: Verified live on 2026-12-09 in Antigravity VS Code and mobile Remote Control (`antigravity.google` via Antigravity desktop app; Remote Control is not exposed in the VS Code extension). `PreInvocation` fires at `invocationNum: 0` with `lastUserInput` and suppresses the model turn with `"terminationBehavior": "terminate"` using `errorMessage: {"userMessage": "..."}` or plain `systemMessage: {"systemMessage": "..."}` (both render visibly on desktop and mobile; normal prompts pass through on `{}`). `systemMessage` with `metadata.user_markdown` (and `systemMessage: ""`) failed strict protojson deserialization and failed open, so `S-010` must use plain `systemMessage` (or `errorMessage` for errors) with `"terminationBehavior": "terminate"`; on Windows, `.agents/hooks.json` must invoke `python` rather than the Windows Store `python3` alias.
 
 ### SP-002 Verify Antigravity Stop pause display and SessionStart resume/compaction behavior
 
 Blocks: R-004, R-007 / D-006
 Timebox: one session
 Exit: Live test in Antigravity confirming (a) whether `Stop` returning `"allow"` surfaces pause/escalation details to the developer or requires a companion `PostInvocation`/`PreInvocation` (`metadata.user_markdown`) banner, and (b) whether `SessionStart` stays silent on resumed and compacted sessions.
-Result: (filled when done)
+Result: Verified live on 2026-12-09 in Antigravity desktop. (a) `Stop` returning `{"decision":"allow","reason":"..."}` hides `reason` from the developer UI; `PostInvocation` with `errorMessage: {"userMessage":"..."}` and `"terminationBehavior":"terminate"` displays visibly and stops the turn (whereas `PostInvocation` `systemMessage` did not display visibly). (b) `SessionStart` fired once on fresh conversation start and stayed silent on `/compact` and on resuming the conversation (`ping`). Additional findings for `S-009` (triggers `D-006` revisit): `Stop` `"continue"` re-enters the loop, but `continuationActive` stayed `false` while `executionNum` incremented (`0`→`1`→`2`), and `Stop` still fires with `terminationReason: "TERMINAL_CUSTOM_HOOK"` after `PostInvocation` termination or `/compact` (so `Stop` must filter to `NO_TOOL_CALL`).
 
 ## Assumptions
 

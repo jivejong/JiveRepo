@@ -112,3 +112,39 @@ Basis: ACTUAL
 Evidence: `R-001`–`R-007`, `R-010`, `R-011`, and constraints Monorepo layout and Shared-checkout branch boundary; `DESIGN.md` D-007.
 Traces: R-001, R-002, R-003, R-004, R-005, R-006, R-007, R-010, R-011, D-007, L-005
 Status: active
+
+## L-010 Verify Antigravity PreInvocation human-only channel (SP-001)
+
+Date: 2026-12-09
+Stage: build
+Type: SPIKE
+What: Confirmed Antigravity `PreInvocation` at `invocationNum == 0` intercepts `!harness` commands outside agent tools and suppresses the model turn on desktop and mobile Remote Control using `"terminationBehavior": "terminate"` with `errorMessage` or plain `systemMessage`. Observed that `systemMessage` with `metadata.user_markdown` fails strict protojson deserialization and fails open, and official Remote Control requires Antigravity desktop (not the VS Code extension).
+Why: Resolves `SP-001` for `R-009` and `D-005` by pinning the exact working `PreInvocation` output schema before `S-010` implementation.
+Basis: ACTUAL
+Evidence: Live tests on 2026-12-09 in Antigravity VS Code and mobile Remote Control (`antigravity.google`): `!harness err test` and `!harness sys` terminated at `invocationNum == 0` with user-visible output, `!harness approve T-001` (`metadata.user_markdown`) failed open, and `ping` passed through; recorded in `DESIGN.md` `SP-001`.
+Traces: S-001, SP-001, R-009, D-005
+Status: active
+
+## L-011 Verify Antigravity Stop display and SessionStart lifecycle (SP-002)
+
+Date: 2026-12-09
+Stage: build
+Type: SPIKE
+What: Confirmed `SessionStart` fires once on fresh conversations and stays silent on `/compact` and resume, while `Stop` returning `"allow"` hides `reason` from the UI and requires `PostInvocation` `errorMessage` with `"terminationBehavior": "terminate"` to display pause banners. Also observed that `Stop` `"continue"` re-enters the loop with `continuationActive` remaining `false` (while `executionNum` increments) and `Stop` still fires with `terminationReason` `"TERMINAL_CUSTOM_HOOK"` after custom hook termination or `/compact`.
+Why: Resolves `SP-002` for `R-004`, `R-007`, and `D-006`, triggering `D-006`'s revisit condition so `S-009` pairs `Stop` with `PostInvocation`/`PreInvocation` `errorMessage` banners and filters non-`NO_TOOL_CALL` stop reasons.
+Basis: ACTUAL
+Evidence: Live Antigravity desktop test on 2026-12-09 (`sp002_spike.log` lines 1–23): `sp002-allow` hid `Stop` `reason`, `sp002-post-err` displayed visibly while `sp002-post-sys` did not, `sp002-continue` re-entered with `executionNum` 0→1→2 and `continuationActive` false, and `/compact` plus resumed `ping` emitted no `SessionStart`; recorded in `DESIGN.md` `SP-002`.
+Traces: S-002, SP-002, R-004, R-007, D-006
+Status: active
+
+## L-012 Implement S-003 walking skeleton and write-boundary gates
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Built the pure Python 3 stdlib `harness` CLI (`install`, `start`, `check`), `.harness/state.json` and `.git/info/exclude` persistence, idempotent monorepo `.git/hooks/pre-commit` shim install, clean-tree preflight, and `<project>`-scoped `DC-05` write-boundary checks.
+Why: Delivers the `S-003` walking skeleton covering `R-001`, `R-010`, and `R-006` install checks with monorepo isolation (`D-007`).
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_gates -v` ran 3 tests (12.635s) and passed (`OK`); B12 ratio 111/342 non-empty lines (32.5%).
+Traces: S-003, R-001, R-006, R-010, D-003, D-007
+Status: active
