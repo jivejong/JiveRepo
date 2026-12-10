@@ -6,10 +6,10 @@ from app import llm_client
 from app.models import CharacterProfile, ForgedPersona, ForgeRequest
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-GI_JOE_ROSTER = {
-    profile.character_id: profile
-    for profile in map(CharacterProfile.model_validate, json.loads((STATIC_DIR / "gi_joe.json").read_text()))
-}
+GI_JOE_ROSTER: dict[str, CharacterProfile] = {}
+for _entry in json.loads((STATIC_DIR / "gi_joe.json").read_text()):
+    _profile = CharacterProfile.model_validate(_entry)
+    GI_JOE_ROSTER[_profile.character_id] = _profile
 MAX_PERSONA_WORDS = 120
 MAX_PERSONA_CHARS = 1000
 MAX_LINE_CHARS = 250  # speech_constraints and sample_table_talk
