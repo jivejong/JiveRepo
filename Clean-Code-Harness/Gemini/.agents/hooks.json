@@ -1,5 +1,15 @@
 {
   "hooks": {
+    "PreInvocation": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -m harness hook --event pre-prompt --project . --prompt-dir ../prompts"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": ".*",

@@ -243,7 +243,7 @@ Why: User instruction on 2026-12-09 explicitly allowed raising the B12 test cap 
 Basis: ACTUAL
 Evidence: User instruction on 2026-12-09 ("you may raise the test cap if you need to"); `count_b12_lines` measured 524/1380 lines (38.0%).
 Traces: S-009, R-003, D-003, D-006
-Status: active
+Status: superseded by L-022
 
 ## L-021 Implement S-009 Antigravity hook adapter and hooks.json
 
@@ -255,4 +255,28 @@ Why: Delivers `S-009` (`R-001`, `R-006`, `R-007`, `R-009`, `D-006`, `D-007`) enf
 Basis: ACTUAL
 Evidence: `python -m unittest tests.test_adapters -v` ran 3 tests (9.267s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 14 tests (93.891s) and passed (`OK`); B12 ratio 524/1380 non-empty lines (38.0%, logged in `L-020`).
 Traces: S-009, R-001, R-006, R-007, R-009, D-003, D-006, D-007, L-019, L-020
+Status: active
+
+## L-022 Allow B12 test ratio at 39.0% after S-010 PreInvocation tests
+
+Date: 2026-12-09
+Stage: build
+Type: DEVIATION
+What: Permitted the B12 test-to-implementation ratio in `Gemini/` to reach 39.0% (552/1417 lines) after adding `S-010` `R-009` `PreInvocation` tests.
+Why: User instruction on 2026-12-09 explicitly allowed raising the B12 test cap so required `R-006`, `R-007`, and `R-009` tests stay readable.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-09 ("you may raise the test cap if you need to"); `count_b12_lines` measured 552/1417 lines (39.0%).
+Traces: S-010, R-003, D-003, D-005, L-020
+Status: active
+
+## L-023 Implement S-010 Antigravity PreInvocation human-only channel
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Added `pre-prompt` (`PreInvocation`) `!harness` routing in `adapters.py`, CLI hook wiring in `cli.py`, `PreInvocation` entry in `.agents/hooks.json`, and `R-009` tests in `tests/test_adapters.py`.
+Why: Delivers `S-010` (`R-009`, `R-003`, `D-005`, `D-006`) enabling desktop and mobile Remote Control `!harness` execution outside agent tool calls.
+Basis: ACTUAL
+Evidence: `python -m unittest discover -s tests -v` ran 15 tests (99.749s) and passed (`OK`); `python -m harness check --stage 4 --no-state --project . --prompt-dir ../prompts` exited 0 with B12 ratio 39.0% (552/1417 lines, logged in `L-022`).
+Traces: S-010, R-009, R-003, D-005, D-006, L-010, L-022
 Status: active

@@ -62,7 +62,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_commit.add_argument("--test-cmd", default=None)
     sub.add_parser("pre-commit", parents=[common])
     p_hook = sub.add_parser("hook", parents=[common])
-    p_hook.add_argument("--event", required=True, choices=("pre-tool", "stop", "session-start", "post-invocation"))
+    p_hook.add_argument("--event", required=True, choices=("pre-tool", "pre-prompt", "stop", "session-start", "post-invocation"))
     return parser
 
 
@@ -438,8 +438,19 @@ def _run_new_session_quiet(ctx: ProjectContext, session_id: str | None) -> int:
         return _cmd_new_session(ctx, ns)
 
 
+def _run_human_cli_captured(ctx: ProjectContext, cmd_tokens: list[str]) -> tuple[int, str]:
+    argv = ["--project", str(ctx.project_root), "--prompt-dir", str(ctx.prompt_dir), *cmd_tokens]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        try:
+            rc = main(argv)
+        except SystemExit as exc:
+            rc = exc.code if isinstance(exc.code, int) else 1
+    return rc, buf.getvalue().strip()
+
+
 def _cmd_hook(ctx: ProjectContext, args: argparse.Namespace) -> int:
-    return run_hook_event(ctx, args.event, _run_check_captured, _run_new_session_quiet)
+    return run_hook_event(ctx, args.event, _run_check_captured, _run_new_session_quiet, _run_human_cli_captured)
 
 
 HANDLERS = {

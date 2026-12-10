@@ -17,7 +17,7 @@ class TestAdapters(unittest.TestCase):
 
     def test_R007_no_prompt_duplication_and_hooks_config(self) -> None:
         hooks = json.loads((GEMINI_ROOT / ".agents" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-        for event in ("PreToolUse", "SessionStart", "Stop", "PostInvocation"):
+        for event in ("PreInvocation", "PreToolUse", "SessionStart", "Stop", "PostInvocation"):
             cmds = [h["command"] for item in hooks[event] for h in item["hooks"]]
             self.assertTrue(any("harness hook" in c and "--prompt-dir" in c for c in cmds), event)
         markers = [
@@ -122,3 +122,32 @@ class TestAdapters(unittest.TestCase):
             self._hook(repo, "session-start", {"sessionId": "fresh-1"})
             after = json.loads(sf.read_text(encoding="utf-8"))
             self.assertEqual((after["status"], after["slices_in_session"], after["session_id"]), ("READY", 0, "fresh-1"))
+
+    def test_R009_pre_prompt_human_only_channel(self) -> None:
+        files = BASE | {"docs/trim/TRIM-REPORT.md": "### T-001 Drop unused\n\n## Gate report\n", "docs/ENGINEERING_LOG.md": LOG_HDR}
+        with tempfile.TemporaryDirectory() as td:
+            repo = init_repo(Path(td), files)
+            self.assertEqual(run_cli("--project", str(repo), "install", "--test-cmd", "echo ok").returncode, 0)
+            self.assertEqual(run_cli("--project", str(repo), "start", "5a").returncode, 0)
+            sf = repo / ".harness" / "state.json"
+            sf.write_text(json.dumps(json.loads(sf.read_text(encoding="utf-8")) | {"status": "APPROVAL_REQUIRED"}), encoding="utf-8")
+            raw_before = sf.read_text(encoding="utf-8")
+            for payload in ({"invocationNum": 0, "lastUserInput": "implement slice"}, {"invocationNum": 1, "lastUserInput": "!harness reset"}):
+                self.assertEqual(self._hook(repo, "pre-prompt", payload), {})
+                self.assertEqual(sf.read_text(encoding="utf-8"), raw_before)
+            for cmd, needle in (("!harness approve T-099", "T-099"), ("!harness check", "R-009"), ("!harness", "R-009"), ('!harness approve "unclosed', "R-009")):
+                out = self._hook(repo, "pre-prompt", {"invocationNum": 0, "lastUserInput": cmd})
+                self.assertEqual(out.get("terminationBehavior"), "terminate", out)
+                self.assertIn(needle, out["errorMessage"]["userMessage"])
+                self.assertEqual(sf.read_text(encoding="utf-8"), raw_before)
+            for patch, cmd, needle, ok_fn in (
+                ({}, "!harness approve T-001", "T-001", lambda s: (s["approved_ids"], s["status"]) == (["T-001"], "READY")),
+                ({"status": "HANDOFF_REQUIRED", "completed_slices_in_session": ["S-001", "S-002", "S-003"]}, "!harness new-session", "New session", lambda s: (s["status"], s["slices_in_session"]) == ("READY", 0)),
+                ({"status": "ESCALATED"}, "!harness reset", "IDLE", lambda s: (s["status"], s["test_cmd"]) == ("IDLE", "echo ok")),
+            ):
+                if patch:
+                    sf.write_text(json.dumps(json.loads(sf.read_text(encoding="utf-8")) | patch), encoding="utf-8")
+                out = self._hook(repo, "pre-prompt", {"invocationNum": 0, "lastUserInput": cmd})
+                self.assertEqual(out.get("terminationBehavior"), "terminate", out)
+                self.assertIn(needle, out["systemMessage"]["systemMessage"])
+                self.assertTrue(ok_fn(json.loads(sf.read_text(encoding="utf-8"))), cmd)

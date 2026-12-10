@@ -33,6 +33,7 @@ COMMIT_VALUE_FLAGS = frozenset({
     "--message", "--file", "--reuse-message", "--reedit-message", "--template", "--author", "--date",
 })
 HARNESS_VALUE_FLAGS = frozenset({"--project", "--repo", "--prompt-dir", "--stage", "--session-id"})
+PRE_PROMPT_PREFIX_RE = re.compile(r"^!harness(?:\s|$)", re.I)
 
 
 def install_pre_commit_hook(git_dir: Path) -> Path:
@@ -190,6 +191,24 @@ def _check_git_bypass_segment(tokens: list[str]) -> str | None:
     return None
 
 
+def _extract_harness_subcommand(tokens: list[str], start: int = 0) -> str | None:
+    idx = start
+    while idx < len(tokens):
+        tok = tokens[idx]
+        if tok in HARNESS_VALUE_FLAGS:
+            idx += 2
+            continue
+        if tok.startswith("-"):
+            idx += 1
+            continue
+        return tok
+    return None
+
+
+def _terminate_error(message: str) -> dict:
+    return {"terminationBehavior": "terminate", "errorMessage": {"userMessage": message}}
+
+
 def _check_human_only_segment(tokens: list[str]) -> str | None:
     idx = next(
         (i + 2 for i in range(len(tokens) - 1) if tokens[i] == "-m" and tokens[i + 1] in ("harness", "harness.cli")),
@@ -199,17 +218,9 @@ def _check_human_only_segment(tokens: list[str]) -> str | None:
         idx = next((i + 1 for i, tok in enumerate(tokens) if Path(tok).stem.lower() == "harness"), None)
     if idx is None:
         return None
-    while idx < len(tokens):
-        tok = tokens[idx]
-        if tok in HARNESS_VALUE_FLAGS:
-            idx += 2
-            continue
-        if tok.startswith("-"):
-            idx += 1
-            continue
-        if tok in HUMAN_ONLY_COMMANDS:
-            return f"R-009: human-only command '{tok}' is blocked in agent tool calls"
-        return None
+    subcmd = _extract_harness_subcommand(tokens, idx)
+    if subcmd in HUMAN_ONLY_COMMANDS:
+        return f"R-009: human-only command '{subcmd}' is blocked in agent tool calls"
     return None
 
 
@@ -257,8 +268,29 @@ def _handle_session_start(ctx: ProjectContext, payload: dict, new_session_fn) ->
 def _handle_post_invocation(ctx: ProjectContext) -> dict:
     state = load_state(ctx.project_root)
     if state["status"] in PAUSE_STATUSES:
-        return {"terminationBehavior": "terminate", "errorMessage": {"userMessage": _format_pause_banner(state)}}
+        return _terminate_error(_format_pause_banner(state))
     return {}
+
+
+def _handle_pre_prompt(ctx: ProjectContext, payload: dict, run_cli_fn) -> dict:
+    inv_num = payload["invocationNum"] if "invocationNum" in payload else payload.get("invocation_num", 0)
+    if inv_num != 0:
+        return {}
+    raw_input = str(payload.get("lastUserInput") or payload.get("last_user_input") or "").strip()
+    if not PRE_PROMPT_PREFIX_RE.match(raw_input):
+        return {}
+    try:
+        tokens = shlex.split(raw_input, posix=True)[1:]
+    except ValueError as exc:
+        return _terminate_error(f"R-009: invalid !harness command syntax: {exc}")
+    subcmd = _extract_harness_subcommand(tokens)
+    if subcmd not in HUMAN_ONLY_COMMANDS:
+        allowed = ", ".join(sorted(HUMAN_ONLY_COMMANDS))
+        return _terminate_error(f"R-009: !harness accepts only {allowed} (got '{subcmd or ''}')")
+    rc, output = run_cli_fn(ctx, tokens)
+    if rc != 0:
+        return _terminate_error(output or f"R-009: !harness {subcmd} failed (exit {rc})")
+    return {"terminationBehavior": "terminate", "systemMessage": {"systemMessage": output or f"Completed !harness {subcmd}"}}
 
 
 def _handle_stop(ctx: ProjectContext, payload: dict, run_check_fn) -> dict:
@@ -287,10 +319,12 @@ def _handle_stop(ctx: ProjectContext, payload: dict, run_check_fn) -> dict:
     return {"decision": "continue", "reason": f"Strike {strikes}/3 ({target}): {err_out}"}
 
 
-def run_hook_event(ctx: ProjectContext, event: str, run_check_fn, new_session_fn) -> int:
+def run_hook_event(ctx: ProjectContext, event: str, run_check_fn, new_session_fn, run_cli_fn) -> int:
     payload = _read_stdin_json()
     if event == "pre-tool":
         result = _handle_pre_tool(ctx, payload)
+    elif event == "pre-prompt":
+        result = _handle_pre_prompt(ctx, payload, run_cli_fn)
     elif event == "session-start":
         result = _handle_session_start(ctx, payload, new_session_fn)
     elif event == "post-invocation":
