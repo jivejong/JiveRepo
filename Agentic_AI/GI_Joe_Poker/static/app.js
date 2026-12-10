@@ -376,7 +376,11 @@ async function showReplay() {
 function replayLine(audit) {
   const { phase, message } = audit.public_event;
   const cards = audit.actor_hole_cards ? ` [${audit.actor_hole_cards.join(" ")}]` : "";
-  const thought = audit.private_thought ? ` (thinks: ${audit.private_thought}${audit.bluffing ? "; bluffing" : ""})` : "";
+  let thought = "";
+  if (audit.private_thought) {
+    const bluff = audit.bluffing ? "; bluffing" : "";
+    thought = ` (thinks: ${audit.private_thought}${bluff})`;
+  }
   const reads = Object.entries(audit.opponent_reads_snapshot ?? {}).flatMap(([reader, reading]) =>
     Object.values(reading).map((read) => ` {${reader} reads ${read}}`),
   );
