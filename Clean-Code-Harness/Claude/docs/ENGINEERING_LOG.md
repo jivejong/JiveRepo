@@ -280,3 +280,63 @@ Basis: SPECULATIVE
 Evidence: harness/cli.py `lint_log_file`; SPEC.md DC-04 and R-002 statement are silent on a missing file.
 Traces: S-004, R-002, L-022
 Status: open
+
+## L-024 Raise the harness's own RATIO cap to 0.45 for S-005 to S-012
+
+Date: 2026-12-09
+Stage: build
+Type: PLAN_CHANGE
+What: The RATIO done check in PLAN.md rows S-005 to S-012 and its definition note changed from at most 0.35 to at most 0.45; S-003 and S-004 keep 0.35. The cap the harness enforces on target projects (R-003, DC-07) is unchanged.
+Why: S-005's tests for the seven R-001 criteria brought the ratio to 0.405 from a starting 0.346, and the later boundary, ratio, strike, and review slices need similar room.
+Basis: ACTUAL
+Evidence: Developer choice of "S-005 to S-012, ≤ 0.45" on 2026-12-09; RATIO printed 0.405 after S-005's tests.
+Traces: S-005, S-006, S-007, S-008, S-009, S-010, S-011, S-012, R-003
+Status: active
+
+## L-025 Full DC-05 write boundary for every stage, in check and pre-edit
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `gates.boundary` enforces TR1, FR1, the protected files, the prompt directory, and the Stage 4 DESIGN and PLAN log condition, and both `check` and `hook pre-edit` use it; pre-edit allows everything when status is IDLE. The S-004 standard-override test now commits its `std/` folder before arming, because a prompt directory inside the repo is protected.
+Why: R-001 needs one write-boundary rule set for every stage, and R-007 needs the pre-edit hook to apply the same rules before an edit runs.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_boundary` passes (3 tests); `python -m unittest discover -s tests` passes (11 tests); RATIO prints 0.405, within the 0.45 of L-024.
+Traces: S-005, R-001, R-007, L-024
+Status: active
+
+## L-026 B12 ratio gate
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `check` counts non-empty code lines in the project, classifies test and implementation files per DC-07, and fails in Stages 4 and 6b over 35% unless an active DEVIATION names B12. In those cases and in Stages 5a, 5b, and 6a it prints a `WARN B12 ratio` line instead.
+Why: R-003 needs a deterministic test-to-implementation gate that skips non-code assets, other projects in the monorepo, and the harness's own folder.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_ratio` passes (3 tests); `python -m unittest discover -s tests` passes (14 tests); RATIO prints 0.438, within the 0.45 of L-024.
+Traces: S-006, R-003, L-024
+Status: active
+
+## L-027 Stage 4 resolver, 3-slice handoff, new-session, and SessionStart binding
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: `next` and `start 4` resolve the first incomplete slice from PLAN.md and the log, skipping withdrawn rows, and `check` counts a completed target and locks at the third slice. `new-session`, `hook session-start`, and the status.log writer are added, and the settings template registers SessionStart.
+Why: R-004 needs a disk-backed resolver and a persisted handoff lock that blocks only start and next, and R-008 needs one status line per completed slice and handoff.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_stage4` passes (3 tests); `python -m unittest discover -s tests` passes (17 tests); RATIO prints 0.448, within the 0.45 of L-024.
+Traces: S-007, R-004, R-008, L-024
+Status: active
+
+## L-028 State what next does under IDLE and in stages other than 4
+
+Date: 2026-12-09
+Stage: build
+Type: PROPOSAL
+What: DC-06 and R-004 do not say what `next` does when status is IDLE or the armed stage is not 4. S-007 prints `IDLE` and exits 0 under IDLE, and exits 1 with `next: Stage <x> has no work-unit resolver yet` for stages 5a to 6b until S-011 and S-012 add them.
+Why: Printing nothing or a slice ID under IDLE would send a conversational turn into a work-unit run, which R-004 says to avoid.
+Basis: SPECULATIVE
+Evidence: harness/cli.py `cmd_next`; SPEC.md DC-06 and R-004 are silent on IDLE.
+Traces: S-007, R-004, L-027
+Status: open

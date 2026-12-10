@@ -1,8 +1,23 @@
+import fnmatch
 import re
 from datetime import date
 from typing import NamedTuple
 
-PROTECTED_IN_STAGE_4 = "SPEC.md"
+LOG_PATH = "docs/ENGINEERING_LOG.md"
+KICKOFF_DOCS = ("docs/KICKOFF/DESIGN.md", "docs/KICKOFF/PLAN.md")
+ALWAYS_PROTECTED = ("docs/KICKOFF/BRAINSTORM.md", "docs/KICKOFF/HANDOFF.md")
+PLAN_CHANGING_TYPES = ("PLAN_CHANGE", "DEVIATION", "SPIKE")
+
+SOURCE_EXTENSIONS = (
+    ".py", ".js", ".jsx", ".ts", ".tsx", ".cs", ".razor", ".java", ".go", ".rs", ".sh", ".rb", ".php",
+    ".kt", ".swift", ".c", ".h", ".cpp", ".hpp", ".m", ".scala", ".ps1",
+)
+EXCLUDED_DIRECTORIES = {"node_modules", "vendor", "bin", "obj", "dist", "build", "target", ".git", ".harness", "docs"}
+TEST_DIRECTORIES = {"tests", "test", "__tests__"}
+TEST_DIRECTORY_SUFFIXES = (".Tests", ".Test")
+TEST_NAME_GLOBS = ("test_*", "*_test.*", "*Tests.*", "*Test.*", "*.spec.*", "*.test.*")
+RATIO_LIMIT = 0.35
+RATIO_FAILING_STAGES = ("4", "6b")
 
 FIELDS = ("Date", "Stage", "Type", "What", "Why", "Basis", "Evidence", "Traces", "Status")
 ENUM_FIELDS = ("Stage", "Type", "Basis")
@@ -26,15 +41,96 @@ class Entry(NamedTuple):
     fields: dict
 
 
-def check(stage, changed_paths):
-    """One `RULE subject: message` line per violation."""
-    if stage != "4":
-        return []
-    return [
-        f"BOUNDARY {path}: protected in Stage 4"
-        for path in changed_paths
-        if path == PROTECTED_IN_STAGE_4
-    ]
+class ReviewStage(NamedTuple):
+    rule: str
+    folder: str
+    close_out_paths: tuple
+
+
+REVIEW_STAGES = {
+    "5a": ReviewStage("TR1", "docs/trim", (LOG_PATH, "docs/CLOSE-OUT.md", "README.md")),
+    "6a": ReviewStage("FR1", "docs/followup", (LOG_PATH, "docs/CLOSE-OUT.md")),
+}
+
+
+def _within(path, folder):
+    return path == folder or path.startswith(folder + "/")
+
+
+def _protected_in_stage(stage, log_gained_entry):
+    if stage == "4":
+        return ("SPEC.md",) + (() if log_gained_entry else KICKOFF_DOCS)
+    if stage == "5b":
+        return ("SPEC.md",) + KICKOFF_DOCS
+    return ()
+
+
+def _writable_in_review(review, close_out, path):
+    return _within(path, review.folder) or (close_out and path in review.close_out_paths)
+
+
+def boundary(stage, close_out, rel_paths, log_gained_entry, prompts_rel):
+    """One `RULE path: message` line per project-relative path outside the stage's write boundary (DC-05)."""
+    protected = ALWAYS_PROTECTED + _protected_in_stage(stage, log_gained_entry)
+    review = REVIEW_STAGES.get(stage)
+    violations = []
+    for path in rel_paths:
+        if _within(path, ".harness"):
+            continue
+        if path in protected or (prompts_rel and _within(path, prompts_rel)):
+            rule = "BOUNDARY"
+        elif review and not _writable_in_review(review, close_out, path):
+            rule = review.rule
+        else:
+            continue
+        violations.append(f"{rule} {path}: not writable in Stage {stage}")
+    return violations
+
+
+def classify(path, harness_rel):
+    """"test", "impl", or None for a file that the B12 count skips (DC-07)."""
+    *directories, name = path.split("/")
+    skipped = (
+        not name.endswith(SOURCE_EXTENSIONS)
+        or EXCLUDED_DIRECTORIES.intersection(directories)
+        or (harness_rel and _within(path, harness_rel))
+    )
+    if skipped:
+        return None
+    in_test_directory = any(d in TEST_DIRECTORIES or d.endswith(TEST_DIRECTORY_SUFFIXES) for d in directories)
+    if in_test_directory or any(fnmatch.fnmatchcase(name, glob) for glob in TEST_NAME_GLOBS):
+        return "test"
+    return "impl"
+
+
+def _b12_deviation(log_text):
+    return any(
+        entry.fields.get("Type") == "DEVIATION"
+        and entry.fields.get("Status") == "active"
+        and re.search(r"\bB12\b", entry.fields.get("What", "") + " " + entry.fields.get("Why", ""))
+        for entry in parse_log(log_text or "")[1]
+    )
+
+
+def ratio_findings(stage, test_lines, impl_lines, log_text):
+    """(violations, warnings) of the B12 ratio gate (R-003)."""
+    exceeded = test_lines > 0 if impl_lines == 0 else test_lines / impl_lines > RATIO_LIMIT
+    if not exceeded:
+        return [], []
+    percent = f"{100 * test_lines / impl_lines:.1f}%" if impl_lines else "n/a"
+    line = f"B12 ratio: {test_lines} test / {impl_lines} impl = {percent}"
+    if stage in RATIO_FAILING_STAGES and not _b12_deviation(log_text):
+        return [line], []
+    return [], ["WARN " + line]
+
+
+def gained_entry(log_text, head_log_text):
+    """True when the log holds a PLAN_CHANGE, DEVIATION, or SPIKE entry that the HEAD log lacks (DC-05)."""
+    head_ids = {entry.id for entry in parse_log(head_log_text or "")[1]}
+    return any(
+        entry.fields.get("Type") in PLAN_CHANGING_TYPES and entry.id not in head_ids
+        for entry in parse_log(log_text or "")[1]
+    )
 
 
 def _block(text, tag):

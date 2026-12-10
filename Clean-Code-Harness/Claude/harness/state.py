@@ -1,6 +1,7 @@
 import copy
 import json
 import os
+from datetime import datetime, timezone
 
 STATE_DIR = ".harness"
 EXCLUDE_LINE = STATE_DIR + "/"
@@ -35,6 +36,14 @@ def save(project, state):
     temporary = directory / "state.json.tmp"
     temporary.write_text(json.dumps(state, indent=2), encoding="utf-8")
     os.replace(temporary, directory / "state.json")
+
+
+def log_status(project, current, target, result, detail):
+    """Append one line to .harness/status.log (R-008); the state directory exists once state is saved."""
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    line = f"{stamp} | stage={current['active_stage']} | target={target or '-'} | result={result} | {detail}"
+    with open(project.root / STATE_DIR / "status.log", "a", encoding="utf-8", newline="") as status_log:
+        status_log.write(line + chr(10))
 
 
 def register_exclude(exclude_path):

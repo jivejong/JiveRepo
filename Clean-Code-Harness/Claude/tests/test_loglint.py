@@ -60,10 +60,9 @@ class LogLintTest(unittest.TestCase):
         self.assertIn("LOG-8 L-002", check(repo).stderr)
 
     def test_R002_stage_value_added_to_the_standard_passes_rule_3(self):
-        repo = armed_repo([DOCS])
         standard = (PROMPTS_DIR / "engineering-log-standard.md").read_text(encoding="utf-8")
-        write_files(repo, {"std/engineering-log-standard.md": standard.replace("trim, or close}", "trim, close, or deploy}"),
-                           LOG: build_log(edits={2: {"Stage": "deploy"}})})
+        repo = armed_repo([DOCS, {"std/engineering-log-standard.md": standard.replace("trim, or close}", "trim, close, or deploy}")}])
+        write_files(repo, {LOG: build_log(edits={2: {"Stage": "deploy"}})})
         self.assertEqual(check(repo, repo / "std").returncode, 0)
 
     def test_R002_chuck_norris_fixture_fails_only_rule_3_for_the_followup_stage(self):

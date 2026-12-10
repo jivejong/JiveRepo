@@ -39,6 +39,19 @@ def show_head(project, relative):
     return result.stdout if result.returncode == 0 else None
 
 
+def short_head(project):
+    result = _run(project.top, "rev-parse", "--short", "HEAD")
+    return result.stdout.strip() if result.returncode == 0 else "-"
+
+
+def project_files(project):
+    """Tracked and untracked non-ignored files in the project, project-relative (D-003, D-013)."""
+    pathspec = project.prefix or "."
+    listed = _git(project.top, "ls-files", "-z", "--", pathspec)
+    listed += _git(project.top, "ls-files", "-z", "--others", "--exclude-standard", "--", pathspec)
+    return [path[len(project.prefix):] for path in listed.split("\0") if path]
+
+
 def changed_paths(project):
     """Tracked and untracked non-ignored changes inside the project, project-relative (D-003, D-013)."""
     output = _git(

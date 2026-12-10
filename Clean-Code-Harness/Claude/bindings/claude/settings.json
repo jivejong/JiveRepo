@@ -6,6 +6,11 @@
         "hooks": [{ "type": "command", "command": "python \"<HARNESS_DIR>\" hook pre-edit" }]
       }
     ],
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "python \"<HARNESS_DIR>\" hook session-start" }]
+      }
+    ],
     "Stop": [
       {
         "hooks": [{ "type": "command", "command": "python \"<HARNESS_DIR>\" hook stop" }]

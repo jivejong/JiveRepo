@@ -8,6 +8,9 @@ def read_event():
     return json.load(sys.stdin)
 
 
+FRESH_START_SOURCES = ("startup", "clear")
+
+
 def project_dir(event):
     return os.environ.get("CLAUDE_PROJECT_DIR") or event["cwd"]
 
