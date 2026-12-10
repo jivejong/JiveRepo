@@ -6,6 +6,7 @@
 * **Hard Constraints:**
   * **Zero external runtime dependencies** (no npm packages, frameworks, or LLM API calls).
   * **Total bundle budget:** `< 200 KB` uncompressed (currently `~40 KB` across all 5 files).
+  * *Note (2026-12-09):* the voice rewrite grew the bundle to ~110 KB; still within the 200 KB budget.
   * **Native ES Modules (`type="module"`)** served over standard HTTP/HTTPS.
 
 ---
@@ -41,6 +42,7 @@
 Every entry in `ERAS[id]` must conform to:
 
 ```ts
+// eras.js also exports CONTRACTIONS (always expanded, never echoed back) and BASE_SYNONYMS.
 interface EraRuleset {
   id: string;                          // Matches <option value="..."> and [data-era="..."]
   name: string;                        // Display sender label in chat log
@@ -49,6 +51,12 @@ interface EraRuleset {
   reflections: Record<string, string>; // First-person <-> second-person pronoun map
   rules: Rule[];                       // Unsorted array (engine sorts descending by weight)
   fallbacks: string[];                 // Non-repeating fallback prompts
+  memory?: {                           // Era voice for non-rule replies; engine defaults if omitted
+    recall: string[];                  // {subject}
+    synthesis: string[];               // {topic}
+    entity: string[];                  // {entity}
+    topicLabels?: Record<"family" | "work" | "emotion", string>;
+  };
 }
 
 interface Rule {
@@ -61,6 +69,8 @@ interface Rule {
 interface Pattern {
   regex: string;                       // Case-insensitive regex string matched against normalized clause
   responses: string[];                 // Templates supporting {1}, {2}... 1-indexed capture groups
+  subject?: string;                    // What memory recall calls this match ("your {1}"); defaults to rule.keyword
+  again?: string[];                    // Used first, once each, when the same rule fires again in a session
 }
 ```
 
@@ -94,17 +104,18 @@ Any new persona theme must define these custom properties under `[data-era="<id>
 ---
 
 ## 4. Processing Pipeline (`ElizaEngine.processInput`)
-1. **Entity Extraction (`#extractEntities`):** Scans raw, cased input for mid-sentence capitalized tokens (`(?<!^|\.\s+)\b[A-Z][a-z]{2,}\b`) and stores unique values in `this.entities`.
+1. **Entity Extraction (`#extractEntities`):** Scans raw, cased input for mid-sentence capitalized tokens (`(?<!^|\.\s+)\b[A-Z][a-z]{2,}\b`) and stores unique values in `this.entities`, skipping a stoplist (days, months, and filler words such as `God`, `Okay`).
 2. **Clause Segmentation (`#splitClauses`):** Splits input on terminal punctuation (`[.!?;]+`) and contrast conjunctions (`but`, `however`, `although`, `yet`).
-3. **Normalization (`#normalize`):** Lowercases each clause, strips punctuation (preserving apostrophes), and maps tokens through `{ ...BASE_SYNONYMS, ...ruleset.synonyms }`.
+3. **Normalization (`#normalize`):** Lowercases each clause, converts curly apostrophes, strips punctuation (preserving apostrophes), expands `CONTRACTIONS`, and maps tokens through `{ ...BASE_SYNONYMS, ...ruleset.synonyms }`, recording each synonym swap and each mid-sentence capitalized word.
 4. **Topic Tracking (`#trackTopics`):** Increments counters for canonical themes (`family`, `work`, `emotion`).
 5. **Global Rule Ranking (`#matchBestRule`):** Evaluates all clauses against rules sorted by `weight` descending; executes the single highest-weighted match globally and pushes secondary `memorize: true` matches onto `this.memoryStack`.
-6. **Reflection & Reassembly (`#reflect`, `#assembleResponse`):** Swaps pronouns in captured groups, selects an unused response template where available, and interpolates `{1}`, `{2}`, etc.
+6. **Reflection & Reassembly (`#reflect`, `#assembleResponse`):** Returns captured groups to the user's own words (undoing synonym swaps), swaps pronouns with verb agreement (`i am` ↔ `you are`, `i was` ↔ `you were`, `am i` ↔ `are you`; `you` becomes `I` as a subject and `me` as an object), and restores capitalized names. Skips templates whose `{n}` capture is empty, uses a pattern's `again` lines first when its rule fires again, and picks without repeating until the pool is used, never the same line twice in a row. Memorized matches with the same `subject` are queued once.
 7. **Fallback Hierarchy:** If no rule matches:
    * **Even turns with non-empty `memoryStack`:** Pops oldest queued memory (`memory_recall`).
    * **Topic count `>= 3`:** Synthesizes recurring theme and resets that topic's counter (`theme_synthesis`).
    * **Random entity check (`45%` chance if entities exist):** Prompts about most recent proper noun (`entity_recall`).
-   * **Default:** Selects random era fallback (`fallback`).
+   * **Default:** Selects a non-repeating era fallback (`fallback`).
+   * Recall, synthesis, and entity text come from the ruleset's `memory` block when present.
 
 ---
 

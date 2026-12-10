@@ -1,6 +1,6 @@
 # ELIZA // Through the Eras
 
-A zero-dependency, client-side reimagining of Joseph Weizenbaum’s 1966 Rogerian psychotherapist chatbot—built in vanilla HTML, CSS, and ES6 JavaScript in under **30 KB**.
+A zero-dependency, client-side reimagining of Joseph Weizenbaum’s 1966 Rogerian psychotherapist chatbot—built in vanilla HTML, CSS, and ES6 JavaScript in under **200 KB**.
 
 Instead of a single static script, **ELIZA // Through the Eras** decouples the pattern-matching state machine from swappable generational rulebooks and CSS custom-property skins, letting users switch seamlessly from a 1966 phosphor terminal to 1990s Windows 95, 2010s millennial therapy-speak, or 2020s Gen Z brainrot.
 
@@ -59,4 +59,4 @@ Then open `http://localhost:3000` (or `http://localhost:8080`) in your browser.
 
 ## Extending the Engine
 
-To add a new persona, export a new object in `eras.js` following the standard schema (`id`, `name`, `greeting`, `synonyms`, `reflections`, `rules`, `fallbacks`), add a corresponding `<option>` in `index.html`, and define a `[data-era="your-id"]` variable block in `styles.css`.
+To add a new persona, export a new object in `eras.js` following the standard schema (`id`, `name`, `greeting`, `synonyms`, `reflections`, `rules`, `fallbacks`, and optionally `memory`), add a corresponding `<option>` in `index.html`, and define a `[data-era="your-id"]` variable block in `styles.css`.
