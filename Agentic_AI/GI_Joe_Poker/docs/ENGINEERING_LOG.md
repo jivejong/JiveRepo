@@ -806,3 +806,16 @@ Basis: ACTUAL
 Evidence: commit 831de47; 0 net lines changed; python -m pytest -> 49 passed in 3.17s.
 Traces: TC-004, R-006, R-012
 Status: active
+
+
+## L-067 Close-out: GI_Joe_Agentic_Poker (SPEC 0.5)
+
+Date: 2026-12-09
+Stage: close
+Type: CLOSE
+What: Closed out SPEC 0.5 at tier T1 with all 10 of 10 findings from docs/trim/TRIM-REPORT.md applied.
+Why: All approved trims are committed and green, and README.md and docs/CLOSE-OUT.md are complete.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; README.md; python -m pytest -> 49 passed in 2.88s at HEAD 38f148b.
+Traces: L-066, SPEC 0.5
+Status: active
