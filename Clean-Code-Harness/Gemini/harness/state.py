@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -69,6 +70,8 @@ def default_state() -> dict:
         "active_stage": None,
         "target_id": None,
         "session_id": None,
+        "session_stage": None,
+        "session_baseline_slices": None,
         "completed_slices_in_session": [],
         "slices_in_session": 0,
         "consecutive_failures": 0,
@@ -136,3 +139,13 @@ def compute_tree_fingerprint(ctx: ProjectContext) -> str:
     filtered_status = _status_without_harness(status_out, ctx.project_rel_prefix)
     raw = f"{filtered_status}\n---\n{diff_out}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def append_status_log(project_root: Path, stage: str, target_id: str, event: str, detail: str) -> None:
+    log_path = project_root / ".harness" / "status.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    clean_detail = " ".join(detail.split())
+    line = f"{ts} | stage={stage or '-'} | target={target_id or '-'} | {event} | {clean_detail}\n"
+    with log_path.open("a", encoding="utf-8") as handle:
+        handle.write(line)

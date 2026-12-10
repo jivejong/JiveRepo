@@ -148,3 +148,39 @@ Basis: ACTUAL
 Evidence: `python -m unittest tests.test_gates -v` ran 3 tests (12.635s) and passed (`OK`); B12 ratio 111/342 non-empty lines (32.5%).
 Traces: S-003, R-001, R-006, R-010, D-003, D-007
 Status: active
+
+## L-013 Implement S-004 deterministic engineering log linter
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Added dynamic `<entry_schema>` loading from `<project>/prompts/engineering-log-standard.md`, rule 1-9 validation in `gates.py`, and `check` CLI integration with rule 10 reported as `na`.
+Why: Delivers `S-004` (`R-002`, `DC-03`, `DC-04`, `D-007`) with normalized root `HEAD` comparisons, strict prompt-dir isolation, and 33.6% B12 test-to-implementation line ratio.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_gates -v` ran 4 tests (28.635s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 4 tests (28.173s) and passed (`OK`); B12 ratio 185/551 non-empty lines (33.6%).
+Traces: S-004, R-002, D-003, D-007
+Status: active
+
+## L-014 Implement S-005 B12 test-ratio gate and review-pass test suppression
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Added `<project>`-scoped `DC-07` line counting and `R-003` B12 ratio checks in `gates.py`, plus `check --test-cmd` execution skipped in non-close-out Stages `5a` and `6a` (`R-012`) in `cli.py`.
+Why: Delivers `S-005` (`R-003`, `R-012`, `DC-07`, `D-007`) with active B12 `DEVIATION` overrides, warn-only review/trim execution, and monorepo isolation.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_gates -v` ran 6 tests (39.615s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 6 tests (36.914s) and passed (`OK`); B12 ratio 227/664 non-empty lines (34.2%).
+Traces: S-005, R-003, R-012, D-003, D-007
+Status: active
+
+## L-015 Implement S-006 work resolver, block, new-session, and handoffs
+
+Date: 2026-12-09
+Stage: build
+Type: SLICE
+What: Added read-only `resolver.py` (`DC-06`), `status.log` writer in `state.py`, and `next`, `block`, `new-session`, and `HANDOFF_REQUIRED` state transitions in `cli.py`.
+Why: Delivers `S-006` (`R-004`, `R-008`, `D-007`) with `<project_rel>`-scoped git log resolution, deduplicated `completed_slices_in_session`, cross-stage locks, and 5b/6b batch-end locks.
+Basis: ACTUAL
+Evidence: `python -m unittest tests.test_lifecycle -v` ran 2 tests (11.702s) and passed (`OK`); `python -m unittest discover -s tests -v` ran 8 tests (51.803s) and passed (`OK`); B12 ratio 311/909 non-empty lines (34.2%).
+Traces: S-006, R-004, R-008, D-003, D-007
+Status: active

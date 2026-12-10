@@ -1,7 +1,10 @@
 from dataclasses import dataclass
 from datetime import date
+import fnmatch
+import os
 from pathlib import Path
 import re
+import subprocess
 
 from harness.state import ProjectContext, run_git
 
@@ -11,6 +14,19 @@ STAGE4_LOG_TYPES = frozenset({"PLAN_CHANGE", "DEVIATION", "SPIKE"})
 STAGE5A_CLOSEOUT_FILES = frozenset({"docs/ENGINEERING_LOG.md", "docs/CLOSE-OUT.md", "README.md"})
 STAGE5B_FORBIDDEN = frozenset({"SPEC.md", "docs/KICKOFF/DESIGN.md", "docs/KICKOFF/PLAN.md"})
 STAGE6A_CLOSEOUT_FILES = frozenset({"docs/ENGINEERING_LOG.md", "docs/CLOSE-OUT.md"})
+B12_SOURCE_EXTENSIONS = frozenset({
+    ".py", ".js", ".jsx", ".ts", ".tsx", ".cs", ".razor", ".java",
+    ".go", ".rs", ".sh", ".c", ".cc", ".cpp", ".h", ".hpp", ".rb", ".kt", ".swift",
+})
+B12_EXCLUDED_DIRS = frozenset({
+    "node_modules", "vendor", "bin", "obj", "dist", "build", "target",
+    ".git", ".harness", "docs", "__pycache__", ".venv", "venv", ".pytest_cache",
+})
+B12_TEST_DIR_NAMES = frozenset({"tests", "test", "__tests__"})
+B12_TEST_DIR_SUFFIXES = (".Tests", ".Test")
+B12_TEST_FILE_GLOBS = ("test_*", "*_test.*", "*Tests.*", "*Test.*", "*.spec.*", "*.test.*")
+B12_WARN_ONLY_STAGES = frozenset({"5a", "5b", "6a"})
+B12_DEVIATION_RE = re.compile(r"\bB12\b")
 LOG_REQUIRED_FIELDS = ("Date", "Stage", "Type", "What", "Why", "Basis", "Evidence", "Traces", "Status")
 LOG_HEADER_PATTERNS = (
     ("title", re.compile(r"^# Engineering log:\s+\S+.*$")),
@@ -111,28 +127,235 @@ def check_preflight(ctx: ProjectContext, stage: str) -> list[str]:
     return [path for path in project_paths if not _is_preflight_exempt(path, stage)]
 
 
-def _parse_log_entry_types(text: str) -> dict[str, str]:
-    entries: dict[str, str] = {}
-    current = ""
-    for line in text.splitlines():
+def _flush_entry(entries: list[LogEntry], lid: str, heading: str, fields: dict[str, str], imm: list[str]) -> None:
+    if lid:
+        entries.append(LogEntry(lid, heading, fields, tuple(imm)))
+
+
+def _parse_log_entries(text: str) -> tuple[list[str], list[LogEntry]]:
+    header_lines: list[str] = []
+    entries: list[LogEntry] = []
+    cur_lid, cur_heading, cur_fields, cur_imm = "", "", {}, []
+    for raw in text.splitlines():
+        line = raw.strip()
         head_match = re.match(r"^##\s+(L-\d+)\b", line)
         if head_match:
-            current = head_match.group(1)
-            entries[current] = ""
+            _flush_entry(entries, cur_lid, cur_heading, cur_fields, cur_imm)
+            cur_lid, cur_heading, cur_fields, cur_imm = head_match.group(1), line, {}, [line]
             continue
-        if current and line.startswith("Type:"):
-            entries[current] = line.split(":", 1)[1].strip()
-    return entries
+        if not line:
+            continue
+        if not cur_lid:
+            header_lines.append(line)
+            continue
+        field_match = re.match(r"^([A-Za-z]+):(.*)$", line)
+        if field_match:
+            cur_fields[field_match.group(1)] = field_match.group(2).strip()
+        if not line.startswith("Status:"):
+            cur_imm.append(line)
+    _flush_entry(entries, cur_lid, cur_heading, cur_fields, cur_imm)
+    return header_lines, entries
 
 
 def _has_stage4_design_log_entry(ctx: ProjectContext) -> bool:
     log_file = ctx.project_root / "docs" / "ENGINEERING_LOG.md"
     if not log_file.is_file():
         return False
-    curr_types = _parse_log_entry_types(log_file.read_text(encoding="utf-8", errors="replace"))
+    _, curr_entries = _parse_log_entries(log_file.read_text(encoding="utf-8", errors="replace"))
     head_proc = run_git(ctx.repo_root, "show", f"HEAD:{ctx.project_rel_prefix}docs/ENGINEERING_LOG.md", check=False)
-    head_types = _parse_log_entry_types(head_proc.stdout) if head_proc.returncode == 0 else {}
-    return any(lid not in head_types and etype in STAGE4_LOG_TYPES for lid, etype in curr_types.items())
+    head_ids = {e.lid for e in _parse_log_entries(head_proc.stdout)[1]} if head_proc.returncode == 0 else set()
+    return any(e.lid not in head_ids and e.fields.get("Type") in STAGE4_LOG_TYPES for e in curr_entries)
+
+
+def _parse_schema_values(block: str, field: str, standard_path: Path) -> tuple[frozenset[str] | None, str | None]:
+    line = next((ln.strip() for ln in block.splitlines() if ln.strip().startswith(f"{field}:")), "")
+    if not line:
+        return None, f"R-002: missing {field} line in <entry_schema> of {standard_path}"
+    match = re.match(rf"^{field}:\s*\{{([^}}]+)\}}\s*$", line)
+    if not match:
+        return None, f"R-002: unparseable entry_schema line: {line}"
+    tokens = re.split(r"\s*,\s*or\s+|\s*,\s*|\s+or\s+", match.group(1).strip())
+    if not tokens or any(not SCHEMA_TOKEN_RE.match(tok) for tok in tokens):
+        return None, f"R-002: unparseable entry_schema line: {line}"
+    return frozenset(tokens), None
+
+
+def _load_log_schema(prompt_dir: Path) -> tuple[LogSchema | None, list[str]]:
+    standard_path = prompt_dir / "engineering-log-standard.md"
+    if not standard_path.is_file():
+        return None, [f"R-002: missing {standard_path}"]
+    text = standard_path.read_text(encoding="utf-8", errors="replace")
+    block_match = re.search(r"<entry_schema>(.*?)</entry_schema>", text, re.S)
+    if not block_match:
+        return None, [f"R-002: missing <entry_schema> in {standard_path}"]
+    parsed: dict[str, frozenset[str]] = {}
+    for field in ("Stage", "Type", "Basis"):
+        values, err = _parse_schema_values(block_match.group(1), field, standard_path)
+        if err or values is None:
+            return None, [err or f"R-002: failed to parse {field} in {standard_path}"]
+        parsed[field] = values
+    return LogSchema(parsed["Stage"], parsed["Type"], parsed["Basis"]), []
+
+
+def _parse_iso_date(value: str) -> date | None:
+    if not ISO_DATE_RE.match(value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _count_sentences(value: str) -> int:
+    cleaned = re.sub(r"`[^`]*`", "``", value).strip()
+    if not cleaned:
+        return 0
+    ends = list(re.finditer(r'[.!?](?:\s+(?=[A-Z0-9"\'(`])|$)', cleaned))
+    if not ends:
+        return 1
+    return len(ends) + (1 if ends[-1].end() < len(cleaned) else 0)
+
+
+def _check_log_header(header_lines: list[str]) -> list[str]:
+    if len(header_lines) < len(LOG_HEADER_PATTERNS):
+        return ["R-002 rule 1: missing header lines in docs/ENGINEERING_LOG.md"]
+    errors: list[str] = []
+    for (name, pattern), line in zip(LOG_HEADER_PATTERNS, header_lines):
+        match = pattern.match(line)
+        if not match:
+            errors.append(f"R-002 rule 1: invalid or missing {name} header line: {line}")
+            continue
+        if name == "Opened" and _parse_iso_date(match.group(1)) is None:
+            errors.append(f"R-002 rule 1: invalid Opened date: {line}")
+    return errors
+
+
+def _check_entry_sequence_and_dates(entries: list[LogEntry]) -> list[str]:
+    errors: list[str] = []
+    prev_date: date | None = None
+    for idx, entry in enumerate(entries, start=1):
+        expected = f"L-{idx:03d}"
+        if entry.lid != expected:
+            errors.append(f"R-002 rule 2: {entry.lid}: expected sequential {expected}")
+        date_str = entry.fields.get("Date", "")
+        if not date_str:
+            continue
+        parsed = _parse_iso_date(date_str)
+        if parsed is None:
+            errors.append(f"R-002 rule 4: {entry.lid}: invalid ISO date '{date_str}'")
+            continue
+        if prev_date is not None and parsed < prev_date:
+            errors.append(f"R-002 rule 4: {entry.lid}: date {parsed} precedes previous {prev_date}")
+        prev_date = parsed
+    return errors
+
+
+def _is_valid_status(entry_type: str, status: str) -> bool:
+    if entry_type == "PROPOSAL":
+        return status in PROPOSAL_STATUSES
+    return status == "active" or bool(SUPERSEDED_RE.match(status))
+
+
+def _check_entry_fields(entry: LogEntry, schema: LogSchema) -> list[str]:
+    errors: list[str] = []
+    fields = entry.fields
+    for name in LOG_REQUIRED_FIELDS:
+        if name not in fields:
+            errors.append(f"R-002 rule 3: {entry.lid}: missing field {name}")
+            continue
+        if name != "Evidence" and not fields[name]:
+            errors.append(f"R-002 rule 3: {entry.lid}: empty field {name}")
+    stage, etype, basis, status = (fields.get(k, "") for k in ("Stage", "Type", "Basis", "Status"))
+    if stage and stage not in schema.stages:
+        errors.append(f"R-002 rule 3: {entry.lid}: invalid Stage '{stage}'")
+    if etype and etype not in schema.types:
+        errors.append(f"R-002 rule 3: {entry.lid}: invalid Type '{etype}'")
+    if basis and basis not in schema.bases:
+        errors.append(f"R-002 rule 3: {entry.lid}: invalid Basis '{basis}'")
+    if status and not _is_valid_status(etype, status):
+        errors.append(f"R-002 rule 3: {entry.lid}: invalid Status '{status}' for Type '{etype}'")
+    if basis == "SPECULATIVE" and etype != "PROPOSAL":
+        errors.append(f"R-002 rule 5: {entry.lid}: SPECULATIVE basis only allowed on PROPOSAL")
+    if "Evidence" in fields and (not fields["Evidence"] or PLACEHOLDER_RE.match(fields["Evidence"])):
+        errors.append(f"R-002 rule 6: {entry.lid}: empty or placeholder Evidence")
+    for name, value in fields.items():
+        if _count_sentences(value) > 2:
+            errors.append(f"R-002 rule 7: {entry.lid}: {name} exceeds 2 sentences")
+    return errors
+
+
+def _read_if_file(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+def _collect_known_trace_ids(project_root: Path, log_ids: set[str]) -> set[str]:
+    known = set(log_ids)
+    spec_path = project_root / "SPEC.md"
+    if spec_path.is_file():
+        known.update(re.findall(r'id=["\'](R-\d{3})["\']', _read_if_file(spec_path)))
+    else:
+        rd_text = _read_if_file(project_root / "docs" / "trim" / "REQUIREMENTS-DERIVED.md")
+        known.update(re.findall(r"^\|\s*(RD-\d{3})\s*\|", rd_text, re.M))
+    design_text = _read_if_file(project_root / "docs" / "KICKOFF" / "DESIGN.md")
+    known.update(re.findall(r"^###\s+((?:D|SP)-\d{3})\b", design_text, re.M))
+    plan_text = _read_if_file(project_root / "docs" / "KICKOFF" / "PLAN.md")
+    known.update(re.findall(r"^\|\s*(S-\d{3})\s*\|", plan_text, re.M))
+    known.update(re.findall(r"^##\s+(S-\d{3})\b", plan_text, re.M))
+    return known
+
+
+def _check_entry_traces(entry: LogEntry, index: int, known_ids: set[str]) -> list[str]:
+    traces = entry.fields.get("Traces", "")
+    if not traces:
+        return []
+    if traces.lower() == "none":
+        if index == 0 and entry.fields.get("Type") == "CLOSE":
+            return []
+        return [f"R-002 rule 9: {entry.lid}: 'Traces: none' only allowed when first entry is CLOSE"]
+    trace_ids = TRACE_ID_RE.findall(traces)
+    if not trace_ids:
+        return [f"R-002 rule 9: {entry.lid}: no valid trace IDs in '{traces}'"]
+    return [f"R-002 rule 9: {entry.lid}: unresolved trace ID {tid}" for tid in trace_ids if tid not in known_ids]
+
+
+def _check_head_immutability(curr_entries: list[LogEntry], head_entries: list[LogEntry]) -> list[str]:
+    curr_by_id = {entry.lid: entry for entry in curr_entries}
+    errors: list[str] = []
+    for head_entry in head_entries:
+        curr_entry = curr_by_id.get(head_entry.lid)
+        if curr_entry is None:
+            errors.append(f"R-002 rule 8: {head_entry.lid}: past entry missing compared to HEAD")
+            continue
+        if curr_entry.immutable_lines != head_entry.immutable_lines:
+            errors.append(f"R-002 rule 8: {head_entry.lid}: past entry modified compared to HEAD")
+    return errors
+
+
+def check_engineering_log(ctx: ProjectContext) -> tuple[list[str], bool]:
+    log_path = ctx.project_root / "docs" / "ENGINEERING_LOG.md"
+    head_proc = run_git(ctx.repo_root, "show", f"HEAD:{ctx.project_rel_prefix}docs/ENGINEERING_LOG.md", check=False)
+    head_text = head_proc.stdout if head_proc.returncode == 0 else None
+    if not log_path.is_file() and head_text is None:
+        return [], False
+    schema, schema_errors = _load_log_schema(ctx.prompt_dir)
+    if schema is None:
+        return schema_errors, True
+    if not log_path.is_file():
+        _, head_entries = _parse_log_entries(head_text or "")
+        errors = ["R-002 rule 1: missing docs/ENGINEERING_LOG.md"]
+        errors.extend(f"R-002 rule 8: {e.lid}: past entry missing compared to HEAD" for e in head_entries)
+        return errors, True
+    header_lines, entries = _parse_log_entries(log_path.read_text(encoding="utf-8", errors="replace"))
+    errors = _check_log_header(header_lines)
+    errors.extend(_check_entry_sequence_and_dates(entries))
+    known_ids = _collect_known_trace_ids(ctx.project_root, {e.lid for e in entries})
+    for idx, entry in enumerate(entries):
+        errors.extend(_check_entry_fields(entry, schema))
+        errors.extend(_check_entry_traces(entry, idx, known_ids))
+    if head_text is not None:
+        _, head_entries = _parse_log_entries(head_text)
+        errors.extend(_check_head_immutability(entries, head_entries))
+    return errors, True
 
 
 def _is_protected_prompt_or_kickoff(path: str, prompt_rel: str | None) -> str | None:
@@ -179,3 +402,93 @@ def check_write_boundary(ctx: ProjectContext, stage: str, close_out: bool) -> li
         if err:
             violations.append(err)
     return violations
+
+
+def _is_test_file(rel_path: Path) -> bool:
+    for part in rel_path.parts[:-1]:
+        if part in B12_TEST_DIR_NAMES or part.endswith(B12_TEST_DIR_SUFFIXES):
+            return True
+    return any(fnmatch.fnmatchcase(rel_path.name, pat) for pat in B12_TEST_FILE_GLOBS)
+
+
+def _is_excluded_dir(dir_path: Path, name: str, harness_pkg: Path, harness_repo: Path, project_root: Path) -> bool:
+    if name in B12_EXCLUDED_DIRS:
+        return True
+    if project_root == harness_repo:
+        return False
+    resolved = dir_path.resolve()
+    return resolved == harness_repo or resolved == harness_pkg
+
+
+def _collect_b12_files(root: Path) -> list[Path]:
+    harness_pkg = Path(__file__).resolve().parent
+    harness_repo = harness_pkg.parent
+    files: list[Path] = []
+    for current, dirnames, filenames in os.walk(root):
+        cur_path = Path(current)
+        dirnames[:] = [d for d in dirnames if not _is_excluded_dir(cur_path / d, d, harness_pkg, harness_repo, root)]
+        files.extend(cur_path / f for f in filenames if Path(f).suffix.lower() in B12_SOURCE_EXTENSIONS)
+    return files
+
+
+def count_b12_lines(project_root: Path) -> tuple[int, int]:
+    root = project_root.resolve()
+    impl_lines, test_lines = 0, 0
+    for fpath in _collect_b12_files(root):
+        lines = sum(1 for ln in fpath.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip())
+        if _is_test_file(fpath.relative_to(root)):
+            test_lines += lines
+        else:
+            impl_lines += lines
+    return impl_lines, test_lines
+
+
+def _has_active_b12_deviation(ctx: ProjectContext) -> bool:
+    log_path = ctx.project_root / "docs" / "ENGINEERING_LOG.md"
+    if not log_path.is_file():
+        return False
+    _, entries = _parse_log_entries(log_path.read_text(encoding="utf-8", errors="replace"))
+    return any(
+        e.fields.get("Type") == "DEVIATION"
+        and e.fields.get("Status") == "active"
+        and B12_DEVIATION_RE.search(f"{e.fields.get('What', '')} {e.fields.get('Why', '')}")
+        for e in entries
+    )
+
+
+def check_b12_ratio(ctx: ProjectContext, stage: str) -> tuple[list[str], list[str], str]:
+    impl_lines, test_lines = count_b12_lines(ctx.project_root)
+    if impl_lines == 0:
+        over_cap = test_lines > 0
+        ratio_text = "0.0% (0/0 lines)" if not over_cap else f"inf% ({test_lines}/0 lines)"
+    else:
+        over_cap = (test_lines * 100) > (impl_lines * 35)
+        ratio_text = f"{(test_lines / impl_lines) * 100.0:.1f}% ({test_lines}/{impl_lines} lines)"
+    if not over_cap:
+        return [], [], ratio_text
+    if stage in B12_WARN_ONLY_STAGES:
+        return [], [f"WARNING: R-003 B12 test ratio {ratio_text} exceeds 35% (warn-only in stage {stage})"], ratio_text
+    if _has_active_b12_deviation(ctx):
+        return [], [f"WARNING: R-003 B12 test ratio {ratio_text} exceeds 35% (active B12 DEVIATION logged)"], ratio_text
+    return [f"R-003 B12: test ratio {ratio_text} exceeds 35% cap"], [], ratio_text
+
+
+def run_test_command(ctx: ProjectContext, stage: str, close_out: bool, test_cmd: str) -> str | None:
+    if not test_cmd.strip():
+        return None
+    if stage in ("5a", "6a") and not close_out:
+        return None
+    proc = subprocess.run(
+        test_cmd,
+        shell=True,
+        cwd=ctx.project_root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if proc.returncode == 0:
+        return None
+    detail = (proc.stderr or proc.stdout).strip()
+    suffix = f": {detail.splitlines()[-1]}" if detail else ""
+    return f"R-012: test command failed (exit {proc.returncode}) `{test_cmd}`{suffix}"
