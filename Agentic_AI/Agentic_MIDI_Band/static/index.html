@@ -26,20 +26,20 @@
         <span class="lcd-value" id="step-display">01 / 16</span>
       </div>
       <div class="lcd-cell">
-        <span class="lcd-label">BPM</span>
-        <span class="lcd-value" id="bpm-display">112</span>
+        <label class="lcd-label" for="bpm-input">BPM</label>
+        <input type="number" class="lcd-input" id="bpm-input" min="70" max="160" step="1" value="112" inputmode="numeric" />
       </div>
       <div class="lcd-cell">
-        <span class="lcd-label">KEY</span>
-        <span class="lcd-value" id="key-display">A minor</span>
+        <label class="lcd-label" for="key-select">KEY</label>
+        <select class="lcd-input" id="key-select" aria-label="Key"></select>
       </div>
     </section>
 
     <section class="chord-strip" id="chord-strip" aria-label="4-bar chord progression">
-      <div class="chord-slot active" data-bar="0"><span class="slot-bar">B1</span><span class="slot-chord">Am7</span></div>
-      <div class="chord-slot" data-bar="1"><span class="slot-bar">B2</span><span class="slot-chord">Fmaj7</span></div>
-      <div class="chord-slot" data-bar="2"><span class="slot-bar">B3</span><span class="slot-chord">Dm7</span></div>
-      <div class="chord-slot" data-bar="3"><span class="slot-bar">B4</span><span class="slot-chord">E7</span></div>
+      <div class="chord-slot active" data-bar="0"><span class="slot-bar">B1</span><select class="slot-chord-select" data-bar="0" aria-label="Bar 1 chord"><option>Am7</option></select></div>
+      <div class="chord-slot" data-bar="1"><span class="slot-bar">B2</span><select class="slot-chord-select" data-bar="1" aria-label="Bar 2 chord"><option>Fmaj7</option></select></div>
+      <div class="chord-slot" data-bar="2"><span class="slot-bar">B3</span><select class="slot-chord-select" data-bar="2" aria-label="Bar 3 chord"><option>Dm7</option></select></div>
+      <div class="chord-slot" data-bar="3"><span class="slot-bar">B4</span><select class="slot-chord-select" data-bar="3" aria-label="Bar 4 chord"><option>E7</option></select></div>
     </section>
 
     <section class="sequencer-panel" aria-label="16-step sequencer display">
@@ -55,10 +55,52 @@
     </section>
 
     <section class="mixer-bar" aria-label="Mixer controls">
-      <div class="mute-group" role="group" aria-label="Instrument mute toggles">
+      <div class="channel-strips" role="group" aria-label="Instrument sound, volume and mute">
+      <div class="channel-strip" id="strip-drums" data-instrument="drums">
+        <span class="strip-name">DRUMS</span>
+        <select class="patch-select" data-instrument="drums" aria-label="Drums sound"><option value="808">808 KIT</option><option value="acoustic">ACOUSTIC KIT</option></select>
+        <div class="strip-fader">
+          <input type="range" class="strip-slider" data-instrument="drums" min="0" max="100" step="1" value="100" aria-label="Drums volume" />
+          <span class="strip-value">100%</span>
+        </div>
         <button type="button" class="btn btn-mute" id="mute-drums-btn" data-instrument="drums" aria-pressed="false">DRUMS: ON</button>
+      </div>
+      <div class="channel-strip" id="strip-bass" data-instrument="bass">
+        <span class="strip-name">BASS</span>
+        <select class="patch-select" data-instrument="bass" aria-label="Bass sound"><option value="synth">SYNTH BASS</option><option value="electric">ELECTRIC BASS</option></select>
+        <div class="strip-fader">
+          <input type="range" class="strip-slider" data-instrument="bass" min="0" max="100" step="1" value="100" aria-label="Bass volume" />
+          <span class="strip-value">100%</span>
+        </div>
         <button type="button" class="btn btn-mute" id="mute-bass-btn" data-instrument="bass" aria-pressed="false">BASS: ON</button>
+      </div>
+      <div class="channel-strip" id="strip-keys" data-instrument="keys">
+        <span class="strip-name">KEYS</span>
+        <select class="patch-select" data-instrument="keys" aria-label="Keys sound"><option value="synth">SYNTH</option><option value="piano">PIANO</option><option value="organ">ORGAN</option></select>
+        <div class="strip-fader">
+          <input type="range" class="strip-slider" data-instrument="keys" min="0" max="100" step="1" value="100" aria-label="Keys volume" />
+          <span class="strip-value">100%</span>
+        </div>
         <button type="button" class="btn btn-mute" id="mute-keys-btn" data-instrument="keys" aria-pressed="false">KEYS: ON</button>
+      </div>
+      <div class="channel-strip" id="strip-guitar" data-instrument="guitar">
+        <span class="strip-name">GUITAR</span>
+        <select class="patch-select" data-instrument="guitar" aria-label="Guitar sound"><option value="clean">CLEAN</option><option value="distorted">DISTORTED</option></select>
+        <div class="strip-fader">
+          <input type="range" class="strip-slider" data-instrument="guitar" min="0" max="100" step="1" value="100" aria-label="Guitar volume" />
+          <span class="strip-value">100%</span>
+        </div>
+        <button type="button" class="btn btn-mute" id="mute-guitar-btn" data-instrument="guitar" aria-pressed="false">GUITAR: ON</button>
+      </div>
+      <div class="channel-strip" id="strip-cowbell" data-instrument="cowbell" hidden>
+        <span class="strip-name">COWBELL</span>
+        <span class="patch-static">MORE COWBELL</span>
+        <div class="strip-fader">
+          <input type="range" class="strip-slider" data-instrument="cowbell" min="0" max="100" step="1" value="100" aria-label="Cowbell volume" />
+          <span class="strip-value">100%</span>
+        </div>
+        <button type="button" class="btn btn-mute" id="mute-cowbell-btn" data-instrument="cowbell" aria-pressed="false">COWBELL: ON</button>
+      </div>
       </div>
       <label class="volume-control" for="master-volume">
         <span class="volume-label">MASTER VOL</span>

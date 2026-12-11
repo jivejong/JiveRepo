@@ -38,7 +38,7 @@ If these conflict and the order does not resolve it, stop and ask.
 
 - [chosen | technical] Use Python FastAPI + Server-Sent Events (SSE) + Vanilla HTML/CSS/JS (zero frontend build step).
 - [chosen | technical] Do not use Streamlit.
-- [chosen | technical] Synthesize all built-in instrument audio using the browser Web Audio API with zero external audio assets.
+- [chosen | technical] Synthesize all built-in instrument audio using the browser Web Audio API with zero external audio assets (the bundled rickroll.mid score of R-021 is played through that synthesizer).
 - [chosen | technical] Use the browser Web MIDI API (navigator.requestMIDIAccess) for optional external MIDI output.
 - [chosen | technical] Use gemini-3.1-flash-lite via the google-genai Python SDK with structured JSON outputs.
 - [given | technical] Load GEMINI_API_KEY (and optional model/cap overrides) server-side from a local .env file; never expose API keys to the browser.

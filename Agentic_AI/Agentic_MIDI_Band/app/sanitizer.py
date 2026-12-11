@@ -16,6 +16,9 @@ MAX_REQUEST_LEN = 200
 MAX_BAND_NOTE_LEN = 160
 VALID_KEYS_STYLES = ("stabs", "pad", "arp")
 PITCH_RE = re.compile(r"^[A-G](#|b)?[1-7]$")
+# Compact note text an agent may return instead of an event object: "step:pitch:dur[:vel]", e.g. "4:C5:2:80".
+COMPACT_NOTE_RE = re.compile(r"^\s*(\d{1,2})\s*:\s*([A-G][#b]?[1-7])\s*:\s*(\d{1,2})(?:\s*:\s*(\d+(?:\.\d+)?))?\s*$")
+DEFAULT_COMPACT_VEL = 0.8
 
 
 class DrumBar(BaseModel):
@@ -40,6 +43,10 @@ class BassTrack(BaseModel):
     bars: list[list[BassNoteEvent]]
 
 
+class GuitarTrack(BaseModel):
+    bars: list[list[BassNoteEvent]]
+
+
 class KeysChordEvent(BaseModel):
     step: int
     notes: list[str]
@@ -52,10 +59,15 @@ class KeysTrack(BaseModel):
     bars: list[list[KeysChordEvent]]
 
 
+def _empty_guitar() -> GuitarTrack:
+    return GuitarTrack(bars=[[] for _ in range(BARS_COUNT)])
+
+
 class TracksBundle(BaseModel):
     drums: DrumsTrack
     bass: BassTrack
     keys: KeysTrack
+    guitar: GuitarTrack = Field(default_factory=_empty_guitar)
 
 
 class BlackboardRequest(BaseModel):
@@ -69,7 +81,7 @@ class BlackboardRequest(BaseModel):
 
 class AgentUpdateEvent(BaseModel):
     target_cycle: int = Field(ge=1)
-    instrument: Literal["drums", "bass", "keys"]
+    instrument: Literal["drums", "bass", "keys", "guitar"]
     band_note: str = Field(max_length=MAX_BAND_NOTE_LEN)
     fallback: bool
 
@@ -82,7 +94,7 @@ class CycleReadyEvent(BaseModel):
     tracks: TracksBundle
 
 
-TTrack = TypeVar("TTrack", DrumsTrack, BassTrack, KeysTrack)
+TTrack = TypeVar("TTrack", DrumsTrack, BassTrack, KeysTrack, GuitarTrack)
 
 
 def _read_field(obj: Any, name: str) -> Any:
@@ -137,7 +149,20 @@ def sanitize_drums(raw: Any, prior: DrumsTrack) -> tuple[DrumsTrack, bool]:
     return DrumsTrack(bars=clean_bars), False
 
 
+def _expand_compact_note(evt: Any) -> Any:
+    """Turns "step:pitch:dur[:vel]" text into an event dict; vel above 1 is read as a percentage. Other values pass through."""
+    if not isinstance(evt, str):
+        return evt
+    match = COMPACT_NOTE_RE.match(evt)
+    if match is None:
+        return None
+    step, note, dur, raw_vel = match.groups()
+    vel = DEFAULT_COMPACT_VEL if raw_vel is None else float(raw_vel)
+    return {"step": int(step), "note": note, "dur": int(dur), "vel": vel / 100 if vel > 1 else vel}
+
+
 def _sanitize_bass_event(evt: Any) -> BassNoteEvent | None:
+    evt = _expand_compact_note(evt)
     step = _read_field(evt, "step")
     note = _read_field(evt, "note")
     clamped = _clamp_vel_dur(_read_field(evt, "vel"), _read_field(evt, "dur"))
@@ -148,18 +173,30 @@ def _sanitize_bass_event(evt: Any) -> BassNoteEvent | None:
     return BassNoteEvent(step=step, note=note, vel=clamped[0], dur=clamped[1])
 
 
-def sanitize_bass(raw: Any, prior: BassTrack) -> tuple[BassTrack, bool]:
+def _sanitize_note_bars(raw: Any) -> list[list[BassNoteEvent]] | None:
     raw_bars = _read_bars(raw)
     if raw_bars is None:
-        return fallback_track(prior)
-
+        return None
     clean_bars: list[list[BassNoteEvent]] = []
     for bar in raw_bars:
         if not isinstance(bar, list):
-            return fallback_track(prior)
-        events = [clean for evt in bar if (clean := _sanitize_bass_event(evt)) is not None]
-        clean_bars.append(events)
-    return BassTrack(bars=clean_bars), False
+            return None
+        clean_bars.append([clean for evt in bar if (clean := _sanitize_bass_event(evt)) is not None])
+    return clean_bars
+
+
+def sanitize_bass(raw: Any, prior: BassTrack) -> tuple[BassTrack, bool]:
+    bars = _sanitize_note_bars(raw)
+    if bars is None:
+        return fallback_track(prior)
+    return BassTrack(bars=bars), False
+
+
+def sanitize_guitar(raw: Any, prior: GuitarTrack) -> tuple[GuitarTrack, bool]:
+    bars = _sanitize_note_bars(raw)
+    if bars is None:
+        return fallback_track(prior)
+    return GuitarTrack(bars=bars), False
 
 
 def _sanitize_keys_event(evt: Any) -> KeysChordEvent | None:

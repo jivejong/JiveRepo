@@ -1,3 +1,5 @@
+import { retargetTracks } from "./theory.js";
+
 const MAX_REQUEST_LEN = 200;
 
 function validateUserRequest(raw) {
@@ -97,6 +99,16 @@ export function createSessionController({
     emitCycleState();
   }
 
+  // The user edited the live phrase (bpm / key / chords): any cycle composed from the old state is now stale.
+  function notifyPhraseEdited(phrase) {
+    activePhrase = phrase;
+    const discarded = inFlight || staged;
+    abortInFlight();
+    staged = false;
+    emitCycleState();
+    if (discarded) onStatusChange?.("EDIT APPLIED // PENDING CYCLE DISCARDED", "warn");
+  }
+
   function handleBarOneStepZero({ phrase, swapped }) {
     phraseEpoch += 1;
     if (swapped) {
@@ -120,8 +132,22 @@ export function createSessionController({
     }
   }
 
+  // An agent that failed holds its previous line, which is written for the old chords: move it onto the new
+  // ones. A server that sends no guitar track at all (older build) is treated the same way, so the guitar stays.
+  function buildStagedPhrase(data, state) {
+    const phrase = { ...data, user_request: "", tracks: { ...data.tracks } };
+    const held = new Set(state.held);
+    if (!phrase.tracks.guitar && state.sentTracks.guitar) {
+      phrase.tracks.guitar = structuredClone(state.sentTracks.guitar);
+      held.add("guitar");
+    }
+    retargetTracks(phrase.tracks, state.sentChords, phrase.chords, phrase.key, [...held]);
+    return phrase;
+  }
+
   function handleSseEvent(evt, reqEpoch, state) {
     if (evt.event === "agent_update") {
+      if (evt.data.fallback) state.held.add(evt.data.instrument);
       onAgentUpdate?.(evt.data);
       return;
     }
@@ -131,7 +157,7 @@ export function createSessionController({
         onStatusChange?.("LATE CYCLE IGNORED // REPEATING CURRENT GROOVE", "warn");
         return;
       }
-      scheduler.stagePendingPhrase({ ...evt.data, user_request: "" });
+      scheduler.stagePendingPhrase(buildStagedPhrase(evt.data, state));
       staged = true;
       nextCycle = evt.data.target_cycle + 1;
       state.ready = true;
@@ -196,7 +222,14 @@ export function createSessionController({
     if (inFlight || staged) return false;
     const reqEpoch = phraseEpoch;
     const controller = new AbortController();
-    const state = { ready: false, error: false, late: false };
+    const state = {
+      ready: false,
+      error: false,
+      late: false,
+      held: new Set(),
+      sentChords: [...activePhrase.chords],
+      sentTracks: structuredClone(activePhrase.tracks),
+    };
     inFlight = true;
     inFlightEpoch = reqEpoch;
     abortController = controller;
@@ -271,6 +304,7 @@ export function createSessionController({
   return {
     reset,
     abortInFlight,
+    notifyPhraseEdited,
     handleBarOneStepZero,
     handlePlaybackStarted,
     triggerCycle,

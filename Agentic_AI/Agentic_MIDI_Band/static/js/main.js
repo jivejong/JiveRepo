@@ -1,7 +1,10 @@
 import { STARTER_GROOVE, createSynth } from "./synth.js";
-import { createMidiRouter } from "./midi.js";
+import { GM_PROGRAMS, createMidiRouter } from "./midi.js";
 import { createScheduler } from "./scheduler.js";
 import { createSessionController } from "./session.js";
+import { detectEasterEgg } from "./easter.js";
+import { createMidiFilePlayer } from "./midifile.js";
+import { KEY_NAMES, canonicalKey, chordChoices, clampBpm, editPhrase } from "./theory.js";
 
 const playBtn = document.getElementById("play-btn");
 const stopBtn = document.getElementById("stop-btn");
@@ -10,8 +13,9 @@ const autoJamBtn = document.getElementById("autojam-btn");
 const modeDisplay = document.getElementById("mode-display");
 const barDisplay = document.getElementById("bar-display");
 const stepDisplay = document.getElementById("step-display");
-const bpmDisplay = document.getElementById("bpm-display");
-const keyDisplay = document.getElementById("key-display");
+const bpmInput = document.getElementById("bpm-input");
+const keySelect = document.getElementById("key-select");
+const chordSelects = Array.from(document.querySelectorAll(".slot-chord-select"));
 const chordSlots = Array.from(document.querySelectorAll(".chord-slot"));
 const stepGrid = document.getElementById("step-grid");
 const transportStatus = document.getElementById("transport-status");
@@ -26,6 +30,11 @@ const masterVolumeValue = document.getElementById("master-volume-value");
 const midiToggleBtn = document.getElementById("midi-toggle-btn");
 const midiPortSelect = document.getElementById("midi-port-select");
 const midiStatus = document.getElementById("midi-status");
+const cowbellStrip = document.getElementById("strip-cowbell");
+const cowbellMuteBtn = document.getElementById("mute-cowbell-btn");
+
+// What PLAY starts from. It is the starter groove until the user edits BPM / key / chords while stopped.
+let idlePhrase = structuredClone(STARTER_GROOVE);
 
 function buildStepCells() {
   const cells = [];
@@ -47,16 +56,50 @@ function buildStepCells() {
 
 const stepCells = buildStepCells();
 
+for (const name of KEY_NAMES) keySelect.append(new Option(name, name));
+
+// Editors the user has committed a value in. A focused editor is only left alone while the user is still
+// working in it (dropdown open, number being typed); once settled it follows the band again.
+const settledEditors = new WeakSet();
+const editors = [bpmInput, keySelect, ...chordSelects];
+for (const el of editors) {
+  el.addEventListener("pointerdown", () => settledEditors.delete(el));
+  el.addEventListener("input", () => settledEditors.delete(el));
+}
+
+// Shows bpm / key / chords in the editable controls, except ones the user is mid-edit in, unless `force`
+// is set (used right after an edit).
+function syncEditors({ bpm, key, chords }, { force = false } = {}) {
+  const idle = (el) => force || document.activeElement !== el || settledEditors.has(el);
+  if (idle(bpmInput)) bpmInput.value = String(bpm);
+  if (idle(keySelect)) {
+    const shown = canonicalKey(key) ?? key;
+    for (const opt of Array.from(keySelect.options)) if (opt.dataset.custom && opt.value !== shown) opt.remove();
+    if (!Array.from(keySelect.options).some((opt) => opt.value === shown)) {
+      const custom = new Option(shown, shown);
+      custom.dataset.custom = "1";
+      keySelect.append(custom);
+    }
+    keySelect.value = shown;
+  }
+  chordSelects.forEach((select, idx) => {
+    if (!idle(select) || !chords[idx]) return;
+    const wanted = chordChoices(key, chords[idx]);
+    const have = Array.from(select.options, (opt) => opt.value);
+    if (wanted.length !== have.length || wanted.some((chord, i) => chord !== have[i])) {
+      select.replaceChildren(...wanted.map((chord) => new Option(chord, chord)));
+    }
+    select.value = chords[idx];
+  });
+}
+
 function renderTelemetry({ bar, step, bpm, key, chords }) {
   barDisplay.textContent = `${bar + 1} / 4`;
   stepDisplay.textContent = `${String(step + 1).padStart(2, "0")} / 16`;
-  bpmDisplay.textContent = String(bpm);
-  keyDisplay.textContent = key;
+  syncEditors({ bpm, key, chords });
 
   chordSlots.forEach((slot, idx) => {
     slot.classList.toggle("active", idx === bar);
-    const label = slot.querySelector(".slot-chord");
-    if (label && chords[idx]) label.textContent = chords[idx];
   });
 
   stepCells.forEach((cell, idx) => {
@@ -68,9 +111,9 @@ function resetReadout() {
   renderTelemetry({
     bar: 0,
     step: 0,
-    bpm: STARTER_GROOVE.bpm,
-    key: STARTER_GROOVE.key,
-    chords: STARTER_GROOVE.chords,
+    bpm: idlePhrase.bpm,
+    key: idlePhrase.key,
+    chords: idlePhrase.chords,
   });
   stepCells.forEach((cell) => cell.classList.remove("active"));
 }
@@ -187,28 +230,96 @@ session = createSessionController({
   onCycleStateChange: renderCycleState,
 });
 
+// Back to the untouched starter groove (what STOP and the rickroll leave behind).
+function resetIdlePhrase() {
+  idlePhrase = structuredClone(STARTER_GROOVE);
+  session.reset(idlePhrase);
+  resetReadout();
+}
+
+// Applies a user edit (bpm / key / chords) to the phrase that is playing, or to the one PLAY will start from.
+function applyEdit(edit, message) {
+  const playing = scheduler.isPlaying();
+  const next = editPhrase(playing ? scheduler.getActivePhrase() : idlePhrase, edit);
+  setStatus(playing ? message : `${message} // PRESS PLAY`, "ok");
+  if (playing) {
+    scheduler.replaceActivePhrase(next);
+    session.notifyPhraseEdited(next);
+  } else {
+    idlePhrase = next;
+    resetReadout();
+  }
+  syncEditors(next, { force: true });
+}
+
+function currentPhrase() {
+  return scheduler.isPlaying() ? scheduler.getActivePhrase() : idlePhrase;
+}
+
+const rickroll = createMidiFilePlayer({
+  synth,
+  url: "/static/rickroll.mid",
+  onEnd: () => {
+    playBtn.disabled = false;
+    stopBtn.disabled = true;
+    setStatus("STOPPED // STARTER GROOVE READY", "idle");
+  },
+});
+
+function enableCowbell() {
+  scheduler.setCowbell(true);
+  cowbellStrip.hidden = false;
+  if (synth.isInstrumentMuted("cowbell")) cowbellMuteBtn.click();
+  appendChatter({
+    target_cycle: "--",
+    instrument: "cowbell",
+    band_note: "I got a fever, and the only prescription is more cowbell!",
+    fallback: false,
+  });
+  setStatus(scheduler.isPlaying() ? "MORE COWBELL ADDED" : "COWBELL ARMED // PRESS PLAY", "ok");
+}
+
+async function startRickroll() {
+  session.abortInFlight();
+  scheduler.stop();
+  resetIdlePhrase();
+  playBtn.disabled = true;
+  stopBtn.disabled = false;
+  evolveBtn.disabled = true;
+  evolveBtn.textContent = "EVOLVE";
+  setStatus("BAND STOPPED // NOW PLAYING RICKROLL.MID", "ok");
+  try {
+    await rickroll.start();
+  } catch (err) {
+    playBtn.disabled = false;
+    stopBtn.disabled = true;
+    setStatus(`RICKROLL FAILED (${err?.message || "load error"}) // STARTER GROOVE READY`, "warn");
+  }
+}
+
 playBtn.addEventListener("click", async () => {
   playBtn.disabled = true;
   stopBtn.disabled = false;
-  session.reset(STARTER_GROOVE, { preserveAutoJam: true });
-  setStatus("PLAYING // STARTER GROOVE (0 LLM CALLS)", "ok");
-  await scheduler.start(STARTER_GROOVE);
+  const startPhrase = structuredClone(idlePhrase);
+  session.reset(startPhrase, { preserveAutoJam: true });
+  setStatus("PLAYING // OPENING GROOVE (0 LLM CALLS)", "ok");
+  await scheduler.start(startPhrase);
   evolveBtn.disabled = false;
   evolveBtn.textContent = "EVOLVE";
   session.handlePlaybackStarted();
 });
 
 stopBtn.addEventListener("click", () => {
+  rickroll.stop();
   session.abortInFlight();
   scheduler.stop();
-  session.reset(STARTER_GROOVE);
+  resetIdlePhrase();
   playBtn.disabled = false;
   stopBtn.disabled = true;
   evolveBtn.disabled = true;
   evolveBtn.textContent = "EVOLVE";
   promptError.textContent = "";
   setStatus("STOPPED // STARTER GROOVE READY", "idle");
-  resetReadout();
 });
 
 evolveBtn.addEventListener("click", () => {
@@ -221,6 +332,14 @@ autoJamBtn.addEventListener("click", () => {
 
 promptForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  const egg = detectEasterEgg(promptInput.value);
+  if (egg) {
+    promptError.textContent = "";
+    promptInput.value = "";
+    if (egg === "cowbell") enableCowbell();
+    else startRickroll();
+    return;
+  }
   const result = session.submitUserRequest(promptInput.value);
   if (!result.ok) {
     promptError.textContent = result.error;
@@ -237,6 +356,50 @@ muteButtons.forEach((btn) => {
     btn.classList.toggle("muted", nextMuted);
     btn.setAttribute("aria-pressed", String(nextMuted));
     btn.textContent = `${instrument.toUpperCase()}: ${nextMuted ? "MUTE" : "ON"}`;
+  });
+});
+
+for (const slider of document.querySelectorAll(".strip-slider")) {
+  slider.addEventListener("input", () => {
+    const pct = Math.min(100, Math.max(0, Math.round(Number(slider.value) || 0)));
+    synth.setInstrumentVolume(slider.dataset.instrument, pct / 100);
+    slider.parentElement.querySelector(".strip-value").textContent = `${pct}%`;
+  });
+}
+
+for (const select of document.querySelectorAll(".patch-select")) {
+  const instrument = select.dataset.instrument;
+  select.value = synth.getPatch(instrument);
+  select.addEventListener("change", () => {
+    if (!synth.setPatch(instrument, select.value)) return;
+    midi.setProgram(instrument, GM_PROGRAMS[instrument][select.value]);
+  });
+}
+
+bpmInput.addEventListener("change", () => {
+  settledEditors.add(bpmInput);
+  const bpm = clampBpm(bpmInput.value);
+  const phrase = currentPhrase();
+  if (bpm === null || bpm === phrase.bpm) {
+    syncEditors(phrase, { force: true });
+    return;
+  }
+  applyEdit({ bpm }, `BPM SET TO ${bpm}`);
+});
+
+keySelect.addEventListener("change", () => {
+  settledEditors.add(keySelect);
+  const key = keySelect.value;
+  if (key === currentPhrase().key) return;
+  applyEdit({ key }, `KEY SET TO ${key.toUpperCase()} // DEFAULT CHORDS LOADED`);
+});
+
+chordSelects.forEach((select, barIdx) => {
+  select.addEventListener("change", () => {
+    settledEditors.add(select);
+    const chords = [...currentPhrase().chords];
+    chords[barIdx] = select.value;
+    applyEdit({ chords }, `BAR ${barIdx + 1} CHORD SET TO ${select.value}`);
   });
 });
 

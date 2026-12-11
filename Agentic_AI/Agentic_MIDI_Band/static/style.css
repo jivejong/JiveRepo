@@ -99,6 +99,38 @@ body {
   color: var(--lcd-fg);
 }
 
+.lcd-input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--lcd-fg);
+  background: transparent;
+  border: 1px solid #2c6642;
+  padding: 2px 6px;
+  color-scheme: dark;
+}
+
+.lcd-input:focus-visible,
+.slot-chord-select:focus-visible,
+.patch-select:focus-visible {
+  outline: 2px solid var(--step-orange);
+  outline-offset: 1px;
+}
+
+select.lcd-input,
+.slot-chord-select,
+.patch-select {
+  cursor: pointer;
+}
+
+.lcd-input option,
+.slot-chord-select option,
+.patch-select option {
+  background: var(--lcd-bg);
+  color: var(--lcd-fg);
+}
+
 .chord-strip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -124,9 +156,16 @@ body {
   color: var(--label-fg);
 }
 
-.slot-chord {
+.slot-chord-select {
+  font-family: inherit;
   font-size: 1.05rem;
   font-weight: 700;
+  color: var(--text-fg);
+  background: transparent;
+  border: 1px solid #4d535f;
+  padding: 2px 4px;
+  max-width: 105px;
+  color-scheme: dark;
 }
 
 .sequencer-panel {
@@ -238,10 +277,67 @@ body {
   padding: 10px 12px;
 }
 
-.mute-group {
-  display: flex;
+.channel-strips {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
-  flex-wrap: wrap;
+}
+
+.channel-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bezel);
+  border: 1px solid #454c58;
+  padding: 8px;
+}
+
+.channel-strip[hidden] {
+  display: none;
+}
+
+.strip-name {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  color: var(--step-orange);
+}
+
+.patch-select,
+.patch-static {
+  font-family: inherit;
+  font-size: 0.72rem;
+  padding: 5px 6px;
+  background: var(--lcd-bg);
+  color: var(--lcd-fg);
+  border: 1px solid #2c6642;
+  color-scheme: dark;
+}
+
+.patch-static {
+  color: var(--label-fg);
+  border-color: #3c414a;
+}
+
+.strip-fader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.strip-slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--step-orange);
+  cursor: pointer;
+}
+
+.strip-value {
+  min-width: 38px;
+  text-align: right;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lcd-fg);
 }
 
 .btn-mute {
@@ -457,4 +553,6 @@ body {
 .tag-keys { color: var(--lcd-fg); border-color: #2c6642; }
 .tag-drums { color: var(--step-orange); border-color: #7c471b; }
 .tag-bass { color: var(--step-yellow); border-color: #7d6219; }
+.tag-guitar { color: var(--step-ivory); border-color: #7a7461; }
+.tag-cowbell { color: var(--step-yellow); border-color: #7d6219; }
 .tag-fallback { color: var(--step-red); border-color: #7d291a; }

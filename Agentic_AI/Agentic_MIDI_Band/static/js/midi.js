@@ -1,10 +1,20 @@
 const CH_KEYS = 0;
 const CH_BASS = 1;
+const CH_GUITAR = 2;
 const CH_DRUMS = 9;
-const ACTIVE_CHANNELS = [CH_KEYS, CH_BASS, CH_DRUMS];
+const ACTIVE_CHANNELS = [CH_KEYS, CH_BASS, CH_GUITAR, CH_DRUMS];
+const PROGRAM_CHANNELS = { keys: CH_KEYS, bass: CH_BASS, guitar: CH_GUITAR, drums: CH_DRUMS };
+// General MIDI program sent for each synth patch so an external instrument matches the on-screen choice.
+export const GM_PROGRAMS = {
+  drums: { "808": 25, acoustic: 0 },
+  keys: { piano: 0, organ: 16, synth: 80 },
+  bass: { electric: 33, synth: 38 },
+  guitar: { clean: 27, distorted: 30 },
+};
 const DRUM_NOTES = { kick: 36, snare: 38, hat: 42, perc: 39 };
 const DRUM_VEL = { kick: 112, snare: 104, hat: 84, perc: 92 };
 const DRUM_DUR_MS = 60;
+const COWBELL_NOTE = 56;
 const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 function pitchToMidi(pitch) {
@@ -36,13 +46,13 @@ function scheduleDrums(port, activeNotes, drumBar, stepIdx, onMs) {
   }
 }
 
-function scheduleBass(port, activeNotes, bassBar, stepIdx, onMs, stepDurSec) {
-  for (const evt of bassBar) {
+function scheduleNotes(port, activeNotes, ch, bar, stepIdx, onMs, stepDurSec) {
+  for (const evt of bar) {
     if (evt.step !== stepIdx) continue;
     const midi = pitchToMidi(evt.note);
     if (midi === null) continue;
     const durMs = Math.max(40, evt.dur * stepDurSec * 920);
-    sendNote(port, activeNotes, CH_BASS, midi, toMidiVelocity(evt.vel), onMs, onMs + durMs);
+    sendNote(port, activeNotes, ch, midi, toMidiVelocity(evt.vel), onMs, onMs + durMs);
   }
 }
 
@@ -70,6 +80,12 @@ export function createMidiRouter({ isInstrumentMuted = () => false, onStateChang
   let enabled = false;
   let statusText = "MIDI // INITIALIZING";
   const activeNotes = new Map();
+  const programs = {
+    keys: GM_PROGRAMS.keys.synth,
+    bass: GM_PROGRAMS.bass.synth,
+    guitar: GM_PROGRAMS.guitar.clean,
+    drums: GM_PROGRAMS.drums["808"],
+  };
 
   const getSelectedPort = () => outputs.get(selectedPortId) || null;
   const listPorts = () => Array.from(outputs.values(), (p) => ({ id: p.id, name: p.name || p.id }));
@@ -79,7 +95,7 @@ export function createMidiRouter({ isInstrumentMuted = () => false, onStateChang
   }
 
   function readyStatus() {
-    if (enabled) return "MIDI ACTIVE // CH1 KEYS / CH2 BASS / CH10 DRUMS";
+    if (enabled) return "MIDI ACTIVE // CH1 KEYS / CH2 BASS / CH3 GUITAR / CH10 DRUMS";
     return selectedPortId ? "MIDI READY // SELECT PORT & ENABLE" : "NO MIDI PORTS DETECTED // WEB AUDIO ACTIVE";
   }
 
@@ -136,6 +152,18 @@ export function createMidiRouter({ isInstrumentMuted = () => false, onStateChang
     }
   }
 
+  function sendPrograms() {
+    const port = getSelectedPort();
+    if (!enabled || !port) return;
+    for (const [instrument, ch] of Object.entries(PROGRAM_CHANNELS)) port.send([0xc0 | ch, programs[instrument]]);
+  }
+
+  function setProgram(instrument, program) {
+    if (!(instrument in PROGRAM_CHANNELS) || !Number.isInteger(program)) return;
+    programs[instrument] = program;
+    sendPrograms();
+  }
+
   function setEnabled(nextEnabled) {
     const want = Boolean(nextEnabled);
     if (!want) {
@@ -152,6 +180,7 @@ export function createMidiRouter({ isInstrumentMuted = () => false, onStateChang
     }
     enabled = true;
     statusText = readyStatus();
+    sendPrograms();
     emitState();
     return true;
   }
@@ -162,6 +191,7 @@ export function createMidiRouter({ isInstrumentMuted = () => false, onStateChang
     selectedPortId = outputs.has(portId) ? portId : "";
     if (!selectedPortId) enabled = false;
     statusText = readyStatus();
+    sendPrograms();
     emitState();
     return selectedPortId;
   }
@@ -177,9 +207,15 @@ export function createMidiRouter({ isInstrumentMuted = () => false, onStateChang
     const onMs = perfNow + (audioTime - ctxNow) * 1000;
     const { phrase, barIdx, stepIdx } = events;
     if (!isInstrumentMuted("drums")) scheduleDrums(port, activeNotes, phrase.tracks.drums.bars[barIdx], stepIdx, onMs);
-    if (!isInstrumentMuted("bass")) scheduleBass(port, activeNotes, phrase.tracks.bass.bars[barIdx] || [], stepIdx, onMs, stepDurSec);
+    if (!isInstrumentMuted("bass")) scheduleNotes(port, activeNotes, CH_BASS, phrase.tracks.bass.bars[barIdx] || [], stepIdx, onMs, stepDurSec);
+    if (!isInstrumentMuted("guitar")) {
+      scheduleNotes(port, activeNotes, CH_GUITAR, phrase.tracks.guitar?.bars[barIdx] || [], stepIdx, onMs, stepDurSec);
+    }
+    if (events.cowbellVel > 0 && !isInstrumentMuted("cowbell")) {
+      sendNote(port, activeNotes, CH_DRUMS, COWBELL_NOTE, toMidiVelocity(events.cowbellVel), onMs, onMs + DRUM_DUR_MS);
+    }
     if (!isInstrumentMuted("keys")) scheduleKeys(port, activeNotes, phrase.tracks.keys, barIdx, stepIdx, onMs, stepDurSec);
   }
 
-  return { initMidi, setEnabled, selectPort, scheduleStep, allNotesOff };
+  return { initMidi, setEnabled, selectPort, setProgram, scheduleStep, allNotesOff };
 }

@@ -1,7 +1,7 @@
 # Engineering log: Agentic_MIDI_Band
 
 Opened: 2026-12-08
-SPEC version: 0.1
+SPEC version: 0.1; amended to 0.2 on 2026-12-10 (see L-037)
 Lock: tier T1; situation greenfield; style systems_low_level
 Standard: engineering-log-standard 2
 
@@ -392,4 +392,133 @@ Why: All approved trim changes and all 12 Must verification tests are green on `
 Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`, `README.md`, and final suite run (21 pytest + 6 node:test passed, 0 failed, 0 skipped).
 Traces: L-030
+Status: active
+
+## L-032 Add "more cowbell" and "rickroll" prompt easter eggs
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Added two client-side easter eggs in the Bandleader prompt: exact prompt "more cowbell" adds a synthesized Cowbell voice (fixed groove, own mute button, GM note 56 on MIDI Ch 10) layered over every phrase; "rick roll", "rickroll" or "rick astley" stops the band and plays `static/rickroll.mid` through a new Web Audio Standard MIDI File player. New files `static/js/easter.js`, `static/js/midifile.js`, `tests/test_easter_eggs.mjs`; touched `synth.js`, `scheduler.js`, `midi.js`, `main.js`, `index.html`, `style.css`.
+Why: User request on 2026-12-10. Neither egg calls the LLM, so R-002/R-007 cycle behavior is unchanged; cowbell is kept outside DC-01..DC-06 tracks so agent cycles cannot overwrite it.
+Basis: ACTUAL
+Evidence: `node --test tests/test_easter_eggs.mjs tests/test_session_scheduler.mjs` (14 passed), `python -m pytest -q` (21 passed), fake-AudioContext smoke run of all 4433 notes in `static/rickroll.mid` plus GM drum notes 0..127 with no errors. Not yet heard in a real browser.
+Traces: R-007, R-013, R-015, L-013, L-014
+Deviation: Outside SPEC v0.1 active requirements. Playing `static/rickroll.mid` is an external audio asset, which conflicts with the non-goal "Sample packs or external audio asset downloads" and the zero-external-audio-assets constraint; it was added at the user's explicit direction. Cowbell is a fourth voice outside the Drums/Bass/Keys agent set; it is not an LLM agent.
+Status: active
+
+
+## L-033 Editable BPM / key / chords, Guitar agent, per-instrument volume and sound patches
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: (1) BPM, KEY and the four chord slots are now editable (BPM number field, 24-key dropdown, per-bar chord dropdowns limited to the key's diatonic triads/sevenths plus I7 in major and V/V7 in minor); changing the key loads a default progression; `static/js/theory.js` retargets Bass, Keys and Guitar notes onto any changed bar chord; live edits swap the playing phrase via `scheduler.replaceActivePhrase` and `session.notifyPhraseEdited` (discarding any in-flight or staged cycle). (2) Added a fourth LLM agent, Guitar (melody), generated in Stage 2 in parallel with Bass: `GuitarTrack`/`sanitize_guitar` in `app/sanitizer.py`, `GuitarAgentSchema`/`_build_guitar_prompt` in `app/orchestrator.py`, optional `tracks.guitar` in requests (defaults to 4 empty bars), a starter-groove guitar line, MIDI Ch 3. (3) Mixer strips with a volume slider per instrument and sound patches: Bass synth/electric, Keys synth/piano/organ, Guitar clean/distorted; MIDI out sends a GM Program Change per patch.
+Why: User request on 2026-12-10. Guitar runs beside Bass in Stage 2 so a cycle still costs two LLM round-trips (D-001, D-002 budgets unchanged). Edits discard stale cycles because those cycles were composed from the pre-edit key, chords and tempo.
+Basis: ACTUAL
+Evidence: `python -m pytest -q` (23 passed; 4 existing SSE tests updated from 3 to 4 agent updates, 2 added), `node --test tests/test_editing_and_instruments.mjs tests/test_easter_eggs.mjs tests/test_session_scheduler.mjs` (27 passed), headless Chrome run against a local server covering key/BPM/chord edits while stopped and playing, patch changes, per-instrument volume/mute and Stop reset (all checks passed, no page errors), fake-AudioContext run of every patch. Not yet heard by ear; no live Gemini call was made for the Guitar agent.
+Traces: R-002, R-003, R-004, R-005, R-006, R-013, R-014, R-015, DC-01, DC-05, DC-06, D-001, D-002, L-010, L-013, L-014
+Deviation: Outside SPEC v0.1 active requirements. The SPEC lists "Additional musician agents" under `later`, and manual editing of notes is a non-goal (this edits only BPM, key and chords, not notes). DC-01, DC-03 (shape reused for guitar), DC-05 (`instrument` adds "guitar") and DC-06 gain a `guitar` track; R-005 fallback isolation now covers four agents and the all-fail `cycle_error` needs all four to fail. A user edit during a cycle discards that cycle, which differs from R-003's "swap at Bar 1" for that one cycle. SPEC.md and DESIGN.md were not edited.
+Status: active
+
+
+## L-034 Guitar agent: compact note output, request-following prompt, silence guard, held-line retarget
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Fixed the Guitar agent going silent or ignoring prompts. (1) The agent now returns notes as compact `"step:pitch:dur[:vel]"` strings (`GuitarAgentSchema.bars: list[list[str]]`), expanded by `_expand_compact_note` in `app/sanitizer.py` into the DC-03 event form. (2) Rewrote `_build_guitar_prompt` in `app/orchestrator.py`: it now puts the bandleader request first, defines solo (11-16 notes per bar), drop-out (empty bars) and default (4-8 notes per bar, never empty) behavior, and shows the agent its previous line. (3) `_hold_if_silent`: an all-empty Guitar result holds the previous line unless the request contains a silence word. (4) `static/js/session.js` moves a held (fallback) Bass, Keys or Guitar line onto the new chords with `retargetTracks` in `static/js/theory.js`, and keeps the previous guitar line when a server sends no guitar track.
+Why: Live calls showed Guitar taking 3.2 to 14.0 s against the 3.86 s stage-2 cap at 112 BPM (Bass about 2 s), so 2 of 9 and then 2 of 8 live cycles fell back, worst on "play a guitar solo", the request that asks for the most notes. Answers were also sparse (2 to 3 notes per bar) because the old prompt said to leave space and never showed the agent its own line. After a fallback the held line stayed in the old key.
+Basis: ACTUAL
+Evidence: Before: guitar latency 14.0 s / 4.2 s / 3.2 s for "solo" / "" / "funky". After the compact format: 2.2 / 2.1 / 2.2 s and 1.7 to 2.2 s on repeat. Live `/api/cycle` after the prompt rewrite: 8 of 8 cycles ok, notes per bar 16 for "play a guitar solo", 12 for "make it funky", 12 for "more guitar, bluesy licks", 7 to 8 by default and for "slow and dreamy", 7,7,0,0 for "drop the guitar out for bar 3 and 4". Headless Chrome with real Gemini: "play a guitar solo" swapped in Cycle 2 with a non-fallback GUITAR chatter line. `python -m pytest -q` (27 passed, including compact-note expansion, the prompt contents, the silence guard and its dropout exception) and `node --test` for the held-line retarget.
+Traces: R-005, R-006, R-010, R-012, R-020, DC-03, DC-05, D-002, L-010, L-033
+Deviation: none against SPEC v0.2. The per-stage timeout numbers in D-002 were not changed; keeping the Guitar call inside them was done by shrinking its output.
+Status: active
+
+## L-035 Guitar voices rebuilt as a plucked-string model, plus mixer levels and master limiter
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Replaced the oscillator guitar (which read as a synth when distorted and a piano when clean) with `static/js/guitar.js`: a Karplus-Strong string rendered into an audio buffer per note and patch (cached), played through an amp chain. Clean: the string through a tone filter with a slightly detuned double and fading-in vibrato on held notes. Distorted: the string into an asymmetric tanh clipper, a low cut and a speaker-cabinet low-pass. Rebalanced voice levels (distorted guitar, electric bass) and added a master `DynamicsCompressor` limiter in `static/js/synth.js`.
+Why: User reported the guitar patches sounded like a synth and a piano. The cause was the voice design, not the MIDI Program Changes, which only reach an external synth. Offline renders showed the distorted guitar at about 4 times the clean guitar's RMS and the electric bass at about 2.4 times the synth bass; the default mix and the acoustic kit also clipped.
+Basis: ACTUAL
+Evidence: `node --test tests/test_guitar_voice.mjs` (tuning within 12 cents from 82 Hz to 1318 Hz for both patches, damping of highs, determinism, caching). Real Web Audio offline renders of every patch in headless Chrome: no errors, no NaN. After rebalancing and the limiter, RMS: guitar clean 0.052, distorted 0.060, bass synth 0.046, electric 0.064, 808 kit 0.118, acoustic kit 0.096; default mix peak 0.91 with 0 clipped samples. Not auditioned by ear.
+Traces: R-001, R-013, R-014, R-017, R-019, L-033
+Deviation: none against SPEC v0.2. Sound quality is unverified by ear and the voice parameters in `GUITAR_VOICES` (decay, brightness, pick position, drive) are expected to need tuning.
+Status: active
+
+## L-036 Acoustic drum kit option
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Added a Drums sound choice, 808 or acoustic kit. Drum voices now go through a `KITS` table in `static/js/synth.js` used by both the step sequencer and the General MIDI drum mapper that plays rickroll.mid. The acoustic kit has a pitched-body kick with a beater click, a snare with shell tones and noise wires, a noise-based hat with accented downbeats, and a side-stick for the perc lane, with small random level variation and a random noise start point per hit. MIDI out sends Program Change 25 (808) or 0 (standard kit) on Ch 10, `GM_PROGRAMS.drums` in `static/js/midi.js`.
+Why: User request on 2026-12-10.
+Basis: ACTUAL
+Evidence: `node --test` (34 passed including the Program Change on Ch 10), real Web Audio offline render of both kits (acoustic RMS 0.096, no clipping), headless Chrome UI run switching the kit during playback with no page errors. Not auditioned by ear.
+Traces: R-013, R-019, L-033
+Deviation: none against SPEC v0.2.
+Status: active
+
+## L-037 SPEC v0.2 and README brought in line with the code
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Amended `SPEC.md` to v0.2 with the user's go-ahead. New requirements: R-017 per-instrument volume, R-018 editable BPM, key and chords, R-019 instrument sound choices, R-020 Guitar melody agent, R-021 prompt easter eggs. Amended R-001, R-006, R-013 and R-015 to name Guitar; DC-01, DC-03, DC-05 and DC-06 for the guitar track and compact note text; the sample-asset non-goal and the zero-external-audio-assets constraint now state the bundled rickroll.mid score as the one exception; the note-editing non-goal clarifies that tempo, key and chord edits are allowed; the Percussionist remains under `later`. Updated `README.md`.
+Why: The code had moved ahead of the spec; L-032 and L-033 recorded the deviations this entry resolves.
+Basis: ACTUAL
+Evidence: `SPEC.md` change_log entry 0.2. DESIGN.md and PLAN.md were not edited, so DESIGN D-001 still describes a three-agent, two-stage pipeline; the Guitar agent runs beside Bass in stage 2 (L-033).
+Traces: R-001, R-006, R-013, R-015, R-017, R-018, R-019, R-020, R-021, DC-01, DC-03, DC-05, DC-06, L-032, L-033
+Deviation: SPEC `gate_report` counts (16 requirements) describe v0.1 and were left as the historical record of that gate.
+Status: active
+
+## L-038 DESIGN and PLAN brought to SPEC v0.2
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Updated `docs/KICKOFF/DESIGN.md` and `docs/KICKOFF/PLAN.md` to SPEC v0.2. DESIGN: new components (Music Theory), new decisions D-007 to D-011, amendments to D-001, D-003, D-005 and D-006, spike SP-002, new assumptions and rejected options. PLAN: slices S-008 to S-013 recorded as built (traced to L-032 to L-036), SP-002 added as not yet run, S-003 amended for 4 agent updates, a new gate report dated 2026-12-10.
+Why: User request on 2026-12-10, after SPEC v0.2 (L-037) made DESIGN and PLAN stale.
+Basis: ACTUAL
+Evidence: `docs/KICKOFF/DESIGN.md`, `docs/KICKOFF/PLAN.md`.
+Traces: L-032, L-033, L-034, L-035, L-036, L-037
+Deviation: PLAN gate check 5 fails: SPEC constraint 3 gained a parenthetical but AGENTS.md Project constraints still has the v0.1 wording; AGENTS.md was not edited.
+Status: active
+
+## L-039 AGENTS.md constraint wording matched to SPEC v0.2
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Updated the zero-external-audio-assets line in `AGENTS.md` Project constraints to the SPEC v0.2 wording, and changed PLAN gate check 5 from fail to pass.
+Why: Resolves the deviation recorded in L-038; the user approved the AGENTS.md edit.
+Basis: ACTUAL
+Evidence: `AGENTS.md` constraint line now equals SPEC.md constraint 3 character for character.
+Traces: L-037, L-038
+Status: active
+
+## L-040 User confirms new sounds and Guitar latency
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Recorded the user's hands-on check: the sounds (string-model guitar, piano, organ, electric bass, acoustic kit) are good, and the Guitar latency problem appears fixed. Marked S-011 and S-012 done in PLAN and updated the matching assumptions in DESIGN.
+Why: Closes the listening pass left open in L-035 and L-036.
+Basis: ACTUAL
+Evidence: User report on 2026-12-10. This is an observation, not a measurement: SP-002 (Guitar latency at 140 to 160 BPM) has not been run, and no per-cycle fallback rate was logged from the user's session.
+Traces: L-034, L-035, L-036, SP-002
+Status: active
+
+## L-041 User confirms Guitar responds above 140 BPM
+
+Date: 2026-12-10
+Stage: build
+Type: CHANGE
+What: Recorded the user's report that the Guitar changes with the prompt as it should at tempos above 140 BPM. Updated SP-002's result text and the matching assumption in DESIGN, and the SP-002 note in PLAN. SP-002 stays optional and its exit criteria stay open.
+Why: 140 to 160 BPM is where the Guitar stage cap is tightest (3.1 s at 140 BPM, 2.7 s at 160 BPM), so this is the case L-040 left unconfirmed.
+Basis: ACTUAL
+Evidence: User report on 2026-12-10, exact BPM not stated. This is an observation, not a measurement: no call times or fallback rate were logged, and 160 BPM specifically is not confirmed.
+Traces: L-040, SP-002, D-007
 Status: active

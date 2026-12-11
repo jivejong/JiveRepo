@@ -117,3 +117,29 @@ def test_r005_bass_and_keys_structural_failure_fall_back(bad_bars: object) -> No
 
 def test_r012_sanitize_band_note_caps_length() -> None:
     assert len(sanitize_band_note("a" * 200, "held")) == 160
+
+
+def test_guitar_compact_note_strings_expand_and_bad_ones_drop() -> None:
+    from app.sanitizer import GuitarTrack, sanitize_guitar
+
+    prior = GuitarTrack(bars=[[] for _ in range(4)])
+    raw = {
+        "bars": [
+            ["0:A4:3:80", " 4 : C5 : 2 ", "6:G#4:2:0.5", "8:Bb3:4:250", "bad", "16:A4:2:80", "2:H4:2:80", "3:A9:2:80"],
+            [],
+            [{"step": 1, "note": "E5", "vel": 0.7, "dur": 2}],
+            ["15:E6:1:10"],
+        ]
+    }
+    track, fallback = sanitize_guitar(raw, prior)
+    assert fallback is False
+    bar0 = track.bars[0]
+    assert [(e.step, e.note, e.dur, e.vel) for e in bar0] == [
+        (0, "A4", 3, 0.8),
+        (4, "C5", 2, 0.8),
+        (6, "G#4", 2, 0.5),
+        (8, "Bb3", 4, 1.0),
+    ]
+    assert track.bars[1] == []
+    assert track.bars[2][0].note == "E5"
+    assert track.bars[3][0].vel == 0.1

@@ -3,6 +3,8 @@ const SCHEDULE_AHEAD_SEC = 0.1;
 const STEPS_PER_BAR = 16;
 const BARS_PER_PHRASE = 4;
 
+import { cowbellVelocity } from "./easter.js";
+
 export function createScheduler({ synth, midi = null, onVisualStep, onBarOneStepZero }) {
   let playing = false;
   let timerId = null;
@@ -12,6 +14,7 @@ export function createScheduler({ synth, midi = null, onVisualStep, onBarOneStep
   let currentBar = 0;
   let currentStep = 0;
   let nextNoteTime = 0;
+  let cowbellOn = false;
   const visualQueue = [];
 
   function stagePendingPhrase(phrase) {
@@ -40,10 +43,11 @@ export function createScheduler({ synth, midi = null, onVisualStep, onBarOneStep
     if (!ctx || !playing || !activePhrase) return;
     while (nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_SEC) {
       const stepSec = 15 / activePhrase.bpm;
-      synth.scheduleStep(activePhrase, currentBar, currentStep, nextNoteTime, stepSec);
+      const cowbellVel = cowbellOn ? cowbellVelocity(currentBar, currentStep) : 0;
+      synth.scheduleStep(activePhrase, currentBar, currentStep, nextNoteTime, stepSec, { cowbellVel });
       if (midi) {
         midi.scheduleStep(
-          { phrase: activePhrase, barIdx: currentBar, stepIdx: currentStep },
+          { phrase: activePhrase, barIdx: currentBar, stepIdx: currentStep, cowbellVel },
           nextNoteTime,
           stepSec,
           ctx.currentTime,
@@ -111,5 +115,14 @@ export function createScheduler({ synth, midi = null, onVisualStep, onBarOneStep
     isPlaying: () => playing,
     getCurrentBar: () => currentBar,
     stagePendingPhrase,
+    getActivePhrase: () => activePhrase,
+    // Live edit: swap the phrase being played right now and drop any staged one (it was built from the old state).
+    replaceActivePhrase: (phrase) => {
+      activePhrase = phrase;
+      pendingPhrase = null;
+    },
+    setCowbell: (on) => {
+      cowbellOn = Boolean(on);
+    },
   };
 }
