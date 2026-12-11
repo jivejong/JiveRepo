@@ -1,4 +1,4 @@
-# GI_Joe_Agentic_Poker ("Friday Night at The Pit")
+# GI Joe Agentic Poker ("Friday Night at The Pit")
 
 ## Purpose
 
