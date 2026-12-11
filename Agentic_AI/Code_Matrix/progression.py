@@ -1,10 +1,10 @@
 SPEED_LEVELS = ("Slow", "Medium", "Fast", "Overdrive")
 
 SPEED_CONFIG = {
-    "Slow": 36,
-    "Medium": 54,
-    "Fast": 86,
-    "Overdrive": 122,
+    "Slow": 25,
+    "Medium": 40,
+    "Fast": 75,
+    "Overdrive": 100,
     "fast_drop_multiplier": 4,
 }
 
