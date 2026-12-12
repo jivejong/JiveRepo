@@ -40,6 +40,17 @@
   - Implemented **Stage Mode** combining `requestFullscreen()`, `navigator.keyboard.lock(['Tab', 'Escape', 'Space'])` (Chromium), and `navigator.wakeLock.request('screen')`.
   - Added `window.blur` panic hook to prevent stuck notes if the OS steals window focus during a gig.
 
+## Entry 006 — Multi-Mode Ergonomic Split (Desktop, Performance, Easy) & C-to-C Keyboard
+
+- **Challenge:** Playtesting on a real wireless keyboard revealed that a single fixed keymap cannot optimize for both flat-desk typing and vertical keytar-grip performance, and users wanted a `C`–`C` (8-white-key) right-hand range plus customizable chord palettes.
+- **Resolution:**
+  - **C-to-C Right-Hand Range (`C4`–`C5` at octave `0`):** Replaced the `F`–`E` keyboard with a full `C`–`C` octave (`8` white keys, `5` black keys at `8.5%` width).
+  - **Three Playable Modes (`setMode`):**
+    - **Desktop Mode:** Left hand uses 5 customizable root sets (default `F, C, G, D, A`) across 4 rows ordered bottom-to-top from Bass (`Z–B`), Major (`A–G`), Minor (`Q–T`), to Dominant 7th (`1–5`). Right hand uses `H, J, K, L, ;, ', Enter, \` with `U, I, P, [, ]` for black keys, `-`/`=` for octave, and `6–0` for setlist patches.
+    - **Performance Mode (Wireless Grip):** Left hand inverts and narrows to the first 4 chord sets (`Z/X/C`, `A/S/D`, `Q/W/E`, `1/2/3` for Min/Maj/Bass) so fingers wrap naturally around the left edge. Right hand switches to a diagonal `C`–`C` orientation (`M, J, K, I, O, 0, 9, ,, ., L, ;, P, -`) with `[`/`]` for octave shifting and `6–0` hotkeys disabled so `9` (`F#`) and `0` (`F`) never trigger accidental patch switches.
+    - **Easy Mode:** Maps 8 user-entered chords (default `C, F, G, Am, Dm, Em, Bb, G7`) to `Z, A, Q, 1` and `X, S, W, 2` for one-finger chord accompaniment while sharing Performance Mode's diagonal right-hand layout and `[`/`]` octave controls.
+  - **Live Chord Input & Focus Guard:** Added `#chord-input` with `parseRootNote()` / `parseChordSpec()` (`#`/`b`, `m`, `7`, `m7`, `maj7`, `dim`, `5`), `keydown` input-focus guard, and `Enter`/`Escape` auto-blur so users can edit chords and immediately resume playing.
+
 ## Known Quirks & Next Technical Targets
 
 - **Touchpad Edge Clamping on Pointer Drag:** Without `requestPointerLock()`, dragging past the physical edge of `<div id="touchpad">` clamps `normX`/`normY` to `[0, 1]`. Two-finger `wheel` scrolling avoids this, or `requestPointerLock()` can be added when Stage Mode is active.

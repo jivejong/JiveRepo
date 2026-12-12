@@ -30,8 +30,9 @@ The application is decoupled into four logical layers inside `index.html`:
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │ 2. Musical Translation & State Layer                        │
-│    • Stradella Circle-of-Fifths Voicer (FIFTHS_RING)        │
-│    • Right-Hand Piano Note Mapper + Octave Offset           │
+│    • Mode Controller (desktop / performance / easy)         │
+│    • Chord Parser + Stradella Voicer (parseRootNote/Chord)  │
+│    • Right-Hand C-to-C Mapper (Standard & Diagonal)         │
 │    • 15-String Dynamic Chord Harp Generator                 │
 └──────────────────────────────┬──────────────────────────────┘
                                ▼
@@ -127,8 +128,13 @@ Created dynamically when an `audio/*` file is dropped or selected:
 
 ## 5. Hardware Input & Ergonomic Mapping
 
-- **Physical Key Binding (`event.code`):** All keys bind to physical switch locations rather than `event.key` characters so punctuation keys (`Semicolon`, `Quote`, `BracketLeft`, `BracketRight`) remain invariant under `Shift` or OS locale changes.
-- **Rollover Budget (6KRO Safe):** Single-key Stradella chords require only 1 physical switch per 3-note chord, leaving 3–4 simultaneous switches available on standard Bluetooth keyboards for right-hand polyphony and `Spacebar` bellows control.
+- **Physical Key Binding (`event.code`):** All keys bind to physical switch locations rather than `event.key` characters so punctuation keys (`Semicolon`, `Quote`, `BracketLeft`, `BracketRight`, `Comma`, `Period`, `Minus`, `Backslash`) remain invariant under `Shift` or OS locale changes.
+- **Three-Mode Layout Architecture:**
+  - **Desktop Mode:** 5-column × 4-row Stradella (`1–5` 7th, `Q–T` Min, `A–G` Maj, `Z–B` Bass), standard `C`–`C` right hand (`H`–`\`, `U, I, P, [, ]`), `-`/`=` octave shift, and `6–0` setlist hotkeys.
+  - **Performance Mode:** 4-column × 3-row inverted left hand (`Z/X/C`, `A/S/D`, `Q/W/E`, `1/2/3`), diagonal `C`–`C` right hand (`M, J, K, I, O, 0, 9, ,, ., L, ;, P, -`), `[`/`]` octave shift, and `6–0` hotkeys disabled to avoid `9`/`0` note collisions.
+  - **Easy Mode:** 8 user-entered chords mapped to `Z, A, Q, 1` and `X, S, W, 2`, paired with the Performance Mode diagonal right hand and `[`/`]` octave shift.
+- **Input Focus Isolation:** `keydown` ignores note/modifier triggers while `#chord-input` is focused; `Enter` or `Escape` blurs the input so performance resumes immediately.
+- **Rollover Budget (6KRO Safe):** Single-key Stradella/Easy chords require only 1 physical switch per 3-note chord, leaving 3–4 simultaneous switches available on standard Bluetooth keyboards for right-hand polyphony and `Spacebar` bellows control.
 - **Touchpad Dual Input:**
   - `PointerEvent` (`pointerdown` / `pointermove` / `pointerup`) supports click-and-drag across the X-Y surface.
   - `WheelEvent` (`e.deltaX` / `e.deltaY` with `{ passive: false }`) supports clickless two-finger touchpad glides with a `180ms` debounce reset timer.
