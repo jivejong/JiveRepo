@@ -66,6 +66,13 @@ Abstracts and Zenodo links for published white papers. Each file contains the ab
 | [Against the Gravity](white_papers/Against_The_Gravity.md)                                           | [10.5281/zenodo.21649312](https://zenodo.org/records/21649312) | The Healthy AI framework: guardrails that resist AI taking over the practitioner's thinking    |
 | [Why Code Is the Perfect Medium for Eastern Pedagogies](white_papers/Eastern_Pedagogies_For_Code.md) | [10.5281/zenodo.22049932](https://zenodo.org/records/22049932) | Four pedagogical traditions rebuilt as dojo bots, where a runtime measures the learner's gap   |
 
+### Engineering discipline and computing history
+
+| Paper                                                                        | DOI                                                            | Topic                                                                                                              |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [38K: What the C64 Taught a Generation About Engineering](white_papers/38K.md) | [10.5281/zenodo.25113311](https://zenodo.org/records/25113311) | Scarcity on the Commodore 64 as the source of both efficiency and security thinking, mapped to cloud cost discipline and MITRE ATT&CK |
+| [Discipline Rebuilt](white_papers/Discipline_rebuilt.md)                     | [10.5281/zenodo.25113133](https://zenodo.org/records/25113133) | Fifteen deterministic disciplines mapped to AI-era counterparts, and a deterministic shell around a probabilistic core |
+
 ### Model behavior and training compression
 
 | Paper                                                                              | DOI                                                            | Topic                                                                                                        |
@@ -77,9 +84,11 @@ Abstracts and Zenodo links for published white papers. Each file contains the ab
 | [The Voice Was Never the Ceiling](white_papers/Voice_Was_Never_The_Ceiling.md)     | [10.5281/zenodo.22049894](https://zenodo.org/records/22049894) | Six frontier models rewrite one text in many voices: generic AI style is a default, not a limit              |
 | [Grading the Contest You Entered](white_papers/Grading_The_Contest_You_Entered.md) | [10.5281/zenodo.22050015](https://zenodo.org/records/22050015) | How frontier models structurally exempt themselves when they judge a contest they competed in                |
 | [Reported vs. Revealed](white_papers/Reported_vs_Revealed.md)                      | [10.5281/zenodo.22049998](https://zenodo.org/records/22049998) | What seven conversational AI models say about their own guardrails, in a self-report study                   |
+| [The Cost of Free](white_papers/Cost_Of_Free.md)                                   | [10.5281/zenodo.25112885](https://zenodo.org/records/25112885) | Human proof-of-work as the hidden value of the pre-2022 web, and what synthetic exhaust can and cannot replace      |
 
 **Paper relationships:**
 
 - _Forward Legacy_ and _The Swamp Architect_ form a two-paper series on legacy data. _Load Bearing_ is a companion to _Forward Legacy_ that covers the platforms processing that data.
 - _Vibe vs. Vector_, _Three Fields That Must Exist_, and _The VM Bar_ are companion papers on model cognition and training compression.
+- _38K_ and _Discipline Rebuilt_ both argue that discipline once enforced by the machine's conditions now has to be built on purpose. _38K_ also has a Translation Layer adaptation, [38K: The Original Constraint Curriculum](Translation_Layer/38K_Original_Constraint_Curriculum.md).
 - _The Voice Was Never the Ceiling_ and _Grading the Contest You Entered_ draw on the same six-model rewriting exercise: the first examines the rewrites, the second the models' analyses of them.

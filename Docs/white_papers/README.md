@@ -18,6 +18,13 @@ Abstracts for published white papers. Each file holds the abstract, the DOI and 
 | [Against the Gravity](Against_The_Gravity.md)                                           | [10.5281/zenodo.21649312](https://zenodo.org/records/21649312) | The Healthy AI framework for building cognitive resistance into AI-assisted practice                             |
 | [Why Code Is the Perfect Medium for Eastern Pedagogies](Eastern_Pedagogies_For_Code.md) | [10.5281/zenodo.22049932](https://zenodo.org/records/22049932) | Four teaching traditions translated into four dojo bots, with an account of what the translation loses           |
 
+## Engineering discipline and computing history
+
+| Paper                                                                         | DOI                                                            | Summary                                                                                                              |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [38K: What the C64 Taught a Generation About Engineering](38K.md)             | [10.5281/zenodo.25113311](https://zenodo.org/records/25113311) | How scarcity on the Commodore 64 forced efficiency and security thinking, and how to rebuild those conditions on purpose |
+| [Discipline Rebuilt](Discipline_rebuilt.md)                                   | [10.5281/zenodo.25113133](https://zenodo.org/records/25113133) | Fifteen deterministic disciplines mapped to their AI-era counterparts, and a five-layer deterministic shell around a probabilistic core |
+
 ## Model behavior and training compression
 
 | Paper                                                                 | DOI                                                            | Summary                                                                                                    |
@@ -29,15 +36,18 @@ Abstracts for published white papers. Each file holds the abstract, the DOI and 
 | [The Voice Was Never the Ceiling](Voice_Was_Never_The_Ceiling.md)     | [10.5281/zenodo.22049894](https://zenodo.org/records/22049894) | Six models rewrite one source text in many human voices, showing distinct ways of escaping the generic one |
 | [Grading the Contest You Entered](Grading_The_Contest_You_Entered.md) | [10.5281/zenodo.22050015](https://zenodo.org/records/22050015) | What happens when those six models analyze a competition that includes their own entries                   |
 | [Reported vs. Revealed](Reported_vs_Revealed.md)                      | [10.5281/zenodo.22049998](https://zenodo.org/records/22049998) | What seven models say about their own guardrails, as a self-report study rather than a behavioral one      |
+| [The Cost of Free](Cost_Of_Free.md)                                   | [10.5281/zenodo.25112885](https://zenodo.org/records/25112885) | Why the pre-2022 web's costly human signal mattered, where synthetic data works, and the move of expert knowledge into private contracts |
 
 ## How the papers connect
 
 - **Legacy series:** _Forward Legacy_ covers remediating existing data estates, and _The Swamp Architect_ covers what to build next. _Load Bearing_ is a companion to _Forward Legacy_ for platform estates.
 - **Model cognition:** _Vibe vs. Vector_, _Three Fields That Must Exist_ and _The VM Bar_ are companion papers.
+- **Constraint and discipline:** _38K_ traces how scarcity built engineering competence on the Commodore 64, and _Discipline Rebuilt_ argues that the guarantees deterministic machines enforced in the substrate now have to be rebuilt by the architect around probabilistic models.
 - **Rewriting exercise:** _The Voice Was Never the Ceiling_ examines the rewrites, and _Grading the Contest You Entered_ examines the models' analyses of them.
 
 ## Related articles
 
+- [38K: The Original Constraint Curriculum](../Translation_Layer/38K_Original_Constraint_Curriculum.md) is the Translation Layer adaptation that shares its subject with _38K_.
 - [MBO Is Seventy Years Old](../articles/MBO_For_AI.md) is the shorter introduction to _Governance by Objectives for AI Agent Systems_.
 - [AI Prompts That Refuse to Think For You](../articles/Healthy_AI_Repo.md) shares its subject with _Against the Gravity_.
 

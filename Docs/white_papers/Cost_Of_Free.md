@@ -1,0 +1,9 @@
+## The Cost of Free: From Human Proof-of-Work to Synthetic Exhaust
+
+10.5281/zenodo.25112885
+
+The large language models of the 2020s were built from a public commons that people produced at real cost: code that had to run, answers that had to survive public scrutiny, explanations written by someone who had already failed at the problem. Nobody charged for any of it, so the cost was invisible. This paper argues that the cost was the point. Friction limited how much got published, and community signals such as votes, accepted answers and inbound links marked what was worth keeping. Together they made the pre-2022 web unusually dense in information about how things actually behave. Generative AI removed the friction. Roughly half of newly published English-language web articles are now classified as primarily machine-generated, and the forums that once produced checked technical answers are emptying.
+
+The paper makes three claims. First, the old commons was valuable because of costly signaling, not because its authors were better people, and it carried real defects alongside its density. Second, synthetic data succeeds where reality can be checked by machine, in mathematics and in code with tests, and adds least where it cannot. In those domains a person who made contact with reality is the verifier. Third, the market already prices this. AI developers pay domain experts by the hour and license community archives, which moves the highest-signal human experience out of the public commons and into private contracts. The free thing became the expensive thing, and stopped being free. The paper proposes a three-part test for high-signal human artifacts (novel, consequential, attributable) and closes with what practitioners can do about the enclosure of the commons. It is an argument from published evidence, not an empirical study.
+
+Full paper at [Zenodo](https://zenodo.org/records/25112885)
