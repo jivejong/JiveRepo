@@ -114,11 +114,12 @@ Every collaborative assistant inherits the same **Collaboration Discipline**: id
 
 ### [`job-search/`](./job-search/)
 
-Eight prompts that help engineers turn work they have already done into evidence that recruiters, AI sourcing tools, and hiring teams can find and assess, and that support interview review and focused learning. The common thread is specificity: name the system, constraint, decision, trade-off, and result, but only where the source material supports it.
+Nine prompts that help engineers turn work they have already done into evidence that recruiters, AI sourcing tools, and hiring teams can find and assess, and that support interview review and focused learning. The common thread is specificity: name the system, constraint, decision, trade-off, and result, but only where the source material supports it.
 
 - **Repository README** and **Architecture document**: draft a technical `README.md` (with GitHub topics and a short description) and an `ARCHITECTURE.md` from the actual codebase; edge cases the code doesn't handle are called out as constraints, not papered over
 - **Engineering log** (three variants): a real-time entry from session notes and a diff; a catch-up reconstruction from commit history; and a historical survey that drafts entries from code evidence, labels each OBSERVED or INFERRED, and leaves "Author to supply" wherever only the author knows the answer
 - **AI sourcing simulator**: plays a cold, tabular sourcing parser that accumulates your resume, profile, READMEs, and logs, then flags unsupported claims and weak terminology on `RUN ENGINE`; its score is a prompt-generated diagnostic, not a real platform's ranking
+- **Deflation Gauntlet**: an adversarial architecture review of your own README, `ARCHITECTURE.md`, log, or code by three fictional examiners (Jeff Albertson, Severus Snape, and Q), at a difficulty you choose and with optional Leslie Knope lifelines that point at your artifact without scripting your answer; a state machine with circuit breakers closes each line of attack when you defend it or run out of probes, then every persona drops for a candid post-mortem with a scorecard and a documentation patch plan
 - **Interview post-mortem**: reviews a recording in one lane at a time (Delivery & Style, or Technical Content), anchoring every critique to a timestamp and quote
 - **Mental mapper**: explains an unfamiliar technology through mechanisms you already know, and flags the "false friends" where the analogy breaks
 
