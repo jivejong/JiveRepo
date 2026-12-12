@@ -238,11 +238,74 @@
     font-weight: 700;
   }
 
+  /* Mode Switcher & Chord Input */
+  .mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--panel);
+    padding: 3px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+
+  .mode-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    transition: all 0.08s ease;
+  }
+
+  .mode-btn.active {
+    background: var(--cyan);
+    color: #041218;
+    box-shadow: 0 0 10px var(--cyan-glow);
+  }
+
+  .chord-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chord-input-row label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+  }
+
+  .chord-input {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-family: monospace;
+    font-size: 0.8rem;
+    outline: none;
+  }
+
+  .chord-input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan-glow);
+  }
+
   /* Stradella Matrix */
   .stradella-grid {
     flex: 1;
     display: grid;
-    grid-template-rows: repeat(4, 1fr);
+    grid-template-rows: repeat(3, 1fr);
     gap: 6px;
   }
 
@@ -403,7 +466,7 @@
   .b-key {
     position: absolute;
     top: 8px;
-    width: 9.5%;
+    width: 8.5%;
     height: 58%;
     background: var(--key-black);
     border: 1px solid #343848;
@@ -503,6 +566,12 @@
 
     <div class="setlist" id="setlist-bar"></div>
 
+    <div class="mode-bar" id="mode-bar">
+      <button class="mode-btn active" data-mode="desktop">Desktop</button>
+      <button class="mode-btn" data-mode="performance">Performance</button>
+      <button class="mode-btn" data-mode="easy">Easy</button>
+    </div>
+
     <div class="actions">
       <input type="file" id="voice-loader" accept=".json,audio/*" hidden />
       <button class="btn" id="load-btn" title="Load .JSON synth patch or .WAV/.MP3 audio sample">Load Voice (.json / audio)</button>
@@ -524,7 +593,7 @@
       </div>
       <div class="readout-item">
         <label>Lead Octave</label>
-        <strong id="oct-display">0 (F4)</strong>
+        <strong id="oct-display">0 (C4)</strong>
       </div>
       <div class="readout-item">
         <label>Pad Mode [TAB]</label>
@@ -551,8 +620,12 @@
     <!-- Left Hand: Stradella Bass & Chords -->
     <section class="module">
       <div class="module-header">
-        <span>Left Hand // Stradella Matrix</span>
-        <span>[← / →] Shift 5ths</span>
+        <span id="left-title">Left Hand // Stradella Matrix</span>
+        <span id="left-hint">[← / →] Shift 5ths</span>
+      </div>
+      <div class="chord-input-row">
+        <label id="chord-input-lbl" for="chord-input">Chord Sets (5)</label>
+        <input id="chord-input" class="chord-input" type="text" value="F, C, G, D, A" spellcheck="false" autocomplete="off" />
       </div>
       <div class="stradella-grid" id="stradella-grid"></div>
     </section>
@@ -581,7 +654,7 @@
     <section class="module">
       <div class="module-header">
         <span>Right Hand // Lead Synth</span>
-        <span>[- / =] Octave</span>
+        <span id="right-oct-hint">[- / =] Octave</span>
       </div>
       <div class="piano-wrap" id="piano-wrap">
         <div class="white-keys" id="white-keys"></div>
@@ -590,10 +663,10 @@
   </main>
 
   <!-- Footer Hotkeys -->
-  <footer class="footer">
-    <span><kbd>1</kbd>–<kbd>5</kbd> Bass &nbsp;|&nbsp; <kbd>Q</kbd>–<kbd>T</kbd> Maj &nbsp;|&nbsp; <kbd>A</kbd>–<kbd>G</kbd> Min &nbsp;|&nbsp; <kbd>Z</kbd>–<kbd>B</kbd> 7th</span>
+  <footer class="footer" id="footer-hotkeys">
+    <span id="footer-left-hint"><kbd>1</kbd>–<kbd>5</kbd> 7th &nbsp;|&nbsp; <kbd>Q</kbd>–<kbd>T</kbd> Min &nbsp;|&nbsp; <kbd>A</kbd>–<kbd>G</kbd> Maj &nbsp;|&nbsp; <kbd>Z</kbd>–<kbd>B</kbd> Bass</span>
     <span><kbd>Space</kbd> Bellows Swell &nbsp;|&nbsp; <kbd>Shift</kbd> Musette Vibrato &nbsp;|&nbsp; <kbd>Tab</kbd> Strum / Pitch Ribbon</span>
-    <span><kbd>6</kbd>–<kbd>0</kbd> Setlist Voices &nbsp;|&nbsp; <kbd>Esc</kbd> Panic</span>
+    <span id="footer-right-hint"><kbd>6</kbd>–<kbd>0</kbd> Setlist Voices &nbsp;|&nbsp; <kbd>Esc</kbd> Panic</span>
   </footer>
 </div>
 
@@ -953,6 +1026,68 @@
   // =========================================================================
   // 3. MUSICAL LAYOUTS (STRADELLA CIRCLE OF FIFTHS + RIGHT-HAND PIANO)
   // =========================================================================
+  const NOTE_SEMI = {
+    C: 0, 'C#': 1, DB: 1, D: 2, 'D#': 3, EB: 3, E: 4, FB: 4, 'E#': 5,
+    F: 5, 'F#': 6, GB: 6, G: 7, 'G#': 8, AB: 8, A: 9, 'A#': 10, BB: 10, B: 11, CB: 11
+  };
+
+  function parseRootNote(token) {
+    const clean = token.trim();
+    const m = clean.match(/^([A-Ga-g])([#b]?)/);
+    if (!m) return null;
+    const letter = m[1].toUpperCase();
+    const acc = m[2];
+    const name = letter + acc;
+    const semi = NOTE_SEMI[name.toUpperCase()];
+    if (semi === undefined) return null;
+    // Keep bass notes in accordion register C2 (36) .. B2 (47)
+    return { name, bass: 36 + semi };
+  }
+
+  function parseChordSpec(token) {
+    const clean = token.trim();
+    const m = clean.match(/^([A-Ga-g])([#b]?)(.*)$/);
+    if (!m) return null;
+    const name = m[1].toUpperCase() + m[2];
+    const semi = NOTE_SEMI[name.toUpperCase()];
+    if (semi === undefined) return null;
+    const qualRaw = m[3].trim();
+    const q = qualRaw.toLowerCase();
+    const cRoot = 48 + semi; // Mid-register chord voicing (C3..B3)
+    let intervals = [0, 4, 7];
+    let display = name;
+
+    if (q === '' || q === 'm_maj' || q === 'maj' || q === 'major') {
+      intervals = [0, 4, 7];
+      display = name;
+    } else if (q === 'm' || q === 'min' || q === 'minor' || q === '-') {
+      intervals = [0, 3, 7];
+      display = `${name}m`;
+    } else if (q === '7' || q === 'dom7') {
+      intervals = [0, 4, 10];
+      display = `${name}7`;
+    } else if (q === 'm7' || q === 'min7') {
+      intervals = [0, 3, 10];
+      display = `${name}m7`;
+    } else if (q === 'maj7' || q === 'm7+' || q === 'Δ7') {
+      intervals = [0, 4, 11];
+      display = `${name}maj7`;
+    } else if (q === 'dim' || q === 'o') {
+      intervals = [0, 3, 6];
+      display = `${name}dim`;
+    } else if (q === '5') {
+      intervals = [0, 7];
+      display = `${name}5`;
+    } else {
+      display = `${name}${qualRaw}`;
+    }
+
+    return {
+      name: display,
+      notes: intervals.map(i => cRoot + i)
+    };
+  }
+
   const FIFTHS_RING = [
     { name: 'Bb', bass: 46 }, // Bb2
     { name: 'F',  bass: 41 }, // F2
@@ -964,29 +1099,65 @@
     { name: 'B',  bass: 47 }  // B2
   ];
 
-  const STRADELLA_ROWS = [
-    { type: 'bass', label: 'Bass',  keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], hints: ['1','2','3','4','5'] },
-    { type: 'maj',  label: 'Major', keys: ['KeyQ',   'KeyW',   'KeyE',   'KeyR',   'KeyT'],   hints: ['Q','W','E','R','T'] },
-    { type: 'min',  label: 'Minor', keys: ['KeyA',   'KeyS',   'KeyD',   'KeyF',   'KeyG'],   hints: ['A','S','D','F','G'] },
-    { type: 'dom7', label: '7th',   keys: ['KeyZ',   'KeyX',   'KeyC',   'KeyV',   'KeyB'],   hints: ['Z','X','C','V','B'] }
+  const DESKTOP_STRADELLA_ROWS = [
+    { type: 'dom7', label: '7th',   keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], hints: ['1','2','3','4','5'] },
+    { type: 'min',  label: 'Minor', keys: ['KeyQ',   'KeyW',   'KeyE',   'KeyR',   'KeyT'],   hints: ['Q','W','E','R','T'] },
+    { type: 'maj',  label: 'Major', keys: ['KeyA',   'KeyS',   'KeyD',   'KeyF',   'KeyG'],   hints: ['A','S','D','F','G'] },
+    { type: 'bass', label: 'Bass',  keys: ['KeyZ',   'KeyX',   'KeyC',   'KeyV',   'KeyB'],   hints: ['Z','X','C','V','B'] }
   ];
 
-  const RIGHT_WHITE_KEYS = [
-    { code: 'KeyH',      note: 'F',  semi: 5,  hint: 'H' },
-    { code: 'KeyJ',      note: 'G',  semi: 7,  hint: 'J' },
-    { code: 'KeyK',      note: 'A',  semi: 9,  hint: 'K' },
-    { code: 'KeyL',      note: 'B',  semi: 11, hint: 'L' },
-    { code: 'Semicolon', note: 'C',  semi: 12, hint: ';' },
-    { code: 'Quote',     note: 'D',  semi: 14, hint: "'" },
-    { code: 'Enter',     note: 'E',  semi: 16, hint: '↵' }
+  // Performance mode: inverted left hand, 4 chord sets
+  const PERF_STRADELLA_ROWS = [
+    { type: 'min',  label: 'Minor', keys: ['KeyZ', 'KeyA', 'KeyQ', 'Digit1'], hints: ['Z','A','Q','1'] },
+    { type: 'maj',  label: 'Major', keys: ['KeyX', 'KeyS', 'KeyW', 'Digit2'], hints: ['X','S','W','2'] },
+    { type: 'bass', label: 'Bass',  keys: ['KeyC', 'KeyD', 'KeyE', 'Digit3'], hints: ['C','D','E','3'] }
   ];
 
-  const RIGHT_BLACK_KEYS = [
-    { code: 'KeyU',         note: 'F#', semi: 6,  hint: 'U', leftPct: 10.2 },
-    { code: 'KeyI',         note: 'G#', semi: 8,  hint: 'I', leftPct: 24.4 },
-    { code: 'KeyO',         note: 'A#', semi: 10, hint: 'O', leftPct: 38.6 },
-    { code: 'BracketLeft',  note: 'C#', semi: 13, hint: '[', leftPct: 67.2 },
-    { code: 'BracketRight', note: 'D#', semi: 15, hint: ']', leftPct: 81.4 }
+  // Easy mode: 8 chords mapped to ZAQ1 (cols 1-4) and XSW2 (cols 5-8), rendered top-to-bottom like keyboard
+  const EASY_SLOTS = [
+    { idx: 3, code: 'Digit1', hint: '1' }, { idx: 7, code: 'Digit2', hint: '2' },
+    { idx: 2, code: 'KeyQ',   hint: 'Q' }, { idx: 6, code: 'KeyW',   hint: 'W' },
+    { idx: 1, code: 'KeyA',   hint: 'A' }, { idx: 5, code: 'KeyS',   hint: 'S' },
+    { idx: 0, code: 'KeyZ',   hint: 'Z' }, { idx: 4, code: 'KeyX',   hint: 'X' }
+  ];
+
+  const DESKTOP_WHITE_KEYS = [
+    { code: 'KeyH',      note: 'C',  semi: 0,  hint: 'H' },
+    { code: 'KeyJ',      note: 'D',  semi: 2,  hint: 'J' },
+    { code: 'KeyK',      note: 'E',  semi: 4,  hint: 'K' },
+    { code: 'KeyL',      note: 'F',  semi: 5,  hint: 'L' },
+    { code: 'Semicolon', note: 'G',  semi: 7,  hint: ';' },
+    { code: 'Quote',     note: 'A',  semi: 9,  hint: "'" },
+    { code: 'Enter',     note: 'B',  semi: 11, hint: '↵' },
+    { code: 'Backslash', note: 'C',  semi: 12, hint: '\\' }
+  ];
+
+  const DESKTOP_BLACK_KEYS = [
+    { code: 'KeyU',         note: 'C#', semi: 1,  hint: 'U', leftPct: 8.6 },
+    { code: 'KeyI',         note: 'D#', semi: 3,  hint: 'I', leftPct: 21.0 },
+    { code: 'KeyP',         note: 'F#', semi: 6,  hint: 'P', leftPct: 45.75 },
+    { code: 'BracketLeft',  note: 'G#', semi: 8,  hint: '[', leftPct: 58.1 },
+    { code: 'BracketRight', note: 'A#', semi: 10, hint: ']', leftPct: 70.5 }
+  ];
+
+  // Performance mode: diagonal right-hand orientation (C to C)
+  const PERF_WHITE_KEYS = [
+    { code: 'KeyM',   note: 'C', semi: 0,  hint: 'M' },
+    { code: 'KeyK',   note: 'D', semi: 2,  hint: 'K' },
+    { code: 'KeyO',   note: 'E', semi: 4,  hint: 'O' },
+    { code: 'Digit0', note: 'F', semi: 5,  hint: '0' },
+    { code: 'Comma',  note: 'G', semi: 7,  hint: ',' },
+    { code: 'KeyL',   note: 'A', semi: 9,  hint: 'L' },
+    { code: 'KeyP',   note: 'B', semi: 11, hint: 'P' },
+    { code: 'Minus',  note: 'C', semi: 12, hint: '-' }
+  ];
+
+  const PERF_BLACK_KEYS = [
+    { code: 'KeyJ',      note: 'C#', semi: 1,  hint: 'J', leftPct: 8.6 },
+    { code: 'KeyI',      note: 'D#', semi: 3,  hint: 'I', leftPct: 21.0 },
+    { code: 'Digit9',    note: 'F#', semi: 6,  hint: '9', leftPct: 45.75 },
+    { code: 'Period',    note: 'G#', semi: 8,  hint: '.', leftPct: 58.1 },
+    { code: 'Semicolon', note: 'A#', semi: 10, hint: ';', leftPct: 70.5 }
   ];
 
   // =========================================================================
@@ -994,13 +1165,42 @@
   // =========================================================================
   const synth = new KeyaccordionEngine();
   const state = {
+    mode: 'desktop', // 'desktop' | 'performance' | 'easy'
     fifthsOffset: 1, // Starts on F, C, G, D, A
-    leadOctave: 0,   // Base F4 (MIDI 65)
+    stradellaInput: 'F, C, G, D, A',
+    easyInput: 'C, F, G, Am, Dm, Em, Bb, G7',
+    leadOctave: 0,   // Base C4 (MIDI 60)
     padMode: 'STRUM', // 'STRUM' | 'RIBBON'
     activeChord: { name: 'C MAJ', notes: [60, 64, 67] },
     lastStrumString: -1,
-    keyMap: new Map() // event.code -> { triggerDown, triggerUp, el }
+    keyMap: new Map() // event.code -> { zone, down, up, el }
   };
+
+  function getChordRoots() {
+    const parsed = state.stradellaInput
+      .split(/[\s,]+/)
+      .map(parseRootNote)
+      .filter(Boolean);
+    const fallback = FIFTHS_RING.slice(state.fifthsOffset, state.fifthsOffset + 5);
+    const out = [];
+    for (let i = 0; i < 5; i++) {
+      out.push(parsed[i] || fallback[i] || FIFTHS_RING[i]);
+    }
+    return out;
+  }
+
+  function getEasyChords() {
+    const parsed = state.easyInput
+      .split(/[\s,]+/)
+      .map(parseChordSpec)
+      .filter(Boolean);
+    const defaults = ['C', 'F', 'G', 'Am', 'Dm', 'Em', 'Bb', 'G7'].map(parseChordSpec);
+    const out = [];
+    for (let i = 0; i < 8; i++) {
+      out.push(parsed[i] || defaults[i]);
+    }
+    return out;
+  }
 
   function getStradellaNotes(rootObj, type) {
     const r = rootObj.bass;
@@ -1037,17 +1237,67 @@
       if (v.zone === 'stradella') state.keyMap.delete(k);
     }
 
-    STRADELLA_ROWS.forEach(row => {
+    if (state.mode === 'easy') {
+      const chords = getEasyChords();
+      stradellaGrid.style.gridTemplateRows = 'repeat(4, 1fr)';
+
+      for (let r = 0; r < 4; r++) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'stradella-row';
+        rowEl.style.gridTemplateColumns = 'repeat(2, 1fr)';
+
+        for (let c = 0; c < 2; c++) {
+          const slot = EASY_SLOTS[r * 2 + c];
+          const chord = chords[slot.idx];
+
+          const btn = document.createElement('div');
+          btn.className = 's-btn maj';
+          btn.innerHTML = `<span class="chord-name">${chord.name}</span><span class="key-hint">${slot.hint}</span>`;
+
+          const down = () => {
+            btn.classList.add('active');
+            synth.noteOn(slot.code, chord.notes, { gain: 0.28, isLead: false });
+            state.activeChord = { name: chord.name, notes: chord.notes };
+            document.getElementById('chord-display').textContent = chord.name;
+          };
+          const up = () => {
+            btn.classList.remove('active');
+            synth.noteOff(slot.code);
+          };
+
+          btn.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+          btn.addEventListener('pointerup', up);
+          btn.addEventListener('pointerleave', up);
+
+          rowEl.appendChild(btn);
+          state.keyMap.set(slot.code, { zone: 'stradella', down, up, el: btn });
+        }
+        stradellaGrid.appendChild(rowEl);
+      }
+
+      document.getElementById('fifths-display').textContent = 'EASY (8)';
+      return;
+    }
+
+    const roots = getChordRoots();
+    const isPerf = state.mode === 'performance';
+    const colCount = isPerf ? 4 : 5;
+    const rows = isPerf ? PERF_STRADELLA_ROWS : DESKTOP_STRADELLA_ROWS;
+
+    stradellaGrid.style.gridTemplateRows = `repeat(${rows.length}, 1fr)`;
+
+    rows.forEach(row => {
       const rowEl = document.createElement('div');
       rowEl.className = 'stradella-row';
+      rowEl.style.gridTemplateColumns = `54px repeat(${colCount}, 1fr)`;
 
       const lbl = document.createElement('div');
       lbl.className = 'row-label';
       lbl.textContent = row.label;
       rowEl.appendChild(lbl);
 
-      for (let col = 0; col < 5; col++) {
-        const rootObj = FIFTHS_RING[state.fifthsOffset + col];
+      for (let col = 0; col < colCount; col++) {
+        const rootObj = roots[col];
         const code = row.keys[col];
         const suffix = row.type === 'bass' ? '' : row.type === 'maj' ? 'M' : row.type === 'min' ? 'm' : '7';
         const displayName = `${rootObj.name}${suffix}`;
@@ -1080,9 +1330,9 @@
       stradellaGrid.appendChild(rowEl);
     });
 
-    const first = FIFTHS_RING[state.fifthsOffset].name;
-    const last = FIFTHS_RING[state.fifthsOffset + 4].name;
-    document.getElementById('fifths-display').textContent = `${state.fifthsOffset - 1} (${first}–${last})`;
+    const first = roots[0].name;
+    const last = roots[colCount - 1].name;
+    document.getElementById('fifths-display').textContent = `${first}–${last}`;
   }
 
   // Build Right-Hand Piano
@@ -1091,6 +1341,13 @@
   function renderPiano() {
     whiteKeysEl.innerHTML = '';
     pianoWrap.querySelectorAll('.b-key').forEach(el => el.remove());
+    for (const [k, v] of state.keyMap) {
+      if (v.zone === 'piano') state.keyMap.delete(k);
+    }
+
+    const usePerfRight = state.mode === 'performance' || state.mode === 'easy';
+    const whiteKeys = usePerfRight ? PERF_WHITE_KEYS : DESKTOP_WHITE_KEYS;
+    const blackKeys = usePerfRight ? PERF_BLACK_KEYS : DESKTOP_BLACK_KEYS;
 
     const bindKey = (item, el) => {
       const down = () => {
@@ -1108,7 +1365,7 @@
       state.keyMap.set(item.code, { zone: 'piano', down, up, el });
     };
 
-    RIGHT_WHITE_KEYS.forEach(item => {
+    whiteKeys.forEach(item => {
       const el = document.createElement('div');
       el.className = 'w-key';
       el.innerHTML = `<span class="note-lbl">${item.note}</span><span class="key-lbl">${item.hint}</span>`;
@@ -1116,7 +1373,7 @@
       bindKey(item, el);
     });
 
-    RIGHT_BLACK_KEYS.forEach(item => {
+    blackKeys.forEach(item => {
       const el = document.createElement('div');
       el.className = 'b-key';
       el.style.left = `${item.leftPct}%`;
@@ -1125,6 +1382,76 @@
       bindKey(item, el);
     });
   }
+
+  // Mode Switcher & Chord Input Controller
+  const chordInput = document.getElementById('chord-input');
+  const chordInputLbl = document.getElementById('chord-input-lbl');
+
+  function setMode(newMode) {
+    synth.panic();
+    document.querySelectorAll('.s-btn.active, .w-key.active, .b-key.active').forEach(el => el.classList.remove('active'));
+    state.mode = newMode;
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === newMode);
+    });
+
+    if (newMode === 'easy') {
+      document.getElementById('left-title').textContent = 'Left Hand // Easy Chords';
+      document.getElementById('left-hint').textContent = '8 Chords (ZAQ1 / XSW2)';
+      chordInputLbl.textContent = 'Easy Chords (8)';
+      chordInput.value = state.easyInput;
+      document.getElementById('right-oct-hint').textContent = '[[ / ]] Octave';
+      document.getElementById('footer-left-hint').innerHTML =
+        '<kbd>Z</kbd><kbd>A</kbd><kbd>Q</kbd><kbd>1</kbd> &amp; <kbd>X</kbd><kbd>S</kbd><kbd>W</kbd><kbd>2</kbd> Chords &nbsp;|&nbsp; Diagonal Lead';
+      document.getElementById('footer-right-hint').innerHTML =
+        '<kbd>[</kbd>/<kbd>]</kbd> Octave &nbsp;|&nbsp; <kbd>Esc</kbd> Panic';
+    } else if (newMode === 'performance') {
+      document.getElementById('left-title').textContent = 'Left Hand // Inverted 4-Set';
+      document.getElementById('left-hint').textContent = '[← / →] Shift 5ths';
+      chordInputLbl.textContent = 'Chord Sets (4 used)';
+      chordInput.value = state.stradellaInput;
+      document.getElementById('right-oct-hint').textContent = '[[ / ]] Octave';
+      document.getElementById('footer-left-hint').innerHTML =
+        '<kbd>Z/X/C</kbd> <kbd>A/S/D</kbd> <kbd>Q/W/E</kbd> <kbd>1/2/3</kbd> Min/Maj/Bass &nbsp;|&nbsp; Diagonal Lead';
+      document.getElementById('footer-right-hint').innerHTML =
+        '<kbd>[</kbd>/<kbd>]</kbd> Octave &nbsp;|&nbsp; <kbd>Esc</kbd> Panic';
+    } else {
+      document.getElementById('left-title').textContent = 'Left Hand // Stradella Matrix';
+      document.getElementById('left-hint').textContent = '[← / →] Shift 5ths';
+      chordInputLbl.textContent = 'Chord Sets (5)';
+      chordInput.value = state.stradellaInput;
+      document.getElementById('right-oct-hint').textContent = '[- / =] Octave';
+      document.getElementById('footer-left-hint').innerHTML =
+        '<kbd>1</kbd>–<kbd>5</kbd> 7th &nbsp;|&nbsp; <kbd>Q</kbd>–<kbd>T</kbd> Min &nbsp;|&nbsp; <kbd>A</kbd>–<kbd>G</kbd> Maj &nbsp;|&nbsp; <kbd>Z</kbd>–<kbd>B</kbd> Bass';
+      document.getElementById('footer-right-hint').innerHTML =
+        '<kbd>6</kbd>–<kbd>0</kbd> Setlist Voices &nbsp;|&nbsp; <kbd>Esc</kbd> Panic';
+    }
+
+    renderStradella();
+    renderPiano();
+  }
+
+  document.getElementById('mode-bar').addEventListener('click', e => {
+    const btn = e.target.closest('.mode-btn');
+    if (btn && btn.dataset.mode) setMode(btn.dataset.mode);
+  });
+
+  chordInput.addEventListener('input', () => {
+    if (state.mode === 'easy') {
+      state.easyInput = chordInput.value;
+    } else {
+      state.stradellaInput = chordInput.value;
+    }
+    renderStradella();
+  });
+
+  chordInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      chordInput.blur();
+    }
+  });
 
   // =========================================================================
   // 5. TOUCHPAD CONTROLLER (OMNICHORD STRUMPLATE + KEYTAR RIBBON)
@@ -1253,6 +1580,7 @@
   // =========================================================================
   window.addEventListener('keydown', e => {
     if (e.repeat) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
     // Prevent browser defaults for performance keys
     if (['Space', 'Tab', 'ArrowLeft', 'ArrowRight', 'Quote', 'Slash'].includes(e.code)) {
@@ -1278,35 +1606,47 @@
       return;
     }
 
-    // Setlist Voice Switching (6 - 0)
-    const slotIdx = synth.patches.findIndex(p => p.slotKey === e.code);
-    if (slotIdx !== -1) {
-      synth.selectPatch(slotIdx);
-      renderSetlist();
-      return;
+    // Setlist Voice Switching (6 - 0 in Desktop; disabled in Performance/Easy where 9/0 are notes)
+    if (state.mode === 'desktop') {
+      const slotIdx = synth.patches.findIndex(p => p.slotKey === e.code);
+      if (slotIdx !== -1) {
+        synth.selectPatch(slotIdx);
+        renderSetlist();
+        return;
+      }
     }
 
     // Circle of Fifths Shift (Left/Right Arrows)
-    if (e.code === 'ArrowLeft' && state.fifthsOffset > 0) {
-      state.fifthsOffset--;
-      renderStradella();
-      return;
-    }
-    if (e.code === 'ArrowRight' && state.fifthsOffset < FIFTHS_RING.length - 5) {
-      state.fifthsOffset++;
-      renderStradella();
-      return;
+    if (state.mode !== 'easy') {
+      if (e.code === 'ArrowLeft' && state.fifthsOffset > 0) {
+        state.fifthsOffset--;
+        state.stradellaInput = FIFTHS_RING.slice(state.fifthsOffset, state.fifthsOffset + 5).map(r => r.name).join(', ');
+        chordInput.value = state.stradellaInput;
+        renderStradella();
+        return;
+      }
+      if (e.code === 'ArrowRight' && state.fifthsOffset < FIFTHS_RING.length - 5) {
+        state.fifthsOffset++;
+        state.stradellaInput = FIFTHS_RING.slice(state.fifthsOffset, state.fifthsOffset + 5).map(r => r.name).join(', ');
+        chordInput.value = state.stradellaInput;
+        renderStradella();
+        return;
+      }
     }
 
-    // Lead Octave Shift (- / =)
-    if (e.code === 'Minus' && state.leadOctave > -2) {
+    // Lead Octave Shift (- / = in Desktop, [ / ] in Performance & Easy)
+    const octDownCode = state.mode === 'desktop' ? 'Minus' : 'BracketLeft';
+    const octUpCode = state.mode === 'desktop' ? 'Equal' : 'BracketRight';
+    if (e.code === octDownCode && state.leadOctave > -2) {
       state.leadOctave--;
-      document.getElementById('oct-display').textContent = `${state.leadOctave} (F${4 + state.leadOctave})`;
+      const sign = state.leadOctave > 0 ? '+' : '';
+      document.getElementById('oct-display').textContent = `${sign}${state.leadOctave} (C${4 + state.leadOctave})`;
       return;
     }
-    if (e.code === 'Equal' && state.leadOctave < 2) {
+    if (e.code === octUpCode && state.leadOctave < 2) {
       state.leadOctave++;
-      document.getElementById('oct-display').textContent = `+${state.leadOctave} (F${4 + state.leadOctave})`;
+      const sign = state.leadOctave > 0 ? '+' : '';
+      document.getElementById('oct-display').textContent = `${sign}${state.leadOctave} (C${4 + state.leadOctave})`;
       return;
     }
 
