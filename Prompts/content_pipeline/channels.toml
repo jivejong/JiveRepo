@@ -1,0 +1,63 @@
+# Single source of truth for channel limits and mechanical rules.
+# Read by checks.py (enforcement), fanout_agents.py (shown to agents) and approve.py (final lint).
+# Platform rules change: re-verify these numbers before each quarter.
+
+[global]
+banned_phrases = [
+  "game-changer", "game changer", "game-changing", "mind-blowing", "insane", "revolutionary",
+  "groundbreaking", "blazing fast", "supercharge", "unleash", "next-level", "10x",
+]
+
+[x_thread]
+max_weighted_chars = 280        # standard X limit; URLs count url_weight regardless of length
+url_weight = 23
+max_hashtags = 0
+demo_seconds = 25               # shot list is generated from attested.demo_steps, split evenly
+required_links_any = ["live_url", "github_url"]
+
+[bluesky]
+max_graphemes = 300             # mirror of the X thread; checked on the expanded text
+
+[linkedin]
+min_words = 180
+max_words = 280
+hook_max_chars = 210            # the first sentence must finish before the feed's "see more" cut
+max_hashtags = 3
+must_end_with_question = true
+max_single_sentence_paragraphs = 2
+forbidden_openers = [
+  '^(i.m|i am|we.re|we are)\s+(thrilled|excited|delighted|proud|humbled)',
+  '^(excited|thrilled|delighted|proud)\s+to\s+(announce|share|launch)',
+]
+
+[substack]
+sections = 4                    # Problem / Boundaries / Verified internals / Trade-offs
+full_min_words = 800
+full_max_words = 1400
+outline_max_words = 400         # used when draft_mode = "outline" (default for philosophy_paper)
+max_hashtags = 0
+
+[hacker_news]
+prefix = "Show HN: "
+title_max_chars = 80            # HN limit, inclusive, prefix included
+max_hashtags = 0
+emoji_allowed = false
+outline_min_bullets = 4         # what it is / constraint that shaped it / what it leaves out / feedback wanted
+extra_banned = [
+  "best", "fastest", "greatest", "ultimate", "perfect", "amazing", "incredible", "powerful", "seamless",
+]
+
+[reddit]
+title_max_chars = 300
+max_hashtags = 0
+required_links_any = ["github_url", "live_url"]
+
+# Per-subreddit checklist lines are printed into drafts/reddit.md. They are reminders, not enforcement.
+[reddit.subs."r/webdev"]
+note = "Self-promotion is restricted here (historically to a weekly showoff thread). Read the sidebar and pick the right day/flair before posting."
+[reddit.subs."r/javascript"]
+note = "Check the sidebar for self-promotion and ratio rules; engage in comments, do not drop a link and leave."
+[reddit.subs."r/LocalLLaMA"]
+note = "On-topic only for local/open-weight models. A cloud-API app will likely be removed unless it has a local path."
+[reddit.subs."r/dataengineering"]
+note = "Check the sidebar for the self-promotion thread and flair rules."

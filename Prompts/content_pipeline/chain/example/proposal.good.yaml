@@ -1,0 +1,15 @@
+core_thesis: {text: "A notes app in one HTML file and one script, with no build step, weighing {{bundle.code_gz}} gzipped.", quote: "The whole app is one HTML file and one script, `app.js`. There is no build step.", where: "README.md, Constraints"}
+anti_pattern: {status: not_stated}
+pattern: {status: n/a}
+deterministic_boundary: {status: n/a}
+known_limits:
+  - {text: "Notes live in one browser and do not sync between devices.", quote: "Notes are stored per browser and are not synced between devices.", where: "README.md, Known limits"}
+  - {text: "Search speed with very many notes is untested and may be slow.", quote: "Search may be slow with a very large number of notes; this has not been tested.", where: "README.md, Known limits"}
+non_goals:
+  - {text: "Collaboration, accounts and rich text are out of scope.", quote: "Collaboration, accounts and rich text are out of scope.", where: "README.md, Non-goals"}
+demo_steps:
+  - {text: "Persistence uses the browser's local storage.", quote: "It stores notes in `localStorage`", where: "README.md"}
+hooks:
+  - {text: "Most notes apps ship a build chain for what one script and one page can do.", facts: [bundle.code_gz]}
+not_stated: [anti_pattern]
+author_questions: ["What do you replace in a typical stack with this?"]

@@ -1,0 +1,8 @@
+{
+  "drop_id": "example-tiny-notes",
+  "pillar_type": "vanilla_web_app",
+  "facts": {"bundle.code_gz": "3.1 KiB", "counts.files": "2"},
+  "links": {"live_url": "https://example.test/tiny_notes/", "github_url": "https://github.example/jive/tiny_notes"},
+  "allowed_literals": [],
+  "demo_steps": ["open the page", "add a note", "reload and see it persist"]
+}

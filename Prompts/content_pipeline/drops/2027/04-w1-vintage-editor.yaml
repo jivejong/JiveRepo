@@ -1,0 +1,58 @@
+# ==============================================================================
+# DROP MANIFEST v2   (every key below is read by something; unknown keys are errors)
+# Evidence tiers:  source/links -> Stage 1 measures them (verified)
+#                  attested     -> YOU declare them; agents state them as your claims
+#                  editorial    -> voice only; digits are forbidden, use {{placeholders}}
+# Stage 1 refuses any value that still contains the word TODO.
+# ==============================================================================
+schema_version: 2
+drop_id: "2027-04-w1-vintage-editor"
+month_theme: "Modernization Without Replacement"
+publish_date: "2027-04-06"                  # a Tuesday; quoted so YAML keeps it a string
+pillar_type: "vanilla_web_app"              # vanilla_web_app | agentic_app | philosophy_paper | system_pipeline | prompt_spec
+
+source:
+  repo_path: "Websites/vintage_editor"      # relative to --repo-root
+  readme_path: "README.md"                  # relative to repo_path
+  entry_files:                              # relative to repo_path; head+tail excerpts go to agents
+    - "js/main.js"
+    - "sw.js"
+  # Everything under repo_path is measured except these globs (fnmatch, matched against the full relative path).
+  # Omit to use the defaults (tests, docs, *.md, LICENSE, .github).
+  # measure_exclude: ["tests/*", "docs/*", "*.md"]
+  count_globs:                              # verified counts, usable as {{counts.<name>}}; 0 matches is an error
+    skins: "TODO: glob that matches exactly one file per skin, e.g. css/skins/*.css"
+  expected_external_origins: []             # origins the app is ALLOWED to load; anything else fails extraction
+
+links:
+  live_url: "https://jivejong.github.io/Websites/vintage_editor/"      # verify: a project page normally includes the repo name; run with --online
+  github_url: "https://github.com/jivejong/JiveRepo/tree/main/Websites/vintage_editor"   # prefer a commit permalink on publish day
+  hn_submit_url: null                       # null -> live_url (HN readers want something they can try)
+  zenodo_doi: null                          # required for philosophy_paper
+
+editorial:
+  # No hand-typed digits here. Placeholders resolve from verified facts at Stage 1; an unknown placeholder is an error.
+  core_thesis: "The browser is already a framework: a {{counts.skins}}-skin offline PWA notepad in {{bundle.code_gz}} of gzipped code with {{deps.phrase}}."
+  anti_pattern_attacked: "Reaching for a framework and a build toolchain for a plain-text utility."
+  target_audience:
+    - "Frontend and full-stack engineers"
+    - "Tech leads tired of dependency bloat"
+
+attested:                                   # facts only YOU can vouch for
+  terms: ["C64", "Amiga", "IBM 5150"]       # proper nouns containing digits that agents may write verbatim
+  known_limits:                             # required by linkedin/substack; restated honestly, never softened
+    - "TODO: e.g. notes live only in this browser's storage; no sync"
+  non_goals:                                # required by hacker_news; becomes the 'what it leaves out' bullet
+    - "TODO: what it deliberately does not do"
+  demo_steps:                               # required by x_thread.include_demo_script; shot list is built from these
+    - "TODO: open the page and type a few lines"
+    - "TODO: switch skins"
+    - "TODO: go offline and reload"
+
+channels:
+  x_thread:    {enabled: true, max_posts: 5, include_demo_script: true}
+  bluesky:     {enabled: true}              # mirrors the X thread; Python only, no LLM call
+  linkedin:    {enabled: true}
+  substack:    {enabled: false}             # draft_mode: full | outline (default: outline for philosophy_paper)
+  hacker_news: {enabled: true}
+  reddit:      {enabled: true, subreddits: ["r/webdev", "r/javascript"]}

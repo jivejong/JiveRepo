@@ -1,0 +1,51 @@
+# Per-channel, per-pillar steering. Only the matching overlay is sent to the agent.
+# Write numbers only as {{placeholders}}; the agent copies them and Python substitutes verified values.
+
+[x_thread]
+vanilla_web_app = """
+Lead with {{bundle.code_gz}} gzipped and {{deps.phrase}}. Say plainly what that figure covers (code only) and that the
+full payload including fonts and images is {{bundle.total}}. Frame it against dependency-heavy toolchains without
+naming or mocking a specific project.
+"""
+agentic_app = """
+Lead with the agentic pattern in attested.pattern and what the deterministic boundary owns (attested.deterministic_boundary).
+The model is {{models.default}} if that fact exists. Do not claim behavior beyond verified/attested.
+"""
+philosophy_paper = """
+Lead with the sharpest claim in editorial.core_thesis. Anchor the thread with {{links.doi_url}}.
+"""
+system_pipeline = """
+Lead with the strongest verified fact you have (service count, test files, languages, notebooks). Do not claim outage
+recovery, throughput or latency unless it appears under attested.
+"""
+prompt_spec = """
+Lead with the failure mode in attested.known_limits or editorial.anti_pattern_attacked that this spec prevents. Quote at most
+two rule IDs or rule texts in backticks, verbatim from verified.specs.
+"""
+
+[linkedin]
+vanilla_web_app = "Angle: architecture trade-offs and non-functional requirements (payload, offline behavior, maintenance cost). Use attested.known_limits for the trade-offs."
+agentic_app = "Angle: where the deterministic boundary sits and why. Use attested.pattern and attested.deterministic_boundary."
+philosophy_paper = "Angle: the argument and what it changes in practice. Anchor with the DOI link in the first comment (generated)."
+system_pipeline = "Angle: failure modes and recovery design, only as far as verified/attested facts support."
+prompt_spec = "Angle: the coding-agent failure mode this spec constrains, and one rule that does the work."
+
+[substack]
+philosophy_paper = """
+Outline mode. Each section body is at most two sentences stating the intent of that section. Offer up to three pull_quotes
+copied verbatim from source_context.abstract or source_context.readme. Do not write the essay.
+"""
+default = """
+Full mode. Follow the four-section structure. Section 3 may only describe internals visible in source_context or verified.
+Section 4 must restate attested.known_limits honestly; do not add limitations that are not listed.
+"""
+
+[hacker_news]
+default = """
+Titles: three candidates WITHOUT the 'Show HN: ' prefix (Python adds it). Plain, specific, no adjectives of quality.
+comment_outline: exactly the four topics (what it is, the constraint that shaped it, what it leaves out from attested.non_goals,
+what feedback you want). Short fact bullets only; the author writes the real comment.
+"""
+
+[reddit]
+default = "One post per subreddit in channel_config.subreddits. Title states what it is. Body: 3-6 short sentences, one link placeholder, ends by asking for specific feedback. Match each community's norms; no cross-post boilerplate."
