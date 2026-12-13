@@ -313,7 +313,7 @@ Deliberate behavior SPEC.md lacks. Recommend adding it through the requirements 
 | D-2 | SPEC R-012, R-017, R-019, DEC-4: `200 []` for unknown ID | Code returns 404 (U-2) |
 | D-3 | SPEC DC-12: no unique constraint on offer_decision.application_id | uk_offer_decision_application exists |
 | D-4 | SPEC to_build R-029 and the to_delete list are pending | Done in 8b80429 |
-| D-5 | SPEC assumptions_and_debt describes open debt | Fixed in 8b80429: password fallback, static NumberFormat, locking and uniqueness, Retry-After and fetch timeouts, input validation, bio null check, machine stop, verify-error exit code, PipelineActions terminal set, test count |
+| D-5 | SPEC assumptions_and_debt describes open debt | Fixed in 8b80429 (duplicate creation can still race): password fallback, static NumberFormat, stage locking and offer uniqueness, Retry-After and fetch timeouts, input validation, bio null check, machine stop, verify-error exit code, PipelineActions terminal set, test count |
 | D-6 | SPEC constraint: proxy hardcoded to localhost:8080 | FE/vite.config.js:21 reads VITE_API_TARGET |
 | D-7 | README.md:376: interview is 5-6 turns | Schema allows 5 to 8 (MockInterviewGenerator:148-149) |
 | D-8 | README.md:165: eight entities | 10 `@Entity` classes |
@@ -363,12 +363,12 @@ Lines: 62
 
 ### TT-005 AI failure-mode tests outside acceptance criteria
 
-Location: JT/ai/AiCandidateProfileServiceTest.java:193-202,218-244
-Class: UNCLEAR (names no R-ID); failure modes not in R-014's verification
+Location: JT/ai/AiCandidateProfileServiceTest.java:193-202
+Class: UNCLEAR (names no R-ID); failure mode not in R-014's verification
 Rule: tier rule
 Tied to: none
-Action: drop, unless P-4 is added to SPEC, which would make two of the three ACCEPTANCE
-Lines: 40
+Action: drop. The blank bio and fitRationale tests became ACCEPTANCE with SPEC 1.1
+Lines: 10
 
 ### TT-006 Leftovers of the removed 409 probe
 
@@ -441,6 +441,15 @@ Rule: B11
 Tied to: T-007
 Action: delete with its code
 Lines: 9
+
+### TT-014 Unknown-ID interview listing test (Should item)
+
+Location: JT/ai/MockInterviewServiceTest.java:200-203
+Class: UNCLEAR (names no R-ID); requirement is R-017, a SHOULD
+Rule: tier rule
+Tied to: none
+Action: drop
+Lines: 4
 
 ## 6. Clarity findings
 
@@ -628,6 +637,33 @@ Lines: 4
 **U-3. `OfferDecision.usedFallbackOccupation()`** is on SPEC's to_delete list but JobApplicationController:366 now calls it. Keep it and drop the list entry?
 
 **U-4. Local overrides.** Does your config/local.yml set any of `gemini.reasoning-effort`, `gemini.temperature.*`, `gemini.max-completion-tokens`, `gemini.*-timeout`, `simpsons.base-url` or `simpsons.*-timeout`? If so, T-003 changes behavior for you.
+
+## 10. User decisions (2026-12-13)
+
+SPEC.md is now version 1.1. The sections above describe the review against 1.0.
+
+- U-1: HIRED blocks re-application (DEC-35). `PipelineStage.isActive()` stays; TC-002 gives it a caller in main code.
+- U-2: 404 for unknown application IDs (DEC-36). The existence checks stay.
+- U-3: keep `usedFallbackOccupation()` (DEC-37).
+- U-4: open. The tracked template and README set only the DB password and Gemini key; the log notes an unused `groq:` block. `config/local.yml` was not read.
+- P-1 to P-10 added to SPEC (DEC-38). D-1 to D-11 corrected.
+- Test counts after SPEC 1.1: 80 ACCEPTANCE, 26 beyond tier, 7 REDUNDANT, 2 COUPLED, 1 ORPHAN (of 116). Removable test lines: 596.
+
+**Approved (all Low risk):** T-001, T-002, T-004, T-005, T-006, T-007, T-009, T-010, T-011, T-012, T-013, T-015, T-016, T-017, TC-002, TC-003, TC-004, TC-005, TC-006, TC-007, TC-011, TC-012, TC-013, TC-014, TC-015, TC-016, TC-017, and TT-013 (removed with T-007).
+
+**Awaiting decision:**
+
+| ID | Recommendation | Reason |
+| --- | --- | --- |
+| T-003 | decline | Externalized settings are normal Spring practice in a public app; the saving is mostly accessors; risks a silent local override |
+| T-008 | decline | About 34 lines for rewiring a controller and two test classes, and it breaks the controller, service, repository shape |
+| T-014 | decline | Protects the audit trail on a MUST invariant for 17 lines. TC-007 then needs a small extraction |
+| TC-001 | approve | The one method that is hard to follow; private helpers leave the store's transaction boundaries alone |
+| TC-008 | decline | No frontend unit tests; checking needs live Gemini and a database |
+| TC-009 | decline | T-011 shrinks it first; look again afterwards |
+| TC-010 | decline | Mostly markup |
+| TT-003, TT-006, TT-008, TT-009 | approve | No coverage lost (TT findings carried no risk rating; these rate Low) |
+| TT-001, TT-002, TT-004, TT-005, TT-007, TT-010, TT-011, TT-012, TT-014 | decline | Each is the only check on behavior being kept |
 
 ## 9. Gate report
 

@@ -63,9 +63,9 @@ second Gemini call, extend offer, and New requisition.
 - **Wait on committed renders.** A `waitForSelector` can match the *previous* render's list and let
   assertions read stale DOM. Every step waits for the API response it triggered and then for that
   panel's loading indicator to detach.
-- **Chromium logs any non-2xx fetch as a console error.** The deliberate 409 trips a naive
-  "no console errors" check, so it is filtered explicitly and asserted to occur exactly once;
-  the same treatment as StrictMode's `ERR_ABORTED`.
+- **Chromium logs any non-2xx fetch as a console error.** An expected 409 would trip a naive
+  "no console errors" check, so `verify-stage-b.mjs` separates 409s and asserts none occur;
+  StrictMode's `ERR_ABORTED` is filtered the same way.
 
 - **Auto-triggered POSTs need a ref guard, not just an AbortController.** StrictMode double-invokes
   effects in dev. Aborting cancels the browser's interest in the response, but the request has

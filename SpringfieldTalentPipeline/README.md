@@ -21,7 +21,7 @@ With JDK 21 installed, Postgres running, and `config/local.yml` filled in (all t
 .\gradlew.bat bootRun                                 # Windows
 
 curl http://localhost:8080/actuator/health            # expect "status":"UP" with db also UP
-curl -X POST http://localhost:8080/api/candidates/sync  # populate the pool, ~20s, first run only
+curl -X POST http://localhost:8080/api/candidates/sync  # populate the pool, ~20–30s, first run only
 curl "http://localhost:8080/api/candidates?q=szyslak"
 ```
 
@@ -104,7 +104,7 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 
 | Method | Path                   | Purpose                                                                                        |
 | ------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
-| `POST` | `/api/candidates/sync` | Full sync from The Simpsons API; upserts on `externalId`, ~20s                                 |
+| `POST` | `/api/candidates/sync` | Full sync from The Simpsons API; upserts on `externalId`, ~20–30s                              |
 | `GET`  | `/api/candidates?q=`   | Search/list. Case-insensitive substring on name and occupation; whole pool when `q` is omitted |
 
 ### Requisitions and matching
@@ -155,14 +155,14 @@ There is no `GET /api/requisitions` list endpoint: requisitions are read by id. 
 
 | Code  | When                                                                                                                                                                                             |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `409` | An invalid stage transition (the body carries the reachable stages), an offer on an application that is not at `OFFER`, or a second _active_ application for the same candidate/requisition pair |
-| `502` | The Simpsons API or Gemini is unreachable: the fault is upstream, not the caller's                                                                                                                |
+| `409` | An invalid stage transition (the body carries the reachable stages), an offer on an application that is not at `OFFER`, or a second application for the same candidate/requisition pair unless the earlier one was rejected or withdrawn |
+| `502` | The Simpsons API or Gemini is unreachable, or Gemini sends an unusable reply: the fault is upstream, not the caller's                                                                                                                |
 | `400` | Missing `targetKeywords` or `toStage`, non-positive `offerAmount`, applying to a non-`OPEN` requisition, feedback `sessionId` belonging to another application, or a feedback rating outside 1–5 |
 | `404` | Unknown id (including application sub-resources and feedback `sessionId`), or a cached AI profile that has never been generated                                                                      |
 
 ## Data model
 
-Eight entities. UUID primary keys throughout.
+Ten entities. UUID primary keys, except `OccupationWage`, which is keyed by SOC code.
 
 **`Candidate`**: synced from The Simpsons API, never hand-entered. `externalId` (the API's own character id) carries a unique constraint and is what makes a re-sync an update rather than a duplicate. `occupation` is free text and does the heavy lifting for matching; it is populated for all 1,182 characters. `age` is null for 94% of them and is never defaulted to 0. `phrases` is an ordered element collection, empty for 77%, and JPA maps it to a separate candidate_phrase`table rather than a column: so`SELECT phrases FROM candidate`will tell you no such column exists; join`candidate_phrase`on`candidate_id`and order by`phrase_order`instead.`characterStatus`is deliberately not called`status`, so it can never be confused with a pipeline stage.
 
@@ -172,7 +172,7 @@ an unchanged requisition does not invalidate every profile hanging off it.
 
 **`JobApplication`**: the candidate ↔ requisition join, and the actual pipeline record. Named `JobApplication` rather than `Application` to avoid colliding with SpringfieldTalentPipelineApplication`and Spring's own`ApplicationContext`vocabulary.`currentStage` is only ever changed through the state machine.
 
-**`StageTransition`**: the audit log, one row per move, written from a state machine listener. `fromStage` is null only on the synthetic row recording an application's creation.
+**`StageTransition`**: the audit log, one row per move, written by `PipelineService`. `fromStage` is null only on the synthetic row recording an application's creation.
 
 **`AiCandidateProfile`**: one per application, because fit is requisition-specific rather than a property of a candidate alone. Overwritten in place on regeneration.
 
@@ -318,7 +318,7 @@ An invalid move returns **409** with the current stage and what is actually reac
 
 That `allowedNextStages` list is read back out of the machine's own configuration rather than written down a second time, so the error message cannot drift from what is enforced.
 
-Every successful move writes a `stage_transition` audit row, recorded from a state machine listener: so rejected attempts write nothing. One active application per candidate/requisition pair is
+Every successful move writes a `stage_transition` audit row, written by `PipelineService`: so rejected attempts write nothing. One application per candidate/requisition pair, counting a hire as taken, is
 enforced in the service layer rather than as a unique constraint, deliberately: re-applying after a rejection or withdrawal has to stay possible.
 
 ## AI candidate profile
@@ -373,7 +373,7 @@ curl -X POST http://localhost:8080/api/applications/{id}/feedback \
 **Each generation adds a session rather than replacing the last one**, so attempts can be compared.
 This is the opposite of the AI profile, which overwrites in place - don't build anything that assumes an application has only one interview.
 
-Both features use `gemini-3.1-flash-lite`; an interview is 5-6 turns plus a closing assessment. Token cost has not been re-measured since the move from Groq's `gpt-oss` models.
+Both features use `gemini-3.1-flash-lite`; an interview is 5–8 turns plus a closing assessment. Token cost has not been re-measured since the move from Groq's `gpt-oss` models.
 
 ### The AI's assessment is not your feedback
 
