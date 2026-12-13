@@ -137,3 +137,27 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-13 ("Go with 2. Can we change the default port for this app so it doesn't interfere with the other?"); docker ps showed force-postgres on 5433.
 Traces: R-008, R-010, L-008
 Status: active
+
+## L-012 Slice 3: add T1 integration and bUnit tests for R-008..R-018 and R-020
+
+Date: 2026-12-13
+Stage: build
+Type: SLICE
+What: Added SuperHeroOps.Integration.Tests to SuperHeroOps.slnx with 16 xUnit, EF Core PostgreSQL, bUnit, and WebApplicationFactory tests verifying all remaining active must requirements against an isolated superheroops_test database on localhost:5434.
+Why: Satisfied T1 observable-behavior coverage for R-008..R-018 and R-020 without mutating the live superheroops database.
+Basis: ACTUAL
+Evidence: commit 44f23ae; dotnet test src/SuperHeroOps.Core.Tests (38 passed) and dotnet test src/SuperHeroOps.Integration.Tests (16 passed) = 54 passed, 0 failed, 0 skipped.
+Traces: R-008, R-009, R-010, R-011, R-012, R-013, R-014, R-015, R-016, R-017, R-018, R-020, L-008, L-011
+Status: active
+
+## L-013 Close out SPEC v1.0 trim and T1 verification
+
+Date: 2026-12-13
+Stage: close
+Type: CLOSE
+What: Closed out SPEC.md v1.0 (Tier T1) with 26 of 26 findings from TRIM-REPORT.md applied (24 in trim commits, TC-002 and TC-003 in Slice 2) and all 18 must requirements verified.
+Why: Full test suite is green at HEAD 44f23ae and close-out checks 1-7 pass.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, README.md, and final suite result 54 passed, 0 failed, 0 skipped (38 Core + 16 Integration/bUnit).
+Traces: L-012
+Status: active

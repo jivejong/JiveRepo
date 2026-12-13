@@ -10,14 +10,17 @@ effect is fiction, and the app draws a hard, visible line between the two.
 
 1. Browse real Chicago Police Department crime data by neighborhood (community area):
    a sortable list, then a crime-type breakdown for one area.
-2. Browse a seeded roster of ~566 superheroes and select one or more to compare.
-3. Confirm a deployment to a neighborhood. **This is the real → synthetic pivot point,**
-   marked explicitly in the UI with a banner, not just in code comments.
+2. Search or browse the seeded roster of 566 superheroes (autocomplete search with
+   results page, or paginated full checklist) and select one or more to compare.
+3. Review biographical details for the selected heroes (Step 1), then continue to
+   Impact Comparison (Step 2) — **the real → synthetic pivot point**, marked explicitly
+   in the UI with a banner, not just in code comments.
 4. See a deterministic, instant "projected effect" per hero per real crime category
    present in that neighborhood: a capped, illustrative percentage derived from the
    hero's powerstats relative to the rest of the roster. No LLM involved.
-5. Generate a short, LLM-written report per selected hero interpreting those numbers,
-   rendered side by side.
+5. Continue to Deployment Reports (Step 3, capped at 5 heroes) to view cached reports
+   or click Generate/Regenerate to request a short, LLM-written report per selected hero
+   interpreting those numbers, rendered side by side.
 
 ## Tech stack
 
@@ -33,15 +36,16 @@ effect is fiction, and the app draws a hard, visible line between the two.
 ```
 SuperHeroOps.slnx
 /src
-  SuperHeroOps.Core              domain models, intervention scoring logic
-  SuperHeroOps.Core.Tests        unit tests for the scoring math
+  SuperHeroOps.Core               domain models, intervention scoring logic
+  SuperHeroOps.Core.Tests         unit tests for the scoring math and disclaimer
+  SuperHeroOps.Integration.Tests  bUnit and PostgreSQL integration tests
   SuperHeroOps.Data               EF Core DbContext, migrations, seed loaders
   SuperHeroOps.Ingestion.Heroes   console app: one-time SuperheroAPI pull -> seed file
   SuperHeroOps.Ingestion.Crime    console app: bounded Socrata pull -> Postgres
-  SuperHeroOps.Web                 the Blazor Server app
+  SuperHeroOps.Web                the Blazor Server app
 /seed-data
   heroes.json                     build-time snapshot of the hero roster
-docker-compose.yml                local Postgres
+docker-compose.yml                local Postgres (host port 5434)
 .env.example                      template for required/optional local secrets
 ```
 
@@ -72,7 +76,8 @@ broken image link.
 Crime data comes from the Chicago Data Portal's Socrata API, dataset `ijzp-q8t2`
 ("Crimes - 2001 to Present"). `SuperHeroOps.Ingestion.Crime` pulls **only the trailing
 90 days** via a `$where` date filter: never the full multi-million-row table: and
-loads it straight into Postgres via EF Core. The 77 fixed Chicago community areas are
+reloads `crime_incidents` inside a single database transaction (clearing stale
+`intervention_scores` and `hero_reports` rows). The 77 fixed Chicago community areas are
 seeded from the Chicago Data Portal's own reference list, independent of the crime
 pull, so areas with zero incidents in the current window still show up.
 
@@ -104,6 +109,8 @@ mapped linearly onto a capped, illustrative "projected effect" percentage. See
 
 ## Local setup
 
+**Prerequisites:** `.NET 10 SDK` and `Docker` (for local PostgreSQL).
+
 1. **Copy `.env.example` to `.env`** and fill in:
    - `SUPERHERO_API_TOKEN`: required only to run hero ingestion yourself (sign in at
      superheroapi.com with GitHub). `heroes.json` is already checked in, so most
@@ -111,7 +118,7 @@ mapped linearly onto a capped, illustrative "projected effect" percentage. See
    - `GEMINI_API_KEY`: required to generate hero reports. Never commit it; `.env` is gitignored. `GEMINI_MODEL` optionally overrides the default model.
    - `SOCRATA_APP_TOKEN`: optional, avoids throttling on the crime pull.
    - `SUPERHEROOPS_DB_CONNECTION`: optional, overrides the local Postgres connection
-     string (defaults to match `docker-compose.yml`).
+     string (defaults to match `docker-compose.yml` on `localhost:5434`).
 
    Every entry point loads `.env` at startup, so a normal `dotnet run` picks it up
    automatically: no manual `export` needed.
@@ -142,26 +149,11 @@ dotnet run --project src/SuperHeroOps.Ingestion.Heroes
 Running the test suite:
 ```
 dotnet test src/SuperHeroOps.Core.Tests
+dotnet test src/SuperHeroOps.Integration.Tests
 ```
+Note: `SuperHeroOps.Integration.Tests` requires local Docker Postgres running on port `5434` (`docker compose up -d`) and uses an isolated `superheroops_test` database.
 
 ## Known limitations
 
-- `InterventionScore` and `HeroReport` rows are not automatically regenerated when
-  crime data is refreshed by a crime ingestion rerun. Recomputing scores/reports
-  against a newer crime pull currently requires triggering that separately from the
-  Deploy screen. This is a known limitation, not a bug.
 - Hero portraits are placeholders (see "Heroes" above): not a bug, a deliberate
   response to CDN bot protection rather than a workaround that hotlinks or scrapes it.
-- The comparison synthesis report (a single trade-off narrative across all selected
-  heroes, rather than one report per hero) is a stretch goal from the original build
-  plan and hasn't been built yet.
-- Deployment to a live GCP e2-micro instance is documented as the intended target but
-  hasn't happened yet: it's waiting on a cloud account, not a technical blocker.
-
-## v2.0 (deliberate future scope, not gaps)
-
-- **Map/GIS view.** v1 is a sortable list by design: a map is a real upgrade, not an
-  oversight, and it's scoped as its own follow-up rather than rushed into v1.
-- **A disaster/nationwide dataset as a separate vertical.** v1 is deliberately
-  single-vertical (Chicago crime only); pairing the same hero-deployment model against
-  a different real-world dataset is future scope, not scope creep into v1.
