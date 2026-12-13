@@ -152,40 +152,6 @@ for (var i = 0; i < incidents.Count; i += InsertBatchSize)
 Console.WriteLine();
 Console.WriteLine("Crime ingestion complete.");
 
-var areaNames = ChicagoCommunityAreas.All.ToDictionary(a => a.Id, a => a.Name);
-
-var topTypes = await db.CrimeIncidents
-    .GroupBy(c => c.PrimaryType)
-    .Select(g => new { Type = g.Key, Count = g.Count() })
-    .OrderByDescending(g => g.Count)
-    .Take(15)
-    .ToListAsync();
-
-Console.WriteLine();
-Console.WriteLine("Top primary crime types in the 90-day window:");
-foreach (var t in topTypes)
-{
-    Console.WriteLine($"  {t.Type,-25} {t.Count,6}");
-}
-
-var topAreas = await db.CrimeIncidents
-    .GroupBy(c => c.CommunityAreaId)
-    .Select(g => new { AreaId = g.Key, Count = g.Count() })
-    .OrderByDescending(g => g.Count)
-    .Take(10)
-    .ToListAsync();
-
-Console.WriteLine();
-Console.WriteLine("Top 10 community areas by incident count:");
-foreach (var a in topAreas)
-{
-    Console.WriteLine($"  {areaNames.GetValueOrDefault(a.AreaId, "?"),-25} {a.Count,6}");
-}
-
-var garfieldRidgeCount = await db.CrimeIncidents.CountAsync(c => c.CommunityAreaId == 56);
-Console.WriteLine();
-Console.WriteLine($"Garfield Ridge (community area 56) incident count in this window: {garfieldRidgeCount}");
-
 return 0;
 
 static string BuildPageUrl(string cutoffText, int limit, int offset)
