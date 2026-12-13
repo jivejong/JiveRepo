@@ -1382,3 +1382,24 @@ not it succeeded. `make eval` still reports both cleared and attempted, because 
 the definition. For v2, the attempted figure is the one the model was asked for.
 
 **Verified.** pytest 347, ruff clean. No SQL model changed. No Gemini calls.
+
+---
+
+## Consent is checked by the console backend
+
+**What was wrong.** docs/06 Phase 9 required that the chat endpoint not allow entry without consent.
+Only the SPA enforced it: any caller could `POST /batbot/start` and open a conversation that stores
+what is typed (audit FR-075).
+
+**Fix (2026-12-13, plan step 6).** `/batbot/start` requires `{"acknowledged": true}` and otherwise
+returns 400 without creating a conversation. The flag must be a JSON boolean; `"yes"` is rejected.
+The time is recorded as `consent_acknowledged_at` on the in-memory console session. No event field was
+added, so it is not in the warehouse and does not survive a restart.
+
+**Pathologies.** The audit also asked whether console sessions should have them on (FR-056). They stay
+on by decision: they corrupt only the observed stream, and console sessions are excluded from
+evaluation and from the baseline reference. A comment at `SessionRegistry.create`, docs/08 and a test
+now say so.
+
+**Verified.** pytest 352, ruff clean, `node --check` on the SPA script. The consent tests failed
+against the old endpoint. The browser flow was not clicked through. No SQL changed.

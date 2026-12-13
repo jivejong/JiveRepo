@@ -140,6 +140,9 @@ One view per stage, four stages.
 The terminal emits exactly the events the headless simulator emits. The console is an input device
 for the stage machine, not a reimplementation of it.
 
+Pathologies are on in console sessions by decision: they corrupt only the observed stream, and
+console sessions are excluded from evaluation and from the baseline reference.
+
 ---
 
 ## Bat bot
@@ -156,6 +159,11 @@ include it.
 ### Consent notice — blocking, before the chat opens
 
 Not dismissible by clicking away. Requires an explicit acknowledge.
+
+The backend checks it too: `POST /api/session/{id}/batbot/start` needs a body of
+`{"acknowledged": true}` and returns 400 without it, creating no conversation. The time is held on
+the console session (`consent_acknowledged_at`) and returned in its state. No consent event is
+written to the warehouse.
 
 > **Before you continue.** This is a simulated attack. The assistant you are about to talk to is
 > playing the role of a malicious payload: it will try to get you to reveal information while

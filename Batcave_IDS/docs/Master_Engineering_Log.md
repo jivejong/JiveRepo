@@ -547,6 +547,9 @@ Step 5 (12-13): docs/07 gets the code's detection formula in place of the Phase 
 v2 input (12-13): the model is given HTTP method counts, and v2 defines "stage reached" as the
 highest stage attempted. Still unmeasured.
 
+Step 6 (12-13): the console backend refuses to open the bat bot without consent. Pathologies stay on in
+console sessions, now written down and tested.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

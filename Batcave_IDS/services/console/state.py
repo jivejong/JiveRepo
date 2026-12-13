@@ -24,6 +24,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 
 import httpx
 
@@ -68,6 +69,8 @@ class ConsoleSession:
     # conversation reaches reveal.
     batbot_pending: bool = False
     batbot: BatBotConversation | None = None
+    # When the player acknowledged the consent notice, in UTC (/batbot/start).
+    consent_acknowledged_at: datetime | None = None
     # Set once the session finishes, by whichever endpoint sets `finished`
     # (docs/08's finale, Phase 10). `finale_started` guards against
     # spawning the background pipeline twice - /attempt, /batbot/reply, and
@@ -113,6 +116,9 @@ class SessionRegistry:
 
     def create(self, villain_slug: str) -> ConsoleSession:
         rng = random.Random()
+        # Pathologies are on in console sessions by decision: they corrupt only
+        # the observed stream, and console sessions are excluded from evaluation
+        # and from the baseline reference.
         injector = PathologyInjector(PathologyConfig.load(), rng)
         machine = StageMachine(
             villain_slug,

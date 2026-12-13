@@ -391,6 +391,7 @@ async function startBatBot(session) {
   try {
     result = await api(`/api/session/${session.console_session_id}/batbot/start`, {
       method: "POST",
+      body: JSON.stringify({ acknowledged: true }),
     });
   } catch (err) {
     return renderApiError(err, () => renderBatBotConsent(session));

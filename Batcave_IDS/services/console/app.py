@@ -26,7 +26,7 @@ import httpx
 from confluent_kafka import Producer
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 from services.console.batbot import ChatTurnEvent
 from services.console.finale import run_finale_pipeline
@@ -209,6 +209,9 @@ def _session_payload(session: ConsoleSession) -> dict:
         # stale once it's set (no further stage exists to show), so `stage`
         # goes null here too, same as once the run is actually finished.
         "batbot_pending": session.batbot_pending,
+        "consent_acknowledged_at": (
+            session.consent_acknowledged_at.isoformat() if session.consent_acknowledged_at else None
+        ),
         "stage": None if (session.finished or session.batbot_pending) else _stage_payload(session),
     }
 
@@ -355,16 +358,23 @@ def attempt(console_session_id: str, req: AttemptRequest) -> dict:
     }
 
 
+class BatBotStartRequest(BaseModel):
+    acknowledged: StrictBool = False
+
+
 @app.post("/api/session/{console_session_id}/batbot/start")
-def batbot_start(console_session_id: str) -> dict:
-    """Called once the player acknowledges the consent notice (docs/08 -
-    the notice itself is a frontend-only gate, same as Phase 8's precedent
-    for "nothing in the schema supports a consent event, so none is
-    emitted"; reaching this endpoint at all is what "acknowledged" means).
-    Emits the bat bot's turn-1 opening line."""
+def batbot_start(console_session_id: str, req: BatBotStartRequest | None = None) -> dict:
+    """Emits the bat bot's turn-1 opening line, only for a player who has
+    acknowledged the consent notice (docs/08). The notice is shown by the SPA,
+    but the check is here: without `acknowledged: true` no conversation is
+    created. The time is held on the console session; nothing in the event
+    schema carries it, so none is emitted."""
     session = _get_session(console_session_id)
     if not session.batbot_pending or session.batbot is not None:
         raise HTTPException(409, "bat bot conversation is not available to start right now")
+    if req is None or not req.acknowledged:
+        raise HTTPException(400, "acknowledge the consent notice before the chat opens")
+    session.consent_acknowledged_at = datetime.now(UTC)
     convo = app.state.registry.create_batbot(session, app.state.llm_client)
     bot_event = convo.start()
     return {"event": _chat_event_dict(bot_event), "session": _session_payload(session)}

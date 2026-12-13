@@ -9,7 +9,9 @@ file checks the API's own request handling and bookkeeping in isolation.
 
 from __future__ import annotations
 
+import json
 import uuid
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -17,6 +19,7 @@ from fastapi.testclient import TestClient
 
 from services.honeypot.session import COOKIE_NAME
 from services.simulator.catalog import gated_techniques, load_villains
+from services.simulator.pathologies import PathologyConfig
 
 
 class _FakeProducer:
@@ -172,8 +175,6 @@ def test_a_played_session_reaches_a_terminal_state_and_finishes_exactly_once(cli
 
     # Exactly one attack_run event published for this run_id - not zero
     # (finish() never called) and not two (a double-finish bug).
-    import json
-
     run_events = [
         json.loads(value)
         for _, _, value in console_app.app.state.producer.messages
@@ -290,13 +291,13 @@ def test_full_bat_bot_conversation_via_the_api_reaches_reveal_and_finishes_the_r
     /batbot/start opens the conversation, /batbot/reply is called
     repeatedly with an engaged reply until reveal, and only then does the
     console session finish - with exactly one attack_run published."""
-    import json
-
     import services.console.app as console_app
 
     console_session_id, _body = _clear_stage_four(client, "538-ras-al-ghul")
 
-    start_resp = client.post(f"/api/session/{console_session_id}/batbot/start")
+    start_resp = client.post(
+        f"/api/session/{console_session_id}/batbot/start", json={"acknowledged": True}
+    )
     assert start_resp.status_code == 200, start_resp.text
     start_body = start_resp.json()
     assert start_body["event"]["speaker"] == "bot"
@@ -359,3 +360,54 @@ def test_batbot_start_before_stage_four_is_cleared_is_rejected(client):
     session = client.post("/api/session", json={"villain_slug": "538-ras-al-ghul"}).json()
     resp = client.post(f"/api/session/{session['console_session_id']}/batbot/start")
     assert resp.status_code == 409
+
+
+@pytest.mark.parametrize("body", [None, {}, {"acknowledged": False}])
+def test_batbot_start_without_consent_is_refused(client, body):
+    """docs/06 Phase 9: the endpoint refuses on its own, not only because the
+    SPA shows the notice first."""
+    import services.console.app as console_app
+
+    console_session_id, _body = _clear_stage_four(client, "538-ras-al-ghul")
+    resp = client.post(f"/api/session/{console_session_id}/batbot/start", json=body)
+    assert resp.status_code == 400
+
+    session = console_app.app.state.registry.get(console_session_id)
+    assert session.batbot is None
+    assert session.consent_acknowledged_at is None
+    events = [json.loads(value) for _, _, value in console_app.app.state.producer.messages]
+    assert not [
+        e
+        for e in events
+        if e["event_kind"] == "chat_turn" and e["session_id"] == session.machine.session_id
+    ]
+
+
+def test_batbot_start_with_consent_records_when_it_was_given(client):
+    console_session_id, body = _clear_stage_four(client, "538-ras-al-ghul")
+    assert body["session"]["consent_acknowledged_at"] is None
+
+    before = datetime.now(UTC)
+    resp = client.post(
+        f"/api/session/{console_session_id}/batbot/start", json={"acknowledged": True}
+    )
+    assert resp.status_code == 200, resp.text
+    recorded = datetime.fromisoformat(resp.json()["session"]["consent_acknowledged_at"])
+    assert before <= recorded <= datetime.now(UTC)
+
+
+def test_console_sessions_run_with_pathologies_on(client):
+    """By decision (services/console/state.py, docs/08): they corrupt only the
+    observed stream, and console sessions are not scored."""
+    import services.console.app as console_app
+
+    session = client.post("/api/session", json={"villain_slug": "538-ras-al-ghul"}).json()
+    client.post(f"/api/session/{session['console_session_id']}/finish")
+
+    (run,) = [
+        e
+        for _, _, value in console_app.app.state.producer.messages
+        if (e := json.loads(value))["event_kind"] == "attack_run"
+    ]
+    assert run["pathologies_enabled"]
+    assert run["pathologies_enabled"] == sorted(PathologyConfig.load().enabled)

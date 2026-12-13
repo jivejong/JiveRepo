@@ -254,7 +254,8 @@ headless path did not, and that divergence should be resolved in favor of the he
 **Checkpoint, in parts:**
 
 - The consent notice cannot be bypassed, and the chat endpoint doesn't silently allow entry without
-  it either — checked directly, not assumed from the frontend gate.
+  it either — checked directly, not assumed from the frontend gate. (True since 2026-12-13, when
+  `/batbot/start` began requiring `acknowledged: true`; before that only the SPA gated it.)
 - A real conversation, played on purpose (`deploy_batbot` doesn't happen by chance — pick it
   deliberately), with the turn count actually observed varying within `[3, 5]` across at least two
   play-throughs with different engagement.
