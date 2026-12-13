@@ -281,7 +281,7 @@ loud successes alike.
 
 ```
 noise_generated = noise_level × technique_attempt_seq
-detection_probability = clamp(noise_generated / 10, 0, 0.9)
+detection_probability = min(0.85, 0.05 × noise_generated × (1 − 0.7 × intelligence / 100))
 outcome = 'detected' if detection_roll < detection_probability
           else ('success' if roll < computed_probability else 'failure')
 ```
@@ -290,10 +290,11 @@ Two independent rolls internally (detection and success) — but only `roll` (th
 persisted on the attempt event, matching the schema below, which has exactly one `roll` field, not
 two. Detection evidence is instead carried by `noise_generated`, which is already in the schema.
 
-**Deliberately simple, and a Phase 3 recalibration point** (docs/06): uses only the catalog's static
-`noise_level`, not villain intelligence — Layer 1 above says high intelligence "adds timing jitter"
-and reduces noise, which belongs to `BehaviorProfile`, not this phase's pure stage-machine
-mechanics.
+**Intelligence-aware since Phase 3.** The Phase 2 formula used noise alone and detected roughly 48%
+of all attempts, at near-identical rates for villains with very different stats. Now each unit of
+noise is worth 5%, a villain's intelligence suppresses up to 70% of it (`BehaviorProfile.evasion`),
+and the 0.85 cap keeps detection from ever being certain. Account: `docs/09-engineering-log.md`, "The
+Layer 2 detection formula made noise level irrelevant to whether an attempt got caught".
 
 ### Does a failed attempt still generate HTTP traffic?
 

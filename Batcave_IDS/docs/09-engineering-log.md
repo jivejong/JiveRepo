@@ -1339,3 +1339,28 @@ attempted. Comments in `signatures.py`, `behavior.py` and `baseline.py` still re
 claims.
 
 **Verified.** pytest 344, ruff clean. No SQL changed. No Gemini calls.
+
+---
+
+## docs/07 still showed the Phase 2 detection formula
+
+**What was wrong.** Phase 3 replaced `noise_generated / 10` with an intelligence-aware formula, and
+this log said so, but docs/07 kept the old one (audit FR-012). The code is authoritative.
+
+**Found by searching docs/03, docs/07 and the README** (2026-12-13, plan step 5) for the formula and
+its 0.9 cap:
+
+| Where | Statement | Action |
+|---|---|---|
+| docs/07, "What makes an attempt `detected`?" | `clamp(noise_generated / 10, 0, 0.9)` | now `min(0.85, 0.05 × noise_generated × (1 − 0.7 × intelligence / 100))` |
+| docs/07, the paragraph under it | uses only the static `noise_level`, not villain intelligence | rewritten |
+| docs/03 and the README | nothing derived from the old formula | none |
+
+The 0.9 in docs/04 is the baseline's confidence on a hard rule, which is unrelated.
+
+**Outside the searched files, left as is.** docs/06's Phase 3 list still names the old noise formula
+as a recalibration item, which records what was open then. The comment in
+`transform/tests/assert_probability_calibration.sql` still says `detected` fires on roughly 48% of
+attempts.
+
+Docs only.

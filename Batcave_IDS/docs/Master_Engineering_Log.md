@@ -542,6 +542,8 @@ The corpus has not been regenerated.
 Step 4 (12-13): prompt v2 states only what the simulator produces; most v1 villain notes and the
 powerstat table were wrong. v1 still renders byte for byte. v2 is unmeasured.
 
+Step 5 (12-13): docs/07 gets the code's detection formula in place of the Phase 2 one. Docs only.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)
