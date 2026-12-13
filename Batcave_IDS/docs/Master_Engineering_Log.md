@@ -496,7 +496,7 @@ Clearing stage 4 by any technique now delivers the bat bot, instead of ending on
 - **Not covered:** another *process* holding the warehouse when a finale's dbt run starts, such as the dashboard mid-query or a hand-run `make transform`. The window is short, and the failure would now carry dbt's real error.
 - **Tooling note:** escape sequences in ad-hoc patch scripts were mangled by the shell layer. A regex escape was written as a raw ESC byte, and a test string's newline escape became a real line break. Both were caught and fixed, now by building those characters from byte values instead.
 
-## Part 11 — Code-vs-docs audit and its first fixes (12-08 → 12-12)
+## Part 11 — Code-vs-docs audit and its first fixes (12-08 → 12-13)
 
 A read-only audit (`docs/KICKOFF/SPEC.audit.md`) compared the code with the docs: 75 requirements, 27
 discrepancies, 18 open questions. Five decisions are implemented, with full accounts in docs/09:
@@ -565,6 +565,9 @@ gains a `fallback` field.
 
 Step 11 (12-13): `make freshness` and a future-timestamp test now exist. The clock-skew pathology
 moves `received_at`, not `client_ts` as the plan said, so both leave the quarantined rows out.
+
+Plan finished (12-13): all twelve steps committed; pytest 403, `dbt build` 98/98. Prompt v2 is
+unmeasured. What is left open is listed in docs/09's closing entry.
 
 ## Reference
 

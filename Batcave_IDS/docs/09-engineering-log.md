@@ -1545,3 +1545,41 @@ on about 1% of requests (23 of 6,159 rows landed locally). A test on every row w
 **Verified.** pytest 403, ruff and sqlfluff clean, `dbt build` 98/98 from the committed sample in a
 scratch warehouse, and again on a copy re-stamped to now with one row an hour ahead. Freshness passed
 just-landed data, warned at 1.5 hours and errored at 6.5.
+
+---
+
+## The audit plan is finished
+
+All twelve steps of `docs/KICKOFF/PLAN.audit-decisions.md` are committed (2026-12-12 and 13). pytest
+went from 313 to 403, and `dbt build` from 83 to 98 nodes. No step called Gemini.
+
+| Step | Commit | Result | Where it differed from the plan |
+|---|---|---|---|
+| 0, record the decisions | `4cdb17f` | done | |
+| 1, snapshot per triage run | `a9eebcd` | Phase 12 closed | no Dagster test existed, so the asset graph was checked by hand |
+| 2, triage trigger | `7fc6b45` | docs match the code | |
+| 3, four missing metrics | `38b69ce` | built from stored answers | stage is scored against both cleared and attempted |
+| 4, prompt v2 | `f93ef2c` | unmeasured | most v1 notes and the powerstat table were wrong, not only the three named |
+| 5, detection formula | `abfdcbb` | docs match the code | |
+| 6, consent in the backend | `1c53b24` | done | |
+| 7, unused dependencies | `df92879` | verified on a separate compose stack | |
+| 8, Dagster manual | `ad5e467` | done | the stale pre-commit comment stays; editing that file blocks commits |
+| 9, nothing dropped | `6551b40` | done | two more crash paths found and fixed |
+| 10, hardening | `068af3c` | done | `chat_turn` gained `fallback`; a cut body has no flag of its own |
+| 11, freshness | `6ea65c0` | done | the clock-skew pathology moves `received_at`, not `client_ts` |
+
+Two changes were not in the plan: the honeypot's HTTP parser, which had been dropping four of Joker's
+methods (`5d51d4c`), and giving v2 the method counts and a definition of "stage reached" (`c85fc7c`).
+
+**Left open, none of it fixed here.**
+- Prompt v2 has not been measured.
+- The landed corpus and committed sample hold only `PROPFIND` from Joker. Regenerating needs Docker.
+- Comments that still state old behavior: the docstring in `signatures.py` (Harley's bursts),
+  `behavior.py` (combat drives escalation, though `tier_aggression` is read by nothing), `baseline.py`
+  (Two-Face's coin flip) and `assert_probability_calibration.sql` (48% detected).
+- `make triage` can select a console session above the threshold. It is never scored, but costs a
+  call.
+- docs/03's checkpoint items 5 and 6 don't hold on the landed corpus, as its dated note says.
+- Some wrong values still convert without complaint in the consumer: `1.5` becomes `1`, a string
+  becomes a list of characters, an unparseable timestamp becomes null.
+- The consent flow and the SPA changes from step 10 have not been tried in a browser.
