@@ -35,14 +35,7 @@ else
             <div class="card" style="min-width:280px; max-width:360px;">
                 <div class="card-body">
                     <h5 class="card-title">
-                        @if (!string.IsNullOrEmpty(hero.ImagePath))
-                        {
-                            <img src="/@hero.ImagePath" alt="@hero.Name" style="height:32px; vertical-align:middle;" />
-                        }
-                        else
-                        {
-                            <span class="hero-avatar-placeholder" title="@hero.Name">@hero.Name[0]</span>
-                        }
+                        <span class="hero-avatar-placeholder" title="@hero.Name">@hero.Name[0]</span>
                         @hero.Name
                     </h5>
                     <dl class="row mb-0">

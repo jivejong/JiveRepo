@@ -17,10 +17,10 @@ public static class SuperHeroOpsDbContextOptionsFactory
             ? fromEnv
             : LocalDevDefaultConnectionString;
 
-    public static DbContextOptions<SuperHeroOpsDbContext> Build(string? connectionString = null)
+    public static DbContextOptions<SuperHeroOpsDbContext> Build()
     {
         var builder = new DbContextOptionsBuilder<SuperHeroOpsDbContext>();
-        builder.UseNpgsql(connectionString ?? ResolveConnectionString());
+        builder.UseNpgsql(ResolveConnectionString());
         builder.UseSnakeCaseNamingConvention();
         return builder.Options;
     }

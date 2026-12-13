@@ -80,14 +80,7 @@ else
                                        @onchange="e => ToggleSelected(hero.Id, (bool)e.Value!)" />
                             </td>
                             <td>
-                                @if (!string.IsNullOrEmpty(hero.ImagePath))
-                                {
-                                    <img src="/@hero.ImagePath" alt="" style="height:40px" />
-                                }
-                                else
-                                {
-                                    <span class="hero-avatar-placeholder" title="@hero.Name" aria-hidden="true">@hero.Name[0]</span>
-                                }
+                                <span class="hero-avatar-placeholder" title="@hero.Name" aria-hidden="true">@hero.Name[0]</span>
                             </td>
                             <td><strong>@hero.Name</strong></td>
                             <td>@hero.Publisher</td>

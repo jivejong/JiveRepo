@@ -6,7 +6,7 @@ public class HeroReport
     public int CommunityAreaId { get; set; }
     public int HeroId { get; set; }
 
-    // Stored as JSONB - parsed structured output from Gemini
+    // Parsed structured output from Gemini (stored as text).
     public required string RiskAssessment { get; set; }
     public required string PredictedImpactNarrative { get; set; }
     public required string Recommendation { get; set; }

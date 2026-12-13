@@ -10,7 +10,7 @@ namespace SuperHeroOps.Data;
 // direct 1:1 deserialize-and-insert with no id-mapping step (see SCHEMA.md).
 public static class HeroSeedLoader
 {
-    public static string ResolveDefaultSeedFilePath()
+    private static string ResolveDefaultSeedFilePath()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
@@ -30,21 +30,20 @@ public static class HeroSeedLoader
 
     // Idempotent: does nothing if the heroes table already has rows, so it's safe to
     // call on every app startup.
-    public static async Task<int> LoadIfEmptyAsync(
-        SuperHeroOpsDbContext db, string? seedFilePath = null, CancellationToken cancellationToken = default)
+    public static async Task<int> LoadIfEmptyAsync(SuperHeroOpsDbContext db)
     {
-        if (await db.Heroes.AnyAsync(cancellationToken))
+        if (await db.Heroes.AnyAsync())
         {
             return 0;
         }
 
-        var path = seedFilePath ?? ResolveDefaultSeedFilePath();
-        var json = await File.ReadAllTextAsync(path, cancellationToken);
+        var path = ResolveDefaultSeedFilePath();
+        var json = await File.ReadAllTextAsync(path);
         var heroes = JsonSerializer.Deserialize<List<Hero>>(
             json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
 
         db.Heroes.AddRange(heroes);
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync();
         return heroes.Count;
     }
 }

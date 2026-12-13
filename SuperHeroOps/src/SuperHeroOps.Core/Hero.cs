@@ -9,8 +9,7 @@ public class Hero
     // URL. Null for every hero currently - SuperheroAPI's image CDN sits behind a
     // Cloudflare bot challenge that blocks non-browser HTTP clients regardless of
     // headers or source IP, so portrait download was dropped rather than worked
-    // around. Left nullable/wired through the UI so a future fix (e.g. browser
-    // automation) doesn't require another schema or UI change.
+    // around. Left nullable in the schema for potential future portrait support.
     public string? ImagePath { get; set; }
     public string? Publisher { get; set; }
     public string? Alignment { get; set; }

@@ -10,10 +10,21 @@ public static class InterventionScoring
     // eliminating crime. Tune here; nothing else in the codebase hardcodes this number.
     public const double MaxEffectCeilingPercent = 40.0;
 
+    private static readonly IReadOnlyDictionary<CrimeCategory, IReadOnlyList<Func<Hero, int>>> WeightsByCategory =
+        new Dictionary<CrimeCategory, IReadOnlyList<Func<Hero, int>>>
+        {
+            [CrimeCategory.Violent] = [h => h.Strength, h => h.Combat, h => h.Durability],
+            [CrimeCategory.Property] = [h => h.Speed, h => h.Intelligence],
+            [CrimeCategory.CriminalDamage] = [h => h.Speed, h => h.Power],
+            [CrimeCategory.Narcotics] = [h => h.Intelligence, h => h.Power],
+            [CrimeCategory.WeaponsViolation] = [h => h.Combat, h => h.Strength],
+            [CrimeCategory.DeceptivePractice] = [h => h.Intelligence],
+        };
+
     // Sum of a hero's powerstats relevant to a category. Not normalized - comparable
     // only to other raw scores for the same category.
     public static double RawScore(Hero hero, CrimeCategory category)
-        => CrimeCategoryWeights.ByCategory[category].Sum(statSelector => statSelector(hero));
+        => WeightsByCategory[category].Sum(statSelector => statSelector(hero));
 
     // Normalizes every roster member's raw score for a category against the highest
     // raw score anyone in the roster achieves for it, so 100 always means "best in
