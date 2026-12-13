@@ -1429,3 +1429,28 @@ container regardless, and it answers there. It is no longer published; docs/05 s
 
 **Not done.** The everyday stack was left running on the old configuration. The next `make dev-up`
 recreates the broker container (its data volume stays) and rebuilds both images.
+
+---
+
+## Dagster stays manual, and three stale statements
+
+**Schedule and sensor (2026-12-13, plan step 8).** Both now say `STOPPED` explicitly. That was
+already Dagster's default, so nothing behaves differently; the code now records that it is a choice,
+and why: with a key, one run can make up to 60 Gemini calls every 15 minutes, and the sensor's
+`hash()` fingerprint changes between processes. The second reason goes away with plan step 10.9. A
+schedule or sensor already switched on in the UI stays on.
+
+**Corrected.**
+- The README, CLAUDE.md and docs/05 said the akabab dataset was vendored under `data/villains/`.
+  That folder holds only `.gitkeep`; the twelve rows in `transform/seeds/villains.csv` are the subset.
+- The Makefile listed working targets under "Stubs — not yet implemented" (audit X-26).
+- docs/02 placed the two `relationships` tests on the fact tables. They are on
+  `stg_attack_attempts` and `stg_attack_runs` (X-27).
+
+Track C was already recorded as out of scope in step 0.
+
+**Left as is.** `.pre-commit-config.yaml` still says to add a sqlfluff hook in Phase 5 (X-26). It is a
+comment only, and `pre-commit` blocks every commit in JiveRepo while that file has unstaged changes.
+
+**Verified.** pytest 352, ruff clean, the definitions load with both reporting `STOPPED`. No SQL
+changed. `dagster dev` was not started.

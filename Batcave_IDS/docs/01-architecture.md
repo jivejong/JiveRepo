@@ -125,7 +125,8 @@ dbt cannot call the LLM API or run the baseline classifier itself. The asset gra
 selector) rather than one, which would cycle through the source.
 
 Schedule every 15 minutes plus a directory sensor (cursor-diff on a digest of `data/raw/`'s files,
-not an mtime poll, so an unchanged directory never triggers a run). `dagster dev` on `:3000`.
+not an mtime poll, so an unchanged directory never triggers a run). Both are off until switched on
+in the UI (docs/05). `dagster dev` on `:3000`.
 Screenshot the asset lineage graph for the README — it is the most legible artifact the project
 produces.
 

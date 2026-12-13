@@ -447,8 +447,8 @@ keyboard.
 ## Attribution
 
 Villain metadata from [akabab/superhero-api](https://github.com/akabab/superhero-api) (MIT), a
-static dataset of 563 characters, vendored into the repository so the pipeline has no runtime
-dependency on a third-party service.
+static dataset of 563 characters. The twelve used here are vendored as
+`transform/seeds/villains.csv`, so the pipeline has no runtime dependency on a third-party service.
 
 Technique catalog mapped to [MITRE ATT&CK](https://attack.mitre.org/). ATT&CK is a registered
 trademark of The MITRE Corporation.

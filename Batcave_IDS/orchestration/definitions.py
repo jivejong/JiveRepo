@@ -37,6 +37,8 @@ from dagster import (
     AssetSelection,
     Config,
     DataVersion,
+    DefaultScheduleStatus,
+    DefaultSensorStatus,
     Definitions,
     ObserveResult,
     RunRequest,
@@ -174,10 +176,22 @@ all_assets = [raw_events, dbt_upstream, triage_predictions, dbt_evaluation]
 
 batcave_pipeline_job = define_asset_job(name="batcave_pipeline", selection=AssetSelection.all())
 
-batcave_schedule = ScheduleDefinition(job=batcave_pipeline_job, cron_schedule="*/15 * * * *")
+# The schedule and the sensor are manual by decision. With a key set, one run can
+# make up to 60 Gemini calls (DEFAULT_LIMIT), and the schedule fires every 15
+# minutes. The sensor's fingerprint is built with hash(), which changes between
+# processes, so after a restart unchanged data looks new.
+batcave_schedule = ScheduleDefinition(
+    job=batcave_pipeline_job,
+    cron_schedule="*/15 * * * *",
+    default_status=DefaultScheduleStatus.STOPPED,
+)
 
 
-@sensor(job=batcave_pipeline_job, minimum_interval_seconds=60)
+@sensor(
+    job=batcave_pipeline_job,
+    minimum_interval_seconds=60,
+    default_status=DefaultSensorStatus.STOPPED,
+)
 def raw_events_sensor(context):
     """Triggers a full pipeline run when `data/raw/` changes. Cursor-diff,
     not mtime-poll: comparing the same digest `raw_events` observes means a

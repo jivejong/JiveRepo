@@ -68,7 +68,7 @@ console:
 console-web:
 	cd console && uv run python -m http.server 8091 --bind 127.0.0.1
 
-# ── Stubs — arrive in the phase noted, not yet implemented ─────────────
+# ── Checks and pipeline ──────────────────────────────────────────────────
 
 # Runs all twelve villains, consumes the events back, and reports villain
 # separability in normalized feature space (Phase 3 checkpoint, Part 1).

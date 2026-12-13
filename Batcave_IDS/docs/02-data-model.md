@@ -480,8 +480,8 @@ fall below threshold, that is a real detector failure mode worth writing up, not
 ## Tests
 
 **Generic:** `unique` + `not_null` on every PK; `relationships` from
-`fct_attack_attempts.technique_id` → `dim_techniques`, `fct_attack_runs.villain_slug` →
-`dim_villains`; `accepted_values` on `event_kind`, `stage`, `decision`, `outcome`, `path_tier`,
+`stg_attack_attempts.technique_id` → `stg_techniques`, `stg_attack_runs.villain_slug` →
+`stg_villains`; `accepted_values` on `event_kind`, `stage`, `decision`, `outcome`, `path_tier`,
 `archetype`, `observability`, `quarantine_reason`.
 
 **Custom:**

@@ -553,6 +553,9 @@ console sessions, now written down and tested.
 Step 7 (12-13): the unused `dagster-duckdb` dependency and the schema-registry port are gone. Verified
 on a second, isolated compose stack.
 
+Step 8 (12-13): Dagster's schedule and sensor are explicitly off, and stale statements about the
+akabab data, Makefile stubs and test locations are corrected.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

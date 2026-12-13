@@ -120,7 +120,8 @@ parser named in the Dockerfile.
 
 ```
 data/
-  villains/                          # committed, vendored akabab subset
+  villains/                          # only .gitkeep; the akabab subset is
+                                      #   transform/seeds/villains.csv
   raw/
     <event_kind>/dt=/hour=/          # one directory per event_kind (request, attempt,
                                       #   attack_run, ...), each Hive-partitioned by
@@ -171,12 +172,12 @@ inspect actual output, and `dbt run` works immediately after clone without gener
 **A note for anyone cloning this into a different parent directory.** This project lives inside the
 `JiveRepo` monorepo, whose root `.gitignore` has an unanchored `data/` rule — git applies it at
 every directory level, so it silently swallows this project's `data/` entirely, including the
-committed sample partition and vendored villain roster, with no error on `git add`. `Batcave_IDS/
+committed sample partition, with no error on `git add`. `Batcave_IDS/
 .gitignore` overrides this, un-ignoring each directory level explicitly (git will not descend into
 an excluded directory to evaluate rules inside it — a bare `!data/` is not sufficient). If this
 project is ever extracted to its own repository, or cloned somewhere with a similarly broad `data/`
-rule above it, re-verify with `git check-ignore -v` against a real path in each category (vendored,
-sample, generated) rather than assuming the override still applies.
+rule above it, re-verify with `git check-ignore -v` against a real path in each category
+(`data/villains/.gitkeep`, sample, generated) rather than assuming the override still applies.
 
 The sample-partition negation is written as a filename convention (`sample-*`) rather than a
 directory, deliberately: a `sample/` subdirectory would sit outside the real `dt=`/`hour=` Hive
@@ -193,7 +194,11 @@ This is a small thing that meaningfully improves the first-visit experience.
 - Load dbt models as assets with `dagster-dbt`. This gives asset-level lineage across the whole
   pipeline with very little code.
 - `dagster dev` serves the UI on `:3000`.
-- Schedule every 15 minutes, plus a sensor watching `data/raw/` for new partitions.
+- Schedule every 15 minutes, plus a sensor watching `data/raw/` for new partitions. **Both are off
+  until switched on in the UI, by decision.** With `GEMINI_API_KEY` set, one run can make up to 60
+  Gemini calls, and the sensor's fingerprint changes between processes, so after a restart it
+  treats unchanged data as new. A switch made in the UI is kept by the Dagster instance and
+  overrides this default.
 - The only configured resource is dbt (`DbtCliResource`). The triage asset opens
   `data/warehouse.duckdb` itself, and every asset that writes the warehouse shares the
   `duckdb_writer` pool.
