@@ -84,13 +84,6 @@ MAX_ATTEMPTS = 400
 SessionSource = Literal["headless", "console"]
 
 
-def _delivery_report(err, msg) -> None:
-    if err is not None:
-        # Nothing silently dropped (CLAUDE.md working principle), matching
-        # the honeypot's own producer callback.
-        print(f"simulator: delivery failed for session {msg.key()!r}: {err}")
-
-
 class AttemptEvent(EventEnvelope):
     """`event_kind = 'attempt'` - docs/07's attempt event fields."""
 
@@ -235,6 +228,11 @@ class StageMachine:
                 "enable.idempotence": False,
             }
         )
+
+        # Messages that never reached the broker: callback errors as they
+        # happen, plus whatever close() finds still queued.
+        self.delivery_failures = 0
+        self.undelivered = 0
 
         self.sleep_fn = sleep_fn
         self.injector = injector
@@ -470,7 +468,7 @@ class StageMachine:
             KAFKA_TOPIC,
             key=self.session_id.encode("utf-8"),
             value=event.model_dump_json().encode("utf-8"),
-            callback=_delivery_report,
+            callback=self._delivery_report,
         )
         self.kafka_producer.poll(0)
         # Burst pathology: inside the window, requests fire back to back (no
@@ -561,14 +559,24 @@ class StageMachine:
             KAFKA_TOPIC,
             key=self.run_id.encode("utf-8"),
             value=run_event.model_dump_json().encode("utf-8"),
-            callback=_delivery_report,
+            callback=self._delivery_report,
         )
         self.kafka_producer.poll(0)
         return run_event
 
+    def _delivery_report(self, err, msg) -> None:
+        if err is not None:
+            # Nothing silently dropped (CLAUDE.md working principle), matching
+            # the honeypot's own producer callback.
+            self.delivery_failures += 1
+            print(f"simulator: delivery failed for session {msg.key()!r}: {err}")
+
     def close(self) -> None:
-        """Owned-resource cleanup, matching the original's `finally:` block."""
+        """Owned-resource cleanup, matching the original's `finally:` block.
+        Sets `undelivered`, when the producer is this machine's own: a shared
+        one is flushed, and checked, by whoever owns it."""
         if self.owns_producer:
-            self.kafka_producer.flush(10)
+            queued = self.kafka_producer.flush(10)
+            self.undelivered = queued + self.delivery_failures
         if self.owns_http_client:
             self.http_client.close()

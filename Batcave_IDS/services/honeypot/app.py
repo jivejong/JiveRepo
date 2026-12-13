@@ -59,6 +59,12 @@ DISABLE_KAFKA = os.environ.get("HONEYPOT_DISABLE_KAFKA", "").lower() in ("1", "t
 # Mister Freeze, the only villain that sends it, uses 250.
 MAX_SIM_DELAY_MS = 5000.0
 
+# How much of a request body is kept. The event's body_bytes is the full size,
+# so a value above this is how a cut body shows (docs/02). Far above anything a
+# villain sends, and small enough to fit the broker's message limit however the
+# bytes escape into JSON.
+MAX_BODY_BYTES = 65536
+
 
 class _NullProducer:
     def produce(self, *_args, **_kwargs) -> None:
@@ -164,14 +170,25 @@ async def healthz() -> dict:
     return {"status": "ok"}
 
 
+async def _read_capped(request: Request) -> tuple[bytes, int]:
+    """The first MAX_BODY_BYTES of the body, and its full length. Read chunk by
+    chunk, so a huge body is never held whole."""
+    kept = bytearray()
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        kept += chunk[: MAX_BODY_BYTES - len(kept)]
+    return bytes(kept), total
+
+
 async def _handle_request(request: Request) -> JSONResponse:
     """Log the request and return its canned response. The single code path
     for every request the honeypot logs, reached both from the catch-all
     route and from the 405 handler below."""
     start = time.monotonic()
 
-    body_bytes = await request.body()
-    request_body = body_bytes.decode("utf-8", errors="replace") if body_bytes else None
+    body, body_bytes = await _read_capped(request)
+    request_body = body.decode("utf-8", errors="replace") if body else None
 
     delay_ms = _parse_sim_delay_ms(request)
     if delay_ms:
@@ -200,7 +217,7 @@ async def _handle_request(request: Request) -> JSONResponse:
         query_string=request.url.query or None,
         path_tier=route.tier,
         request_body=request_body,
-        body_bytes=len(body_bytes),
+        body_bytes=body_bytes,
         status_returned=route.status_code,
         response_time_ms=response_time_ms,
         headers=json.dumps(dict(request.headers)),

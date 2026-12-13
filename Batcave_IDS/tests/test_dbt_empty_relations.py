@@ -77,6 +77,7 @@ def test_empty_relation_declares_the_docs02_fields(event_kind):
             "latency_ms",
             "input_tokens",
             "output_tokens",
+            "fallback",
         },
         "counterstrike": {
             "sequence",

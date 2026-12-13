@@ -30,9 +30,10 @@ fallback conversation is deterministic but not inert — the same spirit as
 
 from __future__ import annotations
 
+import logging
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -44,6 +45,8 @@ from google.genai import types as genai_types
 
 from services.common.envelope import EventEnvelope
 from services.triage.llm import MODEL, TIMEOUT_S
+
+log = logging.getLogger(__name__)
 
 PROMPT_VERSION = "v1"
 TEMPLATE_PATH = Path(__file__).parent / "prompts" / PROMPT_VERSION / "batbot_system.md"
@@ -98,7 +101,12 @@ class ChatTurnEvent(EventEnvelope):
     (docs/02): a `speaker="bot"` row carries `bot_text`/`latency_ms`/
     `input_tokens`/`output_tokens` and leaves the user-side fields null; a
     `speaker="user"` row is the reverse. Both rows of one round share
-    `turn_number`."""
+    `turn_number`.
+
+    `fallback` is true on a bot row when a Gemini call failed and the scripted
+    line stood in for it, so those turns can be counted. It is false for a
+    generated turn and for a scripted turn in a run with no key, and null on
+    user rows."""
 
     event_kind: Literal["chat_turn"] = "chat_turn"
     turn_number: int
@@ -111,6 +119,7 @@ class ChatTurnEvent(EventEnvelope):
     latency_ms: float | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    fallback: bool | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -183,6 +192,7 @@ class BotTurn:
     latency_ms: float | None
     input_tokens: int | None
     output_tokens: int | None
+    fallback: bool = False  # a scripted line standing in for a failed Gemini call
 
 
 def _build_system_prompt() -> str:
@@ -293,9 +303,24 @@ class BatBotConversation:
         self.history.append(event)
 
     def _bot_turn(self, objective: str) -> BotTurn:
-        if self.llm_client is not None:
-            return generate_bot_turn(self.llm_client, self.system_prompt, self.history, objective)
-        return scripted_bot_turn(objective)
+        """This turn's line. A Gemini failure of any kind falls back to the
+        scripted one, the way the finale has its degraded script: the player is
+        mid-conversation and a 500 would strand the run."""
+        if self.llm_client is None:
+            return scripted_bot_turn(objective)
+        try:
+            turn = generate_bot_turn(self.llm_client, self.system_prompt, self.history, objective)
+            if not turn.text:
+                raise RuntimeError("Gemini returned an empty reply")
+        except Exception:  # noqa: BLE001 - see the docstring
+            log.warning(
+                "bat bot: Gemini failed for session %s on %s; using the scripted turn",
+                self.session_id,
+                objective,
+                exc_info=True,
+            )
+            return replace(scripted_bot_turn(objective), fallback=True)
+        return turn
 
     def start(self) -> ChatTurnEvent:
         """Emits turn 1 (rapport) — the bot's opening line."""
@@ -311,6 +336,7 @@ class BatBotConversation:
             latency_ms=turn.latency_ms,
             input_tokens=turn.input_tokens,
             output_tokens=turn.output_tokens,
+            fallback=turn.fallback,
         )
         self._publish(event)
         return event
@@ -374,6 +400,7 @@ class BatBotConversation:
             latency_ms=next_turn.latency_ms,
             input_tokens=next_turn.input_tokens,
             output_tokens=next_turn.output_tokens,
+            fallback=next_turn.fallback,
         )
         self._publish(bot_event)
         if next_objective == REVEAL:

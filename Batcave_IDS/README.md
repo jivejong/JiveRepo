@@ -376,7 +376,9 @@ rule-based baseline and every metric still reports.
 `make console` runs a small FastAPI backend on `:8090` that lets a person play a villain through the
 same `StageMachine` the headless simulator drives: same event envelope, same gating and probability
 model, just a human choosing the technique instead of the autopilot. `make console-web` serves the
-static frontend (`console/`, no framework, no build step) on `:8091`. A run now has three parts
+static frontend (`console/`, no framework, no build step) on `:8091`; open
+`http://127.0.0.1:8091`. The backend accepts only that origin, so opening `index.html` from
+disk does not work. A run now has three parts
 beyond the four attack stages:
 
 - **Bat bot.** A deliberately adversarial chat that appears helpful while probing the player. It
@@ -394,7 +396,7 @@ beyond the four attack stages:
 
 ```bash
 make console       # backend on :8090: needs make dev-up first
-make console-web   # static frontend on :8091, in a second terminal
+make console-web   # static frontend, in a second terminal; open http://127.0.0.1:8091
 make dashboard     # Batanalytics on :8501: needs make transform first
 ```
 

@@ -46,7 +46,8 @@
             cast(null as boolean) as refused,
             cast(null as double) as latency_ms,
             cast(null as bigint) as input_tokens,
-            cast(null as bigint) as output_tokens
+            cast(null as bigint) as output_tokens,
+            cast(null as boolean) as fallback
         where false
     {%- elif event_kind == "counterstrike" -%}
         select

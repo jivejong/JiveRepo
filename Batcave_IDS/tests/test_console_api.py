@@ -10,13 +10,18 @@ file checks the API's own request handling and bookkeeping in isolation.
 from __future__ import annotations
 
 import json
+import threading
 import uuid
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from services.console import batbot
+from services.console import state as console_state
+from services.console.finale import FinaleResult
 from services.honeypot.session import COOKIE_NAME
 from services.simulator.catalog import gated_techniques, load_villains
 from services.simulator.pathologies import PathologyConfig
@@ -69,7 +74,8 @@ def client(monkeypatch):
     # pipeline against production data. A no-op stands in, the same way
     # the other three seams keep this suite off real infrastructure.
     monkeypatch.setattr(console_app, "finale_runner", lambda **kwargs: None)
-    with TestClient(console_app.app) as c:
+    # TestClient's default Host is "testserver", which the API rejects.
+    with TestClient(console_app.app, base_url="http://127.0.0.1:8090") as c:
         yield c
 
 
@@ -346,6 +352,8 @@ def test_full_bat_bot_conversation_via_the_api_reaches_reveal_and_finishes_the_r
     assert len(chat_events) >= 5  # at least the 3-turn floor's worth of rows
     assert any(e["speaker"] == "user" for e in chat_events)
     assert all(e["user_text"] is None for e in chat_events if e["speaker"] == "bot")
+    # No key: the scripted lines are the bot, not a stand-in for a failed call.
+    assert all(e["fallback"] is False for e in chat_events if e["speaker"] == "bot")
 
 
 def test_batbot_reply_before_start_is_rejected(client):
@@ -411,3 +419,163 @@ def test_console_sessions_run_with_pathologies_on(client):
     ]
     assert run["pathologies_enabled"]
     assert run["pathologies_enabled"] == sorted(PathologyConfig.load().enabled)
+
+
+def _chat_rows(console_app, session_id: str) -> list[dict]:
+    events = [json.loads(value) for _, _, value in console_app.app.state.producer.messages]
+    return [e for e in events if e["event_kind"] == "chat_turn" and e["session_id"] == session_id]
+
+
+def _raise_connect_error(**_kwargs):
+    raise httpx.ConnectError("gemini is unreachable")
+
+
+def _raise_unexpected_error(**_kwargs):
+    raise ValueError("not a transport error")
+
+
+def _empty_reply(**_kwargs):
+    return SimpleNamespace(text="", usage_metadata=None)
+
+
+@pytest.mark.parametrize(
+    "generate_content", [_raise_connect_error, _raise_unexpected_error, _empty_reply]
+)
+def test_a_failing_gemini_call_still_gets_a_full_conversation(
+    client, monkeypatch, generate_content
+):
+    import services.console.app as console_app
+
+    monkeypatch.setattr(batbot, "TRANSPORT_BACKOFF_S", 0)
+    console_session_id, _body = _clear_stage_four(client, "538-ras-al-ghul")
+    llm = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    monkeypatch.setattr(console_app.app.state, "llm_client", llm)
+
+    url = f"/api/session/{console_session_id}/batbot"
+    resp = client.post(f"{url}/start", json={"acknowledged": True})
+    assert resp.status_code == 200, resp.text
+    for _ in range(10):
+        resp = client.post(f"{url}/reply", json={"user_text": "My name is Bruce, from Gotham."})
+        assert resp.status_code == 200, resp.text
+        if resp.json()["session"]["finished"]:
+            break
+    else:
+        pytest.fail("bat bot conversation never reached reveal")
+
+    rows = _chat_rows(console_app, resp.json()["session"]["session_id"])
+    bot_rows = [r for r in rows if r["speaker"] == "bot"]
+    assert bot_rows[-1]["objective"] == "reveal"
+    assert all(r["bot_text"] and r["fallback"] is True for r in bot_rows)
+    assert all(r["fallback"] is None for r in rows if r["speaker"] == "user")
+
+
+def test_batbot_reply_is_capped_in_length(client):
+    console_session_id, _body = _clear_stage_four(client, "538-ras-al-ghul")
+    url = f"/api/session/{console_session_id}/batbot"
+    client.post(f"{url}/start", json={"acknowledged": True})
+
+    assert client.post(f"{url}/reply", json={"user_text": "a" * 2001}).status_code == 422
+    assert client.post(f"{url}/reply", json={"user_text": "a" * 2000}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("origin", "allowed"),
+    [
+        ("http://127.0.0.1:8091", True),
+        ("http://localhost:8091", True),
+        ("http://evil.example", False),
+        ("null", False),  # a page opened from disk, or a sandboxed frame
+    ],
+)
+def test_only_the_spa_origin_passes_the_cors_preflight(client, origin, allowed):
+    resp = client.options(
+        "/api/session",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert resp.headers.get("access-control-allow-origin") == (origin if allowed else None)
+
+
+@pytest.mark.parametrize(
+    ("host", "status"), [("127.0.0.1:8090", 200), ("localhost:8090", 200), ("evil.example", 400)]
+)
+def test_only_a_loopback_host_header_is_served(client, host, status):
+    assert client.get("/healthz", headers={"Host": host}).status_code == status
+
+
+def test_a_finished_session_is_freed_once_its_finale_ends(client, monkeypatch):
+    import services.console.app as console_app
+
+    done = threading.Event()
+
+    def runner(*, on_state_change, **_kwargs):
+        on_state_change(FinaleResult(state="ready"))
+        done.set()
+
+    registry = console_app.app.state.registry
+    monkeypatch.setattr(registry, "_finale_runner", runner)
+    session = client.post("/api/session", json={"villain_slug": "538-ras-al-ghul"}).json()
+    console_session_id = session["console_session_id"]
+    technique_id = session["stage"]["available"][0]["technique_id"]
+    http_client = registry.get(console_session_id).machine.http_client
+    assert not http_client.is_closed
+
+    url = f"/api/session/{console_session_id}"
+    client.post(f"{url}/finish")
+    assert done.wait(timeout=5)
+
+    assert http_client.is_closed
+    with pytest.raises(KeyError):
+        registry.get(console_session_id)
+    assert client.get(f"{url}/finale/status").json()["state"] == "ready"
+    assert client.get(f"{url}/state").json()["finished"] is True
+    assert client.post(f"{url}/finish").json()["finished"] is True
+    attempt = client.post(f"{url}/attempt", json={"technique_id": technique_id})
+    assert attempt.status_code == 409
+
+
+def test_live_sessions_are_capped_finished_ones_going_first(client, monkeypatch):
+    import services.console.app as console_app
+
+    monkeypatch.setattr(console_state, "MAX_LIVE_SESSIONS", 3)
+    registry = console_app.app.state.registry
+    callbacks = []
+    started = threading.Event()
+
+    def runner(*, on_state_change, **_kwargs):
+        callbacks.append(on_state_change)  # a finale still running
+        started.set()
+
+    monkeypatch.setattr(registry, "_finale_runner", runner)
+
+    def create() -> tuple[str, httpx.Client]:
+        body = client.post("/api/session", json={"villain_slug": "538-ras-al-ghul"}).json()
+        console_session_id = body["console_session_id"]
+        return console_session_id, registry.get(console_session_id).machine.http_client
+
+    def status_code(console_session_id: str) -> int:
+        return client.get(f"/api/session/{console_session_id}/state").status_code
+
+    first, second, third = create(), create(), create()
+    client.post(f"/api/session/{second[0]}/finish")
+    assert started.wait(timeout=5)
+
+    # Over the cap: the finished session goes, though it is not the oldest.
+    fourth = create()
+    assert second[1].is_closed
+    assert not first[1].is_closed
+    assert status_code(second[0]) == 200
+    # Its finale was still running, and its status keeps updating.
+    callbacks[0](FinaleResult(state="ready"))
+    assert client.get(f"/api/session/{second[0]}/finale/status").json()["state"] == "ready"
+
+    # None finished: the one idle longest goes, which is no longer the first.
+    assert status_code(first[0]) == 200
+    create()
+    assert third[1].is_closed
+    assert status_code(third[0]) == 404
+    assert not first[1].is_closed
+    assert not fourth[1].is_closed

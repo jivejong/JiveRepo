@@ -1,8 +1,10 @@
 /*
  * Batcave console frontend (Phase 8, docs/06 Track B, docs/08).
  *
- * Vanilla JS, no framework, no build step - a static file server (or opening
- * index.html directly) is enough. This file is an INPUT DEVICE for the
+ * Vanilla JS, no framework, no build step - a static file server is enough:
+ * `make console-web`, then http://127.0.0.1:8091. Opening index.html from disk
+ * does not work, since the backend only accepts that server's origin.
+ * This file is an INPUT DEVICE for the
  * console backend (services/console/app.py), which itself drives the same
  * StageMachine (services/simulator/machine.py) the headless autopilot does.
  * Nothing here computes gating, probability, or outcomes - it only renders
@@ -15,7 +17,7 @@
  * #screen-root.
  */
 
-const API_BASE = "http://localhost:8090";
+const API_BASE = "http://127.0.0.1:8090";
 
 const screenRoot = document.getElementById("screen-root");
 
@@ -437,6 +439,7 @@ function renderBatBotChat(session, chatLog) {
               el("input", {
                 id: "chat-reply-input",
                 type: "text",
+                maxlength: "2000", // the backend's limit on user_text
                 autocomplete: "off",
                 placeholder: "Type your reply…",
               }),

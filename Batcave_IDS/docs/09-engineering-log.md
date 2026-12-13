@@ -1452,6 +1452,9 @@ Track C was already recorded as out of scope in step 0.
 **Left as is.** `.pre-commit-config.yaml` still says to add a sqlfluff hook in Phase 5 (X-26). It is a
 comment only, and `pre-commit` blocks every commit in JiveRepo while that file has unstaged changes.
 
+**Verified.** pytest 352, ruff clean, the definitions load with both reporting `STOPPED`. No SQL
+changed. `dagster dev` was not started.
+
 ---
 
 ## One bad message no longer stops the consumer
@@ -1485,5 +1488,38 @@ clean on the changed test, `dbt build` 97/97 from the committed sample in a scra
 the guard fails on a warehouse without the table. `landing_check --no-topic` passes on the local
 corpus. No broker was involved: the running consumer keeps the old code until it is rebuilt.
 
-**Verified.** pytest 352, ruff clean, the definitions load with both reporting `STOPPED`. No SQL
-changed. `dagster dev` was not started.
+---
+
+## The console, honeypot and simulator stop trusting their surroundings
+
+**What was wrong (audit bugs 2, 5-8 and 10-12).** A failed Gemini call turned a bat bot turn into
+a 500 and stranded the run. The honeypot read a request body of any size, and one over the broker's
+limit was lost. `user_text` had no limit. Any web page open in the local browser could call the
+console API. Finished console sessions were never freed. The simulator exited 0 when messages had not
+been delivered. A failed finale logged nothing. The Dagster sensor's fingerprint used `hash()`, which
+differs between processes.
+
+**Fixed (2026-12-13, plan step 10).** Changes to Track B code: bugs 2, 6, 7, 8 and 12.
+- A Gemini failure or an empty reply uses the scripted line and logs why. The bot row is marked by a
+  new nullable `fallback` field on `chat_turn` (event, landed schema, staging, fact), added with
+  approval because nothing else in the row tells a stand-in from a keyless run.
+- The honeypot keeps the first 65,536 bytes of a body, reading in chunks; `body_bytes` is the full
+  size. No new field: a `body_bytes` above the limit is how a cut body shows.
+- `user_text` is at most 2,000 characters, in the API and in the input box.
+- CORS allows only the SPA's two origins, and only a loopback `Host` is served. The SPA now calls
+  `127.0.0.1:8090` and has to be served by `make console-web`; opened from disk it no longer works.
+- A session is freed when its finale ends, keeping the answers `/state` and `/finale/status` need.
+  At most 20 are live, finished ones going first, then the longest idle.
+- The simulator counts messages still queued after the flush plus delivery errors, and exits nonzero.
+- The finale's catch-all logs the traceback with the session id.
+- The sensor's digest is SHA-256, in `orchestration/fingerprint.py` so it can be tested without a
+  compiled dbt project.
+
+**Accepted without code.** The finale lock is per process, so docs/05 now says not to run
+`make transform` or the dashboard during a finale. The f-string SQL was already settled in
+SPEC.audit's decisions.
+
+**Verified.** pytest 396; the new behavior tests fail against the previous code. ruff clean, sqlfluff
+clean on the changed models, `node --check` on the SPA script. `dbt build` 97/97 from the committed
+sample in a scratch warehouse, and again with a `chat_turn` file that has `fallback` beside the sample
+files that don't. No Docker, no Gemini calls, and the SPA was not clicked through in a browser.

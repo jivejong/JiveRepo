@@ -50,6 +50,7 @@ from dagster import (
 )
 from dagster_dbt import DagsterDbtTranslator, DbtCliResource, DbtProject, dbt_assets
 
+from orchestration.fingerprint import raw_dir_fingerprint
 from services.triage.__main__ import DEFAULT_LIMIT, run_triage
 from services.triage.store import ensure_table
 
@@ -63,20 +64,6 @@ dbt_project.prepare_if_dev()
 
 RAW_EVENTS_MACRO = "macro.batcave_ids.raw_events"
 TRIAGE_SOURCE_KEY = AssetKey(["triage", "raw_triage_predictions"])
-
-
-def _raw_dir_fingerprint() -> str:
-    """Digest over every landed Parquet file's (path, size, mtime) - used by
-    both the observable source asset and the sensor below, so a file that
-    hasn't changed never triggers a run regardless of how often either
-    polls."""
-    if not RAW_DIR.exists():
-        return "empty"
-    listing = sorted(
-        (str(p.relative_to(RAW_DIR)), p.stat().st_size, p.stat().st_mtime_ns)
-        for p in RAW_DIR.rglob("*.parquet")
-    )
-    return str(hash(tuple(listing)))
 
 
 class BatcaveDbtTranslator(DagsterDbtTranslator):
@@ -139,7 +126,7 @@ def raw_events() -> ObserveResult:
     """The Parquet landing zone (`data/raw/<event_kind>/dt=/hour=/`),
     observed rather than materialized - Dagster doesn't write this, the
     consumer service does."""
-    return ObserveResult(data_version=DataVersion(_raw_dir_fingerprint()))
+    return ObserveResult(data_version=DataVersion(raw_dir_fingerprint(RAW_DIR)))
 
 
 class TriageConfig(Config):
@@ -178,8 +165,7 @@ batcave_pipeline_job = define_asset_job(name="batcave_pipeline", selection=Asset
 
 # The schedule and the sensor are manual by decision. With a key set, one run can
 # make up to 60 Gemini calls (DEFAULT_LIMIT), and the schedule fires every 15
-# minutes. The sensor's fingerprint is built with hash(), which changes between
-# processes, so after a restart unchanged data looks new.
+# minutes.
 batcave_schedule = ScheduleDefinition(
     job=batcave_pipeline_job,
     cron_schedule="*/15 * * * *",
@@ -200,7 +186,7 @@ def raw_events_sensor(context):
     tables, not partitioned by `dt=/hour=`), so this always requests the
     whole graph rather than a specific partition - partitioning 35 models to
     match the Parquet layout wasn't judged worth it here (docs/06)."""
-    digest = _raw_dir_fingerprint()
+    digest = raw_dir_fingerprint(RAW_DIR)
     if digest == context.cursor:
         return
     context.update_cursor(digest)

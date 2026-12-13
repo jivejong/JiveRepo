@@ -160,6 +160,11 @@ retry a reasonable mitigation rather than papering over a long one. Verified by 
 (dashboard opened while a finale's background `dbt build` is in flight, and the reverse), per Phase
 10's checkpoint — a retry that only ever ran in isolation wouldn't prove the real collision resolves.
 
+**The lock covers one console process only.** Finales queue on a lock inside the console
+backend, which nothing outside it can see. Don't run `make transform`, `make triage` or
+`make dashboard` while a finale is running: the two processes collide on the file, and the
+finale can fail with its degraded script.
+
 This resolves Conflict C (open since Phase 0): `data/raw/<event_kind>/dt=/hour=/` — one directory
 per `event_kind`, not the single `attack_events/` directory with a separate unpartitioned
 `attack_runs/` this section used to show. `attack_run` (Phase 3's fifth `event_kind`) lands the same
@@ -197,10 +202,11 @@ This is a small thing that meaningfully improves the first-visit experience.
   pipeline with very little code.
 - `dagster dev` serves the UI on `:3000`.
 - Schedule every 15 minutes, plus a sensor watching `data/raw/` for new partitions. **Both are off
-  until switched on in the UI, by decision.** With `GEMINI_API_KEY` set, one run can make up to 60
-  Gemini calls, and the sensor's fingerprint changes between processes, so after a restart it
-  treats unchanged data as new. A switch made in the UI is kept by the Dagster instance and
-  overrides this default.
+  until switched on in the UI, by decision.** The sensor compares a SHA-256 of the landed
+  files' paths, sizes and modification times (`orchestration/fingerprint.py`), which is the
+  same across restarts. With `GEMINI_API_KEY` set, one run can make up to 60
+  Gemini calls. A switch made in the UI is kept by the Dagster instance and overrides this
+  default.
 - The only configured resource is dbt (`DbtCliResource`). The triage asset opens
   `data/warehouse.duckdb` itself, and every asset that writes the warehouse shares the
   `duckdb_writer` pool.
@@ -228,6 +234,8 @@ triage          score sessions, call LLM (or baseline), write orders + evaluatio
 eval            print the triage accuracy report
 baseline-reference  rebuild the baseline's fixed villain profiles (changes every baseline number)
 reconcile       print mart_reconciliation
+console         console backend on :8090 (needs dev-up)
+console-web     serve the console SPA; open http://127.0.0.1:8091, the only origin the backend accepts
 dagster         dagster dev
 docs            dbt docs generate && dbt docs serve
 fmt             ruff format && ruff check --fix && sqlfluff fix

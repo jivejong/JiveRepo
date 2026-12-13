@@ -38,6 +38,13 @@ the model existing at all.
 
 with raw_events as (
     {{ raw_events('chat_turn') }}
+
+    -- Declares fallback for files landed before the column existed, the
+    -- committed sample among them.
+    union all by name
+
+    select cast(null as boolean) as fallback
+    where false
 ),
 
 deduplicated as (
@@ -68,6 +75,8 @@ select
     latency_ms,
     input_tokens,
     output_tokens,
+    -- Cast: a consumer built before the field existed lands it as a string.
+    cast(fallback as boolean) as fallback,
     kafka_partition,
     kafka_offset,
     landed_at,

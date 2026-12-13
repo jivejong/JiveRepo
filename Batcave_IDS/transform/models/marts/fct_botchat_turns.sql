@@ -19,6 +19,7 @@ select
     latency_ms,
     input_tokens,
     output_tokens,
+    fallback,
     dt,
     hour
 from {{ ref('stg_botchat_turns') }}

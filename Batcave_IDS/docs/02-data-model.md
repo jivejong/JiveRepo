@@ -136,7 +136,7 @@ deliberately.
 | `user_agent` | Rotates for high-intelligence villains |
 | `http_method`, `path`, `query_string` | |
 | `path_tier` | Sensitivity 0–4 from the route table |
-| `request_body` | Raw; may be malformed JSON |
+| `request_body` | Raw; may be malformed JSON. Only the first 65,536 bytes are kept; `body_bytes` above that means it was cut, and a cut JSON body reads as invalid |
 | `body_bytes`, `status_returned`, `response_time_ms` | `response_time_ms` occasionally negative by design; staging clamps those to null and sets `response_time_was_negative` |
 | `headers` | JSON string. Landed Parquet only, **not selected in staging**: it contains the simulator's control headers, including `X-Attempt-Id` |
 | `attempt_id` | Correlation key. **Stripped from `triage_input` models.** |
@@ -150,7 +150,11 @@ deliberately.
 ### `botchat_turns` (`event_kind = 'chat_turn'`) — OBSERVED
 
 `turn_number`, `speaker`, `objective`, `bot_text`, `user_text`, `extracted_intent_flags`, `refused`,
-`latency_ms`, `input_tokens`, `output_tokens`.
+`latency_ms`, `input_tokens`, `output_tokens`, `fallback`.
+
+`fallback` is true on a bot row when the Gemini call failed, or answered with nothing, and
+the scripted line stood in. It is false for a generated line and for every scripted line of a
+run with no key, and null on user rows and on rows landed before the column existed.
 
 **Two rows per round, not one.** A round of the bat bot conversation (docs/08) produces two events
 sharing one `turn_number`: a `speaker = 'bot'` row (`bot_text`, `latency_ms`, `input_tokens`,

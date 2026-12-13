@@ -19,6 +19,7 @@ ever reaches an event envelope.
 
 from __future__ import annotations
 
+import logging
 import random
 import threading
 import uuid
@@ -40,10 +41,12 @@ from services.simulator.catalog import (
 from services.simulator.machine import KAFKA_TOPIC, StageMachine
 from services.simulator.pathologies import PathologyConfig, PathologyInjector
 
-# A session that outlives being useful (abandoned mid-play, browser closed)
-# never gets cleaned up automatically - same simplification as the honeypot's
-# SessionTracker, stated rather than hidden. Fine for a single-player local
-# demo; a real deployment would add eviction.
+log = logging.getLogger(__name__)
+
+# A finished session is freed once its finale ends. One abandoned mid-play
+# (browser closed) has no such moment, so live sessions are also capped, the
+# oldest finished ones going first and then the longest idle.
+MAX_LIVE_SESSIONS = 20
 
 
 @dataclass
@@ -84,6 +87,15 @@ class ConsoleSession:
     finale_result: FinaleResult | None = None
 
 
+@dataclass
+class ReleasedSession:
+    """What is kept once a session's machine and http client are gone: enough
+    for /state and /finale/status to go on answering."""
+
+    payload: dict
+    finale_result: FinaleResult | None
+
+
 class SessionRegistry:
     """Process-local. `kafka_producer` is shared across every session (one
     librdkafka producer for the app's lifetime, matching the honeypot's own
@@ -97,8 +109,11 @@ class SessionRegistry:
         kafka_producer,
         http_client_factory: Callable[[], httpx.Client] | None = None,
         finale_runner: Callable[..., None] = run_finale_pipeline,
+        summarize: Callable[[ConsoleSession], dict] = lambda _session: {},
     ) -> None:
         self._kafka_producer = kafka_producer
+        # Renders a session's last payload for its ReleasedSession record.
+        self._summarize = summarize
         # None (the default) means "let StageMachine build its own real
         # httpx.Client against the honeypot" - the production path.
         # tests/test_console_api.py overrides this with a MockTransport
@@ -111,7 +126,9 @@ class SessionRegistry:
         # test that finishes a session never opens the real warehouse or
         # spawns a real `dbt build` subprocess.
         self._finale_runner = finale_runner
+        # Live sessions, least recently used first (`get` moves one to the end).
         self._sessions: dict[str, ConsoleSession] = {}
+        self._released: dict[str, ReleasedSession] = {}
         self._lock = threading.Lock()
 
     def create(self, villain_slug: str) -> ConsoleSession:
@@ -134,7 +151,43 @@ class SessionRegistry:
         session = ConsoleSession(console_session_id=str(uuid.uuid4()), machine=machine)
         with self._lock:
             self._sessions[session.console_session_id] = session
+        self._enforce_cap()
         return session
+
+    def _enforce_cap(self) -> None:
+        while True:
+            with self._lock:
+                if len(self._sessions) <= MAX_LIVE_SESSIONS:
+                    return
+                live = list(self._sessions.values())
+            victim = next((s for s in live if s.finished), live[0])
+            if victim.finished:
+                self.release(victim)
+                continue
+            with self._lock:
+                self._sessions.pop(victim.console_session_id, None)
+            victim.machine.http_client.close()
+            log.warning(
+                "dropped idle console session %s (session_id %s): over %d live",
+                victim.console_session_id,
+                victim.machine.session_id,
+                MAX_LIVE_SESSIONS,
+            )
+
+    def release(self, session: ConsoleSession) -> None:
+        """Frees a finished session's machine and http client, keeping a record.
+        Does nothing if it has already been freed."""
+        with self._lock:
+            if self._sessions.pop(session.console_session_id, None) is None:
+                return
+            self._released[session.console_session_id] = ReleasedSession(
+                self._summarize(session), session.finale_result
+            )
+        session.machine.http_client.close()
+
+    def released(self, console_session_id: str) -> ReleasedSession | None:
+        with self._lock:
+            return self._released.get(console_session_id)
 
     def create_batbot(self, session: ConsoleSession, llm_client) -> BatBotConversation:
         """One `BatBotConversation` for a session that just cleared stage 4.
@@ -169,6 +222,12 @@ class SessionRegistry:
 
         def _on_state_change(result) -> None:
             session.finale_result = result
+            # The session may already have been freed by the cap.
+            record = self.released(session.console_session_id)
+            if record is not None:
+                record.finale_result = result
+            if result.terminal:
+                self.release(session)
 
         thread = threading.Thread(
             target=self._finale_runner,
@@ -185,21 +244,19 @@ class SessionRegistry:
         thread.start()
 
     def get(self, console_session_id: str) -> ConsoleSession:
+        """A live session, marked as just used. KeyError if unknown or freed."""
         with self._lock:
-            session = self._sessions.get(console_session_id)
-        if session is None:
-            raise KeyError(console_session_id)
+            session = self._sessions.pop(console_session_id)
+            self._sessions[console_session_id] = session
         return session
 
     def close_all(self) -> None:
         """App shutdown: close every session's own http_client. The shared
-        kafka_producer is the caller's to flush/close (it isn't `owns_producer`
-        on any of these machines, so `machine.close()` won't touch it)."""
+        kafka_producer is the caller's to flush/close."""
         with self._lock:
             sessions = list(self._sessions.values())
         for session in sessions:
-            if not session.finished:
-                session.machine.close()
+            session.machine.http_client.close()
 
 
 def stage_catalog(stage_num: int) -> list[Technique]:

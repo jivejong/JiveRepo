@@ -51,6 +51,7 @@ class SessionResult:
     stalled: bool
     requests_sent: int = 0
     attempts: list[AttemptEvent] = field(default_factory=list)
+    undelivered: int = 0  # messages that never reached the broker
 
 
 def run_scripted_session(
@@ -130,7 +131,7 @@ def run_scripted_session(
 
         machine.finish()
 
-        return SessionResult(
+        result = SessionResult(
             session_id=machine.session_id,
             run_id=machine.run_id,
             villain_slug=villain_slug,
@@ -141,3 +142,5 @@ def run_scripted_session(
         )
     finally:
         machine.close()
+    result.undelivered = machine.undelivered  # known only once flushed
+    return result

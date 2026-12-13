@@ -30,6 +30,7 @@ over a long one.
 
 from __future__ import annotations
 
+import logging
 import re
 import subprocess
 import threading
@@ -48,6 +49,8 @@ from services.console.counterstrike import (
     emit_counterstrike,
 )
 from services.triage.console_triage import ConsoleTriagePrediction, triage_console_session
+
+log = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WAREHOUSE_PATH = REPO_ROOT / "data" / "warehouse.duckdb"
@@ -263,5 +266,6 @@ def run_finale_pipeline(
         # degrade, never propagate to an unhandled background-thread crash
         # (docs/08: "not an infinite poll" applies just as much to a thread
         # that dies silently as to one that hangs).
+        log.exception("finale failed for session %s", session_id)
         result = FinaleResult(state="failed", reason=str(exc), lines=build_degraded_script())
         on_state_change(result)

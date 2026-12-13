@@ -6,10 +6,14 @@ checkpoint — this file checks the stage machine's own logic in isolation.
 """
 
 import random
+import sys
 
 import httpx
+import pytest
 
 from services.honeypot.session import COOKIE_NAME
+from services.simulator import __main__ as cli
+from services.simulator import machine as machine_module
 from services.simulator.catalog import load_techniques, load_villains
 from services.simulator.session import run_scripted_session
 
@@ -240,3 +244,45 @@ def test_decision_is_initial_only_on_the_first_attempt_of_each_stage():
             seen_stages.add(a.stage)
         else:
             assert a.decision in ("retry", "pivot")
+
+
+class _LossyProducer(_FakeProducer):
+    """A broker that rejects the first message and never takes the last three."""
+
+    def __init__(self, *_args) -> None:
+        super().__init__()
+        self._callbacks = []
+
+    def produce(self, topic, key, value, callback=None) -> None:
+        super().produce(topic, key, value)
+        self._callbacks.append((key, callback))
+
+    def flush(self, timeout=0) -> int:
+        key, callback = self._callbacks[0]
+        callback("broker said no", type("Message", (), {"key": lambda _self: key})())
+        return 3
+
+
+def test_undelivered_messages_are_counted_on_the_run(monkeypatch):
+    # The simulator only flushes, and so only counts, a producer it built.
+    monkeypatch.setattr(machine_module, "Producer", _LossyProducer)
+    result = run_scripted_session(
+        "370-joker",
+        rng=random.Random(0),
+        http_client=_fake_http_client(),
+        sleep_fn=lambda _: None,
+    )
+    assert result.undelivered == 4
+
+
+@pytest.mark.parametrize(("per_run", "exit_code"), [(0, None), (2, 1)])
+def test_the_cli_exits_nonzero_when_messages_were_lost(monkeypatch, capsys, per_run, exit_code):
+    monkeypatch.setattr(sys, "argv", ["simulator", "--villain", "370-joker", "--runs", "3"])
+    monkeypatch.setattr(cli, "_run_one", lambda *_args: per_run)
+    if exit_code is None:
+        cli.main()
+        return
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main()
+    # sys.exit with a message prints it and exits 1.
+    assert "6 messages were not delivered" in str(exit_info.value.code)

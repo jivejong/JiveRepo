@@ -2,7 +2,8 @@
 - needs the honeypot and Redpanda already up (`make dev-up`), same as
 `make attack`. See docs/01's Architecture section for the port table.
 
-Loopback only: the API has no authentication and allows any CORS origin."""
+Loopback only: the API has no authentication. Only the SPA's origin and
+loopback Host headers are accepted (services/console/app.py)."""
 
 from __future__ import annotations
 

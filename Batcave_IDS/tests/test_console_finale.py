@@ -8,6 +8,7 @@ that a stage which never completes actually terminates as `failed`
 instead of polling forever, with a real, non-empty degraded script.
 """
 
+import logging
 import subprocess
 import threading
 import time
@@ -156,3 +157,23 @@ def test_dbt_failure_reason_includes_dbt_stdout(monkeypatch):
     assert "exit 2" in message
     assert "Could not set lock" in message
     assert esc not in message
+
+
+def test_a_failed_finale_is_logged_with_its_session_id(monkeypatch, tmp_path, caplog):
+    monkeypatch.setattr(finale, "INGEST_TIMEOUT_S", 0.1)
+    monkeypatch.setattr(finale, "INGEST_POLL_INTERVAL_S", 0.05)
+    monkeypatch.setattr(finale, "REPO_ROOT", tmp_path)
+
+    with caplog.at_level(logging.ERROR, logger=finale.__name__):
+        finale.run_finale_pipeline(
+            session_id="never-lands",
+            run_id="r1",
+            kafka_producer=_FakeProducer(),
+            kafka_topic="attack.events",
+            llm_client=None,
+            on_state_change=lambda _result: None,
+        )
+
+    (record,) = [r for r in caplog.records if r.name == finale.__name__]
+    assert "never-lands" in record.getMessage()
+    assert record.exc_info[0] is TimeoutError

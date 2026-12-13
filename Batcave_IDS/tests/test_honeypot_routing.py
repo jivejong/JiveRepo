@@ -3,6 +3,7 @@ tier and status, including the wildcard 404. Exercises the real FastAPI app
 end to end (TestClient), with Kafka disabled so this stays hermetic.
 """
 
+import json
 import os
 
 import pytest
@@ -11,7 +12,12 @@ os.environ["HONEYPOT_DISABLE_KAFKA"] = "true"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from services.honeypot.app import _parse_attempt_id, _parse_sim_delay_ms, app  # noqa: E402
+from services.honeypot.app import (  # noqa: E402
+    MAX_BODY_BYTES,
+    _parse_attempt_id,
+    _parse_sim_delay_ms,
+    app,
+)
 
 
 @pytest.fixture
@@ -202,3 +208,18 @@ def test_healthz_does_not_set_a_session_cookie(client):
         response = fresh.get("/healthz")
         assert response.status_code == 200
         assert "batcave_sid" not in response.cookies
+
+
+@pytest.mark.parametrize("size", [MAX_BODY_BYTES, 1_000_000])
+def test_a_request_body_is_stored_cut_with_its_real_size(client, size):
+    producer = _CapturingProducer()
+    client.app.state.producer = producer
+    response = client.post("/login", content=b"a" * size)
+    assert response.status_code == 401
+
+    value = producer.messages[0][1]
+    event = json.loads(value)
+    assert event["request_body"] == "a" * MAX_BODY_BYTES
+    assert event["body_bytes"] == size
+    # Under the broker's default message limit, whatever size was sent.
+    assert len(value) < 1_000_000

@@ -559,6 +559,10 @@ akabab data, Makefile stubs and test locations are corrected.
 Step 9 (12-13): a bad field or empty message is quarantined instead of crashing the consumer, and the
 chat-features guard can no longer pass before its table exists.
 
+Step 10 (12-13): the console accepts only the SPA, survives a Gemini failure and frees finished
+sessions; bodies and replies are capped; the simulator and finale report their failures. `chat_turn`
+gains a `fallback` field.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

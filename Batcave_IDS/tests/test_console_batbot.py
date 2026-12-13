@@ -9,6 +9,8 @@ StageMachine RNG order (Phase 9 plan).
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from services.console.batbot import (
@@ -204,3 +206,14 @@ def test_extraction_version_constant_exists_and_is_reachable():
     from services.console.batbot import EXTRACTION_VERSION
 
     assert isinstance(EXTRACTION_VERSION, str) and EXTRACTION_VERSION
+
+
+def test_a_generated_line_is_not_marked_as_a_fallback():
+    response = SimpleNamespace(text="Evening. Rough night?", usage_metadata=None)
+    convo = _conversation()
+    convo.llm_client = SimpleNamespace(
+        models=SimpleNamespace(generate_content=lambda **_kwargs: response)
+    )
+    event = convo.start()
+    assert event.bot_text == "Evening. Rough night?"
+    assert event.fallback is False

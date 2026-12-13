@@ -26,12 +26,14 @@ import httpx
 from confluent_kafka import Producer
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, Field, StrictBool
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from services.console.batbot import ChatTurnEvent
 from services.console.finale import run_finale_pipeline
 from services.console.state import (
     ConsoleSession,
+    ReleasedSession,
     SessionRegistry,
     lock_reason,
     stage_catalog,
@@ -86,7 +88,10 @@ async def lifespan(app: FastAPI):
     # per player.
     app.state.producer = kafka_producer_factory()
     app.state.registry = SessionRegistry(
-        app.state.producer, http_client_factory=http_client_factory, finale_runner=finale_runner
+        app.state.producer,
+        http_client_factory=http_client_factory,
+        finale_runner=finale_runner,
+        summarize=_session_payload,
     )
     # One Gemini client for the process lifetime, shared across every bat
     # bot conversation - genai.Client is stateless per call, so there is no
@@ -100,12 +105,19 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-# The SPA (console/) is served separately (a plain static file server, or
-# opened directly from disk) - no framework, no build step, per docs/08. CORS
-# is wide open here on purpose: this is a local single-player demo backend,
-# never deployed, with no credential or session data worth protecting from a
-# browser origin.
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# Binding to 127.0.0.1 stops other machines, not a web page open in the local
+# browser, so only the SPA's own address may call this API: `make console-web`
+# on :8091 (docs/08). The `null` origin of a page opened from disk is not
+# allowed. The Host check stops DNS rebinding, where a foreign name is made to
+# resolve to 127.0.0.1 and the request is then same-origin to the browser.
+SPA_ORIGINS = ["http://127.0.0.1:8091", "http://localhost:8091"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=SPA_ORIGINS,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 
 def _technique_dict(t: Technique) -> dict:
@@ -244,16 +256,32 @@ def create_session(req: CreateSessionRequest) -> dict:
     return _session_payload(session)
 
 
-def _get_session(console_session_id: str) -> ConsoleSession:
+def _find_session(console_session_id: str) -> ConsoleSession | ReleasedSession:
+    """A live session, or the record left once a finished one has been freed.
+    Both carry `finale_result`."""
     try:
         return app.state.registry.get(console_session_id)
     except KeyError:
-        raise HTTPException(404, "unknown console session") from None
+        record = app.state.registry.released(console_session_id)
+        if record is None:
+            raise HTTPException(404, "unknown console session") from None
+        return record
+
+
+def _get_session(console_session_id: str) -> ConsoleSession:
+    """For the endpoints that act on a run, which a freed session no longer can."""
+    session = _find_session(console_session_id)
+    if isinstance(session, ReleasedSession):
+        raise HTTPException(409, "this run has already ended")
+    return session
 
 
 @app.get("/api/session/{console_session_id}/state")
 def get_state(console_session_id: str) -> dict:
-    return _session_payload(_get_session(console_session_id))
+    session = _find_session(console_session_id)
+    if isinstance(session, ReleasedSession):
+        return session.payload
+    return _session_payload(session)
 
 
 class AttemptRequest(BaseModel):
@@ -380,8 +408,11 @@ def batbot_start(console_session_id: str, req: BatBotStartRequest | None = None)
     return {"event": _chat_event_dict(bot_event), "session": _session_payload(session)}
 
 
+MAX_USER_TEXT_CHARS = 2000  # console/app.js sets the same limit on its input
+
+
 class BatBotReplyRequest(BaseModel):
-    user_text: str
+    user_text: str = Field(max_length=MAX_USER_TEXT_CHARS)
 
 
 @app.post("/api/session/{console_session_id}/batbot/reply")
@@ -420,7 +451,9 @@ def finish(console_session_id: str) -> dict:
     Idempotent: a session already finished by /attempt or /batbot/reply
     reaching a terminal state just returns its existing payload rather than
     publishing a second attack_run."""
-    session = _get_session(console_session_id)
+    session = _find_session(console_session_id)
+    if isinstance(session, ReleasedSession):
+        return session.payload
     if not session.finished:
         session.run_outcome = "cleared" if session.machine.max_stage_reached >= 4 else "stalled"
         session.finished = True
@@ -439,8 +472,7 @@ def finale_status(console_session_id: str) -> dict:
     (services/console/finale.py) and reports failure explicitly rather
     than leaving the frontend to guess "not ready yet" from "will never be
     ready\""""
-    session = _get_session(console_session_id)
-    result = session.finale_result
+    result = _find_session(console_session_id).finale_result
     if result is None:
         return {
             "state": "pending",

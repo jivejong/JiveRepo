@@ -111,6 +111,7 @@ KIND_FIELDS: dict[str, list[tuple[str, pa.DataType]]] = {
         ("latency_ms", pa.float64()),
         ("input_tokens", pa.int64()),
         ("output_tokens", pa.int64()),
+        ("fallback", pa.bool_()),
     ],
     # services/console/counterstrike.py :: CounterstrikeEvent (Phase 10,
     # docs/06 Track B). One row per readout line: attributed_villain_slug/

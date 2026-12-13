@@ -19,6 +19,17 @@ console/` (FastAPI, already a dependency) is that backend; it holds one `StageMa
 (`services/simulator/machine.py`) per browser session and exposes it over a small HTTP API. See
 docs/01's Architecture section for the component boundary.
 
+**Who can call the backend.** It has no authentication and binds to loopback, which stops
+other machines but not a web page open in the same browser. So it allows only the SPA's
+origin (`http://127.0.0.1:8091` or `http://localhost:8091`), only GET and POST with a
+`Content-Type` header, and only a loopback `Host` header, which stops DNS rebinding. Serve
+the SPA with `make console-web`; `index.html` opened from disk has the origin `null` and is
+refused.
+
+A finished session's HTTP client and stage machine are freed once its finale ends; its
+state and finale status still answer. At most 20 sessions are held live, the oldest
+finished ones dropped first and then the longest idle.
+
 **The `SIMULATION` frame is present from the first screen and never removed.** It wraps every view
 including the finale. This is not a disclaimer shown at the end; it is persistent chrome.
 
@@ -213,7 +224,7 @@ who writes `bot_text` differs.
 
 Emits `chat_turn` events, **two rows per round**: a `speaker = 'bot'` row (`bot_text`, `latency_ms`,
 `input_tokens`, `output_tokens`) and a `speaker = 'user'` row (`user_text`, `extracted_intent_flags`,
-`refused`), sharing one `turn_number`. Full field list and the discriminator-column precedent this
+`refused`), sharing one `turn_number`. A reply is at most 2,000 characters. Full field list and the discriminator-column precedent this
 follows: docs/02.
 
 **`user_text` never enters the mart layer or the committed sample partition.** Enforced by
@@ -228,6 +239,9 @@ Same Gemini model as triage, separate prompt file. **Zero-credential fallback sc
 so the fallback conversation is deterministic but not inert: what the player types still matters,
 the same way the rule-based triage baseline (`services/triage/baseline.py`) stands in for the LLM
 without going non-interactive.
+
+**A failed Gemini call does not end the conversation.** The scripted line for that turn is
+used instead, the failure is logged, and the bot row is marked `fallback` (docs/02).
 
 ---
 
