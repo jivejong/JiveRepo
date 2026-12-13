@@ -15,4 +15,6 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 EXPOSE 8000
 
-CMD ["uvicorn", "services.honeypot.app:app", "--host", "0.0.0.0", "--port", "8000"]
+# h11, not uvicorn's default (httptools): the default rejects a method it does
+# not know with a 400 before the app runs, so the request is never logged.
+CMD ["uvicorn", "services.honeypot.app:app", "--host", "0.0.0.0", "--port", "8000", "--http", "h11"]

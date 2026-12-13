@@ -535,6 +535,10 @@ Step 3 (12-12): the four promised metrics are built, from stored answers. Stage 
 reported against both cleared and attempted stage, because the prompt never said which it meant:
 30.6% exact against 66.7%. The LLM's confidence is uninformative (+0.021).
 
+Honeypot parser (12-13): four of Joker's five absurd methods were never logged, as Phase 8 had
+recorded. The container now runs uvicorn with `--http h11`, replacing the planned method swap.
+The corpus has not been regenerated.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)
@@ -655,7 +659,7 @@ The most urgent items are the possible cross-project commit, key rotation, and P
 
 ### Scheduled or small
 
-- [ ] **Joker HTTP-method maintenance phase:** replace four rejected methods (socket-verified), regenerate the corpus, keep before/after numbers in docs/09.
+- [ ] **Joker corpus regeneration:** the honeypot accepts all five methods since 12-13 (`--http h11`, instead of swapping methods). Rebuild the container, regenerate the corpus, keep before/after numbers in docs/09.
 - [ ] Fix the “0/72” wording in docs/04 and README to 0/36 for gpt-oss-20b.
 - [ ] Confirm whether `CLAUDE.md` should be tracked or gitignored.
 - [x] Slug names without their numeric prefix are resolved before scoring and counted (12-12).

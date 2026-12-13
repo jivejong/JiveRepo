@@ -1249,3 +1249,29 @@ uninformative. Both sources name a technique that was never attempted about 36% 
 **Verified.** pytest 334, ruff and sqlfluff clean, `dbt build` 97/97 on a warehouse copy and on the
 committed sample alone. The Dagster job still resolves and materializes with the new tests downstream.
 The new figures reconcile with existing ones: never-attempted is 1 - precision for both sources.
+
+---
+
+## The honeypot now logs all five of Joker's absurd methods
+
+**What was wrong (2026-12-13, found while measuring for plan step 4).** The container ran uvicorn
+with its default parser, `httptools`, which answers a method it does not know with a 400 before the
+app runs. `BREW`, `WHACK`, `MEOW` and `SMITE` were never logged; only `PROPFIND` got through. In the
+2026-09-17 headless runs Joker sent 392 requests and 316 landed. The routing test passed throughout
+because `TestClient` never touches the parser.
+
+This was already on file: the Phase 8 session found it and scheduled a phase that would swap the four
+methods for ones the parser accepts. The audit and its plan did not pick it up.
+
+**Fix.** The Dockerfile's CMD now passes `--http h11`, which replaces the method swap. Joker keeps
+all five, and an unfamiliar method from a real client is logged too.
+`tests/test_honeypot_wire.py` starts uvicorn on loopback with the parser the Dockerfile names and
+sends each method from `signatures.py`; it failed on four of the five before the change.
+
+**Verified** on the host and in the rebuilt image: in a temporary container with Kafka disabled, all
+five methods returned `/admin`'s 401. A honeypot container that is already running keeps the old
+image until `docker compose up -d honeypot` recreates it.
+
+**Not done.** The landed corpus and the committed sample still carry `PROPFIND` alone, and every
+published figure was measured that way. Regenerating the corpus, with before and after numbers, stays
+open.

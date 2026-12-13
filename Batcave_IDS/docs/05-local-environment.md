@@ -106,6 +106,11 @@ FastAPI is built on it, so request validation and event validation share one sch
 `http.server` was rejected because it's synchronous and the burst pathology (docs/03) fires a 10x
 rate spike that would end up measuring the server's throughput rather than the villain's.
 
+The honeypot's container runs uvicorn with `--http h11`. The default parser, `httptools`, answers a
+method it does not know (`BREW`, `MEOW`) with a 400 before the app runs, so the request is never
+logged. `tests/test_honeypot_wire.py` sends those methods over a real socket to a server using the
+parser named in the Dockerfile.
+
 ---
 
 ## Data directory
