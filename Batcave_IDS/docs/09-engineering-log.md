@@ -1223,3 +1223,29 @@ says that, and describes `make triage-eval-sample`'s per-villain selection besid
 
 The code is what was kept (audit FR-047). Re-triage is safe now that each run writes its own
 snapshot. Docs only.
+
+---
+
+## The four metrics docs/04 promised, and a stage number with two answers
+
+**What was missing.** docs/04 listed calibration, tactic-level recall, stage reconstruction and
+techniques named but never attempted. None was computed. The column `make eval` called
+`hallucination_rate` counted IDs outside the catalog, which is a different thing and is always 0.00.
+
+**Built (2026-12-12), plan step 3**, from stored answers, with no Gemini calls. `make eval` has a new
+"Reconstruction" block, `fct_tactic_evaluations` is new, `fct_triage_evaluations` carries the stage
+comparison, and the old column is `unknown_ids_per_order`. Definitions and figures are in docs/04.
+
+**The finding.** The plan compared the model's `reconstructed_stage_reached` with
+`fct_attack_runs.max_stage_reached`, the highest stage cleared. `int_session_features_truth` has a
+column of the same name meaning the highest stage attempted, and the prompt asks for the stage
+"reached" without saying which. The same 36 answers score 30.6% exact against one and 66.7% against
+the other (83.3% and 94.4% within one). **Both are reported.** Choosing after seeing the scores would
+have been choosing the result. A later prompt version should define the word.
+
+**Also measured.** The LLM's confidence is 0.823 when right and 0.802 when wrong, which is
+uninformative. Both sources name a technique that was never attempted about 36% of the time.
+
+**Verified.** pytest 334, ruff and sqlfluff clean, `dbt build` 97/97 on a warehouse copy and on the
+committed sample alone. The Dagster job still resolves and materializes with the new tests downstream.
+The new figures reconcile with existing ones: never-attempted is 1 - precision for both sources.

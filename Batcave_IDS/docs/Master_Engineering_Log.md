@@ -531,6 +531,10 @@ fails on orphaned orders instead of reporting a smaller n. This closes Phase 12.
 
 Step 2 (12-12): docs/04's triage trigger now matches the code (60 per run, re-triage allowed).
 
+Step 3 (12-12): the four promised metrics are built, from stored answers. Stage reconstruction is
+reported against both cleared and attempted stage, because the prompt never said which it meant:
+30.6% exact against 66.7%. The LLM's confidence is uninformative (+0.021).
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

@@ -198,6 +198,31 @@ actual yes/no, outcome class, joined to `observability`.
 | Hallucination rate | Techniques named that were never attempted |
 | Evidence quality | Manual spot-check: does the cited evidence actually appear in the session? |
 
+**As built (2026-12-12).** `make eval` prints these under "Reconstruction", per source, for one
+snapshot.
+
+- **Tactic-level recall** (`fct_tactic_evaluations`, one row per order per catalog tactic). A tactic is
+  *actual* if any of its techniques was attempted, and *predicted* if the order names it in
+  `identified_tactics` or names one of its techniques. Recall is correctly predicted tactics over actual
+  ones. The baseline names no tactics, so all its credit comes through its techniques. Tactics the model
+  names that no catalog technique has are ignored.
+- **Stage reconstruction** is scored twice. The prompt asks for the stage "reached" and never says
+  whether that means attempted or cleared, so both are reported and neither is picked: against the
+  highest stage the run **cleared** (`fct_attack_runs.max_stage_reached`) and the highest it
+  **attempted**. (`int_session_features_truth` also has a `max_stage_reached`, and it means attempted.)
+  The baseline gives no stage: n/a.
+- **Named but never attempted** is the share of the catalog techniques an order named that the run never
+  attempted. It equals 1 - precision. This is what the table above calls "Hallucination rate". The
+  `hallucination_rate` column in the results below counts something else, IDs that are not in the
+  catalog, and `make eval` now calls it `unknown_ids_per_order`.
+- **Calibration** compares mean confidence on exact-correct and incorrect attributions, within one
+  source. A difference under 0.05 is printed as uninformative. Baseline confidence is
+  `1/(1+distance)`, or 0.9 when a hard rule fires, not a probability, so don't compare it with the
+  LLM's.
+- **Observability-adjusted recall** is not printed as one number. Read the `high` and `partial` rows of
+  `mart_detection_coverage`.
+- **Evidence quality** stays a manual spot-check. Nothing computes it.
+
 ### `mart_detection_coverage` — the headline result
 
 Technique recall grouped by observability tier. `low` is split further — see below —
@@ -612,6 +637,27 @@ published runs, so compare the two columns here with each other, not with the ch
   as before. Ra's al Ghul's single hit in the published run did not repeat.
 
 At n=36 one session is 2.8 points, so small differences from the published numbers mean little.
+
+### Reconstruction metrics (2026-12-12)
+
+Computed from stored answers, with no new LLM calls: snapshot `legacy`, the 36 sessions of the
+re-measurement above, prompt `v1`, baseline `rule-based-v2`. 36 orders per source.
+
+| Metric | baseline | gemini-3.1-flash-lite |
+|---|---|---|
+| Tactic-level recall | 65.3% (98 of 150) | 52.7% (79 of 150) |
+| Stage, against highest cleared: exact / within one | n/a | 30.6% / 83.3% |
+| Stage, against highest attempted: exact / within one | n/a | 66.7% / 94.4% |
+| Named but never attempted | 36.4% (47 of 129) | 36.5% (35 of 96) |
+| Mean confidence, correct / incorrect | 0.792 / 0.622 (12 / 24 orders) | 0.823 / 0.802 (11 / 25 orders) |
+| Difference | +0.170 | +0.021, **uninformative** |
+
+- **The stage figure depends heavily on the definition.** The model is right two times in three about
+  how far a session got, and under one in three about how far it succeeded. An HTTP log shows what was
+  tried much more plainly than what worked. Which one the model meant can't be told from its answers.
+- **The LLM's confidence carries no signal here**, as noted above. The baseline's separates right from
+  wrong, on its own scale.
+- **About a third of the techniques either source names were never attempted.**
 
 ### Overall framing
 

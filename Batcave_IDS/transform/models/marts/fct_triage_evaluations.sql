@@ -28,7 +28,21 @@ unrelated, already-live gap - docs/09, "raw_triage_predictions's
 snapshot-identity gap bit a fourth time") - a deliberate exclusion and an
 accidental lineage gap must not look the same from outside.
 Scores one snapshot of predictions, int_eval_snapshot's.
+
+Stage reconstruction is scored twice, because the prompt asks for the stage
+"reached" without saying what that means. `true_max_stage` is the highest stage
+the run CLEARED (the simulator's max_stage_reached). `true_max_stage_attempted`
+is the highest it ATTEMPTED, which int_session_features_truth also calls
+max_stage_reached. Both pairs of flags are null when the order gives no stage.
 */
+
+with attempted_stages as (
+    select
+        run_id,
+        max(stage) as true_max_stage_attempted
+    from {{ ref('stg_attack_attempts') }}
+    group by run_id
+)
 
 select
     o.order_id,
@@ -38,6 +52,8 @@ select
 
     r.villain_slug as true_villain,
     r.archetype as true_archetype,
+    r.max_stage_reached as true_max_stage,
+    a.true_max_stage_attempted,
 
     o.suspected_villain,
     o.alternate_suspects,
@@ -46,6 +62,7 @@ select
     o.parse_failed,
     o.hallucinated_villain,
     o.villain_slug_malformed,
+    o.reconstructed_stage_reached,
 
     (not o.parse_failed and o.suspected_villain = r.villain_slug) as exact_match,
     (
@@ -60,8 +77,15 @@ select
             )
         )
     ) as top_3_match,
-    (not o.parse_failed and o.suspected_archetype = r.archetype) as archetype_match
+    (not o.parse_failed and o.suspected_archetype = r.archetype) as archetype_match,
+
+    o.reconstructed_stage_reached = r.max_stage_reached as stage_exact,
+    abs(o.reconstructed_stage_reached - r.max_stage_reached) <= 1 as stage_within_one,
+    o.reconstructed_stage_reached = a.true_max_stage_attempted as stage_exact_attempted,
+    abs(o.reconstructed_stage_reached - a.true_max_stage_attempted)
+    <= 1 as stage_within_one_attempted
 from {{ ref('fct_intervention_orders') }} as o
 inner join {{ ref('int_eval_snapshot') }} as s on o.snapshot_id = s.snapshot_id
 inner join {{ ref('fct_attack_runs') }} as r on o.run_id = r.run_id
+left join attempted_stages as a on o.run_id = a.run_id
 where r.session_source = 'headless'

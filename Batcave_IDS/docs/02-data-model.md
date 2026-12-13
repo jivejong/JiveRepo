@@ -423,9 +423,12 @@ Evaluation marts — **all Phase 6**, since each consumes triage predictions:
 
 - **`int_eval_snapshot`** (untagged) — one row, the `snapshot_id` the evaluation marts score: the
   `eval_snapshot` var when set, otherwise the latest triage run. See "Triage predictions" below.
-- **`fct_triage_evaluations`** — villain identification, three levels
+- **`fct_triage_evaluations`** — villain identification, three levels, plus stage reconstruction
+  against the highest stage cleared and the highest attempted (docs/04)
 - **`fct_technique_evaluations`** — per session per technique: predicted, actual, true/false
   positive/negative, joined to `observability`
+- **`fct_tactic_evaluations`** — per order per catalog tactic: predicted, actual. Built on
+  `fct_technique_evaluations` plus the order's `identified_tactics`
 - **`mart_detection_coverage`** — technique recall grouped by observability tier. The headline
   result of the whole project. Recall is measured over **reachable** techniques (19 of 23) — see
   `docs/04-llm-triage.md`.

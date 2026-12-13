@@ -44,6 +44,9 @@ log = logging.getLogger("triage")
 
 DEFAULT_WAREHOUSE = Path("data/warehouse.duckdb")
 DEFAULT_LIMIT = 60
+# docs/04: if mean confidence is the same on right and wrong answers, say so.
+# A gap smaller than this counts as the same.
+CALIBRATION_MIN_GAP = 0.05
 
 
 def _select_sessions(
@@ -333,7 +336,7 @@ def _print_confusion_matrix(con: duckdb.DuckDBPyConnection, source: str) -> None
 
 def _print_technique_table(con: duckdb.DuckDBPyConnection) -> None:
     print("\n=== Task 2: Technique reconstruction ===")
-    print(f"{'source':10} {'precision':>10} {'recall':>8} {'f1':>6} {'hallucination_rate':>19}")
+    print(f"{'source':10} {'precision':>10} {'recall':>8} {'f1':>6} {'unknown_ids_per_order':>22}")
     for row in con.execute(
         """
         select
@@ -352,7 +355,118 @@ def _print_technique_table(con: duckdb.DuckDBPyConnection) -> None:
         precision = tp / (tp + fp) if (tp + fp) else 0.0
         recall = tp / (tp + fn) if (tp + fn) else 0.0
         f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
-        print(f"{source:10} {precision:>9.1%} {recall:>7.1%} {f1:>5.2f} {halluc:>19.2f}")
+        print(f"{source:10} {precision:>9.1%} {recall:>7.1%} {f1:>5.2f} {halluc:>22.2f}")
+
+
+def _rate(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.1%}"
+
+
+def _print_tactic_recall(con: duckdb.DuckDBPyConnection) -> None:
+    print("\nTactic-level recall (named as a tactic, or through one of its techniques)")
+    print(f"{'source':10} {'orders':>6} {'recalled':>9} {'actual':>7} {'recall':>7}")
+    for source, orders, recalled, actual in con.execute(
+        """
+        select
+            source,
+            count(distinct order_id),
+            count(*) filter (where predicted and actual),
+            count(*) filter (where actual)
+        from fct_tactic_evaluations
+        group by source
+        order by source
+        """
+    ).fetchall():
+        recall = _rate(recalled / actual if actual else None)
+        print(f"{source:10} {orders:>6} {recalled:>9} {actual:>7} {recall:>7}")
+
+
+def _print_stage_reconstruction(con: duckdb.DuckDBPyConnection) -> None:
+    print("\nStage reconstruction, against the highest stage cleared and the highest attempted")
+    print("(the prompt asks for the stage 'reached' without saying which it means)")
+    print(f"{'source':10} {'truth':10} {'n':>4} {'exact':>7} {'within_one':>11}")
+    rows = con.execute(
+        """
+        select
+            source,
+            count(stage_exact),
+            avg(stage_exact::int),
+            avg(stage_within_one::int),
+            count(stage_exact_attempted),
+            avg(stage_exact_attempted::int),
+            avg(stage_within_one_attempted::int)
+        from fct_triage_evaluations
+        group by source
+        order by source
+        """
+    ).fetchall()
+    for source, *values in rows:
+        for truth, (n, exact, within) in zip(
+            ("cleared", "attempted"), (values[:3], values[3:]), strict=True
+        ):
+            print(f"{source:10} {truth:10} {n:>4} {_rate(exact):>7} {_rate(within):>11}")
+
+
+def _print_never_attempted(con: duckdb.DuckDBPyConnection) -> None:
+    print("\nNamed but never attempted (share of the catalog techniques an order named)")
+    print(f"{'source':10} {'orders':>6} {'never':>6} {'named':>6} {'rate':>7}")
+    for source, orders, never, named in con.execute(
+        """
+        select
+            source,
+            count(distinct order_id),
+            count(*) filter (where predicted and not actual),
+            count(*) filter (where predicted)
+        from fct_technique_evaluations
+        group by source
+        order by source
+        """
+    ).fetchall():
+        rate = _rate(never / named if named else None)
+        print(f"{source:10} {orders:>6} {never:>6} {named:>6} {rate:>7}")
+
+
+def _print_calibration(con: duckdb.DuckDBPyConnection) -> None:
+    print("\nCalibration: mean confidence on exact-correct and incorrect attributions")
+    print(
+        f"{'source':10} {'correct':>7} {'mean':>6} {'incorrect':>9} {'mean':>6} {'difference':>11}"
+    )
+    uninformative = []
+    for source, n_right, right, n_wrong, wrong in con.execute(
+        """
+        select
+            source,
+            count(*) filter (where exact_match),
+            avg(confidence) filter (where exact_match),
+            count(*) filter (where not exact_match),
+            avg(confidence) filter (where not exact_match)
+        from fct_triage_evaluations
+        where confidence is not null
+        group by source
+        order by source
+        """
+    ).fetchall():
+        # Rounded so that 0.85 - 0.80 is 0.05, not 0.04999999999999993.
+        gap = None if right is None or wrong is None else round(right - wrong, 4)
+        cells = [
+            "n/a" if value is None else f"{value:{spec}}"
+            for value, spec in ((right, ".3f"), (wrong, ".3f"), (gap, "+.3f"))
+        ]
+        print(f"{source:10} {n_right:>7} {cells[0]:>6} {n_wrong:>9} {cells[1]:>6} {cells[2]:>11}")
+        if gap is not None and gap < CALIBRATION_MIN_GAP:
+            uninformative.append(source)
+    for source in uninformative:
+        print(f"{source}: confidence is uninformative (difference under {CALIBRATION_MIN_GAP})")
+    print("(baseline confidence is 1/(1+distance), or 0.9 on a hard rule, not a probability:")
+    print(" compare within a source, not across sources)")
+
+
+def _print_reconstruction(con: duckdb.DuckDBPyConnection) -> None:
+    print("\n=== Reconstruction ===")
+    _print_tactic_recall(con)
+    _print_stage_reconstruction(con)
+    _print_never_attempted(con)
+    _print_calibration(con)
 
 
 def _print_detection_coverage(con: duckdb.DuckDBPyConnection) -> None:
@@ -397,6 +511,7 @@ def run_eval(
         if exists:
             _print_confusion_matrix(con, source)
     _print_technique_table(con)
+    _print_reconstruction(con)
     _print_detection_coverage(con)
 
 

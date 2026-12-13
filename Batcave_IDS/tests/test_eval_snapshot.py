@@ -1,39 +1,21 @@
 """The evaluation reads one snapshot of predictions. Runs the models' own SQL over
 small tables, then `eval` on the result."""
 
-from pathlib import Path
-
 import duckdb
-import jinja2
 import pytest
 
 from services.triage.__main__ import run_eval
 from services.triage.store import write_baseline_order
+from tests.dbt_models import build, render
 
-TRANSFORM = Path(__file__).resolve().parents[1] / "transform"
 MODELS = (
     "fct_intervention_orders",
     "int_eval_snapshot",
     "fct_triage_evaluations",
     "fct_technique_evaluations",
+    "fct_tactic_evaluations",
     "mart_detection_coverage",
 )
-
-
-def _render(path: str, variables: dict) -> str:
-    template = jinja2.Environment().from_string((TRANSFORM / path).read_text(encoding="utf-8"))
-    return template.render(
-        ref=lambda name: name,
-        source=lambda _source, name: name,
-        config=lambda **_: "",
-        var=lambda name, default=None: variables.get(name, default),
-    )
-
-
-def _build(con, **variables) -> None:
-    for model in MODELS:
-        sql = _render(f"models/marts/{model}.sql", variables)
-        con.execute(f"create or replace table {model} as {sql}")
 
 
 def _predict(con, snapshot_id: str, run_id: str, issued_at: str) -> None:
@@ -67,7 +49,7 @@ def _ids(con, model: str) -> list[str]:
 
 
 def _one_row_test_failures(con) -> list:
-    return con.execute(_render("tests/assert_eval_snapshot_is_one_row.sql", {})).fetchall()
+    return con.execute(render("tests/assert_eval_snapshot_is_one_row.sql")).fetchall()
 
 
 @pytest.fixture
@@ -79,19 +61,22 @@ def con():
         "create table dim_techniques as select 'brute_force' as technique_id, "
         "'T1110' as attack_id, 'TA0006' as attack_tactic_id, 'high' as observability"
     )
-    con.execute("create table stg_attack_attempts (run_id varchar, technique_id varchar)")
+    con.execute(
+        "create table stg_attack_attempts (run_id varchar, technique_id varchar, stage integer)"
+    )
     con.execute(
         "create table fct_attack_runs "
-        "(run_id varchar, villain_slug varchar, archetype varchar, session_source varchar)"
+        "(run_id varchar, villain_slug varchar, archetype varchar, session_source varchar, "
+        "max_stage_reached integer)"
     )
     for run_id, source in (("r1", "headless"), ("r2", "headless"), ("r3", "console")):
         con.execute(
-            "insert into fct_attack_runs values (?, '60-bane', 'brute', ?)", [run_id, source]
+            "insert into fct_attack_runs values (?, '60-bane', 'brute', ?, 1)", [run_id, source]
         )
     _predict(con, "older", "r1", "2026-12-01 10:00:00")
     _predict(con, "newer", "r1", "2026-12-02 10:00:00")
     _predict(con, "console", "r3", "2026-12-03 10:00:00")
-    _build(con)
+    build(con, MODELS)
     return con
 
 
@@ -103,7 +88,7 @@ def test_the_latest_triage_run_is_scored_and_never_the_console_one(con):
 
 
 def test_the_var_overrides_the_latest_run(con):
-    _build(con, eval_snapshot="older")
+    build(con, MODELS, eval_snapshot="older")
     assert con.execute("select snapshot_id from int_eval_snapshot").fetchall() == [("older",)]
     assert _ids(con, "fct_triage_evaluations") == ["older"]
     assert _ids(con, "fct_technique_evaluations") == ["older"]
@@ -111,7 +96,7 @@ def test_the_var_overrides_the_latest_run(con):
 
 def test_console_predictions_alone_give_no_snapshot_and_pass_the_test(con):
     con.execute("delete from raw_triage_predictions where snapshot_id != 'console'")
-    _build(con)
+    build(con, MODELS)
     assert con.execute("select count(*) from int_eval_snapshot").fetchone() == (0,)
     assert _one_row_test_failures(con) == []
 
@@ -128,7 +113,7 @@ def test_eval_names_the_snapshot_and_its_n_first(con, capsys):
 
 def test_eval_fails_on_orders_with_no_attack_run(con, capsys):
     _predict(con, "newer", "gone", "2026-12-02 10:00:00")
-    _build(con)
+    build(con, MODELS)
     with pytest.raises(SystemExit) as exit_info:
         run_eval(con)
     assert exit_info.value.code == 1
@@ -139,7 +124,7 @@ def test_eval_fails_on_orders_with_no_attack_run(con, capsys):
 
 def test_allow_orphans_warns_and_reports_the_rest(con, capsys):
     _predict(con, "newer", "gone", "2026-12-02 10:00:00")
-    _build(con)
+    build(con, MODELS)
     run_eval(con, allow_orphans=True)
     out = capsys.readouterr().out
     assert "warning: 1 orders in snapshot newer" in out
@@ -154,7 +139,7 @@ def test_eval_refuses_a_snapshot_the_tables_were_not_built_for(con, capsys):
 
 
 def test_eval_names_the_real_snapshots_when_asked_for_one_with_no_orders(con, capsys):
-    _build(con, eval_snapshot="typo")
+    build(con, MODELS, eval_snapshot="typo")
     with pytest.raises(SystemExit):
         run_eval(con)
     assert "the warehouse has: console, newer, older" in capsys.readouterr().err

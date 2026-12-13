@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: fct_tactic_evaluations
+    description: >
+      One row per order per catalog tactic, for tactic-level recall (docs/04).
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: source
+        data_tests: [not_null]
+      - name: attack_tactic_id
+        data_tests: [not_null]
+      - name: predicted
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: actual
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+  - name: fct_triage_evaluations
+    description: >
+      Attribution and stage reconstruction, one row per order. The stage columns
+      are null when the order gives no stage, which is always true of the baseline.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: stage_exact
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: stage_within_one
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: stage_exact_attempted
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: stage_within_one_attempted
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
