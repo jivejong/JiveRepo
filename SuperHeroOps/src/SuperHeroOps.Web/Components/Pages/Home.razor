@@ -95,7 +95,15 @@ else
         }
     }
 
-    private string SortIndicator(string column) => sortColumn == column ? (sortDescending ? "▼" : "▲") : "";
+    private string SortIndicator(string column)
+    {
+        if (sortColumn != column)
+        {
+            return "";
+        }
+
+        return sortDescending ? "▼" : "▲";
+    }
 
     private sealed record NeighborhoodSummary(int Id, string Name, int TotalIncidents, int Arrests)
     {

@@ -39,64 +39,83 @@ using var http = new HttpClient
     Timeout = TimeSpan.FromSeconds(15),
 };
 
-var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-var heroes = new List<HeroSeedRecord>();
-int notFound = 0, droppedForMissingData = 0, fetchErrors = 0;
-
 Console.WriteLine($"Fetching superhero ids {MinId}-{MaxId} from SuperheroAPI...");
 
-for (var id = MinId; id <= MaxId; id++)
+var (heroes, notFound, droppedForMissingData, fetchErrors) =
+    await FetchHeroRosterAsync(http, MinId, MaxId, MaxAttemptsPerId, requestPacing);
+
+var outputPath = await WriteSeedFileAsync(heroes);
+PrintSummary(MaxId - MinId + 1, notFound, droppedForMissingData, fetchErrors, heroes.Count, outputPath);
+return 0;
+
+static async Task<(List<HeroSeedRecord> Heroes, int NotFound, int DroppedForMissingData, int FetchErrors)>
+    FetchHeroRosterAsync(HttpClient http, int minId, int maxId, int maxAttemptsPerId, TimeSpan requestPacing)
 {
-    var stopwatch = Stopwatch.StartNew();
-    var api = await FetchWithRetryAsync(http, id, jsonOptions, MaxAttemptsPerId);
+    var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+    var heroes = new List<HeroSeedRecord>();
+    int notFound = 0, droppedForMissingData = 0, fetchErrors = 0;
 
-    if (api is null)
+    for (var id = minId; id <= maxId; id++)
     {
-        fetchErrors++;
-    }
-    else if (!string.Equals(api.Response, "success", StringComparison.OrdinalIgnoreCase))
-    {
-        notFound++;
-    }
-    else if (HeroSeedRecord.TryFromApiResponse(api, out var hero))
-    {
-        heroes.Add(hero);
-    }
-    else
-    {
-        droppedForMissingData++;
+        var stopwatch = Stopwatch.StartNew();
+        var api = await FetchWithRetryAsync(http, id, jsonOptions, maxAttemptsPerId);
+
+        if (api is null)
+        {
+            fetchErrors++;
+        }
+        else if (!string.Equals(api.Response, "success", StringComparison.OrdinalIgnoreCase))
+        {
+            notFound++;
+        }
+        else if (HeroSeedRecord.TryFromApiResponse(api, out var hero))
+        {
+            heroes.Add(hero);
+        }
+        else
+        {
+            droppedForMissingData++;
+        }
+
+        if (id % 50 == 0 || id == maxId)
+        {
+            Console.WriteLine($"  progress: {id}/{maxId} ids processed, {heroes.Count} heroes kept so far");
+        }
+
+        var remaining = requestPacing - stopwatch.Elapsed;
+        if (remaining > TimeSpan.Zero && id != maxId)
+        {
+            await Task.Delay(remaining);
+        }
     }
 
-    if (id % 50 == 0 || id == MaxId)
-    {
-        Console.WriteLine($"  progress: {id}/{MaxId} ids processed, {heroes.Count} heroes kept so far");
-    }
-
-    var remaining = requestPacing - stopwatch.Elapsed;
-    if (remaining > TimeSpan.Zero && id != MaxId)
-    {
-        await Task.Delay(remaining);
-    }
+    return (heroes, notFound, droppedForMissingData, fetchErrors);
 }
 
-var outputPath = Path.Combine(FindRepoRoot(), "seed-data", "heroes.json");
-Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+static async Task<string> WriteSeedFileAsync(List<HeroSeedRecord> heroes)
+{
+    var outputPath = Path.Combine(FindRepoRoot(), "seed-data", "heroes.json");
+    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
 
-var output = JsonSerializer.Serialize(
-    heroes.OrderBy(h => h.Id),
-    new JsonSerializerOptions { WriteIndented = true });
-await File.WriteAllTextAsync(outputPath, output);
+    var output = JsonSerializer.Serialize(
+        heroes.OrderBy(h => h.Id),
+        new JsonSerializerOptions { WriteIndented = true });
+    await File.WriteAllTextAsync(outputPath, output);
+    return outputPath;
+}
 
-Console.WriteLine();
-Console.WriteLine("Hero ingestion complete.");
-Console.WriteLine($"  ids requested:             {MaxId - MinId + 1}");
-Console.WriteLine($"  not found / no data:       {notFound}");
-Console.WriteLine($"  dropped (missing stats):   {droppedForMissingData}");
-Console.WriteLine($"  fetch errors (gave up):    {fetchErrors}");
-Console.WriteLine($"  heroes written:            {heroes.Count}");
-Console.WriteLine($"  output:                    {outputPath}");
-
-return 0;
+static void PrintSummary(
+    int requestedCount, int notFound, int droppedForMissingData, int fetchErrors, int writtenCount, string outputPath)
+{
+    Console.WriteLine();
+    Console.WriteLine("Hero ingestion complete.");
+    Console.WriteLine($"  ids requested:             {requestedCount}");
+    Console.WriteLine($"  not found / no data:       {notFound}");
+    Console.WriteLine($"  dropped (missing stats):   {droppedForMissingData}");
+    Console.WriteLine($"  fetch errors (gave up):    {fetchErrors}");
+    Console.WriteLine($"  heroes written:            {writtenCount}");
+    Console.WriteLine($"  output:                    {outputPath}");
+}
 
 static async Task<SuperheroApiResponse?> FetchWithRetryAsync(
     HttpClient http, int id, JsonSerializerOptions options, int maxAttempts)

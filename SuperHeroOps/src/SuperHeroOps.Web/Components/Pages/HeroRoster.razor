@@ -3,6 +3,7 @@
 @using Microsoft.EntityFrameworkCore
 @using SuperHeroOps.Core
 @using SuperHeroOps.Data
+@using SuperHeroOps.Web.Services
 @inject IDbContextFactory<SuperHeroOpsDbContext> DbFactory
 @inject NavigationManager Nav
 
@@ -283,7 +284,7 @@ else
             return;
         }
 
-        var heroIdsQuery = string.Join("&", selected.OrderBy(id => id).Select(id => $"heroIds={id}"));
+        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(selected.OrderBy(id => id));
         Nav.NavigateTo($"deploy/{AreaId}/details?{heroIdsQuery}");
     }
 

@@ -89,7 +89,7 @@ else
     private bool reportGenerationStarted;
     private Dictionary<int, HeroReportContent?> reportResults = [];
 
-    private string HeroIdsQueryString => string.Join("&", (HeroIds ?? []).Select(id => $"heroIds={id}"));
+    private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(HeroIds);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -100,17 +100,12 @@ else
 
         await using var db = await DbFactory.CreateDbContextAsync();
 
-        area = await db.CommunityAreas.FirstOrDefaultAsync(a => a.Id == AreaId);
-        if (area is null)
+        (area, selectedHeroes) = await DeploymentSelection.LoadAsync(db, AreaId, HeroIds);
+        found = area is not null;
+        if (!found)
         {
-            found = false;
             return;
         }
-
-        found = true;
-
-        var ids = HeroIds ?? [];
-        selectedHeroes = await db.Heroes.Where(h => ids.Contains(h.Id)).OrderBy(h => h.Name).ToListAsync();
 
         geminiKeyMissing = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY"));
         generatingReports = !geminiKeyMissing && selectedHeroes.Count > 0;

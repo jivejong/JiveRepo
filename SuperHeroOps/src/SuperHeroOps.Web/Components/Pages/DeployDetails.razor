@@ -3,6 +3,7 @@
 @using Microsoft.EntityFrameworkCore
 @using SuperHeroOps.Core
 @using SuperHeroOps.Data
+@using SuperHeroOps.Web.Services
 @inject IDbContextFactory<SuperHeroOpsDbContext> DbFactory
 @inject NavigationManager Nav
 
@@ -81,22 +82,13 @@ else
     {
         await using var db = await DbFactory.CreateDbContextAsync();
 
-        area = await db.CommunityAreas.FirstOrDefaultAsync(a => a.Id == AreaId);
-        if (area is null)
-        {
-            found = false;
-            return;
-        }
-
-        found = true;
-
-        var ids = HeroIds ?? [];
-        selectedHeroes = await db.Heroes.Where(h => ids.Contains(h.Id)).OrderBy(h => h.Name).ToListAsync();
+        (area, selectedHeroes) = await DeploymentSelection.LoadAsync(db, AreaId, HeroIds);
+        found = area is not null;
     }
 
     private void GoNext()
     {
-        var heroIdsQuery = string.Join("&", (HeroIds ?? []).Select(id => $"heroIds={id}"));
+        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(HeroIds);
         Nav.NavigateTo($"deploy/{AreaId}/compare?{heroIdsQuery}");
     }
 }

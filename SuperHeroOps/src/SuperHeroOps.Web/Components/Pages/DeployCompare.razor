@@ -4,6 +4,7 @@
 @using SuperHeroOps.Core
 @using SuperHeroOps.Core.Scoring
 @using SuperHeroOps.Data
+@using SuperHeroOps.Web.Services
 @inject IDbContextFactory<SuperHeroOpsDbContext> DbFactory
 @inject NavigationManager Nav
 
@@ -96,25 +97,15 @@ else
     private List<(CrimeCategory Category, int IncidentCount)> categoriesPresent = [];
     private Dictionary<(int HeroId, CrimeCategory Category), double> effectByHeroAndCategory = [];
 
-    private string HeroIdsQueryString => string.Join("&", (HeroIds ?? []).Select(id => $"heroIds={id}"));
+    private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(HeroIds);
 
     protected override async Task OnParametersSetAsync()
     {
         await using var db = await DbFactory.CreateDbContextAsync();
 
-        area = await db.CommunityAreas.FirstOrDefaultAsync(a => a.Id == AreaId);
-        if (area is null)
-        {
-            found = false;
-            return;
-        }
-
-        found = true;
-
-        var ids = HeroIds ?? [];
-        selectedHeroes = await db.Heroes.Where(h => ids.Contains(h.Id)).OrderBy(h => h.Name).ToListAsync();
-
-        if (selectedHeroes.Count == 0)
+        (area, selectedHeroes) = await DeploymentSelection.LoadAsync(db, AreaId, HeroIds);
+        found = area is not null;
+        if (!found || selectedHeroes.Count == 0)
         {
             return;
         }
