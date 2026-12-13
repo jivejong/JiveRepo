@@ -19,6 +19,10 @@ though the baseline computes `technique_id` internally: the LLM only ever
 speaks `attack_id` (docs/04's output contract), and ground truth
 (`stg_attack_attempts`) is joined via `dim_techniques` either way, so
 `attack_id` is the one common key both prediction sources can be compared on.
+
+Every row carries a `snapshot_id`, one per triage run, and it is part of the
+order's key. A new run adds rows beside the earlier ones, and the evaluation
+marts read exactly one snapshot (transform/models/marts/int_eval_snapshot.sql).
 """
 
 from __future__ import annotations
@@ -30,6 +34,11 @@ from typing import Any
 import duckdb
 
 TABLE_NAME = "raw_triage_predictions"
+
+# The console finale's predictions share one snapshot, which is never the
+# default for evaluation. Rows written before snapshots existed are 'legacy'.
+CONSOLE_SNAPSHOT_ID = "console"
+LEGACY_SNAPSHOT_ID = "legacy"
 
 _SCHEMA = """
 create table if not exists raw_triage_predictions (
@@ -57,20 +66,42 @@ create table if not exists raw_triage_predictions (
     hallucinated_technique_count integer,
     latency_ms double,
     input_tokens integer,
-    output_tokens integer
+    output_tokens integer,
+    snapshot_id varchar
 )
 """
 
 
 def ensure_table(con: duckdb.DuckDBPyConnection) -> None:
+    """Creates the table, and brings one made before snapshots up to date."""
     con.execute(_SCHEMA)
+    con.execute(f"alter table {TABLE_NAME} add column if not exists snapshot_id varchar")
+    con.execute(
+        f"update {TABLE_NAME} set snapshot_id = ? where snapshot_id is null",
+        [LEGACY_SNAPSHOT_ID],
+    )
 
 
-def _order_id(session_id: str, source: str) -> str:
-    # Deterministic, not random: re-running the same session through the same
-    # source overwrites its prior order rather than accumulating duplicates -
-    # `make triage` is safe to re-run.
-    return f"{session_id}:{source}"
+def new_snapshot_id(kind: str) -> str:
+    """One id per triage run, e.g. 20261212T184500Z-strat3."""
+    return f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{kind}"
+
+
+def _order_id(snapshot_id: str, session_id: str, source: str) -> str:
+    # Deterministic, not random: the same session and source written twice into
+    # one snapshot overwrites. Another snapshot gets its own row.
+    return f"{snapshot_id}:{session_id}:{source}"
+
+
+def _write(con: duckdb.DuckDBPyConnection, row: dict[str, Any]) -> None:
+    """Replaces the row with this order_id. Columns are named, so a column added
+    to the table later can't shift these values into the wrong ones."""
+    ensure_table(con)
+    con.execute(f"delete from {TABLE_NAME} where order_id = ?", [row["order_id"]])
+    con.execute(
+        f"insert into {TABLE_NAME} ({', '.join(row)}) values ({', '.join('?' * len(row))})",
+        list(row.values()),
+    )
 
 
 def technique_id_to_attack_id(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
@@ -82,44 +113,45 @@ def write_llm_order(
     session_id: str,
     run_id: str,
     result: Any,  # services.triage.llm.TriageResult
+    *,
+    snapshot_id: str,
 ) -> None:
     """Writes one LLM prediction. A parse_failed result still gets a row -
     docs/04's evaluation marts need to see the failure rate, not just the
     successes."""
-    ensure_table(con)
     parsed = result.parsed or {}
-    con.execute(f"delete from {TABLE_NAME} where order_id = ?", [_order_id(session_id, "llm")])
-    con.execute(
-        f"""
-        insert into {TABLE_NAME} values
-        (?, ?, ?, 'llm', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        [
-            _order_id(session_id, "llm"),
-            session_id,
-            run_id,
-            result.prompt_version,
-            result.model_name,
-            datetime.now(UTC),
-            parsed.get("threat_level"),
-            parsed.get("suspected_villain"),
-            json.dumps(parsed.get("alternate_suspects", [])),
-            parsed.get("suspected_archetype"),
-            parsed.get("confidence"),
-            json.dumps(parsed.get("identified_techniques", [])),
-            json.dumps(parsed.get("identified_tactics", [])),
-            parsed.get("reconstructed_stage_reached"),
-            parsed.get("reasoning"),
-            parsed.get("in_person_intervention_required"),
-            json.dumps(parsed.get("recommended_countermeasures", [])),
-            parsed.get("attack_pattern_summary"),
-            result.parse_failed,
-            result.hallucinated_villain,
-            result.hallucinated_technique_count,
-            result.latency_ms,
-            result.input_tokens,
-            result.output_tokens,
-        ],
+    _write(
+        con,
+        {
+            "order_id": _order_id(snapshot_id, session_id, "llm"),
+            "snapshot_id": snapshot_id,
+            "session_id": session_id,
+            "run_id": run_id,
+            "source": "llm",
+            "prompt_version": result.prompt_version,
+            "model_name": result.model_name,
+            "issued_at": datetime.now(UTC),
+            "threat_level": parsed.get("threat_level"),
+            "suspected_villain": parsed.get("suspected_villain"),
+            "alternate_suspects": json.dumps(parsed.get("alternate_suspects", [])),
+            "suspected_archetype": parsed.get("suspected_archetype"),
+            "confidence": parsed.get("confidence"),
+            "identified_techniques": json.dumps(parsed.get("identified_techniques", [])),
+            "identified_tactics": json.dumps(parsed.get("identified_tactics", [])),
+            "reconstructed_stage_reached": parsed.get("reconstructed_stage_reached"),
+            "reasoning": parsed.get("reasoning"),
+            "in_person_intervention_required": parsed.get("in_person_intervention_required"),
+            "recommended_countermeasures": json.dumps(
+                parsed.get("recommended_countermeasures", [])
+            ),
+            "attack_pattern_summary": parsed.get("attack_pattern_summary"),
+            "parse_failed": result.parse_failed,
+            "hallucinated_villain": result.hallucinated_villain,
+            "hallucinated_technique_count": result.hallucinated_technique_count,
+            "latency_ms": result.latency_ms,
+            "input_tokens": result.input_tokens,
+            "output_tokens": result.output_tokens,
+        },
     )
 
 
@@ -128,6 +160,7 @@ def write_baseline_order(
     session_id: str,
     run_id: str,
     *,
+    snapshot_id: str,
     suspected_villain: str,
     alternate_suspects: list[str],
     confidence: float,
@@ -140,7 +173,6 @@ def write_baseline_order(
     prose fields (reasoning, countermeasures, summary) are structurally
     absent - the baseline doesn't generate prose, only classifications, and
     those columns stay null rather than being filled with a placeholder."""
-    ensure_table(con)
     attack_ids = [
         {
             "attack_id": id_map.get(p["technique_id"], p["technique_id"]),
@@ -149,22 +181,26 @@ def write_baseline_order(
         }
         for p in technique_predictions
     ]
-    con.execute(f"delete from {TABLE_NAME} where order_id = ?", [_order_id(session_id, "baseline")])
-    con.execute(
-        f"""
-        insert into {TABLE_NAME} values
-        (?, ?, ?, 'baseline', 'rule-based-v2', 'nearest-centroid+keyword', ?, null, ?, ?, ?, ?,
-         ?, '[]', null, null, null, '[]', null, false, false, 0, null, null, null)
-        """,
-        [
-            _order_id(session_id, "baseline"),
-            session_id,
-            run_id,
-            datetime.now(UTC),
-            suspected_villain,
-            json.dumps(alternate_suspects),
-            archetype,
-            confidence,
-            json.dumps(attack_ids),
-        ],
+    _write(
+        con,
+        {
+            "order_id": _order_id(snapshot_id, session_id, "baseline"),
+            "snapshot_id": snapshot_id,
+            "session_id": session_id,
+            "run_id": run_id,
+            "source": "baseline",
+            "prompt_version": "rule-based-v2",
+            "model_name": "nearest-centroid+keyword",
+            "issued_at": datetime.now(UTC),
+            "suspected_villain": suspected_villain,
+            "alternate_suspects": json.dumps(alternate_suspects),
+            "suspected_archetype": archetype,
+            "confidence": confidence,
+            "identified_techniques": json.dumps(attack_ids),
+            "identified_tactics": "[]",
+            "recommended_countermeasures": "[]",
+            "parse_failed": False,
+            "hallucinated_villain": False,
+            "hallucinated_technique_count": 0,
+        },
     )

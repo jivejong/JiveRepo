@@ -377,6 +377,10 @@ sequence and not gated behind any track; pick up whenever it's next convenient.
 
 ## Phase 12 — `raw_triage_predictions` snapshot identity
 
+**Done, 2026-12-12.** Each row now carries a `snapshot_id`, one per triage run, and evaluation reads
+exactly one snapshot. Account: `docs/09-engineering-log.md`, "Every triage run now has its own
+snapshot". The rest of this section is the problem as it stood.
+
 **Priority note, added at Phase 10:** this was scheduled below under "worth doing if this bites a
 third time, not before." It has now bitten a **fourth** time — through a new trigger (a sample-
 partition regeneration removing sessions' raw data, not just a triage re-run) that Phase 9's own

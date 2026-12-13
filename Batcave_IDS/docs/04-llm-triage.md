@@ -351,6 +351,30 @@ gap (docs/06's maintenance backlog, docs/09's engineering log) surfacing through
 numbers below stand as a record of that measurement; they are not currently reproducible by re-
 running `make triage && make eval` against the live warehouse, and won't be until that gap is fixed.
 
+**The gap was fixed on 2026-12-12** (docs/06 Phase 12). This doesn't restore the sessions lost above.
+It stops a later run from changing what an earlier one measured.
+
+### Reproducing a table: name the snapshot
+
+Every triage run writes its predictions under its own `snapshot_id` and prints it, for example
+`20261212T184500Z-strat3`. `make eval` reports the latest run and prints the id first, with the number
+of orders per source. To report an earlier run, name it:
+
+```bash
+make eval SNAPSHOT=20261212T184500Z-strat3
+```
+
+- The evaluation tables, and the dashboard that reads them, stay on that snapshot until the next
+  triage or transform.
+- Predictions written before snapshots existed are one snapshot, `legacy`.
+- A plain `make triage` is a new run too, so it becomes the latest. Name the earlier snapshot to get
+  its table back.
+- `make eval` fails if any order in the snapshot has no attack run to score it against, which is how
+  n=36 became n=28 above. `uv run python -m services.triage eval --allow-orphans` warns and reports
+  the rest.
+- A snapshot keeps the predictions, not the corpus. Scoring still joins them to the attack runs in the
+  warehouse, so removing a session's raw data still orphans its orders. That now fails loudly.
+
 ### Attribution
 
 | source | n | exact | top_3 | archetype | parse_fail |

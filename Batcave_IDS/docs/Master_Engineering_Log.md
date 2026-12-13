@@ -526,6 +526,9 @@ No code has changed yet. Full account in docs/09.
 
 Step 0 (12-12): all 18 answers are recorded in the audit's new `<decisions>` block.
 
+Step 1 (12-12): each triage run writes its own snapshot and evaluation reads exactly one. `make eval`
+fails on orphaned orders instead of reporting a smaller n. This closes Phase 12.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)
@@ -639,7 +642,7 @@ The most urgent items are the possible cross-project commit, key rotation, and P
 
 - [ ] **Cross-project commit:** a `git add -A` during the Phase 10 ruff-format fix swept another project's changes into the commit. Check `git show --stat 5fc91b1`; if unpushed, `git reset --mixed HEAD~1` and re-stage only `Batcave_IDS/`; if pushed, `git revert`.
 - [ ] **Rotate keys:** the Gemini key appeared in plaintext in a session transcript; revoke the unused Groq key.
-- [ ] **Phase 12 — `raw_triage_predictions` snapshot identity:** due after four bites; `make eval` reports n=28 vs the published 36. Planned as step 1 of `docs/KICKOFF/PLAN.audit-decisions.md` (12-12).
+- [x] **Phase 12 — `raw_triage_predictions` snapshot identity:** done 12-12, step 1 of `docs/KICKOFF/PLAN.audit-decisions.md`.
 - [ ] **Browser check of the finale:** watch the SIMULATION frame hold and the readout render in a real browser; not yet confirmed.
 - [x] **Serialize finale pipelines (10-08):** fixed the same day with a process-wide lock, an in-memory landing check, and dbt stdout in the failure reason; verified live with four overlapping finales.
 - [x] **Commit the 10-08 changes** (done, `d719616`)**:** the bat bot payload change (`services/console/{app,state,batbot}.py`, `console/app.js`, `tests/test_console_api.py`) and the finale fix (`services/console/finale.py`, `tests/test_console_finale.py`), plus docs/08, docs/09 and this log.

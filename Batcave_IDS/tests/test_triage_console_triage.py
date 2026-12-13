@@ -112,7 +112,7 @@ def test_writes_a_baseline_order_row_for_the_console_session(con):
         "from raw_triage_predictions where session_id = 'console-session'"
     ).fetchone()
     assert row == (
-        "console-session:baseline",
+        "console:console-session:baseline",
         "console-session",
         "console-run",
         "baseline",
@@ -145,7 +145,7 @@ def test_the_finale_accuses_the_villain_the_llm_named_without_its_prefix(con, mo
     monkeypatch.setattr(console_triage, "build_system_prompt", lambda con: "")
     monkeypatch.setattr(console_triage, "build_session_context", lambda con, session_id: {})
     monkeypatch.setattr(console_triage, "triage_session", lambda *args, **kwargs: answer)
-    monkeypatch.setattr(console_triage, "write_llm_order", lambda *args: None)
+    monkeypatch.setattr(console_triage, "write_llm_order", lambda *args, **kwargs: None)
 
     result = triage_console_session(con, "console-session", llm_client=object())
     assert result.source == "llm"

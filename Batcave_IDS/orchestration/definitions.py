@@ -18,8 +18,9 @@ below is declared at exactly `AssetKey(["triage", "raw_triage_predictions"])`
 - the same key `dbt_evaluation`'s `fct_intervention_orders` depends on
 through the `source()` call. No translator override needed for that edge.
 Verified disjoint and exhaustive against `transform/target/manifest.json`:
-4 nodes in the downstream selection, 31 in the complement, 35 total, and all
-43 dbt tests attach to the upstream group.
+4 nodes in the downstream selection, 31 in the complement, 35 total.
+int_eval_snapshot, added since, falls in the downstream selection, and so does
+the one dbt test on it.
 
 Zero-credential path (docs/04): without `GEMINI_API_KEY`, the triage asset
 runs the rule-based baseline only, and the graph still materializes end to
@@ -125,9 +126,9 @@ def dbt_upstream(context: AssetExecutionContext, dbt: DbtCliResource):
     pool="duckdb_writer",
 )
 def dbt_evaluation(context: AssetExecutionContext, dbt: DbtCliResource):
-    # `run`, not `build`: all 43 dbt tests attach to upstream models, so
-    # there is nothing to test in this selection - matches the Makefile's
-    # own `triage`/`triage-eval-sample` targets, which use `dbt run` here.
+    # `run`, not `build`, matching the Makefile's own `triage` and
+    # `triage-eval-sample` targets. The one test in this selection
+    # (assert_eval_snapshot_is_one_row) runs in `make transform` and CI.
     yield from dbt.cli(["run"], context=context).stream()
 
 

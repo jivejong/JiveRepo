@@ -6,8 +6,12 @@ additionally runs the LLM when `GEMINI_API_KEY` is set - the documented
 zero-credential path (docs/04's Configuration section) means baseline-only is
 never an error, just what happens without a key.
 
+Each `triage` run writes one new snapshot of predictions.
+
 `eval`: prints the tiered evaluation tables docs/04 asks for, straight from
-the dbt evaluation marts. Read-only - run `triage` (and `dbt build`) first.
+the dbt evaluation marts, for the one snapshot they were built for. It fails if
+any of that snapshot's orders has no attack run to be scored against. Read-only -
+run `triage` (and `dbt build`) first.
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ from services.triage.context import FEATURE_COLUMNS, build_session_context
 from services.triage.prompt import PROMPT_VERSION, build_system_prompt
 from services.triage.store import (
     ensure_table,
+    new_snapshot_id,
     technique_id_to_attack_id,
     write_baseline_order,
     write_llm_order,
@@ -48,15 +53,8 @@ def _select_sessions(
     applies docs/02's triage_threshold var), highest score first. This is the
     PRODUCTION trigger (docs/04, Phase 7's Dagster asset uses the same
     predicate) - deliberately narrow, because that's the point of a
-    threshold.
-
-    Running this (or `make triage`) against a warehouse whose
-    raw_triage_predictions already backs a specific reported evaluation
-    (e.g. a stratified sample from `make triage-eval-sample`) will silently
-    extend that snapshot with whatever else clears the threshold - the table
-    has no run/snapshot identity, so this isn't a bug here so much as a
-    property of the shared table. Bitten this twice already: docs/09,
-    "raw_triage_predictions has no snapshot identity".
+    threshold. Sessions triaged before are selected again: each run writes its
+    own snapshot, so an earlier run's orders are left as they were.
 
     `reference_ids` (the baseline's own reference sessions) are skipped: every
     order written here is scored by the evaluation marts, and scoring the
@@ -132,6 +130,10 @@ def run_triage(
         print("no sessions selected - nothing to do")
         return
 
+    kind = f"strat{stratified_per_villain}" if stratified_per_villain else f"top{limit}"
+    snapshot_id = new_snapshot_id(kind)
+    print(f"snapshot: {snapshot_id}")
+
     id_map = technique_id_to_attack_id(con)
     archetypes = villain_archetype_map(con)
 
@@ -170,6 +172,7 @@ def run_triage(
             technique_predictions=techniques,
             id_map=id_map,
             archetype=archetypes.get(predicted),
+            snapshot_id=snapshot_id,
         )
 
         status = f"[{i}/{len(sessions)}] {session_id[:8]} baseline={predicted}"
@@ -186,7 +189,7 @@ def run_triage(
                 known_attack_ids,
                 prompt_version=PROMPT_VERSION,
             )
-            write_llm_order(con, session_id, run_id, result)
+            write_llm_order(con, session_id, run_id, result, snapshot_id=snapshot_id)
             llm_guess = (
                 "parse_failed"
                 if result.parse_failed
@@ -197,46 +200,87 @@ def run_triage(
         print(status)
 
     con.commit()
-    print(f"\nwrote orders for {len(sessions)} sessions")
+    print(f"\nwrote orders for {len(sessions)} sessions to snapshot {snapshot_id}")
 
 
-def _print_eval_boundary_counts(con: duckdb.DuckDBPyConnection) -> None:
+def _fail(message: str) -> None:
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def _eval_snapshot(con: duckdb.DuckDBPyConnection, requested: str | None) -> str | None:
+    """The snapshot the evaluation tables were built for (int_eval_snapshot), or
+    None when there is nothing to evaluate. `requested` must match it: the tables
+    hold one snapshot, so printing them under another's name would be wrong."""
+    built = con.execute(
+        "select count(*) from information_schema.tables where table_name = 'int_eval_snapshot'"
+    ).fetchone()[0]
+    if not built:
+        _fail("no int_eval_snapshot table in the warehouse - run `make transform` first")
+    row = con.execute("select snapshot_id from int_eval_snapshot").fetchone()
+    chosen = row[0] if row else None
+    if requested is not None and requested != chosen:
+        _fail(
+            f"the evaluation tables are built for snapshot {chosen}, not {requested} - "
+            f"run `make eval SNAPSHOT={requested}`"
+        )
+    return chosen
+
+
+def _print_snapshot(con: duckdb.DuckDBPyConnection, snapshot_id: str) -> None:
+    counts = con.execute(
+        "select source, count(*) from fct_intervention_orders "
+        "where snapshot_id = ? group by source order by source",
+        [snapshot_id],
+    ).fetchall()
+    if not counts:
+        known = con.execute(
+            "select distinct snapshot_id from fct_intervention_orders order by 1"
+        ).fetchall()
+        _fail(
+            f"no orders in snapshot {snapshot_id} - "
+            f"the warehouse has: {', '.join(r[0] for r in known)}"
+        )
+    per_source = ", ".join(f"{source} n={n}" for source, n in counts)
+    print(f"=== Snapshot {snapshot_id}: {per_source} ===")
+
+
+def _check_eval_boundary(
+    con: duckdb.DuckDBPyConnection, snapshot_id: str, allow_orphans: bool
+) -> None:
     """Phase 10: fct_triage_evaluations/fct_technique_evaluations filter to
-    session_source='headless' now, so a console session's finale prediction
-    never shifts these numbers - a deliberate exclusion. That inner join to
-    fct_attack_runs also silently drops any order whose run_id has no
-    matching row at all - an accidental lineage gap (docs/09,
-    "raw_triage_predictions's snapshot-identity gap bit a fourth time"),
-    unrelated to session_source. Printed as three separate counts precisely
-    so a future silent drop is caught by eye the way this one wasn't -
-    "deliberately excluded" and "unexpectedly dropped" must never look the
-    same from the outside."""
-    total = con.execute("select count(*) from fct_intervention_orders").fetchone()[0]
-    excluded_console = con.execute(
+    session_source='headless', so a console session's prediction never shifts
+    these numbers - a deliberate exclusion. Their inner join to fct_attack_runs
+    also drops any order whose run_id has no matching row at all, which is an
+    accidental lineage gap (docs/09, "raw_triage_predictions's snapshot-identity
+    gap bit a fourth time"). The two are counted separately, and the second one
+    stops the evaluation: it once turned n=36 into n=28 without a word."""
+    total, excluded_console, orphaned = con.execute(
         """
-        select count(*)
+        select
+            count(*),
+            count(*) filter (where r.session_source != 'headless'),
+            count(*) filter (where r.run_id is null)
         from fct_intervention_orders as o
-        inner join fct_attack_runs as r on o.run_id = r.run_id
-        where r.session_source != 'headless'
-        """
-    ).fetchone()[0]
-    orphaned = con.execute(
-        """
-        select count(*)
-        from fct_intervention_orders as o
-        where not exists (select 1 from fct_attack_runs as r where r.run_id = o.run_id)
-        """
-    ).fetchone()[0]
+        left join fct_attack_runs as r on o.run_id = r.run_id
+        where o.snapshot_id = ?
+        """,
+        [snapshot_id],
+    ).fetchone()
     print(
         f"\n=== Eval boundary: {total} orders total, "
         f"{excluded_console} deliberately excluded (non-headless session_source), "
         f"{orphaned} unexpectedly dropped (no matching fct_attack_runs row) ==="
     )
-    if orphaned:
-        print(
-            "  orphaned orders found - see docs/09-engineering-log.md, "
-            '"raw_triage_predictions\'s snapshot-identity gap bit a fourth time"'
-        )
+    if not orphaned:
+        return
+    message = (
+        f"{orphaned} orders in snapshot {snapshot_id} have no fct_attack_runs row, "
+        "so they are missing from every table below"
+    )
+    if not allow_orphans:
+        _fail(f"{message}. Pass --allow-orphans to evaluate the rest anyway.")
+    print(f"warning: {message}")
 
 
 def _print_attribution_table(con: duckdb.DuckDBPyConnection) -> None:
@@ -331,16 +375,24 @@ def _print_detection_coverage(con: duckdb.DuckDBPyConnection) -> None:
         print(f"{tier:18} {techniques:>10} {reachable:>9} {attempts:>8} {source:>10} {recall_s:>7}")
 
 
-def run_eval(con: duckdb.DuckDBPyConnection) -> None:
+def run_eval(
+    con: duckdb.DuckDBPyConnection, snapshot: str | None = None, allow_orphans: bool = False
+) -> None:
     n_orders = con.execute("select count(*) from fct_intervention_orders").fetchone()[0]
     if n_orders == 0:
         print("no intervention orders - run `make triage` first")
         return
-    _print_eval_boundary_counts(con)
+    snapshot_id = _eval_snapshot(con, snapshot)
+    if snapshot_id is None:
+        print("only console predictions so far - run `make triage` first")
+        return
+    _print_snapshot(con, snapshot_id)
+    _check_eval_boundary(con, snapshot_id, allow_orphans)
     _print_attribution_table(con)
     for source in ("baseline", "llm"):
         exists = con.execute(
-            "select count(*) from fct_intervention_orders where source = ?", [source]
+            "select count(*) from fct_intervention_orders where source = ? and snapshot_id = ?",
+            [source, snapshot_id],
         ).fetchone()[0]
         if exists:
             _print_confusion_matrix(con, source)
@@ -373,6 +425,16 @@ def main() -> None:
             "calibration note). Not the production trigger."
         ),
     )
+    parser.add_argument(
+        "--snapshot",
+        help="eval: the snapshot to report. Must be the one the evaluation tables were "
+        "built for; `make eval SNAPSHOT=<id>` rebuilds them for another.",
+    )
+    parser.add_argument(
+        "--allow-orphans",
+        action="store_true",
+        help="eval: warn, rather than fail, when orders have no fct_attack_runs row",
+    )
     args = parser.parse_args()
 
     if not args.warehouse.exists():
@@ -385,7 +447,7 @@ def main() -> None:
         if args.command == "triage":
             run_triage(con, args.limit, args.stratified_per_villain)
         elif args.command == "eval":
-            run_eval(con)
+            run_eval(con, args.snapshot, args.allow_orphans)
         else:
             run_coverage(con)
     finally:

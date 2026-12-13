@@ -27,6 +27,7 @@ distinct from an order with no `fct_attack_runs` match at all (an
 unrelated, already-live gap - docs/09, "raw_triage_predictions's
 snapshot-identity gap bit a fourth time") - a deliberate exclusion and an
 accidental lineage gap must not look the same from outside.
+Scores one snapshot of predictions, int_eval_snapshot's.
 */
 
 select
@@ -61,5 +62,6 @@ select
     ) as top_3_match,
     (not o.parse_failed and o.suspected_archetype = r.archetype) as archetype_match
 from {{ ref('fct_intervention_orders') }} as o
+inner join {{ ref('int_eval_snapshot') }} as s on o.snapshot_id = s.snapshot_id
 inner join {{ ref('fct_attack_runs') }} as r on o.run_id = r.run_id
 where r.session_source = 'headless'

@@ -132,7 +132,13 @@ triage-eval-sample:
 	uv run python -m services.triage triage --stratified-per-villain $(or $(N),3)
 	cd transform && uv run --project .. dbt run --profiles-dir . --select fct_intervention_orders+
 
+# The evaluation tables hold one snapshot of predictions, the latest triage run's.
+# SNAPSHOT=<id> rebuilds them for another one, and they stay on it until the next
+# triage or transform.
 eval:
+ifdef SNAPSHOT
+	cd transform && uv run --project .. dbt run --profiles-dir . --select int_eval_snapshot+ --vars "{eval_snapshot: $(SNAPSHOT)}"
+endif
 	uv run python -m services.triage eval
 
 # Rebuilds services/triage/reference_profiles.json, the baseline's fixed villain

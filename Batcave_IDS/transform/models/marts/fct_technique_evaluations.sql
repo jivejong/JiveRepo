@@ -15,6 +15,8 @@ from a triage_input model.
 Filtered to `session_source = 'headless'` (Phase 10), the same exclusion and
 for the same reason as `fct_triage_evaluations.sql` - see that model's header
 for the full rationale and the visibility-counter pointer.
+
+Scores one snapshot of predictions, int_eval_snapshot's.
 */
 
 with orders as (
@@ -26,6 +28,7 @@ with orders as (
         o.parse_failed,
         o.identified_techniques
     from {{ ref('fct_intervention_orders') }} as o
+    inner join {{ ref('int_eval_snapshot') }} as s on o.snapshot_id = s.snapshot_id
     inner join {{ ref('fct_attack_runs') }} as r on o.run_id = r.run_id
     where r.session_source = 'headless'
 ),

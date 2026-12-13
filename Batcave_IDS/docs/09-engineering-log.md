@@ -1175,3 +1175,39 @@ changing an event contract.
 questions: one entry for each of the 18, naming the option chosen and the commit or plan step that
 implements it. The questions are left as written. It also records that the f-string SQL stays as it is.
 The entry above had already listed the new decisions, so they aren't repeated here. Docs only.
+
+---
+
+## Every triage run now has its own snapshot
+
+**What was wrong.** `raw_triage_predictions` was keyed on session and source, with no record of which
+run wrote a row. A later run overwrote some rows and added others, and `eval` read whatever was left.
+It bit four times (docs/06 Phase 12), the last time turning a published n=36 into n=28 with no error.
+
+**Fixed (2026-12-12), plan step 1.**
+- Each row has a `snapshot_id`, one per triage run, and it is part of `order_id`. The console finale
+  writes `console`. Rows from before are `legacy`.
+- `ensure_table` migrates an existing warehouse with `add column if not exists` and a backfill. DuckDB
+  1.5.5 accepts that despite the primary key, so no table swap was needed. Checked first on a copy,
+  including reopening it with the change still in the write-ahead log.
+- Inserts name their columns. They were positional, and one added column would have shifted values.
+- `int_eval_snapshot` picks the one snapshot the evaluation marts score: the `eval_snapshot` var, or
+  the latest run that isn't the console's. `make eval SNAPSHOT=<id>` sets it.
+- `make eval` prints the snapshot and its n first, and fails on orders with no attack run.
+  `--allow-orphans` makes that a warning.
+
+**Settled along the way**, where the plan didn't say:
+- `eval --snapshot` naming a snapshot the tables weren't built for is an error, not a rebuild.
+- The one-row dbt test applies only when there are non-console predictions. A warehouse holding only
+  console ones has nothing to score.
+- There was no Dagster test to lean on, so the asset graph was checked once by hand.
+
+**Behavior to know about.** The latest run wins. A `make triage` or a Dagster run after
+`make triage-eval-sample` becomes what `make eval` and the dashboard show, until the sample's snapshot
+is named.
+
+**Verified** on copies of the warehouse. The migrated `legacy` snapshot gives the same figures as the
+12-12 re-measurement with resolved names (baseline 33.3% exact and 80.6% top-3, LLM 30.6% and 52.8%).
+A new baseline run landed beside it, and switching between the two worked. `make eval SNAPSHOT=` was run
+from Git Bash and PowerShell. The Dagster job resolves, and the triage asset and `dbt_evaluation` materialize. A clean-clone
+build from the committed sample passes, 85/85. No Gemini calls. pytest 327, ruff and sqlfluff clean.

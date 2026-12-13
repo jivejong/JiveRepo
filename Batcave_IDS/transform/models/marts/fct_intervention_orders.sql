@@ -5,7 +5,7 @@ docs/04's field table: `threat_score` comes from the analytics layer, never
 the LLM - joined in here from mart_threat_scores, not read from the
 predictions table.
 
-One row per (session_id, source) - both `llm` and `baseline` orders live
+One row per (snapshot_id, session_id, source) - both `llm` and `baseline` orders live
 here side by side (the `source` column), same shape, so
 fct_triage_evaluations and fct_technique_evaluations can score both without
 a fork.
@@ -47,6 +47,7 @@ resolved_alternates as (
 
 select
     p.order_id,
+    p.snapshot_id,
     p.session_id,
     p.run_id,
     p.source,

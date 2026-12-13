@@ -35,6 +35,7 @@ from services.triage.context import FEATURE_COLUMNS, build_session_context
 from services.triage.llm import resolve_villain_slug, triage_session
 from services.triage.prompt import PROMPT_VERSION, build_system_prompt
 from services.triage.store import (
+    CONSOLE_SNAPSHOT_ID,
     ensure_table,
     technique_id_to_attack_id,
     write_baseline_order,
@@ -116,6 +117,7 @@ def triage_console_session(
         technique_predictions=techniques,
         id_map=id_map,
         archetype=archetypes.get(predicted),
+        snapshot_id=CONSOLE_SNAPSHOT_ID,
     )
     result = ConsoleTriagePrediction(
         source="baseline",
@@ -143,7 +145,7 @@ def triage_console_session(
             known_attack_ids,
             prompt_version=PROMPT_VERSION,
         )
-        write_llm_order(con, session_id, run_id, llm_result)
+        write_llm_order(con, session_id, run_id, llm_result, snapshot_id=CONSOLE_SNAPSHOT_ID)
         if not llm_result.parse_failed:
             parsed = llm_result.parsed or {}
             result = ConsoleTriagePrediction(

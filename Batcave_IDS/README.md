@@ -208,7 +208,8 @@ than with the table above:
 | Coverage: high / partial tier recall | 87.2% / 0.0% | 62.8% / 3.4% |
 
 The LLM often drops a villain's numeric prefix (`bane` for `60-bane`, 7 of 36), which this table counts as
-wrong. Resolving those names gives it 30.6% exact and 52.8% top-3, which is what `make eval` now reports.
+wrong. Resolving those names gives it 30.6% exact and 52.8% top-3, which is what `make eval` reports
+for that run.
 The baseline still leads on attribution and high-tier coverage. Details: `docs/04-llm-triage.md`.
 
 ¹ Not apples-to-apples with any LLM chapter: the baseline's archetype guess is a mechanical lookup
@@ -361,7 +362,7 @@ make dev-up                        # Redpanda + honeypot + consumer
 make attack VILLAIN=558-riddler    # run one villain against the honeypot
 make transform                     # dbt run + dbt test
 make triage                        # LLM triage (or baseline without a key)
-make eval                          # attribution + technique accuracy report
+make eval                          # accuracy report, latest triage run (SNAPSHOT=<id> for another)
 make reconcile                     # data quality reconciliation
 make coverage                      # detection coverage by observability tier
 make dagster                       # orchestration UI on :3000

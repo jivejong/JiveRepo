@@ -421,6 +421,8 @@ Analytic marts:
 
 Evaluation marts — **all Phase 6**, since each consumes triage predictions:
 
+- **`int_eval_snapshot`** (untagged) — one row, the `snapshot_id` the evaluation marts score: the
+  `eval_snapshot` var when set, otherwise the latest triage run. See "Triage predictions" below.
 - **`fct_triage_evaluations`** — villain identification, three levels
 - **`fct_technique_evaluations`** — per session per technique: predicted, actual, true/false
   positive/negative, joined to `observability`
@@ -429,6 +431,26 @@ Evaluation marts — **all Phase 6**, since each consumes triage predictions:
   `docs/04-llm-triage.md`.
 
 `assert_threat_score_bounds` is likewise Phase 6: it tests a model that does not exist yet.
+
+#### Triage predictions: `raw_triage_predictions`
+
+The one table Python writes rather than dbt (`services/triage/store.py`), read by
+`fct_intervention_orders` as a source. Both sources, `baseline` and `llm`, share its shape.
+
+One row per (`snapshot_id`, `session_id`, `source`), with `order_id` =
+`<snapshot_id>:<session_id>:<source>`. A snapshot is one triage run:
+
+| `snapshot_id` | Written by |
+|---|---|
+| `<UTC time>-top<limit>` | `make triage` and the Dagster asset |
+| `<UTC time>-strat<n>` | `make triage-eval-sample` and the Dagster asset's stratified option |
+| `console` | the console finale |
+| `legacy` | rows written before snapshots existed, backfilled by `ensure_table` |
+
+A new run adds rows beside the earlier ones, so it can't change what an earlier run measured.
+`fct_intervention_orders` carries every snapshot. `int_eval_snapshot` picks one for the evaluation
+marts and never picks `console` by default; `assert_eval_snapshot_is_one_row` fails the build if
+there are predictions to score and it picks none.
 
 ### Threat score
 
