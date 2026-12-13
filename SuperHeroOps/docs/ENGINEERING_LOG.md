@@ -4,3 +4,88 @@ Opened: 2026-12-13
 SPEC version: 1.0
 Lock: tier T1; situation existing; style unset
 Standard: engineering-log-standard 2
+
+
+## L-001 Consolidate redundant Core tests (TT-001..TT-004)
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Consolidated six RawScore facts into one Theory, dropped duplicate NormalizeRoster_BestHeroInRosterScores100, and folded ProjectedEffectPercent clamping and Categorize case-insensitivity cases into existing Theories.
+Why: Eliminated B11 redundant tests while preserving all R-001, R-003, R-004, and R-005 acceptance assertions.
+Basis: ACTUAL
+Evidence: commit ee3dea3; net -51 test lines (+22/-73); dotnet test passed 38/38 (0 failed, 0 skipped, 0.61s).
+Traces: R-001, R-003, R-004, R-005
+Status: active
+
+## L-002 Remove template About link and dead top-row CSS (T-001)
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Removed the leftover ASP.NET template top-row About link from MainLayout.razor and its scoped .top-row / .top-row.auth CSS rules from MainLayout.razor.css.
+Why: Eliminated B1/B7 dead template artifacts listed in SPEC.md to_delete (#5, #6) while satisfying R-020.
+Basis: ACTUAL
+Evidence: commit 6aa1585; net -48 lines (+1/-49); 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 42ms).
+Traces: R-020
+Status: active
+
+## L-003 Remove dead template styles, Error prose, and ad-hoc ingest queries (T-002, T-003, T-007)
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Removed unused template CSS rules in app.css (T-002), leftover Phase 1b post-ingest summary queries in Ingestion.Crime/Program.cs (T-003), and default ASP.NET Development Mode tutorial prose in Error.razor (T-007).
+Why: Eliminated B1/B7 unreferenced template artifacts and unrequested diagnostic queries while preserving R-008 and R-020 behavior.
+Basis: ACTUAL
+Evidence: commit a6e1a29; -80 lines (app.css -35, Ingestion.Crime/Program.cs -34, Error.razor -11); 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 49ms).
+Traces: R-008, R-020
+Status: active
+
+## L-004 Remove dead nav icons, unused Razor imports, and redundant Npgsql ref (T-008, T-009, T-011)
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Removed dead template icon CSS classes in NavMenu.razor.css (T-008), five unused global @using directives in _Imports.razor (T-009), and the redundant direct Npgsql PackageReference in SuperHeroOps.Ingestion.Crime.csproj (T-011).
+Why: Eliminated B1/B7/B8 unused template artifacts and redundant transitive dependency listed in SPEC.md to_delete (#4, #7).
+Basis: ACTUAL
+Evidence: commit 647412f; net -17 lines (+1/-18); 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 43ms).
+Traces: R-008, R-020
+Status: active
+
+## L-005 Remove dead .sln checks, coverlet ref, and unused Error DTO field (T-013, T-014, T-015)
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Removed dead SuperHeroOps.sln fallback checks in EnvFileLoader and Ingestion.Heroes FindRepoRoot (T-013), removed unused coverlet.collector from SuperHeroOps.Core.Tests.csproj (T-014), and removed unused SuperheroApiResponse.Error (T-015).
+Why: Eliminated B1/B4/B7/B8 dead fallback, unused template test dependency, and unread DTO field.
+Basis: ACTUAL
+Evidence: commit 51dfb2f; net -4 lines (+1/-5); 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 45ms).
+Traces: R-007, R-009
+Status: active
+
+## L-006 Inline single-caller wrappers and simplify dead branches/params (T-004, T-005, T-006, T-010, T-012)
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Removed three unreachable Hero.ImagePath <img> branches (T-004), inlined ServiceCollectionExtensions into Web/Program.cs (T-005) and CrimeCategoryWeights into InterventionScoring (T-006), corrected stale JSONB/ImagePath and template comments (T-010), and removed single-value optional parameters in HeroSeedLoader and SuperHeroOpsDbContextOptionsFactory (T-012).
+Why: Eliminated B1/B2/B5/B6/B7 dead branches, single-caller wrappers, single-value parameters, and inaccurate comments listed in SPEC.md to_delete (#1-#3) and DEC-3.
+Basis: ACTUAL
+Evidence: commit 8d8a1cd; net -51 lines (+31/-82 across 11 files, 2 files deleted); 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 44ms).
+Traces: R-003, R-010, R-019
+Status: active
+
+## L-007 Split ingestion scripts, flatten ternary, and deduplicate deploy selection (TC-001, TC-004..TC-007)
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Split monolithic top-level scripts in Ingestion.Crime/Program.cs (TC-001) and Ingestion.Heroes/Program.cs (TC-004), flattened Home.razor SortIndicator ternary (TC-005), and extracted DeploymentSelection for heroIds query building (TC-006) and deploy page loading (TC-007).
+Why: Resolved CL2/CL3/CL5/CL6 readability findings on REQUIRED code without changing runtime behavior.
+Basis: ACTUAL
+Evidence: commit 70683ab; 8 modified files (+206/-163) + DeploymentSelection.cs (+24); 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 0.58s).
+Traces: R-007, R-008, R-011, R-013, R-014, R-015, R-016, R-017
+Status: active
