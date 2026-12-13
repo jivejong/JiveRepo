@@ -550,6 +550,9 @@ highest stage attempted. Still unmeasured.
 Step 6 (12-13): the console backend refuses to open the bat bot without consent. Pathologies stay on in
 console sessions, now written down and tested.
 
+Step 7 (12-13): the unused `dagster-duckdb` dependency and the schema-registry port are gone. Verified
+on a second, isolated compose stack.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

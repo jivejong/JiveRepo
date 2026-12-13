@@ -20,7 +20,7 @@ def test_compose_pins_image_tags():
 def test_compose_publishes_ports_on_loopback_only():
     compose = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     ports = [p for service in compose["services"].values() for p in service.get("ports", [])]
-    assert len(ports) == 5
+    assert len(ports) == 4
     for port in ports:
         assert str(port).startswith("127.0.0.1:"), f"{port} is reachable from other machines"
 

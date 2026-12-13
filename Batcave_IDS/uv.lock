@@ -139,7 +139,6 @@ dependencies = [
     { name = "confluent-kafka" },
     { name = "dagster" },
     { name = "dagster-dbt" },
-    { name = "dagster-duckdb" },
     { name = "dagster-webserver" },
     { name = "dbt-core" },
     { name = "dbt-duckdb" },
@@ -168,7 +167,6 @@ requires-dist = [
     { name = "confluent-kafka", specifier = ">=2.5" },
     { name = "dagster", specifier = ">=1.8" },
     { name = "dagster-dbt", specifier = ">=0.24" },
-    { name = "dagster-duckdb", specifier = ">=0.24" },
     { name = "dagster-webserver", specifier = "==1.13.22" },
     { name = "dbt-core", specifier = ">=1.8" },
     { name = "dbt-duckdb", specifier = ">=1.8" },
@@ -687,19 +685,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/27/be/aa9ca1d64458eaa5cd438c4c721cd6f3d0c9063e850e28615315fb13c0f4/dagster_dbt-0.29.22.tar.gz", hash = "sha256:e819d3b5d2d686844c5d4702cc822431f57999cea23aad7929c823a3082cfca5", size = 936946, upload-time = "2026-09-11T16:34:38.869Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a0/7c/af0ea2cf22bbea2a4e41e01e06505c5f09d16668fd4f3eaf30cffc31d18e/dagster_dbt-0.29.22-py3-none-any.whl", hash = "sha256:91ce4ded6a68111ebe5937e232c7d3b6246b351c8d894a534c1833128e298ffd", size = 131587, upload-time = "2026-09-11T16:34:37.172Z" },
-]
-
-[[package]]
-name = "dagster-duckdb"
-version = "0.29.22"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "dagster" },
-    { name = "duckdb" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/c2/84/0126bc92d499a59fe7545798bf7d6253b0e8f5925f1fcffb783883b9e7bc/dagster_duckdb-0.29.22.tar.gz", hash = "sha256:8717082c523d61eb46eb31ec3e6d5ae9bb887184bdef21739d84fb927c27da5e", size = 142645, upload-time = "2026-09-11T16:34:54.973Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/4e/a4/cef2e645b9604c32f7696753a5cad11df9e964b510d6ab9ee6177fd5b1d8/dagster_duckdb-0.29.22-py3-none-any.whl", hash = "sha256:cefb992042bc70804f71e2525563f246f1f5b6f3364c95b918ad0939ae464bbf", size = 10194, upload-time = "2026-09-11T16:34:53.92Z" },
 ]
 
 [[package]]

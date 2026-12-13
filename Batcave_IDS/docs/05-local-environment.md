@@ -48,6 +48,10 @@ rpk topic alter-config attack.events --set retention.ms=86400000
 Three partitions is deliberate. One partition would make the ordering guarantee trivial and
 `assert_session_ordering_preserved` meaningless.
 
+Nothing here uses a schema registry, so the compose file neither configures one nor publishes its
+port. Redpanda's `dev-container` mode still starts a registry listener on `:8081` inside the
+container, where only the compose network can reach it.
+
 ### The Redpanda Console is a portfolio asset
 
 Screenshot it during a burst showing consumer lag rising and recovering. That image communicates
@@ -68,10 +72,9 @@ dbt-core
 dbt-duckdb
 dagster
 dagster-dbt
-dagster-duckdb
 dagster-webserver    # dagster dev refuses to start without it (docs/01, Phase 7) — pinned
                      # exactly to the installed dagster version, not left floating like the
-                     # three lines above, since a drift between the two is a confusing
+                     # two lines above, since a drift between the two is a confusing
                      # startup failure rather than an install-time one
 fastapi              # honeypot's HTTP server (added Phase 1, not in the original list — see below)
 uvicorn[standard]    # ASGI server for fastapi
@@ -191,7 +194,9 @@ This is a small thing that meaningfully improves the first-visit experience.
   pipeline with very little code.
 - `dagster dev` serves the UI on `:3000`.
 - Schedule every 15 minutes, plus a sensor watching `data/raw/` for new partitions.
-- DuckDB resource configured to `data/warehouse.duckdb`.
+- The only configured resource is dbt (`DbtCliResource`). The triage asset opens
+  `data/warehouse.duckdb` itself, and every asset that writes the warehouse shares the
+  `duckdb_writer` pool.
 
 **Screenshot the asset lineage graph for the README.** It is the most legible artifact this project
 produces and it communicates the architecture in one image.

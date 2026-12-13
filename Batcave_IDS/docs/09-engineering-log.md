@@ -1403,3 +1403,29 @@ now say so.
 
 **Verified.** pytest 352, ruff clean, `node --check` on the SPA script. The consent tests failed
 against the old endpoint. The browser flow was not clicked through. No SQL changed.
+
+---
+
+## Two unused things removed: dagster-duckdb and the schema-registry port
+
+**What was unused (2026-12-13, plan step 7).** Nothing imported `dagster_duckdb`, and nothing used a
+schema registry, though compose configured one and published it on `:18081`.
+
+**Changes.**
+- `pyproject.toml` drops `dagster-duckdb`. The `uv.lock` diff is that one package and nothing else.
+- `docker-compose.yml` drops `--schema-registry-addr` and the `18081` port. The test that counts
+  published loopback ports now expects four instead of five.
+- docs/05's Dagster section said a DuckDB resource was configured. There never was one: the only
+  resource is dbt, and the triage asset opens the warehouse itself.
+
+**Verified.** pytest 352 under the new lock, ruff clean, no SQL changed. A second compose project,
+derived from the edited file with its own names, ports and data folder, built both images from the
+new lock. One `370-joker` attack ran through it and `landing_check` passed: 7 requests sent, 8 landed
+(the eighth is the session bootstrap, which `requests_sent` does not count), 13 attempts, and topic
+matching disk. One of the 8 was a `WHACK`, so the `h11` parser also holds in the built image.
+
+**Still listening inside.** Redpanda's `dev-container` mode starts a registry on `:8081` in the
+container regardless, and it answers there. It is no longer published; docs/05 says so.
+
+**Not done.** The everyday stack was left running on the old configuration. The next `make dev-up`
+recreates the broker container (its data volume stays) and rebuilds both images.

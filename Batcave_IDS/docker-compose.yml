@@ -17,15 +17,13 @@ services:
       - internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr
       - internal://redpanda:29092,external://127.0.0.1:9092
-      - --schema-registry-addr
-      - internal://0.0.0.0:8081,external://0.0.0.0:18081
       - --rpc-addr
       - redpanda:33145
       - --advertise-rpc-addr
       - redpanda:33145
     ports:
       - "127.0.0.1:9092:9092" # Kafka API (host-facing), per docs/05-local-environment.md
-      - "127.0.0.1:18081:18081" # Schema Registry
+      # No Schema Registry port: nothing here uses a schema registry (docs/05).
       - "127.0.0.1:9644:9644" # Admin API, used by console and healthcheck
     volumes:
       - redpanda-data:/var/lib/redpanda/data

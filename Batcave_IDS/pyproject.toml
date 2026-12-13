@@ -11,9 +11,8 @@ dependencies = [
     "dbt-duckdb>=1.8",
     "dagster>=1.8",
     "dagster-dbt>=0.24",
-    "dagster-duckdb>=0.24",
     # Pinned exactly to the installed dagster version, not left floating like
-    # the three lines above: `dagster dev` refuses to start without this
+    # the two lines above: `dagster dev` refuses to start without this
     # package ("dagster-webserver must be installed"), it tracks dagster's
     # own version closely, and a drift between the two is a confusing
     # startup failure rather than an install-time one. Runtime, not dev: it
