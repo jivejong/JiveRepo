@@ -48,7 +48,6 @@ public static class EnvFileLoader
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null
-            && !File.Exists(Path.Combine(dir.FullName, "SuperHeroOps.sln"))
             && !File.Exists(Path.Combine(dir.FullName, "SuperHeroOps.slnx")))
         {
             dir = dir.Parent;

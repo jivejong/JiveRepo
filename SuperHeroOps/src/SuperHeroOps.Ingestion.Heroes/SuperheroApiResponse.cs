@@ -10,7 +10,6 @@ namespace SuperHeroOps.Ingestion.Heroes;
 internal sealed class SuperheroApiResponse
 {
     public string? Response { get; set; }
-    public string? Error { get; set; }
     public string? Id { get; set; }
     public string? Name { get; set; }
     public PowerstatsDto? Powerstats { get; set; }
