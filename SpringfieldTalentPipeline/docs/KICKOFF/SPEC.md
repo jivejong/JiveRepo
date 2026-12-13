@@ -405,12 +405,10 @@
     <debt severity="low" area="state">The 409 for an offer outside OFFER reports requestedStage OFFER and, from INTERVIEWING, lists OFFER in allowedNextStages; the message explains that the application must already be there.<evidence kind="code" ref="src/main/java/com/jivejong/springfieldtalentpipeline/offer/OfferService.java:77-84"/></debt>
     <debt severity="low" area="docs">Files under docs/ other than SPEC.md are historical records and are not kept current.</debt>
   </assumptions_and_debt>
-  <open_questions>
-    <question blocks="nothing">Has the unused groq: block with the old key noted in docs/EngineeringLog.md:261 been removed from gitignored config/local.yml (operator local cleanup outside repo scope)?<option>Operator removes stale groq: entries from config/local.yml</option><option>Leave as local operator cleanup</option></question>
-  </open_questions>
+  <open_questions/>
   <change_log>
     <entry version="1.0" date="2026-12-13">Reconciled audit-only SPEC.audit.md into authoritative T1 public spec (R-001–R-029, DEC-1–DEC-34).</entry>
-    <entry version="1.1" date="2026-12-13">Trim review reconciliation: HIRED blocks re-application (DEC-35); unknown application IDs return 404 (DEC-36); usedFallbackOccupation kept (DEC-37); ten shipped behaviors added (DEC-38); completed to_build and to_delete items cleared; fixed debt removed.</entry>
+    <entry version="1.1" date="2026-12-13">Trim review reconciliation: HIRED blocks re-application (DEC-35); unknown application IDs return 404 (DEC-36); usedFallbackOccupation kept (DEC-37); ten shipped behaviors added (DEC-38); completed to_build and to_delete items cleared; fixed debt removed; the config/local.yml groq block question closed (user confirmed no groq block).</entry>
   </change_log>
   <components>
     <component class="required" requirement="R-001" ref="src/main/java/com/jivejong/springfieldtalentpipeline/SpringfieldTalentPipelineApplication.java:11">Spring Boot entry point enabling GeminiProperties and SimpsonsApiProperties.<evidence>Entry point loaded by SpringfieldTalentPipelineApplicationTests.java:11-17.</evidence></component>

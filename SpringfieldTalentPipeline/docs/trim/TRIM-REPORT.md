@@ -638,32 +638,32 @@ Lines: 4
 
 **U-4. Local overrides.** Does your config/local.yml set any of `gemini.reasoning-effort`, `gemini.temperature.*`, `gemini.max-completion-tokens`, `gemini.*-timeout`, `simpsons.base-url` or `simpsons.*-timeout`? If so, T-003 changes behavior for you.
 
-## 10. User decisions (2026-12-13)
+## User decisions (2026-12-13)
 
 SPEC.md is now version 1.1. The sections above describe the review against 1.0.
 
 - U-1: HIRED blocks re-application (DEC-35). `PipelineStage.isActive()` stays; TC-002 gives it a caller in main code.
 - U-2: 404 for unknown application IDs (DEC-36). The existence checks stay.
 - U-3: keep `usedFallbackOccupation()` (DEC-37).
-- U-4: open. The tracked template and README set only the DB password and Gemini key; the log notes an unused `groq:` block. `config/local.yml` was not read.
+- U-4: closed. T-003 is declined, so local overrides do not matter to this trim. The user ran a key-name listing on `config/local.yml` and no `groq:` block appeared.
 - P-1 to P-10 added to SPEC (DEC-38). D-1 to D-11 corrected.
 - Test counts after SPEC 1.1: 80 ACCEPTANCE, 26 beyond tier, 7 REDUNDANT, 2 COUPLED, 1 ORPHAN (of 116). Removable test lines: 596.
 
-**Approved (all Low risk):** T-001, T-002, T-004, T-005, T-006, T-007, T-009, T-010, T-011, T-012, T-013, T-015, T-016, T-017, TC-002, TC-003, TC-004, TC-005, TC-006, TC-007, TC-011, TC-012, TC-013, TC-014, TC-015, TC-016, TC-017, and TT-013 (removed with T-007).
+**Approved:**
 
-**Awaiting decision:**
+- Code: T-001, T-002, T-004, T-005, T-006, T-007, T-009, T-010, T-011, T-012, T-013, T-015, T-016, T-017
+- Tests: TT-003, TT-006, TT-008, TT-009, TT-013 (removed with T-007)
+- Clarity: TC-001, TC-002, TC-003, TC-004, TC-005, TC-006, TC-007, TC-011, TC-012, TC-013, TC-014, TC-015, TC-016, TC-017
 
-| ID | Recommendation | Reason |
-| --- | --- | --- |
-| T-003 | decline | Externalized settings are normal Spring practice in a public app; the saving is mostly accessors; risks a silent local override |
-| T-008 | decline | About 34 lines for rewiring a controller and two test classes, and it breaks the controller, service, repository shape |
-| T-014 | decline | Protects the audit trail on a MUST invariant for 17 lines. TC-007 then needs a small extraction |
-| TC-001 | approve | The one method that is hard to follow; private helpers leave the store's transaction boundaries alone |
-| TC-008 | decline | No frontend unit tests; checking needs live Gemini and a database |
-| TC-009 | decline | T-011 shrinks it first; look again afterwards |
-| TC-010 | decline | Mostly markup |
-| TT-003, TT-006, TT-008, TT-009 | approve | No coverage lost (TT findings carried no risk rating; these rate Low) |
-| TT-001, TT-002, TT-004, TT-005, TT-007, TT-010, TT-011, TT-012, TT-014 | decline | Each is the only check on behavior being kept |
+**Declined:** T-003, T-008, T-014, TC-008, TC-009, TC-010, TT-001, TT-002, TT-004, TT-005, TT-007, TT-010, TT-011, TT-012, TT-014.
+
+Effects of the declines on approved items:
+
+- TC-007: T-014 stays, so `transition` needs a small extraction to get under 40 lines.
+- TT-009: still applies although T-008 is declined.
+- TT-003 and TC-002: dropping the test removes the only caller of `isActive` until TC-002 uses it; apply both.
+
+**Open, outside the trim (not verified):** `job_application` rows created before 8b80429 may have a NULL `version`, which could make their next transition fail. Check: `SELECT count(*) FROM job_application WHERE version IS NULL;`
 
 ## 9. Gate report
 
