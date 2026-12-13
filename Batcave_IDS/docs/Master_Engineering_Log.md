@@ -529,6 +529,8 @@ Step 0 (12-12): all 18 answers are recorded in the audit's new `<decisions>` blo
 Step 1 (12-12): each triage run writes its own snapshot and evaluation reads exactly one. `make eval`
 fails on orphaned orders instead of reporting a smaller n. This closes Phase 12.
 
+Step 2 (12-12): docs/04's triage trigger now matches the code (60 per run, re-triage allowed).
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

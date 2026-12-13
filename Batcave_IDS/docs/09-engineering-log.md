@@ -1211,3 +1211,15 @@ is named.
 A new baseline run landed beside it, and switching between the two worked. `make eval SNAPSHOT=` was run
 from Git Bash and PowerShell. The Dagster job resolves, and the triage asset and `dbt_evaluation` materialize. A clean-clone
 build from the committed sample passes, 85/85. No Gemini calls. pytest 327, ruff and sqlfluff clean.
+
+---
+
+## docs/04 described a triage trigger that was never built
+
+**Doc correction (2026-12-12), plan step 2.** The "Trigger" section named an asset
+`intervention_orders` that skipped sessions already triaged and stopped at 10. The asset is
+`triage/raw_triage_predictions`, it takes up to 60, and it triages a session again. The section now
+says that, and describes `make triage-eval-sample`'s per-villain selection beside it.
+
+The code is what was kept (audit FR-047). Re-triage is safe now that each run writes its own
+snapshot. Docs only.

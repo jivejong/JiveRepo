@@ -16,9 +16,17 @@ what the sensor logged, can an analyst rebuild what the attacker did?
 
 ## Trigger
 
-The Dagster asset `intervention_orders` selects sessions from `mart_threat_scores` where
-`threat_score >= 60` and `session_id` is not already in `fct_intervention_orders`. One call per
-session, capped per materialization (default 10) via a Dagster config field.
+`make triage` and the Dagster asset `triage/raw_triage_predictions` run the same selection: up to
+`LIMIT` sessions (default 60, a config field on the asset) from `mart_threat_scores` with
+`threat_score >= 60`, highest score first. Sessions triaged before are selected again. Each run
+writes a new snapshot, so earlier predictions stay as they were (see "Reproducing a table" below).
+
+`make triage-eval-sample` takes up to `N` sessions per villain (default 3) by threat score, whether
+or not they reach the threshold. It takes headless sessions only. The published evaluation uses this
+selection.
+
+Both always skip the baseline's reference sessions. Each selected session gets a baseline order, and
+one LLM call when `GEMINI_API_KEY` is set.
 
 ---
 
