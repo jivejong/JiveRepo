@@ -96,11 +96,18 @@ else
     private List<Hero>? selectedHeroes;
     private List<(CrimeCategory Category, int IncidentCount)> categoriesPresent = [];
     private Dictionary<(int HeroId, CrimeCategory Category), double> effectByHeroAndCategory = [];
+    private List<InterventionScore> computedScores = [];
+    private bool scoresPersisted;
 
     private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(HeroIds);
 
     protected override async Task OnParametersSetAsync()
     {
+        scoresPersisted = false;
+        categoriesPresent = [];
+        effectByHeroAndCategory = [];
+        computedScores = [];
+
         await using var db = await DbFactory.CreateDbContextAsync();
 
         (area, selectedHeroes) = await DeploymentSelection.LoadAsync(db, AreaId, HeroIds);
@@ -110,71 +117,21 @@ else
             return;
         }
 
-        await ComputeAndPersistScoresAsync(db);
+        var computed = await DeploymentScores.ComputeAsync(db, AreaId, selectedHeroes);
+        categoriesPresent = computed.CategoriesPresent;
+        effectByHeroAndCategory = computed.EffectByHeroAndCategory;
+        computedScores = computed.Scores;
     }
 
-    // Visiting this page is the deploy confirmation - scores are computed and
-    // (re)persisted every time it's loaded, matching InterventionScoring's roster-wide
-    // normalization against whatever the roster looks like right now.
-    private async Task ComputeAndPersistScoresAsync(SuperHeroOpsDbContext db)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var rawTypeCounts = await db.CrimeIncidents
-            .Where(c => c.CommunityAreaId == AreaId)
-            .GroupBy(c => c.PrimaryType)
-            .Select(g => new { PrimaryType = g.Key, Count = g.Count() })
-            .ToListAsync();
-
-        categoriesPresent = rawTypeCounts
-            .Select(t => (Category: CrimeTypeCategorizer.Categorize(t.PrimaryType), t.Count))
-            .Where(t => t.Category is not null)
-            .GroupBy(t => t.Category!.Value)
-            .Select(g => (Category: g.Key, IncidentCount: g.Sum(x => x.Count)))
-            .OrderByDescending(cp => cp.IncidentCount)
-            .ToList();
-
-        // Normalization is relative to the whole seeded roster, not just the
-        // selected heroes - see InterventionScoring.NormalizeRoster.
-        var fullRoster = await db.Heroes.ToListAsync();
-
-        var now = DateTime.UtcNow;
-        effectByHeroAndCategory = [];
-
-        foreach (var (category, _) in categoriesPresent)
+        // Persist only after interactive rendering starts so SSR prerendering does not double-write.
+        if (!scoresPersisted && computedScores.Count > 0)
         {
-            var normalized = InterventionScoring.NormalizeRoster(fullRoster, category);
-            var label = category.ToLabel();
-
-            foreach (var hero in selectedHeroes!)
-            {
-                var score = normalized.GetValueOrDefault(hero.Id);
-                var effect = InterventionScoring.ProjectedEffectPercent(score);
-                effectByHeroAndCategory[(hero.Id, category)] = effect;
-
-                var existing = await db.InterventionScores.FirstOrDefaultAsync(s =>
-                    s.CommunityAreaId == AreaId && s.HeroId == hero.Id && s.CrimeCategory == label);
-
-                if (existing is null)
-                {
-                    db.InterventionScores.Add(new InterventionScore
-                    {
-                        CommunityAreaId = AreaId,
-                        HeroId = hero.Id,
-                        CrimeCategory = label,
-                        NormalizedScore = score,
-                        ProjectedEffectPercent = effect,
-                        ComputedAt = now,
-                    });
-                }
-                else
-                {
-                    existing.NormalizedScore = score;
-                    existing.ProjectedEffectPercent = effect;
-                    existing.ComputedAt = now;
-                }
-            }
+            scoresPersisted = true;
+            await using var db = await DbFactory.CreateDbContextAsync();
+            await DeploymentScores.UpsertAsync(db, AreaId, computedScores);
         }
-
-        await db.SaveChangesAsync();
     }
 
     private void GoNext()

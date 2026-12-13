@@ -29,15 +29,33 @@ else
     <h1>Deploy to @area.Name</h1>
     <p><em>Step 3 of 3: AI-Generated Reports</em></p>
 
+    @if (selectionCapped)
+    {
+        <div class="alert alert-info" role="status">
+            Selection capped at @MaxHeroCount heroes to limit report generation.
+        </div>
+    }
+
     @if (geminiKeyMissing)
     {
         <p class="text-danger"><em>GEMINI_API_KEY is not set in the environment - cannot generate hero reports.</em></p>
     }
     else
     {
-        <p role="status">
-            <em>@(generatingReports ? "Generating hero reports..." : "Hero reports generated.")</em>
+        <p>
+            <button type="button" class="btn btn-success" disabled="@generatingReports" @onclick="GenerateReportsAsync">
+                @(HasAnyReport ? "Regenerate Hero Reports" : "Generate Hero Reports")
+            </button>
         </p>
+
+        @if (!string.IsNullOrEmpty(StatusMessage))
+        {
+            <p role="status"><em>@StatusMessage</em></p>
+        }
+    }
+
+    @if (!geminiKeyMissing || HasAnyReport)
+    {
         <div style="display:flex; flex-wrap:wrap; gap:1rem;">
             @foreach (var hero in selectedHeroes)
             {
@@ -73,6 +91,8 @@ else
 }
 
 @code {
+    private const int MaxHeroCount = 5;
+
     [Parameter]
     public int AreaId { get; set; }
 
@@ -83,24 +103,49 @@ else
     private CommunityArea? area;
     private bool found = true;
     private List<Hero>? selectedHeroes;
+    private bool selectionCapped;
 
     private bool geminiKeyMissing;
     private bool generatingReports;
-    private bool reportGenerationStarted;
+    private bool generationCompleted;
     private Dictionary<int, HeroReportContent?> reportResults = [];
 
-    private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(HeroIds);
+    private int[] CappedHeroIds => (HeroIds ?? []).Distinct().Take(MaxHeroCount).ToArray();
+    private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(CappedHeroIds);
+    private bool HasAnyReport => reportResults.Values.Any(r => r is not null);
+
+    private string StatusMessage
+    {
+        get
+        {
+            if (generatingReports)
+            {
+                return "Generating hero reports...";
+            }
+
+            if (generationCompleted)
+            {
+                return "Hero reports generated.";
+            }
+
+            return HasAnyReport ? "Showing cached hero reports." : "";
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
         generatingReports = false;
+        generationCompleted = false;
         geminiKeyMissing = false;
-        reportGenerationStarted = false;
         reportResults = [];
+
+        var distinctIds = (HeroIds ?? []).Distinct().ToArray();
+        selectionCapped = distinctIds.Length > MaxHeroCount;
+        var cappedIds = distinctIds.Take(MaxHeroCount).ToArray();
 
         await using var db = await DbFactory.CreateDbContextAsync();
 
-        (area, selectedHeroes) = await DeploymentSelection.LoadAsync(db, AreaId, HeroIds);
+        (area, selectedHeroes) = await DeploymentSelection.LoadAsync(db, AreaId, cappedIds);
         found = area is not null;
         if (!found)
         {
@@ -108,23 +153,19 @@ else
         }
 
         geminiKeyMissing = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY"));
-        generatingReports = !geminiKeyMissing && selectedHeroes.Count > 0;
-    }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        // OnAfterRenderAsync is not called during static prerendering. Starting here
-        // prevents duplicate Gemini requests when the interactive component connects.
-        // The explicit guard also handles an initial render that occurs before the
-        // asynchronous database load has completed.
-        if (!reportGenerationStarted && !geminiKeyMissing && selectedHeroes is { Count: > 0 })
+        var cachedReports = await db.HeroReports
+            .Where(r => r.CommunityAreaId == AreaId && cappedIds.Contains(r.HeroId))
+            .ToListAsync();
+
+        foreach (var cached in cachedReports)
         {
-            reportGenerationStarted = true;
-            await GenerateReports();
+            reportResults[cached.HeroId] = new HeroReportContent(
+                cached.RiskAssessment, cached.PredictedImpactNarrative, cached.Recommendation);
         }
     }
 
-    private async Task GenerateReports()
+    private async Task GenerateReportsAsync()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY")))
         {
@@ -133,53 +174,76 @@ else
         }
 
         generatingReports = true;
+        generationCompleted = false;
         reportResults = [];
         StateHasChanged();
 
+        try
+        {
+            await GenerateAllSelectedReportsAsync();
+        }
+        finally
+        {
+            generatingReports = false;
+            generationCompleted = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task GenerateAllSelectedReportsAsync()
+    {
         await using var db = await DbFactory.CreateDbContextAsync();
+        await DeploymentScores.EnsurePersistedAsync(db, AreaId, selectedHeroes!);
+
         var crimeSummary = await BuildCrimeSummaryAsync(db);
+        var selectedIds = selectedHeroes!.Select(h => h.Id).ToList();
+        var scoresByHero = (await db.InterventionScores
+            .Where(s => s.CommunityAreaId == AreaId && selectedIds.Contains(s.HeroId))
+            .ToListAsync())
+            .GroupBy(s => s.HeroId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<InterventionScore>)g.ToList());
 
         foreach (var hero in selectedHeroes!)
         {
-            var scores = await db.InterventionScores
-                .Where(s => s.CommunityAreaId == AreaId && s.HeroId == hero.Id)
-                .ToListAsync();
-
+            var scores = scoresByHero.GetValueOrDefault(hero.Id, []);
             var content = await ReportService.GenerateAsync(hero, crimeSummary, scores);
 
             if (content is not null)
             {
-                var existing = await db.HeroReports.FirstOrDefaultAsync(r =>
-                    r.CommunityAreaId == AreaId && r.HeroId == hero.Id);
-
-                if (existing is null)
-                {
-                    db.HeroReports.Add(new HeroReport
-                    {
-                        CommunityAreaId = AreaId,
-                        HeroId = hero.Id,
-                        RiskAssessment = content.RiskAssessment,
-                        PredictedImpactNarrative = content.PredictedImpactNarrative,
-                        Recommendation = content.Recommendation,
-                        GeneratedAt = DateTime.UtcNow,
-                    });
-                }
-                else
-                {
-                    existing.RiskAssessment = content.RiskAssessment;
-                    existing.PredictedImpactNarrative = content.PredictedImpactNarrative;
-                    existing.Recommendation = content.Recommendation;
-                    existing.GeneratedAt = DateTime.UtcNow;
-                }
-
-                await db.SaveChangesAsync();
+                await UpsertHeroReportAsync(db, hero.Id, content);
             }
 
             reportResults[hero.Id] = content;
             StateHasChanged();
         }
+    }
 
-        generatingReports = false;
+    private async Task UpsertHeroReportAsync(SuperHeroOpsDbContext db, int heroId, HeroReportContent content)
+    {
+        var existing = await db.HeroReports.FirstOrDefaultAsync(r =>
+            r.CommunityAreaId == AreaId && r.HeroId == heroId);
+
+        if (existing is null)
+        {
+            db.HeroReports.Add(new HeroReport
+            {
+                CommunityAreaId = AreaId,
+                HeroId = heroId,
+                RiskAssessment = content.RiskAssessment,
+                PredictedImpactNarrative = content.PredictedImpactNarrative,
+                Recommendation = content.Recommendation,
+                GeneratedAt = DateTime.UtcNow,
+            });
+        }
+        else
+        {
+            existing.RiskAssessment = content.RiskAssessment;
+            existing.PredictedImpactNarrative = content.PredictedImpactNarrative;
+            existing.Recommendation = content.Recommendation;
+            existing.GeneratedAt = DateTime.UtcNow;
+        }
+
+        await db.SaveChangesAsync();
     }
 
     private async Task<CrimeSummary> BuildCrimeSummaryAsync(SuperHeroOpsDbContext db)

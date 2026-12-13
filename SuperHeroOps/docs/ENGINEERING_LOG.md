@@ -101,3 +101,15 @@ Basis: ACTUAL
 Evidence: User approval on 2026-12-13 ("Continue here / Build the musts / Use local docker postgres / approve all packages"); SPEC.md R-008..R-020.
 Traces: R-008, R-009, R-010, R-011, R-012, R-013, R-014, R-015, R-016, R-017, R-018, R-020
 Status: active
+
+## L-009 Slice 1: transactional crime reload and GEMINI_MODEL env doc (R-008, R-009)
+
+Date: 2026-12-13
+Stage: build
+Type: SLICE
+What: Documented GEMINI_MODEL in .env.example, split EnvFileLoader.LoadFromFile, extracted CrimeIngestion with single-transaction delete+insert clearing stale scores/reports, and hardened Socrata retry logic (JsonException, no 4xx retry, no trailing sleep).
+Why: Implemented SPEC.md to_build requirements R-008 and R-009 and exposed pure/DB entry points for T1 tests.
+Basis: ACTUAL
+Evidence: commit 96687b0; 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 44ms).
+Traces: R-008, R-009, L-008
+Status: active

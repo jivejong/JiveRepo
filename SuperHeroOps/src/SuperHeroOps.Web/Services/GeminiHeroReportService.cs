@@ -10,24 +10,29 @@ public sealed record HeroReportContent(string RiskAssessment, string PredictedIm
 
 // One Gemini call per hero - never a single multi-hero call, so each report can be
 // judged (and can fail) independently. Structured JSON output, one-retry validation
-// on a malformed response, matching the pattern used elsewhere in this build for
-// external-call resilience (log and move on, don't take down the whole page over one
-// bad response).
+// on a malformed 2xx JSON response, sanitized logging, and explicit 30s timeout.
 public sealed class GeminiHeroReportService
 {
     private const string DefaultModel = "gemini-3.1-flash-lite";
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     private readonly HttpClient _http;
+    private readonly ILogger<GeminiHeroReportService> _logger;
     private readonly string _model;
+    private readonly bool _hasApiKey;
 
-    public GeminiHeroReportService(HttpClient http)
+    private readonly record struct ModelCallResult(HeroReportJson? Report, bool RetryableInvalidJson);
+
+    public GeminiHeroReportService(HttpClient http, ILogger<GeminiHeroReportService> logger)
     {
         _http = http;
+        _logger = logger;
         _http.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/openai/");
+        _http.Timeout = TimeSpan.FromSeconds(30);
 
         var apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-        if (!string.IsNullOrWhiteSpace(apiKey))
+        _hasApiKey = !string.IsNullOrWhiteSpace(apiKey);
+        if (_hasApiKey)
         {
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         }
@@ -41,35 +46,40 @@ public sealed class GeminiHeroReportService
         IReadOnlyList<InterventionScore> scores,
         CancellationToken cancellationToken = default)
     {
+        if (!_hasApiKey)
+        {
+            _logger.LogWarning("GEMINI_API_KEY is not set; skipping report generation for hero {HeroId}.", hero.Id);
+            return null;
+        }
+
         var systemPrompt = BuildSystemPrompt();
         var userPrompt = BuildUserPrompt(hero, crimeSummary, scores);
 
-        var json = await CallModelAsync(systemPrompt, userPrompt, cancellationToken);
-        if (json is null || !json.IsValid())
+        var result = await CallModelAsync(hero.Id, systemPrompt, userPrompt, cancellationToken);
+        if (result.RetryableInvalidJson)
         {
-            // One retry with a corrective nudge, per HANDOFF's one-retry validation rule.
             var retryUserPrompt = userPrompt
                 + "\n\nYour previous response was not valid JSON with all three required "
                 + "string fields (risk_assessment, predicted_impact_narrative, recommendation). "
                 + "Respond again with ONLY a single valid JSON object containing exactly those "
                 + "three non-empty string fields - no markdown, no extra commentary.";
 
-            json = await CallModelAsync(systemPrompt, retryUserPrompt, cancellationToken);
+            result = await CallModelAsync(hero.Id, systemPrompt, retryUserPrompt, cancellationToken);
         }
 
-        if (json is null || !json.IsValid())
+        if (result.Report is null || !result.Report.IsValid())
         {
             return null;
         }
 
         return new HeroReportContent(
-            json.RiskAssessment!.Trim(),
-            HeroReportDisclaimer.AppendTo(json.PredictedImpactNarrative!.Trim()),
-            json.Recommendation!.Trim());
+            result.Report.RiskAssessment!.Trim(),
+            HeroReportDisclaimer.AppendTo(result.Report.PredictedImpactNarrative!.Trim()),
+            result.Report.Recommendation!.Trim());
     }
 
-    private async Task<HeroReportJson?> CallModelAsync(
-        string systemPrompt, string userPrompt, CancellationToken cancellationToken)
+    private async Task<ModelCallResult> CallModelAsync(
+        int heroId, string systemPrompt, string userPrompt, CancellationToken cancellationToken)
     {
         var request = new GeminiChatRequest
         {
@@ -87,7 +97,11 @@ public sealed class GeminiHeroReportService
             using var response = await _http.PostAsJsonAsync("chat/completions", request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                return null;
+                _logger.LogWarning(
+                    "Gemini API returned HTTP {StatusCode} for hero {HeroId}.",
+                    (int)response.StatusCode,
+                    heroId);
+                return new(null, false);
             }
 
             var chatResponse = await response.Content.ReadFromJsonAsync<GeminiChatResponse>(
@@ -95,14 +109,31 @@ public sealed class GeminiHeroReportService
             var content = chatResponse?.Choices?.FirstOrDefault()?.Message?.Content;
             if (string.IsNullOrWhiteSpace(content))
             {
-                return null;
+                _logger.LogWarning("Gemini API returned empty content for hero {HeroId}.", heroId);
+                return new(null, true);
             }
 
-            return JsonSerializer.Deserialize<HeroReportJson>(content, JsonOptions);
+            var parsed = JsonSerializer.Deserialize<HeroReportJson>(content, JsonOptions);
+            if (parsed is null || !parsed.IsValid())
+            {
+                _logger.LogWarning("Gemini API returned incomplete JSON payload for hero {HeroId}.", heroId);
+                return new(null, true);
+            }
+
+            return new(parsed, false);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (JsonException)
         {
-            return null;
+            _logger.LogWarning("Gemini API returned malformed JSON for hero {HeroId}.", heroId);
+            return new(null, true);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogWarning(
+                "Gemini API request failed ({ExceptionType}) for hero {HeroId}.",
+                ex.GetType().Name,
+                heroId);
+            return new(null, false);
         }
     }
 

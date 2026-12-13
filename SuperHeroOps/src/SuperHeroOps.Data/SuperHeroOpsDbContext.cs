@@ -54,7 +54,7 @@ public class SuperHeroOpsDbContext(DbContextOptions<SuperHeroOpsDbContext> optio
                 .HasForeignKey(e => e.HeroId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            entity.HasIndex(e => new { e.CommunityAreaId, e.HeroId });
+            entity.HasIndex(e => new { e.CommunityAreaId, e.HeroId, e.CrimeCategory }).IsUnique();
         });
 
         modelBuilder.Entity<HeroReport>(entity =>
@@ -69,7 +69,7 @@ public class SuperHeroOpsDbContext(DbContextOptions<SuperHeroOpsDbContext> optio
                 .HasForeignKey(e => e.HeroId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            entity.HasIndex(e => new { e.CommunityAreaId, e.HeroId });
+            entity.HasIndex(e => new { e.CommunityAreaId, e.HeroId }).IsUnique();
         });
     }
 }

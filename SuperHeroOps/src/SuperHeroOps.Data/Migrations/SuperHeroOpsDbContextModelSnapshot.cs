@@ -233,6 +233,7 @@ namespace SuperHeroOps.Data.Migrations
                         .HasDatabaseName("ix_hero_reports_hero_id");
 
                     b.HasIndex("CommunityAreaId", "HeroId")
+                        .IsUnique()
                         .HasDatabaseName("ix_hero_reports_community_area_id_hero_id");
 
                     b.ToTable("hero_reports", (string)null);
@@ -278,8 +279,9 @@ namespace SuperHeroOps.Data.Migrations
                     b.HasIndex("HeroId")
                         .HasDatabaseName("ix_intervention_scores_hero_id");
 
-                    b.HasIndex("CommunityAreaId", "HeroId")
-                        .HasDatabaseName("ix_intervention_scores_community_area_id_hero_id");
+                    b.HasIndex("CommunityAreaId", "HeroId", "CrimeCategory")
+                        .IsUnique()
+                        .HasDatabaseName("ix_intervention_scores_community_area_id_hero_id_crime_category");
 
                     b.ToTable("intervention_scores", (string)null);
                 });
