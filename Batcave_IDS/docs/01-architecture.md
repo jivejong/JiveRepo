@@ -74,9 +74,10 @@ Consumer group `attack-events-writer`. Batches and writes partitioned Parquet.
 - Partition values from `received_at`, never `client_ts`
 - **Offsets committed only after a successful flush.** A crash between flush and commit replays the
   batch and produces duplicates. That is intentional; deduplication belongs in staging.
-- Undeserializable messages, and events whose `event_kind` is not one of the five known kinds, go to
-  `data/quarantine/undeserializable/` with the offset and the reason recorded, and
-  the consumer continues rather than halting
+- Undeserializable messages (including empty ones), and events whose `event_kind` is not one of the
+  five known kinds, go to `data/quarantine/undeserializable/`. An event with a field value that
+  doesn't fit its column goes to `data/quarantine/invalid_fields/`, and the rest of its batch lands.
+  Both record the offset and the reason, and the consumer continues rather than halting (docs/02)
 
 ### Warehouse (DuckDB) — Track A
 Single file, `data/warehouse.duckdb`, reading landed Parquet with Hive partitioning.

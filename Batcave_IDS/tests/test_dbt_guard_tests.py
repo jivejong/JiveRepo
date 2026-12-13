@@ -1,0 +1,40 @@
+"""dbt's singular tests that read information_schema, run over small tables.
+
+A test like that passes when the table it guards has no offending column, which
+is also what a missing table looks like, so each case is checked here.
+"""
+
+import duckdb
+import pytest
+
+from tests.dbt_models import TRANSFORM, render
+
+CHAT_GUARD = "tests/assert_chat_features_excluded_from_threat_score.sql"
+
+
+def _failures(table_sql: str | None) -> list[str]:
+    con = duckdb.connect()
+    if table_sql:
+        con.execute(table_sql)
+    return [row[0] for row in con.execute(render(CHAT_GUARD)).fetchall()]
+
+
+def test_chat_guard_passes_a_threat_score_without_chat_features():
+    assert _failures("create table mart_threat_scores (session_id varchar, score double)") == []
+
+
+@pytest.mark.parametrize(
+    "column", ["chat_turns_completed", "probe_engagement_ratio", "intent_flags_triggered"]
+)
+def test_chat_guard_fails_on_a_chat_feature(column):
+    assert _failures(f"create table mart_threat_scores (score double, {column} double)") == [column]
+
+
+def test_chat_guard_fails_when_the_table_is_missing():
+    assert _failures(None) == ["mart_threat_scores is missing"]
+
+
+def test_chat_guard_is_ordered_after_the_table_it_reads():
+    """Without the dependency, dbt may run the guard before the table is built."""
+    sql = (TRANSFORM / CHAT_GUARD).read_text(encoding="utf-8")
+    assert "-- depends_on: {{ ref('mart_threat_scores') }}" in sql

@@ -31,6 +31,15 @@ from services.consumer.schemas import JSON_ENCODED_FIELDS, known_field_names, la
 # (event_kind, dt, hour) -> the rows landing in that one Parquet file.
 PartitionKey = tuple[str, str, str]
 
+# The two quarantine directories under data/quarantine/.
+UNDESERIALIZABLE = "undeserializable"
+INVALID_FIELDS = "invalid_fields"
+
+# What a field value that doesn't fit its column raises out of build_table.
+# pyarrow's ArrowInvalid is a ValueError and ArrowTypeError a TypeError.
+# OSError is deliberately absent: a disk problem must stop the commit.
+CONVERSION_ERRORS = (ValueError, TypeError, OverflowError, RecursionError)
+
 
 def partition_key(event_kind: str, received_at: datetime) -> PartitionKey:
     """Hive partition values from `received_at`, in UTC."""
@@ -95,6 +104,25 @@ def build_table(event_kind: str, rows: list[dict[str, Any]]) -> pa.Table:
     return pa.table(columns, schema=full_schema)
 
 
+def split_unconvertible(
+    event_kind: str, rows: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[tuple[dict[str, Any], str]]]:
+    """Rows that fit the schema, and (row, error) for those that don't.
+
+    Converts one row at a time, so it is only for a batch that already failed.
+    """
+    good: list[dict[str, Any]] = []
+    bad: list[tuple[dict[str, Any], str]] = []
+    for row in rows:
+        try:
+            build_table(event_kind, [row])
+        except CONVERSION_ERRORS as exc:
+            bad.append((row, f"{type(exc).__name__}: {exc}"))
+        else:
+            good.append(row)
+    return good, bad
+
+
 def write_parquet(data_root: Path, key: PartitionKey, rows: list[dict[str, Any]]) -> Path:
     """Write one partition file, atomically.
 
@@ -113,13 +141,10 @@ def write_parquet(data_root: Path, key: PartitionKey, rows: list[dict[str, Any]]
     return final
 
 
-def quarantine_path(data_root: Path, partition: int, offset: int) -> Path:
-    return (
-        data_root
-        / "quarantine"
-        / "undeserializable"
-        / f"partition={partition}-offset={offset}.json"
-    )
+def quarantine_path(
+    data_root: Path, partition: int, offset: int, category: str = UNDESERIALIZABLE
+) -> Path:
+    return data_root / "quarantine" / category / f"partition={partition}-offset={offset}.json"
 
 
 def write_quarantine(
@@ -129,21 +154,26 @@ def write_quarantine(
     key: bytes | None,
     raw: bytes,
     error: str,
+    category: str = UNDESERIALIZABLE,
 ) -> Path:
-    """Park one undeserializable message (docs/01: "with the offset recorded,
+    """Park one message that can't land (docs/01: "with the offset recorded,
     and the consumer continues rather than halting").
+
+    `category` names the directory: the message didn't parse
+    (UNDESERIALIZABLE), or it parsed and a field value doesn't fit its column
+    (INVALID_FIELDS).
 
     Flat, not partitioned: there is no trustworthy `received_at` to partition on
     in a message that didn't parse, and both docs/01 and docs/05 show the
     directory without a partition scheme. The offset appears in the filename and
-    in the content, and the raw bytes are base64-encoded because by definition
-    they are not valid JSON (or necessarily valid UTF-8).
+    in the content, and the raw bytes are base64-encoded because they are not
+    necessarily valid JSON or UTF-8.
 
     The deterministic filename makes quarantining idempotent: a replayed message
     overwrites its own file instead of duplicating. So the duplicate story after
     a restart lives entirely in Parquet, which is where Phase 5's dedupe works.
     """
-    path = quarantine_path(data_root, partition, offset)
+    path = quarantine_path(data_root, partition, offset, category)
     path.parent.mkdir(parents=True, exist_ok=True)
     document = {
         "kafka_partition": partition,

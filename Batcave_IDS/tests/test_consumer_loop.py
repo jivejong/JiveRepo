@@ -6,9 +6,11 @@ batch on every crash, so the order is asserted directly (via an operation log)
 and the real proof is the kill-mid-batch exercise in docs/exercises.md.
 """
 
+import base64
 import json
 from datetime import UTC, datetime
 
+import pyarrow.parquet as pq
 import pytest
 
 from services.consumer import consumer as consumer_module
@@ -354,3 +356,142 @@ def test_graceful_stop_drains_the_buffer_before_exit(tmp_path):
     assert fake.commits == 1
     assert fake.closed is True
     assert landing.rows_landed == 1
+
+
+# -- a bad field quarantines one row, not the batch -------------------------
+
+
+def _quarantined(tmp_path, category):
+    return sorted(p.name for p in (tmp_path / "quarantine" / category).glob("*"))
+
+
+def _landed_ids(tmp_path, kind="request"):
+    files = (tmp_path / "raw" / kind).rglob("part-*.parquet")
+    return sorted(i for f in files for i in pq.read_table(f).column("event_id").to_pylist())
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        {"path_tier": "abc"},
+        {"path_tier": 2**40},
+        {"body_bytes": 2**70},
+        {"path": 5},
+        {"path": chr(0xD800)},
+        {"tls_fingerprint": chr(0xD800)},
+    ],
+    ids=["not_a_number", "too_big", "far_too_big", "not_text", "surrogate", "drift_surrogate"],
+)
+def test_one_bad_field_quarantines_that_row_and_lands_the_rest(tmp_path, field):
+    bad = _event("bad", **field)
+    messages = [
+        _FakeMessage(_event("e1"), offset=0),
+        _FakeMessage(bad, offset=1),
+        _FakeMessage(_event("e2"), offset=2),
+        _FakeMessage(_event("e3", event_kind="attempt"), offset=3),
+    ]
+    fake = _FakeConsumer(messages)
+    landing = LandingConsumer(fake, tmp_path)
+    _drain(landing)
+
+    assert _landed_ids(tmp_path) == ["e1", "e2"]
+    assert _landed_ids(tmp_path, "attempt") == ["e3"]
+    assert _quarantined(tmp_path, "invalid_fields") == ["partition=0-offset=1.json"]
+    assert _quarantined(tmp_path, "undeserializable") == []
+    assert fake.commits == 1
+    assert (landing.rows_landed, landing.rows_quarantined) == (3, 1)
+
+    path = tmp_path / "quarantine" / "invalid_fields" / "partition=0-offset=1.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    assert (document["kafka_offset"], document["kafka_key"]) == (1, "s1")
+    assert base64.b64decode(document["raw_b64"]) == bad
+    assert document["error"]
+
+
+def test_a_batch_with_no_good_row_still_commits(tmp_path):
+    fake = _FakeConsumer([_FakeMessage(_event(path_tier="abc"), offset=0)])
+    _drain(LandingConsumer(fake, tmp_path))
+
+    assert not list(tmp_path.rglob("*.parquet*"))
+    assert _quarantined(tmp_path, "invalid_fields") == ["partition=0-offset=0.json"]
+    assert fake.commits == 1
+
+
+def test_a_received_at_outside_the_datetime_range_is_quarantined(tmp_path):
+    """It parses, then overflows when shifted to UTC for the partition path."""
+    messages = [
+        _FakeMessage(_event("bad", received_at="0001-01-01T00:00:00+05:00"), offset=0),
+        _FakeMessage(_event("e1"), offset=1),
+    ]
+    fake = _FakeConsumer(messages)
+    _drain(LandingConsumer(fake, tmp_path))
+
+    assert _landed_ids(tmp_path) == ["e1"]
+    assert _quarantined(tmp_path, "invalid_fields") == ["partition=0-offset=0.json"]
+    assert fake.commits == 1
+
+
+def test_a_bad_row_is_quarantined_before_the_commit(tmp_path, monkeypatch):
+    log = []
+    real = consumer_module.write_quarantine
+
+    def logged(*args, **kwargs):
+        log.append("write_quarantine")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(consumer_module, "write_quarantine", logged)
+    messages = [_FakeMessage(_event(path_tier="abc"), offset=0)]
+    _drain(LandingConsumer(_FakeConsumer(messages, log), tmp_path))
+
+    assert log == ["write_quarantine", "commit"]
+
+
+def test_a_write_error_that_no_row_explains_is_not_swallowed(tmp_path, monkeypatch):
+    """Quarantining is only for rows that fail on their own. Anything else must
+    stop the commit, or the batch is lost."""
+
+    def exploding_write(*_args, **_kwargs):
+        raise ValueError("not about any row")
+
+    monkeypatch.setattr(consumer_module, "write_parquet", exploding_write)
+    fake = _FakeConsumer([])
+    landing = LandingConsumer(fake, tmp_path)
+    landing.handle(_FakeMessage(_event(), offset=0))
+
+    with pytest.raises(ValueError):
+        landing.flush_and_commit()
+    assert fake.commits == 0
+
+
+# -- messages with nothing to parse ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "value,reason",
+    [(None, "null message value"), (b"[" * 100_000, "recursion")],
+    ids=["tombstone", "deeply_nested"],
+)
+def test_an_unparseable_message_is_quarantined_and_the_loop_continues(tmp_path, value, reason):
+    messages = [_FakeMessage(value, offset=0), _FakeMessage(_event("e1"), offset=1)]
+    fake = _FakeConsumer(messages)
+    _drain(LandingConsumer(fake, tmp_path))
+
+    assert _landed_ids(tmp_path) == ["e1"]
+    assert fake.commits == 1
+    path = tmp_path / "quarantine" / "undeserializable" / "partition=0-offset=0.json"
+    assert reason in json.loads(path.read_text(encoding="utf-8"))["error"]
+
+
+def test_replaying_quarantined_messages_adds_no_files(tmp_path):
+    def run_once():
+        messages = [
+            _FakeMessage(None, offset=0),
+            _FakeMessage(_event("bad", path_tier="abc"), offset=1),
+        ]
+        _drain(LandingConsumer(_FakeConsumer(messages), tmp_path))
+
+    run_once()
+    run_once()
+
+    assert _quarantined(tmp_path, "undeserializable") == ["partition=0-offset=0.json"]
+    assert _quarantined(tmp_path, "invalid_fields") == ["partition=0-offset=1.json"]

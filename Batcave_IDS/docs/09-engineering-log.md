@@ -1452,5 +1452,38 @@ Track C was already recorded as out of scope in step 0.
 **Left as is.** `.pre-commit-config.yaml` still says to add a sqlfluff hook in Phase 5 (X-26). It is a
 comment only, and `pre-commit` blocks every commit in JiveRepo while that file has unstaged changes.
 
+---
+
+## One bad message no longer stops the consumer
+
+**What was wrong (audit bugs 1, 3 and 4).** One value that didn't fit its column, such as a
+non-integer `path_tier`, raised out of the flush. Nothing was committed, so a restart replayed the
+same batch and failed again. An empty message (a Kafka tombstone) crashed it too. Separately, the
+dbt test that keeps chat features out of the threat score had no dependency on the table it reads, so
+it could run first and pass without checking anything.
+
+**Fixed (2026-12-13, plan step 9).**
+- When a batch fails to convert, it is retried row by row. Rows that fit land; the rest go to
+  `data/quarantine/invalid_fields/`, and the offsets commit. A failure that no single row explains
+  still stops the commit.
+- A null message is quarantined as `undeserializable`.
+- `landing_check` counts both categories. It now parses topic messages with the consumer's own
+  `parse_event`: its separate copy would have crashed on a tombstone or a bare JSON number.
+- The chat test declares `depends_on` and fails when `mart_threat_scores` is missing.
+
+**Found while probing the fix**, both covered by the same decision to quarantine (FR-022):
+- A `received_at` near year 1 or 9999 with a UTC offset parsed, then overflowed during partitioning.
+- Deeply nested JSON raised `RecursionError`, which the parse step did not catch.
+
+**Left as is.** Some wrong values still convert without complaint: `1.5` lands in an integer column
+as `1`, a string in `pathologies_enabled` is split into characters, and an unparseable timestamp
+becomes null. The honeypot validates what it publishes, so only another producer on the broker can
+send these.
+
+**Verified.** pytest 373; the new behavior tests fail against the previous code. ruff clean, sqlfluff
+clean on the changed test, `dbt build` 97/97 from the committed sample in a scratch warehouse, and
+the guard fails on a warehouse without the table. `landing_check --no-topic` passes on the local
+corpus. No broker was involved: the running consumer keeps the old code until it is rebuilt.
+
 **Verified.** pytest 352, ruff clean, the definitions load with both reporting `STOPPED`. No SQL
 changed. `dagster dev` was not started.

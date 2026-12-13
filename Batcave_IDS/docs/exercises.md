@@ -138,7 +138,8 @@ partition=0 offset=1363: 421 later rows on that partition -> consumer CONTINUED
 partition=1 offset=1188:  53 later rows on that partition -> consumer CONTINUED
 ```
 proving the loop kept consuming past a message it couldn't parse, not just that a quarantine file
-exists.
+exists. The same check runs over `data/quarantine/invalid_fields/`, the events that parsed but had a
+value their column couldn't hold (docs/02).
 
 ---
 

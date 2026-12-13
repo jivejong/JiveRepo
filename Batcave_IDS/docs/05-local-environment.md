@@ -130,6 +130,8 @@ data/
   quarantine/
     undeserializable/                # flat, not partitioned (docs/01) - offset in the
                                       #   filename, no trustworthy received_at to key on
+    invalid_fields/                  # same layout: parsed, but a field value doesn't fit
+                                      #   its column (docs/02)
   warehouse.duckdb                   # gitignored
 ```
 

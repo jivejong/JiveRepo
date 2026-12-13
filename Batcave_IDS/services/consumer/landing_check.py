@@ -10,7 +10,8 @@ generate a corpus, so it runs in seconds. Reports:
   off the topic while this reads them off disk after the consumer, so a
   divergence between the two would otherwise be silent
 - the two duplicate populations Phase 5's dedupe must treat oppositely
-- quarantined messages, and evidence the consumer *continued* past them
+- quarantined messages of both categories, and evidence the consumer
+  *continued* past them
 
 Everything is queried through DuckDB with `hive_partitioning`, which is how
 Phase 5's dbt sources will read it — so this also proves the layout is legible
@@ -23,12 +24,16 @@ files in one directory legitimately differ by a column.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+from collections import Counter
 from pathlib import Path
 
 import duckdb
 from confluent_kafka import Consumer, TopicPartition
 
+from services.consumer.consumer import UNPARSEABLE, parse_event
+from services.consumer.writer import INVALID_FIELDS, UNDESERIALIZABLE
 from services.simulator.session import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
 
 EVENT_KINDS = ("request", "attempt", "attack_run")
@@ -50,7 +55,7 @@ def _read(con: duckdb.DuckDBPyConnection, data_root: Path, event_kind: str) -> s
 
 
 def topic_counts() -> dict[str, int]:
-    """Count messages on the topic by event_kind, plus non-JSON messages.
+    """Count messages on the topic by event_kind, plus undeserializable ones.
 
     Deliberately a separate path from the landed Parquet: comparing the two is
     the point (see module docstring).
@@ -78,9 +83,9 @@ def topic_counts() -> dict[str, int]:
             if msg.error():
                 continue
             try:
-                kind = json.loads(msg.value()).get("event_kind", "unknown")
-            except (ValueError, UnicodeDecodeError):
-                kind = "undeserializable"
+                kind = parse_event(msg.value())["event_kind"]
+            except UNPARSEABLE:
+                kind = UNDESERIALIZABLE
             counts[kind] = counts.get(kind, 0) + 1
             if msg.offset() >= ends[msg.partition()] - 1:
                 done[msg.partition()] = True
@@ -204,44 +209,57 @@ def report(data_root: Path, check_topic: bool = True) -> bool:
             )
 
     # -- quarantine, and proof the consumer continued --------------------
-    quarantine_dir = data_root / "quarantine" / "undeserializable"
-    files = sorted(quarantine_dir.glob("*.json")) if quarantine_dir.exists() else []
-    print("\n=== quarantine (undeserializable) ===")
-    print(f"  quarantined messages: {len(files)}")
-    for path in files[:5]:
-        document = json.loads(path.read_text(encoding="utf-8"))
-        partition, offset = document["kafka_partition"], document["kafka_offset"]
-        survived = 0
-        for event_kind in EVENT_KINDS:
-            relation = _read(con, data_root, event_kind)
-            if relation is None:
-                continue
-            survived += con.sql(
-                f"SELECT count(*) FROM {relation} "
-                f"WHERE kafka_partition = {partition} AND kafka_offset > {offset}"
-            ).fetchone()[0]
-        verdict = "consumer CONTINUED" if survived else "NOTHING LANDED AFTER IT"
-        print(
-            f"    partition={partition} offset={offset}: {survived} later rows on that "
-            f"partition -> {verdict}"
-        )
-        if not survived:
-            ok = False
+    quarantined: dict[str, list[dict]] = {}
+    for category in (UNDESERIALIZABLE, INVALID_FIELDS):
+        directory = data_root / "quarantine" / category
+        documents = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted(directory.glob("*.json"))
+        ]
+        quarantined[category] = documents
+        print(f"\n=== quarantine ({category}) ===")
+        print(f"  quarantined messages: {len(documents)}")
+        for document in documents[:5]:
+            partition, offset = document["kafka_partition"], document["kafka_offset"]
+            survived = 0
+            for event_kind in EVENT_KINDS:
+                relation = _read(con, data_root, event_kind)
+                if relation is None:
+                    continue
+                survived += con.sql(
+                    f"SELECT count(*) FROM {relation} "
+                    f"WHERE kafka_partition = {partition} AND kafka_offset > {offset}"
+                ).fetchone()[0]
+            verdict = "consumer CONTINUED" if survived else "NOTHING LANDED AFTER IT"
+            print(
+                f"    partition={partition} offset={offset}: {survived} later rows on that "
+                f"partition -> {verdict}"
+            )
+            if not survived:
+                ok = False
 
     # -- topic vs disk ---------------------------------------------------
     if check_topic:
         print("\n=== topic vs disk (two paths over the same events) ===")
         on_topic = topic_counts()
+        invalid = Counter(
+            parse_event(base64.b64decode(d["raw_b64"]))["event_kind"]
+            for d in quarantined[INVALID_FIELDS]
+        )
         for event_kind in EVENT_KINDS:
-            t, d = on_topic.get(event_kind, 0), landed.get(event_kind, 0)
-            flag = "" if t == d else "   <-- DIVERGENCE"
-            print(f"  {event_kind:11} topic {t:6}  disk {d:6}{flag}")
-            if t != d:
+            t, d, q = on_topic.get(event_kind, 0), landed.get(event_kind, 0), invalid[event_kind]
+            flag = "" if t == d + q else "   <-- DIVERGENCE"
+            held = f"  invalid fields {q:4}" if q else ""
+            print(f"  {event_kind:11} topic {t:6}  disk {d:6}{held}{flag}")
+            if t != d + q:
                 ok = False
-        undeser = on_topic.get("undeserializable", 0)
-        print(f"  {'undeserializable':11} topic {undeser:6}  quarantined {len(files):6}")
-        print("  (undeserializable messages are on the topic by design and in quarantine,")
-        print("   never in Parquet - that is the only legitimate topic/disk difference)")
+        undeser = on_topic.get(UNDESERIALIZABLE, 0)
+        print(
+            f"  {UNDESERIALIZABLE:11} topic {undeser:6}  "
+            f"quarantined {len(quarantined[UNDESERIALIZABLE]):6}"
+        )
+        print("  (quarantined messages are on the topic and never in Parquet - that is")
+        print("   the only legitimate topic/disk difference)")
 
     print(f"\n{'PASS' if ok else 'FAIL'}: landing verification")
     return ok

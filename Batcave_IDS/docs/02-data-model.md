@@ -260,6 +260,20 @@ Adapter: `dbt-duckdb`. Single target.
 
 Quarantined rows are never dropped. They flow to `fct_quarantined_events` with reason codes.
 
+**Consumer quarantine** comes before all of this: a message that can't become a row never reaches
+Parquet, so no dbt model sees it. It is kept as one file per message,
+`data/quarantine/<category>/partition=P-offset=O.json`, holding the offset, key, error and the raw
+bytes. A replay overwrites the same file, and the offset commits with the batch.
+
+| category | what goes there |
+|---|---|
+| `undeserializable` | not JSON, not a JSON object, an empty (null) message, or an unknown `event_kind` |
+| `invalid_fields` | a known event with a value that doesn't fit its column, such as `path_tier: "abc"` |
+
+`make landing-check` counts both, so that topic and disk still balance. The check is about fit, not
+correctness: a value the column type can absorb still lands, for example `1.5` in an integer column
+as `1`.
+
 ### intermediate
 
 **`int_session_events`** `[triage_input]` — per-event windows over `session_id` ordered by

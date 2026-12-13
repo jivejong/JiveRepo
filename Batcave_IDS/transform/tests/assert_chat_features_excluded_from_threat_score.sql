@@ -7,9 +7,11 @@ That only stays safe if they are NOT threat-score components. If they were,
 Track B landing real values would silently shift every historical score and
 make Track A's recorded numbers non-comparable — with nothing flagging it.
 
-mart_threat_scores arrives in Phase 6. This test asserts the invariant now, and
-starts biting the moment that model exists, rather than being remembered later.
+It reads information_schema, so it names mart_threat_scores as a dependency for
+dbt to build the table first, and fails if the table is not there at all.
 */
+
+-- depends_on: {{ ref('mart_threat_scores') }}
 
 with threat_score_columns as (
     select column_name
@@ -19,8 +21,14 @@ with threat_score_columns as (
 
 select column_name
 from threat_score_columns
-where lower(column_name) in (
-    'chat_turns_completed',
-    'probe_engagement_ratio',
-    'intent_flags_triggered'
-)
+where
+    lower(column_name) in (
+        'chat_turns_completed',
+        'probe_engagement_ratio',
+        'intent_flags_triggered'
+    )
+
+union all
+
+select 'mart_threat_scores is missing' as column_name
+where not exists (select 1 from threat_score_columns)

@@ -556,6 +556,9 @@ on a second, isolated compose stack.
 Step 8 (12-13): Dagster's schedule and sensor are explicitly off, and stale statements about the
 akabab data, Makefile stubs and test locations are corrected.
 
+Step 9 (12-13): a bad field or empty message is quarantined instead of crashing the consumer, and the
+chat-features guard can no longer pass before its table exists.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)
