@@ -1364,3 +1364,21 @@ as a recalibration item, which records what was open then. The comment in
 attempts.
 
 Docs only.
+
+---
+
+## v2 is given HTTP methods, and "stage reached" means attempted
+
+Two gaps v2 had on its first writing, both settled on 2026-12-13 before anything was measured.
+
+**Methods.** The model's input listed paths, status codes, user agents and bodies, never the method, so
+Joker's `BREW /admin` looked like any `GET /admin`. `build_session_context` now adds
+`http_method_distribution`. v1 is not given it, so v1's input is what it was measured on. The
+rule-based baseline does not read it. Sessions landed before the honeypot fix show only `PROPFIND` as
+unusual.
+
+**Stage.** v2's template says `reconstructed_stage_reached` is the highest stage attempted, whether or
+not it succeeded. `make eval` still reports both cleared and attempted, because v1's answers predate
+the definition. For v2, the attempted figure is the one the model was asked for.
+
+**Verified.** pytest 347, ruff clean. No SQL model changed. No Gemini calls.

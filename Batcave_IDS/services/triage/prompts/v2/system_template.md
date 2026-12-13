@@ -92,6 +92,9 @@ commentary. Match this shape exactly:
 }}
 ```
 
+`reconstructed_stage_reached` is the highest `stage` in the catalog above (1 to 4) that the
+attacker attempted, whether or not the attempt succeeded.
+
 `suspected_villain` must be one of the twelve slugs above, or `"unknown"`. Every `attack_id` must be
 one of the technique catalog's IDs above. The `evidence` field for each identified technique is the
 one that matters most: point at something specific in the log, not just a plausible guess from the

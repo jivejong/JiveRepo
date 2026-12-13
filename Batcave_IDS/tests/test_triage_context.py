@@ -27,13 +27,15 @@ def con():
     connection.execute("""
         create table fct_attack_events (
             session_id varchar, path varchar, status_returned int, user_agent varchar,
-            request_body varchar, source_ip varchar, received_at timestamp
+            request_body varchar, source_ip varchar, received_at timestamp,
+            http_method varchar
         )
     """)
     connection.execute("""
         insert into fct_attack_events values
-        ('s1', '/login', 401, 'curl/8', repeat('x', 300), '198.51.100.7', '2026-01-01 00:00:00'),
-        ('s1', '/admin', 200, 'curl/8', null, '198.51.100.7', '2026-01-01 00:00:01')
+        ('s1', '/login', 401, 'curl/8', repeat('x', 300), '198.51.100.7',
+         '2026-01-01 00:00:00', 'BREW'),
+        ('s1', '/admin', 200, 'curl/8', null, '198.51.100.7', '2026-01-01 00:00:01', 'GET')
     """)
     connection.execute("""
         create table fct_botchat_turns (
@@ -50,6 +52,18 @@ def test_assembles_a_complete_context(con):
     assert ctx["threat_score"]["total"] == 55.0
     assert ctx["path_sequence"] == ["/login", "/admin"]
     assert ctx["status_code_distribution"] == {"401": 1, "200": 1}
+
+
+def test_method_counts_reach_the_model(con):
+    ctx = build_session_context(con, "s1")
+    assert ctx["http_method_distribution"] == {"BREW": 1, "GET": 1}
+
+
+def test_v1_is_given_no_method_counts(con):
+    """v1 was measured without them."""
+    v1 = build_session_context(con, "s1", "v1")
+    current = build_session_context(con, "s1")
+    assert list(current) == [*v1, "http_method_distribution"]
 
 
 def test_source_ip_is_truncated_to_three_octets(con):
@@ -70,10 +84,10 @@ def test_missing_session_raises_rather_than_returning_empty(con):
 def test_path_sequence_truncates_at_forty_keeping_first_and_last_twenty(con):
     con.execute("delete from fct_attack_events")
     rows = [
-        ("s1", f"/p{i}", 200, "curl/8", None, "198.51.100.7", f"2026-01-01 00:{i:02d}:00")
+        ("s1", f"/p{i}", 200, "curl/8", None, "198.51.100.7", f"2026-01-01 00:{i:02d}:00", "GET")
         for i in range(50)
     ]
-    con.executemany("insert into fct_attack_events values (?,?,?,?,?,?,?)", rows)
+    con.executemany("insert into fct_attack_events values (?,?,?,?,?,?,?,?)", rows)
     ctx = build_session_context(con, "s1")
     assert len(ctx["path_sequence"]) == 41  # 20 + marker + 20
     assert ctx["path_sequence"][:3] == ["/p0", "/p1", "/p2"]

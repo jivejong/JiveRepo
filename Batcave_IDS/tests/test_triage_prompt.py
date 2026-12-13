@@ -152,6 +152,11 @@ def test_v1_renders_exactly_as_measured(seeded):
     assert build_system_prompt(seeded, "v1") == V1_SNAPSHOT.read_text(encoding="utf-8")
 
 
+def test_v2_says_stage_reached_means_attempted(seeded):
+    prompt = " ".join(build_system_prompt(seeded, "v2").split())
+    assert "that the attacker attempted, whether or not the attempt succeeded" in prompt
+
+
 @pytest.mark.parametrize("version", VERSIONS)
 def test_every_version_renders_all_twelve_real_villains(seeded, version):
     prompt = build_system_prompt(seeded, version)

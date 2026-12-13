@@ -43,6 +43,7 @@ Assembled **exclusively** from `int_session_features_observed` and raw request a
 - Threat score with component breakdown
 - Path sequence in order, up to 40 requests (first 20, last 20 if longer)
 - Distinct user agents, status code distribution
+- HTTP method counts (v2 on; v1 was measured without them)
 - Up to 5 request bodies, truncated to 200 characters
 - Source IP, first three octets only
 - Bot chat turn metadata and intent flags
@@ -109,7 +110,11 @@ claim by claim against the code and the landed sessions. Two consequences worth 
 - **Some villains have no marker.** Poison Ivy, Harley Quinn and Ra's al Ghul get tendencies only.
   Harley's timing is no more irregular than several others', so v2 says not to use it to tell her from
   Joker.
-- **Joker's marker is not in the input.** The model is not given HTTP methods, and v2's note says so.
+- **Joker's marker needed a new input.** The model was never given HTTP methods, so v2 is also sent a
+  count of requests per method.
+
+v2 also defines `reconstructed_stage_reached` as the highest stage **attempted**. v1 asked for the
+stage "reached" without saying which, so both comparisons are still reported.
 
 The claim-by-claim record is in `docs/09-engineering-log.md`, "Prompt v2".
 

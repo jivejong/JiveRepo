@@ -16,6 +16,8 @@ from typing import Any
 
 import duckdb
 
+from services.triage.prompt import PROMPT_VERSION
+
 # Every observed feature the model/baseline may see. Explicit list rather than
 # `select *` on int_session_features_observed, so a new column added there
 # doesn't silently start reaching the LLM before a decision is made about it.
@@ -69,12 +71,17 @@ def _truncate_ip(source_ip: str | None) -> str | None:
     return source_ip
 
 
-def build_session_context(con: duckdb.DuckDBPyConnection, session_id: str) -> dict[str, Any]:
+def build_session_context(
+    con: duckdb.DuckDBPyConnection, session_id: str, prompt_version: str = PROMPT_VERSION
+) -> dict[str, Any]:
     """Everything docs/04's Input contract lists for one session, as a plain
     JSON-serializable dict. Raises if the session has no threat score row
     (mart_threat_scores) or no feature row - both are triage_input models
     built for every session, so a missing row means the caller passed a bad
-    session_id, not a legitimate empty case."""
+    session_id, not a legitimate empty case.
+
+    `prompt_version` matters only for v1, which was measured without HTTP
+    method counts and is still given exactly the input it was measured on."""
     feature_row = con.execute(
         f"select {', '.join(FEATURE_COLUMNS)} from int_session_features_observed "
         "where session_id = ?",
@@ -165,7 +172,7 @@ def build_session_context(con: duckdb.DuckDBPyConnection, session_id: str) -> di
         [session_id],
     ).fetchall()
 
-    return {
+    context = {
         "session_id": session_id,
         "features": features,
         "threat_score": threat_score,
@@ -185,3 +192,15 @@ def build_session_context(con: duckdb.DuckDBPyConnection, session_id: str) -> di
             for t, speaker, objective, refused, flags in chat_turns
         ],
     }
+
+    if prompt_version != "v1":
+        methods = con.execute(
+            """
+            select http_method, count(*) from fct_attack_events
+            where session_id = ? and http_method is not null group by 1 order by 1
+            """,
+            [session_id],
+        ).fetchall()
+        context["http_method_distribution"] = {method: count for method, count in methods}
+
+    return context

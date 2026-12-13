@@ -544,6 +544,9 @@ powerstat table were wrong. v1 still renders byte for byte. v2 is unmeasured.
 
 Step 5 (12-13): docs/07 gets the code's detection formula in place of the Phase 2 one. Docs only.
 
+v2 input (12-13): the model is given HTTP method counts, and v2 defines "stage reached" as the
+highest stage attempted. Still unmeasured.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)
