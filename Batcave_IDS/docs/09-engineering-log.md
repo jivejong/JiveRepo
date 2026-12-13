@@ -1166,3 +1166,12 @@ new metrics depend on it. Steps 9-11 are the bug fixes and can run in any order 
 **Not done yet.** No code has changed for any of this. Two of the fixes may need a new event field: a
 fallback flag on bat bot turns and a truncation flag on request bodies. The plan says to ask before
 changing an event contract.
+
+---
+
+## Plan step 0: the answers are recorded next to the questions
+
+**What changed (2026-12-12).** `docs/KICKOFF/SPEC.audit.md` has a new `<decisions>` block after its open
+questions: one entry for each of the 18, naming the option chosen and the commit or plan step that
+implements it. The questions are left as written. It also records that the f-string SQL stays as it is.
+The entry above had already listed the new decisions, so they aren't repeated here. Docs only.

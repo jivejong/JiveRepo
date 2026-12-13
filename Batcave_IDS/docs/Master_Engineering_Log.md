@@ -524,6 +524,8 @@ The other eleven questions and 13 remaining bugs were decided the same day. The 
 
 No code has changed yet. Full account in docs/09.
 
+Step 0 (12-12): all 18 answers are recorded in the audit's new `<decisions>` block.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

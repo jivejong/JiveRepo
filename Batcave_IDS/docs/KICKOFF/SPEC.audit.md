@@ -937,6 +937,27 @@ Pool duckdb_writer is limited to 1, and runs to 1 when DAGSTER_HOME is set.</sta
     <question blocks="">Should the unused dagster-duckdb dependency and the schema-registry listener on :18081 be kept?<option>Remove both</option><option>Keep both for future use</option></question>
     <question blocks="FR-074">Should the akabab dataset be vendored as documented, or should the docs say the 12-row seed is the vendored subset?<option>Vendor the file under data/villains/</option><option>Correct README and CLAUDE.md</option></question>
   </open_questions>
+  <decisions date="2026-12-12">
+    <decision question="FR-031" implemented_in="467312f">Drop the feature from the context and the prompt.</decision>
+    <decision question="FR-049" implemented_in="07fbc38, 467312f">Build centroids from a fixed reference corpus that is separate from the evaluated sessions. It also leaves out console sessions.</decision>
+    <decision question="FR-040" implemented_in="467312f">Strip headers only. run_id stays, and docs/04 was corrected.</decision>
+    <decision question="FR-032" implemented_in="467312f">Clamp in stg_attack_events_typed.</decision>
+    <decision question="FR-005" implemented_in="467312f">Bind port 8000 to 127.0.0.1.</decision>
+    <decision question="FR-016" implemented_in="plan step 4">Rewrite the docs and the prompt notes (new prompt version).</decision>
+    <decision question="FR-012" implemented_in="plan step 5">The code (intelligence-aware) is authoritative; update docs/07.</decision>
+    <decision question="FR-047" implemented_in="plan step 2">Limit 60 with re-triage, as now.</decision>
+    <decision question="FR-055" implemented_in="plan step 3">Build them.</decision>
+    <decision question="FR-048" implemented_in="plan step 1">A snapshot column on each row.</decision>
+    <decision question="FR-075" implemented_in="plan step 6">Require an acknowledgment field on /batbot/start.</decision>
+    <decision question="FR-056" implemented_in="plan step 6">Keep the pathology injector enabled for console sessions.</decision>
+    <decision question="FR-065" implemented_in="plan step 8">Leave the schedule and sensor manual.</decision>
+    <decision question="FR-022" implemented_in="467312f (unknown event kinds), plan step 9 (type mismatch, null value)">Quarantine them like undeserializable messages, and validate event_kind against the five known kinds.</decision>
+    <decision question="FR-053" implemented_in="467312f">Normalize: restore a missing numeric prefix on the suspect and alternates. The output schema stays open, so invented villains are still measured.</decision>
+    <decision question="" about="Track C" implemented_in="no change">Out of scope for this spec. Its spec is k8s-data-platform/HANDOFF.md.</decision>
+    <decision question="" about="dagster-duckdb and the schema-registry listener" implemented_in="plan step 7">Remove both.</decision>
+    <decision question="FR-074" implemented_in="plan step 8">Correct README and CLAUDE.md: the 12-row seed is the vendored subset.</decision>
+    <accepted area="io" implemented_in="no change">SQL built with f-strings stays, because it uses only internal values.</accepted>
+  </decisions>
   <gate_report stage="requirements_code" date="2026-12-08">
     <check n="1" result="pass">Each of the 75 FRs has evidence. Every confirmed FR cites doc, code and test; every tested FR cites code and test; the doc_only FRs cite docs only.</check>
     <check n="2" result="pass">All 81 components have a class and evidence (grep, call site or test).</check>
