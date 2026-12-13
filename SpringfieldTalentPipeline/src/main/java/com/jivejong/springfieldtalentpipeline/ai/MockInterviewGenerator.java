@@ -10,15 +10,12 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Builds the mock interview call - docs/AI_FEATURES.md Feature 2.
+ * Builds the mock interview call using {@code gemini.models.interview}.
  *
  * <p>One call produces the entire interview: questions, in-character answers, and a closing
  * assessment. This is a deliberate scope decision, not an oversight to "fix" later - a 5-8 turn
  * live chat would resend the whole history every turn and cost tens of thousands of cumulative
  * tokens to cover the same ground.
- *
- * <p>Uses the larger model, because this is the feature where response quality and personality are
- * the point rather than a nicety.
  */
 @Component
 public class MockInterviewGenerator {

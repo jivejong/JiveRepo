@@ -12,8 +12,7 @@ story, with Back / forward buttons and a New requisition button on each:
 
 There is no router; the page is plain state in `App.jsx`. Inactive pages stay mounted and are only
 hidden, so going back keeps the fit score, the interview transcript and the stage, and never fires a
-second Gemini call. The "HIRED is terminal" section (which attempted a second transition and showed
-the 409) is commented out in `PipelineActions.jsx` and can be restored by uncommenting it.
+second Gemini call.
 
 ## Running
 
@@ -49,8 +48,7 @@ no-match query, recovery, browser health.
 `verify-error.mjs`: the error paths, by intercepting at the browser: connection refused and a 500.
 `verify-stage-b.mjs`: the full flow against the live backend and **real Gemini generations**: create
 requisition, ranked matches, apply, fit score, interview, back/forward keeping results with no
-second Gemini call, extend offer, and New requisition. The 409-refusal step is commented out along
-with the UI section it drove.
+second Gemini call, extend offer, and New requisition.
 
 ## Things learned the hard way
 

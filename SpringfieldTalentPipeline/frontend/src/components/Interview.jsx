@@ -2,8 +2,8 @@ import { Status } from './Status.jsx';
 
 /**
  * Step 4. On demand rather than automatic - this is the most expensive call in the app (a whole
- * interview in one generation, ~1,500-1,850 tokens on the 120b model) and firing it without being
- * asked would make every application cost one.
+ * interview in one generation) and firing it without being asked would make every application cost
+ * one.
  *
  * Presentational: the generation state lives in App, because the Fit score page's "Generate
  * interview" button starts it before this page is even shown.

@@ -67,7 +67,7 @@ with `spring.config.import: optional:file:./config/local.yml`: the `optional:` p
 | -------------- | ---------------------------------------------- | ------------------------------------ |
 | `DB_URL`       | `jdbc:postgresql://localhost:5432/springfield` | JDBC URL                             |
 | `DB_USERNAME`  | `postgres`                                     | database user                        |
-| `DB_PASSWORD`  | `postgres`                                     | database password                    |
+| `DB_PASSWORD`  | _(none — set in `config/local.yml` or env)_   | database password                    |
 | `GEMINI_API_KEY` | _(empty)_                                    | Gemini API key: **never commit this** |
 
 These override `config/local.yml`, so CI can inject credentials without a file on disk.
@@ -149,7 +149,7 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 | `POST` | `/api/applications/{id}/feedback` | The human's own rating and comments         |
 | `GET`  | `/api/applications/{id}/feedback` | Feedback for this application, newest first |
 
-There is no `GET /api/requisitions` list endpoint: requisitions are read by id.
+There is no `GET /api/requisitions` list endpoint: requisitions are read by id. Single-character upstream lookups (`GET /characters/{id}`) and event-name transition payloads from early planning docs are intentionally unbuilt.
 
 ### Status codes
 
@@ -157,8 +157,8 @@ There is no `GET /api/requisitions` list endpoint: requisitions are read by id.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `409` | An invalid stage transition (the body carries the reachable stages), an offer on an application that is not at `OFFER`, or a second _active_ application for the same candidate/requisition pair |
 | `502` | The Simpsons API or Gemini is unreachable: the fault is upstream, not the caller's                                                                                                                |
-| `400` | Missing `targetKeywords` or `toStage`, or a feedback rating outside 1–5                                                                                                                          |
-| `404` | Unknown id, or a cached AI profile that has never been generated                                                                                                                                 |
+| `400` | Missing `targetKeywords` or `toStage`, non-positive `offerAmount`, applying to a non-`OPEN` requisition, feedback `sessionId` belonging to another application, or a feedback rating outside 1–5 |
+| `404` | Unknown id (including application sub-resources and feedback `sessionId`), or a cached AI profile that has never been generated                                                                      |
 
 ## Data model
 
@@ -424,7 +424,7 @@ fallback exist.
 
 ## Demo frontend
 
-A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The "HIRED is terminal" section that used to demonstrate the state machine refusing a second decision is commented out of the UI for now; the refusal itself is unchanged and still covered by the backend tests.
+A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5).
 
 ```bash
 cd frontend
@@ -442,7 +442,7 @@ It is verified by driving real Chromium with Playwright rather than by trusting 
 ./gradlew test
 ```
 
-74 tests across 10 classes. All but one are plain unit tests with mocked collaborators and no network: including the AI ones, which never call Gemini.
+116 tests across 17 classes (115 offline unit and `@WebMvcTest` controller tests across 16 classes, plus 1 live-Postgres context test). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
 
 The exception is `SpringfieldTalentPipelineApplicationTests.contextLoads`, which starts the real application context and therefore **needs Postgres running**. That is deliberate: "starts and
 connects to Postgres" is the thing worth asserting, and an in-memory stand-in would assert nothing.

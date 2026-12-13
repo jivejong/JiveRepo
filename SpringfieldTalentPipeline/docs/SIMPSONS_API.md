@@ -1,3 +1,5 @@
+> **Historical planning record (Phases 0–4, pre-Gemini/Offer/frontend).** Kept for context; root [README.md](../README.md) and [docs/KICKOFF/SPEC.audit.md](KICKOFF/SPEC.audit.md) reflect the current system.
+
 # The Simpsons API Integration
 
 ## What it's used for here

@@ -1,3 +1,5 @@
+> **Historical planning record (Phases 0–4, pre-Gemini/Offer/frontend).** Kept for context; root [README.md](../README.md) and [docs/KICKOFF/SPEC.audit.md](KICKOFF/SPEC.audit.md) reflect the current system.
+
 # AI Features
 
 Both features use Groq's free tier. Groq is rate-limited (requests/minute and tokens/minute), not a fixed daily token budget — the design below keeps both features well inside that, and caches results so nothing regenerates on every page view.

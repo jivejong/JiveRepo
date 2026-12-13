@@ -9,6 +9,9 @@
  * account of what is reachable, and that body is the point rather than an error to swallow.
  */
 
+const DEFAULT_TIMEOUT_MS = 15_000;
+const AI_TIMEOUT_MS = 130_000;
+
 export class ApiError extends Error {
   constructor(message, { status = null, body = null } = {}) {
     super(message);
@@ -16,21 +19,22 @@ export class ApiError extends Error {
     this.status = status;
     this.body = body;
   }
-
-  /** True when the failure was transport-level rather than an answer from the server. */
-  get isNetworkFailure() {
-    return this.status === null;
-  }
 }
 
-async function request(path, options = {}) {
+async function request(path, { timeoutMs = DEFAULT_TIMEOUT_MS, ...options } = {}) {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
   let response;
   try {
     response = await fetch(path, {
       ...options,
+      signal,
       headers: options.body ? { 'Content-Type': 'application/json', ...options.headers } : options.headers,
     });
   } catch (cause) {
+    if (cause.name === 'TimeoutError' || (timeoutSignal.aborted && !options.signal?.aborted)) {
+      throw new ApiError(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+    }
     if (cause.name === 'AbortError') throw cause;
     throw new ApiError(`Could not reach the API (${cause.message}). Is Spring Boot running on 8080?`);
   }
@@ -74,12 +78,17 @@ export const api = {
   aiProfile: (applicationId, { refresh = false } = {}, signal) =>
     request(`/api/applications/${applicationId}/ai-profile?refresh=${refresh}`, {
       method: 'POST',
+      timeoutMs: AI_TIMEOUT_MS,
       signal,
     }),
 
   /** Real Gemini call, and the slower of the two - a whole interview in one generation. */
   mockInterview: (applicationId, signal) =>
-    request(`/api/applications/${applicationId}/mock-interview`, { method: 'POST', signal }),
+    request(`/api/applications/${applicationId}/mock-interview`, {
+      method: 'POST',
+      timeoutMs: AI_TIMEOUT_MS,
+      signal,
+    }),
 
   /**
    * Extends a salary offer. Only legal at OFFER; anything else answers 409 from the same state
@@ -91,8 +100,6 @@ export const api = {
       body: JSON.stringify({ offerAmount }),
       signal,
     }),
-
-  offer: (applicationId, signal) => request(`/api/applications/${applicationId}/offer`, { signal }),
 
   /**
    * `toStage` must be the enum constant in upper case - "HIRED", not "Hired". Jackson matches enum

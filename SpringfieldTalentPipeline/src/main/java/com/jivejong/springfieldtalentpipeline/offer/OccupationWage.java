@@ -65,10 +65,6 @@ public class OccupationWage {
         this.pct90 = pct90;
     }
 
-    public boolean isAggregate() {
-        return AGGREGATE_SOC_CODE.equals(socCode);
-    }
-
     /** True when this row can actually support a decision - both ends of the range are present. */
     public boolean hasUsableRange() {
         return pct10 != null && pct90 != null;

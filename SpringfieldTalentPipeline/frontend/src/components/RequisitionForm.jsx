@@ -7,7 +7,7 @@ import { Status } from './Status.jsx';
  * query the matches endpoint runs against candidate occupations, so the placeholder suggests
  * several terms rather than one.
  */
-export default function RequisitionForm({ onCreated, disabled }) {
+export default function RequisitionForm({ onCreated }) {
   const [title, setTitle] = useState('Bartender');
   const [department, setDepartment] = useState('Food & Beverage');
   const [targetKeywords, setTargetKeywords] = useState('bartender tavern bar drinks');
@@ -68,7 +68,7 @@ export default function RequisitionForm({ onCreated, disabled }) {
             data-testid="req-manager"
           />
         </label>
-        <button type="submit" disabled={disabled || state === 'loading'} data-testid="req-submit">
+        <button type="submit" disabled={state === 'loading'} data-testid="req-submit">
           {state === 'loading' ? 'Creating…' : 'Create requisition & find matches'}
         </button>
       </form>

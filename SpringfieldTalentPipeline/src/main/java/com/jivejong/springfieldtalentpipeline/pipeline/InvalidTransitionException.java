@@ -17,7 +17,18 @@ public class InvalidTransitionException extends RuntimeException {
             PipelineStage currentStage,
             PipelineStage requestedStage,
             Set<PipelineStage> allowedStages) {
-        super(buildMessage(currentStage, requestedStage, allowedStages));
+        this(buildMessage(currentStage, requestedStage, allowedStages),
+                currentStage,
+                requestedStage,
+                allowedStages);
+    }
+
+    public InvalidTransitionException(
+            String message,
+            PipelineStage currentStage,
+            PipelineStage requestedStage,
+            Set<PipelineStage> allowedStages) {
+        super(message);
         this.currentStage = currentStage;
         this.requestedStage = requestedStage;
         this.allowedStages = allowedStages;

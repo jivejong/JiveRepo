@@ -29,24 +29,22 @@ export default function FitScore({ application, candidate }) {
     if (requestedFor.current === application.id) return undefined;
     requestedFor.current = application.id;
 
-    const controller = new AbortController();
     setState('loading');
     setError(null);
     api
-      .aiProfile(application.id, { refresh: false }, controller.signal)
+      .aiProfile(application.id, { refresh: false })
       .then((data) => {
         setProfile(data);
         setState('ready');
       })
       .catch((cause) => {
-        if (cause.name === 'AbortError') return;
         // Allow a retry if this genuinely failed, rather than latching the guard forever.
         requestedFor.current = null;
         setError(cause.message);
         setState('error');
       });
-    // No abort on cleanup: the request is in flight server-side regardless, and the guard above
-    // means this effect body runs once per application, so there is nothing stale to cancel.
+    // The guard above ensures this effect body runs once per application, so there is nothing stale
+    // to cancel.
     return undefined;
   }, [application.id]);
 

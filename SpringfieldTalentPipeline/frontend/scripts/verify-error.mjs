@@ -30,3 +30,4 @@ const rows = await page.getByTestId('result-row').count();
 console.log(`  [C] recovers after error -> ${rows} rows`);
 await browser.close();
 console.log(rows > 0 ? '\nERROR-PATH CHECKS PASSED' : '\nRECOVERY FAILED');
+process.exit(rows > 0 ? 0 : 1);

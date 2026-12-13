@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -26,14 +27,18 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "offer_decision",
-        indexes = @Index(name = "idx_offer_decision_application", columnList = "application_id"))
+        indexes = @Index(name = "idx_offer_decision_application", columnList = "application_id"),
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_offer_decision_application",
+                        columnNames = "application_id"))
 public class OfferDecision {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "application_id", nullable = false)
+    @Column(name = "application_id", nullable = false, unique = true)
     private UUID applicationId;
 
     /** Recruiter-entered annual salary, in whole dollars. */
@@ -126,10 +131,6 @@ public class OfferDecision {
 
     public Instant getDecidedAt() {
         return decidedAt;
-    }
-
-    public boolean wasAccepted() {
-        return decision == OfferOutcome.ACCEPTED;
     }
 
     /** True when the decision fell back to the aggregate row rather than a specific occupation. */

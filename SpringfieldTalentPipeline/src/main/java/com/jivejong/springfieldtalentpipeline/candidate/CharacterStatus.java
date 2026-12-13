@@ -38,10 +38,6 @@ public enum CharacterStatus {
         this.apiValue = apiValue;
     }
 
-    public String apiValue() {
-        return apiValue;
-    }
-
     /**
      * Maps a raw API value onto the enum, falling back to {@link #UNKNOWN} for anything absent or
      * unrecognised. A value the API adds later therefore degrades one record's fidelity instead of

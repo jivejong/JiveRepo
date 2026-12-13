@@ -21,6 +21,7 @@ import com.jivejong.springfieldtalentpipeline.requisition.RequisitionRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +46,7 @@ class MockInterviewServiceTest {
         CandidateRepository candidates = mock(CandidateRepository.class);
         RequisitionRepository requisitions = mock(RequisitionRepository.class);
 
+        when(applications.existsById(APPLICATION_ID)).thenReturn(true);
         when(applications.findById(APPLICATION_ID))
                 .thenReturn(Optional.of(
                         new JobApplication(CANDIDATE_ID, REQUISITION_ID, Instant.now())));
@@ -193,5 +195,11 @@ class MockInterviewServiceTest {
         service.generate(APPLICATION_ID);
 
         verify(store, times(2)).saveGenerated(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void listingInterviewsForUnknownApplicationIsRejected() {
+        assertThatThrownBy(() -> service.listForApplication(UUID.randomUUID()))
+                .isInstanceOf(NoSuchElementException.class);
     }
 }

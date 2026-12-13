@@ -1,3 +1,5 @@
+> **Historical planning record (Phases 0–4, pre-Gemini/Offer/frontend).** Kept for context; root [README.md](../README.md) and [docs/KICKOFF/SPEC.audit.md](KICKOFF/SPEC.audit.md) reflect the current system.
+
 # Implementation Plan
 
 Phased, with a checkpoint at the end of each phase before moving on — verify against real data before building the next layer on top of an unverified one.

@@ -5,10 +5,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Gemini API configuration. The key itself is supplied by the {@code GEMINI_API_KEY} environment
- * variable and is never committed — {@code application.yml} only references the variable.
+ * variable (or gitignored {@code config/local.yml}) and is never committed — {@code application.yml}
+ * only references the variable.
  *
- * <p>Model choices follow {@code docs/AI_FEATURES.md}: the smaller, faster model scores candidate
- * profiles, the larger one generates mock interviews, where response quality actually matters.
+ * <p>Both features default to {@code gemini-3.1-flash-lite} and remain independently configurable.
  */
 @ConfigurationProperties(prefix = "gemini")
 public class GeminiProperties {
@@ -133,7 +133,7 @@ public class GeminiProperties {
         }
     }
 
-    /** Per-feature model selection — see docs/AI_FEATURES.md for why these differ. */
+    /** Per-feature model selection; both default to {@code gemini-3.1-flash-lite}. */
     public static class Models {
 
         /** Feature 1: candidate profile + fit score. */

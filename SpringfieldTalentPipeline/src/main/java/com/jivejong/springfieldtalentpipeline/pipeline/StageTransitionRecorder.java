@@ -33,8 +33,4 @@ class StageTransitionRecorder extends StateMachineListenerAdapter<PipelineStage,
     Optional<Recorded> single() {
         return recorded.size() == 1 ? Optional.of(recorded.get(0)) : Optional.empty();
     }
-
-    List<Recorded> all() {
-        return List.copyOf(recorded);
-    }
 }

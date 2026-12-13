@@ -40,11 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class OfferService {
 
     private static final Logger log = LoggerFactory.getLogger(OfferService.class);
-    private static final NumberFormat MONEY = NumberFormat.getCurrencyInstance(Locale.US);
-
-    static {
-        MONEY.setMaximumFractionDigits(0);
-    }
 
     private final OfferDecisionRepository decisions;
     private final JobApplicationRepository applications;
@@ -81,6 +76,8 @@ public class OfferService {
         // 409 rather than inventing a second way to describe an illegal move.
         if (application.getCurrentStage() != PipelineStage.OFFER) {
             throw new InvalidTransitionException(
+                    "Cannot extend an offer while application is in stage %s; application must be at OFFER"
+                            .formatted(application.getCurrentStage()),
                     application.getCurrentStage(),
                     PipelineStage.OFFER,
                     Set.copyOf(pipeline.allowedNextStages(applicationId)));
@@ -115,17 +112,17 @@ public class OfferService {
                 applicationId,
                 next,
                 within
-                        ? "Offer of %s accepted".formatted(MONEY.format(offerAmount))
-                        : "Offer of %s declined".formatted(MONEY.format(offerAmount)));
+                        ? "Offer of %s accepted".formatted(formatCurrency(offerAmount))
+                        : "Offer of %s declined".formatted(formatCurrency(offerAmount)));
 
         log.info(
                 "Offer of {} for {} ({}): {} against {}-{} for {} \"{}\"",
-                MONEY.format(offerAmount),
+                formatCurrency(offerAmount),
                 candidate.getName(),
                 applicationId,
                 outcome,
-                MONEY.format(low),
-                MONEY.format(high),
+                formatCurrency(low),
+                formatCurrency(high),
                 wage.getSocCode(),
                 wage.getOccTitle());
         return new OfferResult(decision, moved, match.fellBack());
@@ -134,6 +131,12 @@ public class OfferService {
     @Transactional(readOnly = true)
     public Optional<OfferDecision> findForApplication(UUID applicationId) {
         return decisions.findByApplicationId(applicationId);
+    }
+
+    private static String formatCurrency(int amount) {
+        NumberFormat money = NumberFormat.getCurrencyInstance(Locale.US);
+        money.setMaximumFractionDigits(0);
+        return money.format(amount);
     }
 
     /**
@@ -145,14 +148,14 @@ public class OfferService {
         String scope = fellBack
                 ? "the typical national range across all occupations"
                 : "the typical national range for %s".formatted(wage.getOccTitle());
-        String band = "%s–%s".formatted(MONEY.format(low), MONEY.format(high));
+        String band = "%s–%s".formatted(formatCurrency(low), formatCurrency(high));
 
         if (within) {
             return "Offer of %s falls within %s (%s). Accepted."
-                    .formatted(MONEY.format(offerAmount), scope, band);
+                    .formatted(formatCurrency(offerAmount), scope, band);
         }
         String direction = offerAmount < low ? "below" : "above";
         return "Offer of %s falls %s %s (%s). Declined."
-                .formatted(MONEY.format(offerAmount), direction, scope, band);
+                .formatted(formatCurrency(offerAmount), direction, scope, band);
     }
 }

@@ -10,10 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Builds the profile/fit-score generation call - docs/AI_FEATURES.md Feature 1.
- *
- * <p>Uses the smaller model: this is a short, fairly mechanical summarisation-and-scoring task, and
- * the faster model matters more here than raw capability.
+ * Builds the profile/fit-score generation call using {@code gemini.models.profile}.
  */
 @Component
 public class CandidateProfileGenerator {

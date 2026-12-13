@@ -6,8 +6,10 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -28,17 +30,35 @@ public class GeminiClient {
     /** Enough to ride out a per-minute limit without stalling a request indefinitely. */
     private static final int MAX_RATE_LIMIT_ATTEMPTS = 4;
 
+    /** Upper bound on honoured upstream Retry-After headers so a server cannot stall a thread. */
+    static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(30);
+
     private final RestClient restClient;
     private final GeminiProperties properties;
     private final ObjectMapper objectMapper;
+    private final Consumer<Duration> sleeper;
 
+    @Autowired
     public GeminiClient(GeminiProperties properties, ObjectMapper objectMapper) {
+        this(properties, objectMapper, buildRestClient(properties), GeminiClient::sleep);
+    }
+
+    GeminiClient(
+            GeminiProperties properties,
+            ObjectMapper objectMapper,
+            RestClient restClient,
+            Consumer<Duration> sleeper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.restClient = restClient;
+        this.sleeper = sleeper;
+    }
+
+    private static RestClient buildRestClient(GeminiProperties properties) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(properties.getConnectTimeout());
         requestFactory.setReadTimeout(properties.getReadTimeout());
-        this.restClient = RestClient.builder()
+        return RestClient.builder()
                 .baseUrl(properties.getBaseUrl())
                 .requestFactory(requestFactory)
                 .build();
@@ -158,7 +178,7 @@ public class GeminiClient {
                             attempt,
                             MAX_RATE_LIMIT_ATTEMPTS,
                             wait.toSeconds());
-                    sleep(wait);
+                    sleeper.accept(wait);
                 }
             } catch (Exception e) {
                 throw new GeminiException("Gemini call failed for model " + model, e);
@@ -185,7 +205,9 @@ public class GeminiClient {
         }
         try {
             // The value may be fractional seconds, which Integer.parseInt would reject.
-            return Optional.of(Duration.ofMillis(Math.round(Double.parseDouble(header.trim()) * 1000)));
+            long millis = Math.round(Double.parseDouble(header.trim()) * 1000);
+            long boundedMillis = Math.max(0L, Math.min(MAX_RETRY_AFTER.toMillis(), millis));
+            return Optional.of(Duration.ofMillis(boundedMillis));
         } catch (NumberFormatException ignored) {
             return Optional.empty();
         }

@@ -362,9 +362,8 @@ public class JobApplicationController {
         OfferDecision decision = offers
                 .findForApplication(id)
                 .orElseThrow(() -> new NoSuchElementException("No offer made for application " + id));
-        return OfferResponse.of(decision, pipeline.get(id), 
-                com.jivejong.springfieldtalentpipeline.offer.OccupationWage.AGGREGATE_SOC_CODE
-                        .equals(decision.getMatchedSocCode()),
+        return OfferResponse.of(decision, pipeline.get(id),
+                decision.usedFallbackOccupation(),
                 pipeline.allowedNextStages(id));
     }
 }

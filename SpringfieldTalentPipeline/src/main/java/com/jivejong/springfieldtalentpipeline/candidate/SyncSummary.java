@@ -23,8 +23,4 @@ public record SyncSummary(
         List<FailedRecord> failures) {
 
     public record FailedRecord(Integer externalId, String name, String reason) {}
-
-    public int totalPersisted() {
-        return created + updated;
-    }
 }

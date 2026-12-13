@@ -1,27 +1,20 @@
 import { useState } from 'react';
-import { ApiError, api, STAGE } from '../lib/api.js';
+import { api, STAGE } from '../lib/api.js';
 import { Status } from './Status.jsx';
 import OfferForm, { OfferOutcome } from './OfferForm.jsx';
 
 /**
  * Step 5. Extend an offer (walking the application to OFFER first) or reject.
- *
- * The second-transition probe below the outcome is commented out for now. Both HIRED and REJECTED
- * are terminal, so the state machine refuses anything after them and answers 409 with its own
- * account of the current stage and what remains reachable - an empty list. Rendering that body
- * verbatim was the proof; a caught error with a friendly message would throw away the evidence.
  */
-export default function PipelineActions({ application, candidate, onStageChange }) {
+export default function PipelineActions({ application, candidate }) {
   const [stage, setStage] = useState(application.currentStage);
   const [allowed, setAllowed] = useState(application.allowedNextStages ?? []);
   const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
-  const [rejection, setRejection] = useState(null);
-  const [probing, setProbing] = useState(false);
 
   const [walked, setWalked] = useState([]);
   const [offer, setOffer] = useState(null);
-  const terminal = stage === STAGE.HIRED || stage === STAGE.REJECTED;
+  const terminal = stage === STAGE.HIRED || stage === STAGE.REJECTED || stage === STAGE.WITHDRAWN;
 
   /**
    * The happy path, in order. HIRED is reachable only from OFFER, so "hire this candidate" is not
@@ -46,7 +39,6 @@ export default function PipelineActions({ application, candidate, onStageChange 
       setStage(updated.currentStage);
       setAllowed(updated.allowedNextStages ?? []);
       setState('idle');
-      onStageChange?.(updated);
       return updated;
     } catch (cause) {
       setError(cause.message);
@@ -79,25 +71,6 @@ export default function PipelineActions({ application, candidate, onStageChange 
       }
     }
     return true;
-  }
-
-  /** Deliberately illegal: HIRED and REJECTED are terminal, so this must be refused. */
-  async function probeSecondTransition() {
-    setProbing(true);
-    setRejection(null);
-    const attempt = stage === STAGE.HIRED ? STAGE.REJECTED : STAGE.HIRED;
-    try {
-      await api.transition(application.id, attempt, 'Second transition — expected to be refused');
-      setRejection({ unexpected: `The API allowed ${stage} → ${attempt}, which should be impossible.` });
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 409) {
-        setRejection({ attempt, ...cause.body });
-      } else {
-        setRejection({ unexpected: cause.message });
-      }
-    } finally {
-      setProbing(false);
-    }
   }
 
   return (
@@ -147,47 +120,6 @@ export default function PipelineActions({ application, candidate, onStageChange 
       )}
 
       {offer && <OfferOutcome offer={offer} />}
-
-      {/*
-        Hidden for now, and may come back: the "HIRED is terminal" section. It attempts a second
-        transition from a terminal stage and renders the state machine's 409 body verbatim.
-        probeSecondTransition, `probing` and `rejection` above are still live, so restoring this
-        block is a single uncomment.
-
-      {terminal && (
-        <div className="probe">
-          <p className="hint">
-            {stage} is terminal. Try moving again and the state machine should refuse with a 409.
-          </p>
-          <button type="button" onClick={probeSecondTransition} disabled={probing} data-testid="probe-409">
-            {probing ? 'Attempting…' : `Attempt ${stage} → ${stage === STAGE.HIRED ? 'REJECTED' : 'HIRED'}`}
-          </button>
-
-          {rejection && !rejection.unexpected && (
-            <div className="rejected" data-testid="rejection-409">
-              <p className="rejected-code">409 Conflict — refused by the state machine</p>
-              <p data-testid="rejection-error">{rejection.error}</p>
-              <dl>
-                <dt>currentStage</dt>
-                <dd data-testid="rejection-current">{rejection.currentStage}</dd>
-                <dt>requestedStage</dt>
-                <dd data-testid="rejection-requested">{rejection.requestedStage}</dd>
-                <dt>allowedNextStages</dt>
-                <dd data-testid="rejection-allowed">
-                  {rejection.allowedNextStages?.length ? rejection.allowedNextStages.join(', ') : '(none)'}
-                </dd>
-              </dl>
-            </div>
-          )}
-
-          {rejection?.unexpected && (
-            <p className="status error" data-testid="rejection-unexpected">
-              {rejection.unexpected}
-            </p>
-          )}
-        </div>
-      )}
-      */}
     </section>
   );
 }

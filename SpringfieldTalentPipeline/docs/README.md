@@ -1,3 +1,5 @@
+> **Historical planning record (Phases 0–4, pre-Gemini/Offer/frontend).** Kept for context; root [README.md](../README.md) and [docs/KICKOFF/SPEC.audit.md](KICKOFF/SPEC.audit.md) reflect the current system.
+
 # Springfield Talent Pipeline
 
 A Spring Boot REST API modeling a full recruiting pipeline (ATS) — sourcing, stage tracking, and interview feedback — backed by Simpsons character data instead of real candidate PII. AI features generate a per-role candidate profile/fit score and run a structured mock interview in character, grounded in each candidate's actual API-sourced data.

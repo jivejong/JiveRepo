@@ -22,4 +22,13 @@ public enum PipelineStage {
     public boolean isActive() {
         return this != HIRED && this != REJECTED && this != WITHDRAWN;
     }
+
+    /**
+     * True for stages that prevent creating a second application for the same candidate and
+     * requisition. Includes {@link #HIRED} so a hired candidate cannot re-apply; only
+     * {@link #REJECTED} and {@link #WITHDRAWN} allow re-application.
+     */
+    public boolean blocksReapplication() {
+        return this != REJECTED && this != WITHDRAWN;
+    }
 }

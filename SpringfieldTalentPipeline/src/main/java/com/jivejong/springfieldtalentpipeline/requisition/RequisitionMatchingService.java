@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RequisitionMatchingService {
 
-    public static final int DEFAULT_MAX_RESULTS = 20;
+    public static final int MAX_RESULTS_CAP = 100;
 
     private final RequisitionRepository requisitions;
     private final CandidateMatchRepository matches;
@@ -29,6 +29,7 @@ public class RequisitionMatchingService {
         if (keywords == null || keywords.isBlank()) {
             return List.of();
         }
-        return matches.findMatches(keywords, Math.max(1, maxResults));
+        int clampedLimit = Math.min(MAX_RESULTS_CAP, Math.max(1, maxResults));
+        return matches.findMatches(keywords, clampedLimit);
     }
 }

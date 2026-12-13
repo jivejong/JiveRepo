@@ -76,8 +76,9 @@ public class CandidateController {
     }
 
     /**
-     * Triggers a full sync from The Simpsons API. Runs synchronously and takes roughly a minute for
-     * the full ~1,182 characters, since pages are fetched serially with a deliberate pause.
+     * Triggers a full sync from The Simpsons API. Runs synchronously and typically takes 20-30
+     * seconds for the full ~1,182 characters, since pages are fetched serially with a deliberate
+     * pause.
      */
     @PostMapping("/sync")
     public SyncSummary sync() {

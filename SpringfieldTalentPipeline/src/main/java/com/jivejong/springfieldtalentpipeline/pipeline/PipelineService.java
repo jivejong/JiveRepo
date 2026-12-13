@@ -1,7 +1,9 @@
 package com.jivejong.springfieldtalentpipeline.pipeline;
 
 import com.jivejong.springfieldtalentpipeline.candidate.CandidateRepository;
+import com.jivejong.springfieldtalentpipeline.requisition.Requisition;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionRepository;
+import com.jivejong.springfieldtalentpipeline.requisition.RequisitionStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -49,11 +51,16 @@ public class PipelineService {
         if (!candidates.existsById(candidateId)) {
             throw new NoSuchElementException("No candidate " + candidateId);
         }
-        if (!requisitions.existsById(requisitionId)) {
-            throw new NoSuchElementException("No requisition " + requisitionId);
+        Requisition requisition = requisitions
+                .findById(requisitionId)
+                .orElseThrow(() -> new NoSuchElementException("No requisition " + requisitionId));
+        if (requisition.getStatus() != RequisitionStatus.OPEN) {
+            throw new IllegalArgumentException(
+                    "Requisition %s is %s and not accepting applications"
+                            .formatted(requisitionId, requisition.getStatus()));
         }
         applications.findByCandidateIdAndRequisitionId(candidateId, requisitionId).stream()
-                .filter(existing -> existing.getCurrentStage().isActive())
+                .filter(existing -> existing.getCurrentStage().blocksReapplication())
                 .findFirst()
                 .ifPresent(existing -> {
                     throw new DuplicateApplicationException(
@@ -83,45 +90,49 @@ public class PipelineService {
 
         StageTransitionRecorder recorder = new StageTransitionRecorder();
         StateMachine<PipelineStage, PipelineEvent> machine = machineAt(current, recorder);
-        Map<PipelineStage, PipelineEvent> allowed =
-                PipelineTransitionRules.allowedFrom(machine, current);
+        try {
+            Map<PipelineStage, PipelineEvent> allowed =
+                    PipelineTransitionRules.allowedFrom(machine, current);
 
-        PipelineEvent event = allowed.get(requestedStage);
-        if (event == null) {
-            // Covers both terminal stages (nothing allowed) and skipping ahead, e.g. Sourced ->
-            // Offer: ADVANCE would be accepted but would land on Screening, which is not what was
-            // asked for. Consulting the machine's own transition table first means we never perform
-            // a move the caller did not request.
-            throw new InvalidTransitionException(
-                    current, requestedStage, Set.copyOf(allowed.keySet()));
+            PipelineEvent event = allowed.get(requestedStage);
+            if (event == null) {
+                // Covers both terminal stages (nothing allowed) and skipping ahead, e.g. Sourced ->
+                // Offer: ADVANCE would be accepted but would land on Screening, which is not what was
+                // asked for. Consulting the machine's own transition table first means we never perform
+                // a move the caller did not request.
+                throw new InvalidTransitionException(
+                        current, requestedStage, Set.copyOf(allowed.keySet()));
+            }
+
+            StateMachineEventResult.ResultType result = send(machine, event);
+            PipelineStage landed = machine.getState().getId();
+            if (result != StateMachineEventResult.ResultType.ACCEPTED || landed != requestedStage) {
+                log.warn(
+                        "State machine refused {} -> {} on application {} (result={}, landed={})",
+                        current,
+                        requestedStage,
+                        applicationId,
+                        result,
+                        landed);
+                throw new InvalidTransitionException(
+                        current, requestedStage, Set.copyOf(allowed.keySet()));
+            }
+
+            Instant now = Instant.now();
+            application.moveTo(landed, now);
+            applications.save(application);
+
+            StageTransitionRecorder.Recorded performed = recorder
+                    .single()
+                    .orElseGet(() -> new StageTransitionRecorder.Recorded(current, landed));
+            transitions.save(new StageTransition(
+                    application.getId(), performed.from(), performed.to(), now, note));
+
+            log.info("Application {} moved {} -> {}", applicationId, performed.from(), performed.to());
+            return application;
+        } finally {
+            machine.stopReactively().block();
         }
-
-        StateMachineEventResult.ResultType result = send(machine, event);
-        PipelineStage landed = machine.getState().getId();
-        if (result != StateMachineEventResult.ResultType.ACCEPTED || landed != requestedStage) {
-            log.warn(
-                    "State machine refused {} -> {} on application {} (result={}, landed={})",
-                    current,
-                    requestedStage,
-                    applicationId,
-                    result,
-                    landed);
-            throw new InvalidTransitionException(
-                    current, requestedStage, Set.copyOf(allowed.keySet()));
-        }
-
-        Instant now = Instant.now();
-        application.moveTo(landed, now);
-        applications.save(application);
-
-        StageTransitionRecorder.Recorded performed = recorder
-                .single()
-                .orElseGet(() -> new StageTransitionRecorder.Recorded(current, landed));
-        transitions.save(new StageTransition(
-                application.getId(), performed.from(), performed.to(), now, note));
-
-        log.info("Application {} moved {} -> {}", applicationId, performed.from(), performed.to());
-        return application;
     }
 
     /** Stages currently reachable, straight from the machine's configuration. */
@@ -132,8 +143,12 @@ public class PipelineService {
                 .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
         StateMachine<PipelineStage, PipelineEvent> machine =
                 machineAt(application.getCurrentStage(), null);
-        return Set.copyOf(
-                PipelineTransitionRules.allowedStagesFrom(machine, application.getCurrentStage()));
+        try {
+            return Set.copyOf(
+                    PipelineTransitionRules.allowedStagesFrom(machine, application.getCurrentStage()));
+        } finally {
+            machine.stopReactively().block();
+        }
     }
 
     @Transactional(readOnly = true)
@@ -145,6 +160,9 @@ public class PipelineService {
 
     @Transactional(readOnly = true)
     public List<StageTransition> history(UUID applicationId) {
+        if (!applications.existsById(applicationId)) {
+            throw new NoSuchElementException("No application " + applicationId);
+        }
         return transitions.findByApplicationIdOrderByTransitionedAtAsc(applicationId);
     }
 

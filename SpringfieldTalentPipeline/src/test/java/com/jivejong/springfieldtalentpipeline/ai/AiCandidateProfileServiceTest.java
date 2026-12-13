@@ -214,4 +214,32 @@ class AiCandidateProfileServiceTest {
 
         assertThat(result.profile().getFitScore()).isEqualTo(100);
     }
+
+    @Test
+    void blankBioFromModelIsRejectedBeforePersistence() {
+        when(profiles.find(APPLICATION_ID)).thenReturn(Optional.empty());
+        when(generator.generate(any(), any()))
+                .thenReturn(new GeminiClient.StructuredResult<>(
+                        new CandidateProfileGenerator.ProfileGeneration("   ", 50, "Rationale."),
+                        "gemini-3.1-flash-lite",
+                        new GeminiClient.TokenUsage(1, 1, 2)));
+
+        assertThatThrownBy(() -> service.generateOrGet(APPLICATION_ID, false))
+                .isInstanceOf(GeminiException.class)
+                .hasMessageContaining("bio");
+    }
+
+    @Test
+    void blankFitRationaleFromModelIsRejectedBeforePersistence() {
+        when(profiles.find(APPLICATION_ID)).thenReturn(Optional.empty());
+        when(generator.generate(any(), any()))
+                .thenReturn(new GeminiClient.StructuredResult<>(
+                        new CandidateProfileGenerator.ProfileGeneration("Bio.", 50, null),
+                        "gemini-3.1-flash-lite",
+                        new GeminiClient.TokenUsage(1, 1, 2)));
+
+        assertThatThrownBy(() -> service.generateOrGet(APPLICATION_ID, false))
+                .isInstanceOf(GeminiException.class)
+                .hasMessageContaining("fitRationale");
+    }
 }
