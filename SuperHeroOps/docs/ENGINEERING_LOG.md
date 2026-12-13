@@ -89,3 +89,15 @@ Basis: ACTUAL
 Evidence: commit 70683ab; 8 modified files (+206/-163) + DeploymentSelection.cs (+24); 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 0.58s).
 Traces: R-007, R-008, R-011, R-013, R-014, R-015, R-016, R-017
 Status: active
+
+## L-008 Approve bunit and Microsoft.AspNetCore.Mvc.Testing for T1 must tests
+
+Date: 2026-12-13
+Stage: build
+Type: DECISION
+What: Approved adding bunit and Microsoft.AspNetCore.Mvc.Testing to a test project to verify the 12 untested Must requirements (R-008..R-018, R-020) against a dedicated superheroops_test database on local Docker Postgres (localhost:5433).
+Why: T1 close-out requires automated observable-behavior verification of Must criteria, including interactive Blazor Server events and HTTP fallback routing, without mutating the live superheroops database.
+Basis: ACTUAL
+Evidence: User approval on 2026-12-13 ("Continue here / Build the musts / Use local docker postgres / approve all packages"); SPEC.md R-008..R-020.
+Traces: R-008, R-009, R-010, R-011, R-012, R-013, R-014, R-015, R-016, R-017, R-018, R-020
+Status: active

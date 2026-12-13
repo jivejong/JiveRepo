@@ -14,7 +14,11 @@ public static class EnvFileLoader
             return;
         }
 
-        var path = Path.Combine(repoRoot, ".env");
+        LoadFromFile(Path.Combine(repoRoot, ".env"));
+    }
+
+    public static void LoadFromFile(string path)
+    {
         if (!File.Exists(path))
         {
             return;
