@@ -512,6 +512,17 @@ discrepancies, 18 open questions. Five decisions are implemented, with full acco
 Re-measured the same day on 36 sessions: baseline 33.3% exact, 80.6% top-3; gemini-3.1-flash-lite 22.2%
 and 44.4%. The published tables stand as measured; the new run is its own section in docs/04.
 Resolving names that lost their numeric prefix then moved the LLM to 30.6% and 52.8% on the same answers.
+Committed as `07fbc38` and `467312f`.
+
+The other eleven questions and 13 remaining bugs were decided the same day. The work is planned in
+`docs/KICKOFF/PLAN.audit-decisions.md`, steps 0-11, starting with Phase 12 snapshot identity. Also decided:
+- the four promised metrics get built
+- prompt v2 gets villain notes that match the simulator
+- console consent is checked in the backend
+- CORS is locked to the SPA
+- the consumer's crash paths quarantine instead of crashing
+
+No code has changed yet. Full account in docs/09.
 
 ## Reference
 
@@ -626,7 +637,7 @@ The most urgent items are the possible cross-project commit, key rotation, and P
 
 - [ ] **Cross-project commit:** a `git add -A` during the Phase 10 ruff-format fix swept another project's changes into the commit. Check `git show --stat 5fc91b1`; if unpushed, `git reset --mixed HEAD~1` and re-stage only `Batcave_IDS/`; if pushed, `git revert`.
 - [ ] **Rotate keys:** the Gemini key appeared in plaintext in a session transcript; revoke the unused Groq key.
-- [ ] **Phase 12 — `raw_triage_predictions` snapshot identity:** due after four bites; `make eval` reports n=28 vs the published 36.
+- [ ] **Phase 12 — `raw_triage_predictions` snapshot identity:** due after four bites; `make eval` reports n=28 vs the published 36. Planned as step 1 of `docs/KICKOFF/PLAN.audit-decisions.md` (12-12).
 - [ ] **Browser check of the finale:** watch the SIMULATION frame hold and the readout render in a real browser; not yet confirmed.
 - [x] **Serialize finale pipelines (10-08):** fixed the same day with a process-wide lock, an in-memory landing check, and dbt stdout in the failure reason; verified live with four overlapping finales.
 - [x] **Commit the 10-08 changes** (done, `d719616`)**:** the bat bot payload change (`services/console/{app,state,batbot}.py`, `console/app.js`, `tests/test_console_api.py`) and the finale fix (`services/console/finale.py`, `tests/test_console_finale.py`), plus docs/08, docs/09 and this log.

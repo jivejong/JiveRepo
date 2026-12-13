@@ -1092,3 +1092,77 @@ problem, but the schema is deliberately open so that invented villains can be me
 
 **Verified.** pytest 313, ruff and sqlfluff clean, `dbt build` 83/83 on a scratch copy of the warehouse. A new
 dbt test fails if two villains ever share a name, since resolving would then be a guess.
+
+---
+
+## The audit's last eleven questions are decided, and the remaining work is a written plan
+
+**What happened (2026-12-12).** The audit's fixes so far landed as `07fbc38` (the fixed baseline
+reference) and `467312f` (the decisions above and the name fix). Seven of the audit's 18 questions had
+been decided. The other eleven are now decided too, and so are the 13 bugs still in the code.
+Nothing in this entry changes code. The work is written as a step-by-step plan,
+`docs/KICKOFF/PLAN.audit-decisions.md`, so it can be carried out in a later session.
+
+**Decided:**
+- **Predictions get a snapshot identity (docs/06 Phase 12).** A `snapshot_id` column on each row, one id
+  per triage run. Evaluation reads one snapshot, the latest or a named one. Orphaned predictions, the
+  reason `make eval` shows n=28 instead of 36, will stop `make eval` with an error instead of passing.
+- **The triage trigger stays as coded.** docs/04 will be corrected to match. Once re-runs no longer
+  overwrite, re-triage is harmless.
+- **The four metrics docs/04 promises get built:** calibration, tactic-level recall, stage
+  reconstruction, and techniques named but never attempted. They come from stored answers, so they need
+  no new Gemini calls. The figure `make eval` prints as `hallucination_rate` is renamed, because it
+  counts IDs outside the catalog.
+- **The prompt's villain notes get rewritten, not the simulator.** Three notes describe behavior the
+  simulator never produces: Joker's abandoned paths, Two-Face's coin flip, Catwoman's single tier-4
+  touch. Implementing them would have regenerated the corpus and every number. Prompt v2 will say only
+  what the code and the data show, and v1 stays reproducible. v2 is unmeasured until a Gemini re-run
+  is approved.
+- **The code's detection formula is the authoritative one.** docs/07 still shows the Phase 2 formula
+  this log already records replacing.
+- **Console consent moves into the backend, and pathologies stay on in console sessions.** Both are
+  Track B changes, approved here.
+- **Dagster's schedule and sensor stay manual.** A scheduled run can spend up to 60 Gemini calls every
+  15 minutes.
+- **`dagster-duckdb` and the schema-registry port go,** because nothing uses them.
+- **The akabab dataset stays a 12-row seed,** and the docs will say so.
+- **Track C is out of scope for this spec.** Its spec is `k8s-data-platform/HANDOFF.md`.
+
+**Bugs accepted for fixing:**
+- Medium:
+  - one bad field crashes the consumer, which replays the same batch and crashes again
+  - a Gemini failure in the bat bot gives a 500
+  - the chat-features guard test can run before its table exists and pass without checking anything
+- Low:
+  - an empty Kafka message crashes the consumer
+  - no limit on honeypot body size
+  - no limit on bat bot reply length
+  - finished console sessions are never freed
+  - the Dagster sensor's fingerprint changes between processes
+  - undelivered messages are ignored at shutdown
+  - the finale keeps no stack trace
+
+The missing freshness checks and `assert_no_future_timestamps.sql`, which docs/02 promises, will be
+built.
+
+**The CORS question, in detail.** Binding the console API to 127.0.0.1 stops other machines from
+reaching it. It does not stop a web page from anywhere on the internet, open in the local browser, from
+calling the API: that page's script runs on the same machine. With CORS open to every origin, the
+browser also lets that page read the replies. Nothing on the API is secret, and the worst outcome is
+fake events in a local simulation, so the risk is low. It is being fixed anyway, because the fix is
+about ten lines:
+- only the SPA's own address is allowed, and the `null` origin is not
+- a Host-header check blocks DNS rebinding
+
+The cost: the SPA must be served by `make console-web` and can no longer be opened from disk.
+
+**Accepted as they are, no code change.** The finale's lock covers one process only, so a manual
+`make transform` can still collide with a finale. That will be documented. Some SQL is built with
+f-strings, but only from internal values.
+
+**Order.** Steps 0-8 carry out the decisions, with snapshot identity first because the trigger and the
+new metrics depend on it. Steps 9-11 are the bug fixes and can run in any order after step 0.
+
+**Not done yet.** No code has changed for any of this. Two of the fixes may need a new event field: a
+fallback flag on bat bot turns and a truncation flag on request bodies. The plan says to ask before
+changing an event contract.
