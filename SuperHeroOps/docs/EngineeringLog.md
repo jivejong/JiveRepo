@@ -259,3 +259,30 @@ Wire format, prompts, JSON validation, and the one-retry rule were **not** chang
 - Minor schema note: `HeroReport.RiskAssessment` was implemented as text rather than the jsonb the original schema sketch suggested — worth reconciling if schema-vs-sketch drift matters going forward.
 
 **Key numbers to keep on hand:** 731 hero ids requested / 566 kept / 165 dropped; 54,771 crime rows fetched / 54,698 loaded / 73 dropped; 77 community areas; Garfield Ridge (area 56) = 421 incidents / 52 arrests / 12.4% arrest rate; 38 unit tests passing; Postgres on port 5433; dev server on port 5246.
+
+
+## Requirements Audit & Spec Reconciliation (2026-12-12)
+
+Completed a read-only forensic codebase audit (`docs/KICKOFF/SPEC.audit.md`) and audit-only requirements reconciliation into the authoritative project spec (`SPEC.md`, v1.0, Tier **T1**, visibility **public**). No application code was modified.
+
+**Audit findings & discrepancies logged:**
+- Post-log commit `94c5be1` added hero autocomplete search (`/heroes/{AreaId}/results`) and switched Step 3 (`/deploy/{AreaId}/reports`) from a manual button to automatic report generation on load, contradicting this log's earlier decision #13 and creating an unbounded paid-LLM call path from the `heroIds` query parameter.
+- `DeployReports.GenerateReports()` sets `generatingReports = false` inside `OnAfterRenderAsync` without calling `StateHasChanged()`, leaving the status banner stuck on `"Generating hero reports..."` after completion.
+- `GeminiHeroReportService` has no explicit `HttpClient.Timeout` (inherits 100s), swallows all HTTP/network/JSON errors without logging (contradicting its own class comment), and blindly retries non-JSON failures (including 401/403/404) with a JSON-correction prompt.
+- `intervention_scores` and `hero_reports` lack composite `UNIQUE` indexes, and `DeployCompare.razor` runs score upserts inside `OnParametersSetAsync` under default SSR prerendering (writing twice per navigation) with N+1 lookups.
+- `SuperHeroOps.Ingestion.Crime` executes delete-and-reload outside a database transaction; `SuperHeroOps.Ingestion.Heroes` overwrites `seed-data/heroes.json` unconditionally even on partial/failed runs.
+- `.env.example` omits `GEMINI_MODEL`; `HeroReport.cs:9` still comments `JSONB` on a `text` column; 3 unreachable `ImagePath` `<img>` branches, 2 dead Blazor template CSS blocks, the leftover ASP.NET `About` link, and a redundant direct `Npgsql` reference in `Ingestion.Crime.csproj` remain.
+
+**Reconciled decisions (`DEC-1`–`DEC-12` in `SPEC.md`):**
+1. **Tier & visibility:** Locked to **T1 (public)** with explicit deviations for bounded external retries (`DEC-2`, `DEC-4`, `DEC-5`) and repo-root `.env` loading (`DEC-10`).
+2. **Invariants preserved (`15` requirements, `10` data contracts):** All six tested Core scoring/disclaimer rules (`R-001`–`R-006`), startup migrations/seeding (`R-010`), neighborhood list/detail (`R-011`–`R-012`), hero search/checklist/results and Step 1 details (`R-013`–`R-015`), missing-key guard (`R-018`), avatar placeholders (`R-019`), and app shell (`R-020`), plus PostgreSQL `text` for `risk_assessment` and ASCII-hyphen disclaimer (`DEC-3`).
+3. **Targeted for build/hardening (`to_build`: `R-007`, `R-008`, `R-009`, `R-016`, `R-017`):**
+   - `R-017` (`DEC-2`): Cached `HeroReport` recall + composite `UNIQUE` index on `(community_area_id, hero_id)`, explicit Generate/Regenerate button, max-5 `heroIds` cap, missing-score guard, `StateHasChanged()` fix, 30s timeout, sanitized `ILogger` logging (no keys/prompts), missing-key short-circuit, 2xx-only malformed-JSON retry, unit tests (`GeminiHeroReportService`, `EnvFileLoader`, `HeroSeedRecord`), and live browser E2E walkthrough.
+   - `R-016` (`DEC-1`): SSR prerender write guard on `/compare`, composite `UNIQUE` index on `(community_area_id, hero_id, crime_category)`, and batched score lookup.
+   - `R-008` (`DEC-5`): Wrap crime delete+insert in a single PostgreSQL transaction that also clears stale `intervention_scores` and `hero_reports`, plus `JsonException`/4xx/trailing-sleep retry hardening.
+   - `R-007` (`DEC-4`): Atomic temp-file swap + non-empty/zero-error guard for `seed-data/heroes.json`, plus retry hardening.
+   - `R-009` (`DEC-10`, `DEC-11`, `DEC-3`): Add `GEMINI_MODEL` to `.env.example`, fix `HeroReport.cs:9` comment, update `README.md` to match current UX (legacy gitignored `HANDOFF.md`/`SCHEMA.md` left frozen).
+4. **Marked for deletion (`to_delete`, 7 items — `DEC-8`):** 3 unreachable `ImagePath` `<img>` branches, dead `NavMenu.razor.css` / `MainLayout.razor.css` template rules, template `About` link in `MainLayout.razor`, and redundant `Npgsql` reference in `Ingestion.Crime.csproj` (nullable `CrimeIncident.Latitude`/`Longitude` and `Hero.ImagePath` DB columns retained for v2.0).
+5. **Deferred (`<later>` — `DEC-7`):** Comparison synthesis report, cloud/GCP `e2-micro` migration (including non-Dev DB connection fail-fast), v2.0 map/GIS, real portraits, nationwide disaster vertical, and optional CI test workflow.
+
+**Evidence & end state:** `SuperHeroOps.Core.Tests` verified 38/38 passing; `docs/KICKOFF/SPEC.audit.md` (21 FRs, 43 components) and `SPEC.md` (20 active R-IDs, 12 decisions, 0 unresolved refs) validated as well-formed XML with zero secret exposure. Ready for Design & Plan stage; nothing committed (user runs git).
