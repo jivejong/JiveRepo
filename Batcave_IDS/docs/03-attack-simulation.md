@@ -11,8 +11,8 @@ project rather than a toy.
 **Layer 1 — stats set the shape.** All six powerstats drive continuous parameters. This layer is
 derived, not hardcoded, so any villain in the dataset works.
 
-**Layer 2 — signatures set the fingerprint.** One deterministic quirk per villain, drawn from
-character lore. This layer exists because twelve villains cannot be separated on six stats alone:
+**Layer 2 — signatures set the fingerprint.** A deterministic quirk for ten of the twelve villains,
+drawn from character lore. This layer exists because twelve villains cannot be separated on six stats alone:
 Riddler and Two-Face sit at Euclidean distance 18.5, and Scarecrow and Penguin at 24.1. Signatures
 are what make those pairs distinguishable.
 
@@ -26,12 +26,14 @@ still withheld.
 
 | Powerstat | Controls | Effect |
 |---|---|---|
-| `intelligence` | Targeting precision and evasion | High: goes straight for high-tier paths, rotates user agents, strips headers, adds timing jitter. Low: sequential enumeration with no evasion. |
-| `speed` | Request rate | Requests per minute scales roughly linearly. |
-| `strength` | Payload size | Body bytes and repetition count on brute-force requests. |
-| `durability` | Persistence | Session duration and how long it continues after errors. |
-| `power` | Payload complexity and growth | Exotic encodings, oversized headers, unusual methods, and whether payload size trends upward over the session. |
-| `combat` | Escalation aggressiveness | How fast it climbs path tiers and how willing it is to hit tier 4. |
+| `intelligence` | Technique access, target choice, timing, user agent | `min_intelligence` gates techniques. At 50 or above, a failure leads to an untried technique, not a retry. Gap jitter rises with it. At 80 or above, the user agent changes per attempt. It also lowers the odds of an attempt being `detected`, which the HTTP log does not show. |
+| `speed` | Request rate | Base attempts per minute scales linearly. |
+| `strength` | Payload size | Size and repetition of the body on `POST`, `PUT` and `PATCH` requests. `brute_force` needs 20. |
+| `durability` | Persistence | Session length, the request budget, and how many failures are tolerated before the villain stops advancing. |
+| `power` | Payload growth | Bodies grow with each attempt, faster at higher power. `privesc_exploit` needs 40. |
+| `combat` | Odds of success | No effect on traffic. `BehaviorProfile.tier_aggression` is derived from it and read by nothing. |
+
+All six also enter each attempt's success probability, weighted per technique.
 
 Implement as a `BehaviorProfile` dataclass derived from the six stats, consumed by strategy classes.
 Do not hardcode per-villain values in Layer 1 — derive them, so the mapping itself is the artifact.
@@ -40,22 +42,30 @@ Do not hardcode per-villain values in Layer 1 — derive them, so the mapping it
 
 ## Layer 2 — villain signatures
 
-Twelve villains. Stats shown for reference; the signature is the additional deterministic behavior.
+Twelve villains. Stats shown for reference; the signature is the additional deterministic behavior in
+`services/simulator/signatures.py`. Identity changes (IP, user agent) happen once per attempt, not per
+request. Once the kill chain resolves, a villain repeats its last technique until its request budget is
+spent, unless it is a clean operator.
 
 | Villain | INT/STR/SPD/DUR/PWR/CMB | Signature |
 |---|---|---|
-| **Joker** | 100/10/12/60/43/70 | Abandons a path immediately before it would succeed. Every ~8th request carries a deliberate nonsense payload. Occasional absurd HTTP methods. |
-| **Riddler** | 100/10/12/14/10/14 | Every request carries a `?riddle=` style query parameter containing an anagram or word puzzle. Stops entirely on the first hard error (durability 14). |
-| **Bane** | 88/38/23/56/51/95 | Escalates to tier 4 almost immediately (combat 95), then hammers that single endpoint with large repeated bodies. No evasion whatsoever. |
-| **Catwoman** | 69/11/33/28/27/85 | Minimal footprint: under 20 requests total, exactly one tier-4 touch, zero errors, clean exit. The low-volume high-severity case. |
-| **Poison Ivy** | 81/14/21/40/100/40 | Very slow drip over a long session. Body size grows monotonically (power 100 drives `body_bytes_trend`). Gradual tier climb, almost no errors. |
-| **Scarecrow** | 81/10/12/14/48/50 | Deliberately probes paths that produce errors, generating a high 4xx ratio, then gives up quickly (durability 14). |
-| **Penguin** | 75/10/12/28/30/45 | Source IP rotates within a single session — he sends henchmen. Drives `distinct_source_ips`, which nothing else does. |
-| **Harley Quinn** | 88/12/33/65/55/80 | Erratic bursts separated by long pauses. Repeats paths Joker touched, with variation. High durability keeps her going through errors. |
-| **Mister Freeze** | 75/32/12/70/37/28 | Holds connections open: long `response_time_ms`, very few distinct paths, longest session duration of any villain, minimal escalation. |
-| **Killer Croc** | 19/53/35/90/53/60 | Intelligence 19: pure sequential enumeration, no evasion, no jitter. Durability 90 means it never stops. Highest raw request count. |
-| **Ra's al Ghul** | 100/28/32/42/27/100 | Combat 100 with intelligence 100: straight to tier 4 with near-zero wasted requests, rotating UAs, then exits. Lowest `wasted_request_ratio`. |
-| **Two-Face** | 88/10/12/14/9/28 | Every request issued exactly twice. Path choices split 50/50 between two candidates by coin flip. Stops on the first error. Drives `exact_duplicate_path_pairs`. |
+| **Joker** | 100/10/12/60/43/70 | About one request in four uses a non-standard method (`BREW`, `PROPFIND`, `WHACK`, `MEOW`, `SMITE`). |
+| **Riddler** | 100/10/12/14/10/14 | Every request after the opening `GET /` carries a `?riddle=` parameter. |
+| **Bane** | 88/38/23/56/51/95 | Each attempt's requests collapse to its last path, so one endpoint is repeated instead of walked. |
+| **Catwoman** | 69/11/33/28/27/85 | Clean operator: stops when the kill chain resolves. |
+| **Poison Ivy** | 81/14/21/40/100/40 | None. Power 100 gives the fastest body growth per attempt. |
+| **Scarecrow** | 81/10/12/14/48/50 | Each request is followed by a `GET /admin/NNNN` that returns 404. |
+| **Penguin** | 75/10/12/28/30/45 | Source IP changes within a session — he sends henchmen. |
+| **Harley Quinn** | 88/12/33/65/55/80 | Extra timing jitter (`burstiness` 0.8). Her intelligence already puts jitter at 0.88 and the sum is capped at 1.0, the same as Joker's. |
+| **Mister Freeze** | 75/32/12/70/37/28 | The honeypot delays each response by 250 ms. |
+| **Killer Croc** | 19/53/35/90/53/60 | None. Gating leaves him `port_sweep` and `brute_force`, so he stalls at stage 2 and grinds. |
+| **Ra's al Ghul** | 100/28/32/42/27/100 | Clean operator, like Catwoman. |
+| **Two-Face** | 88/10/12/14/9/28 | Every request after the opening `GET /` is sent twice, as two events. |
+
+**Rewritten 2026-12-13 to match the code.** The earlier table also described behavior that was never
+built, among it Joker abandoning paths and sending nonsense payloads, Two-Face's coin flip and
+Catwoman's single tier-4 touch. The corpus was not changed. Measurements:
+`docs/09-engineering-log.md`, "Prompt v2".
 
 **The disambiguating features** added in `docs/02-data-model.md` map directly to signatures:
 `riddle_param_count` (Riddler), `exact_duplicate_path_pairs` (Two-Face),
@@ -68,7 +78,7 @@ collapses identical `event_id`s. Worth an explicit test: a Two-Face session shou
 duplicate path pairs after staging.
 
 **Two-Face and Killer Croc are confusable on `exact_duplicate_path_pairs`, and it has now taken
-explicit scoping twice to keep them apart.** Two-Face's coin-flip-between-two design and Killer
+explicit scoping twice to keep them apart.** Two-Face's doubled requests and Killer
 Croc's grinding retries (`retry_ratio` leader, above) both produce repeated visits to the same small
 set of paths, and the feature doesn't distinguish *duplicated on purpose* from *duplicated by
 grinding* - on the real corpus their means land within a few hundredths of each other (2.21 vs 2.12).
@@ -104,7 +114,7 @@ in very few requests, not pivot volume. See docs/06 and docs/07.
 
 ### Low-durability villains are identifiable by signature, not by outcome (Phase 3 finding)
 
-Riddler and Two-Face (durability 14) stop on the first hard error, so a couple of early rolls decide
+Riddler and Two-Face (durability 14) stop advancing after one failed attempt, so a couple of early rolls decide
 how far the session gets — their outcome features (`max_path_tier`, `duration_s`) are high-variance
 run to run *by design*, not from a mapping defect. Their separability therefore has to rest on their
 **signature** features, which are present regardless of how far the run gets. The harness confirms
@@ -132,6 +142,11 @@ Run all twelve villains for 120 seconds each, then confirm from `int_session_fea
 6. Killer Croc produces the highest `request_count`, Mister Freeze the longest `duration_s`
 
 If any check fails, adjust the mapping before moving on. This checkpoint will loop — budget for it.
+
+**Checks 5 and 6 on the landed corpus (2026-12-13).** Over 34 headless sessions each, Catwoman and
+Ra's al Ghul stay under 25 requests but reach tier 4 in only 6% and 26% of sessions. In the ten
+faithful-timing runs per villain, Killer Croc's median run (23.8 s) outlasts Mister Freeze's (21.6 s).
+The checks are left as written.
 
 ### Which features are timing-faithful (Phase 3 measurement note)
 

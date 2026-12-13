@@ -1275,3 +1275,67 @@ image until `docker compose up -d honeypot` recreates it.
 **Not done.** The landed corpus and the committed sample still carry `PROPFIND` alone, and every
 published figure was measured that way. Regenerating the corpus, with before and after numbers, stays
 open.
+
+---
+
+## Prompt v2: villain notes that match the simulator
+
+**What was wrong.** The audit named three notes describing behavior the simulator never had. Checking
+every claim against the code and the landed sessions (2026-12-13, plan step 4) found it in most of
+the twelve, and in the prompt's powerstat table too.
+
+**Method.** Code paths, then headless sessions on a copy of the warehouse: 34 per villain (35 for
+Bane), at mixed timing compression. Timing comparisons use only the ten faithful-timing runs each.
+Values are medians unless marked.
+
+| v1 claim | Code | Measured | v2 |
+|---|---|---|---|
+| Joker abandons a path before it succeeds | none | | dropped |
+| Joker sends a nonsense payload about every 8th request | none; bodies are runs of `x` | | dropped |
+| Joker uses absurd methods | `signatures._Joker`, 25% | `PROPFIND` only, 14 of 322 requests (the parser bug) | kept, marked as not in the input |
+| Riddler sends `riddle=` | `signatures._Riddler` | no other villain has one | kept |
+| Riddler and Two-Face stop on the first error | tolerance 1 stops the advance; `session.py` then grinds | 3 more attempts after the first failure | reworded |
+| Two-Face sends everything twice | `signatures._TwoFace` | 2 distinct paths | kept |
+| Two-Face splits paths 50/50 | none | | dropped |
+| Bane goes straight to the top tier | none | 6% of sessions touch tier 4 | dropped |
+| Bane hammers one endpoint | `signatures._Bane`, per attempt | top request is 56% of the session, below three others | reworded |
+| Bane sends large bodies | strength 38 | max body 4,864 bytes, second to Croc's 14,191 | kept |
+| Bane uses no evasion | user agent rotates at intelligence 80+ | rotates in 97% | dropped |
+| Catwoman makes few requests and exits cleanly | `clean_operator` | 4 requests, the fewest | kept |
+| Catwoman touches tier 4 exactly once | none | 6% touch it | dropped |
+| Catwoman has essentially no errors | none | 82% of sessions have one; mean ratio 0.22 | dropped |
+| Poison Ivy drips slowly over a long session | none | 9 requests in 3.1 s | dropped |
+| Poison Ivy's bodies grow | power 100 | `body_bytes_trend` 0.22 where bodies exist, near the bottom | reworded |
+| Poison Ivy has almost no errors | none | mean ratio 0.28 | dropped |
+| Scarecrow seeks errors | `signatures._Scarecrow` | half its requests are `/admin/NNNN` | kept |
+| Penguin rotates source IP | `rotate_ip` | every Penguin session, no other | kept |
+| Harley's spacing is the irregular one | jitter capped at 1.0, as Joker's is | gap std/mean 0.58 against Joker's 0.87 | dropped |
+| Harley has high volume | budget from speed and durability | 10 requests (17.5 faithful) | reworded |
+| Harley repeats Joker's paths | none | | dropped |
+| Freeze holds connections | 250 ms delay | 231 ms; next highest 39 ms | kept |
+| Freeze touches very few paths | none | 6 distinct, among the most | dropped |
+| Freeze has the longest sessions | | faithful run 21.6 s against Croc's 23.8 s | reworded |
+| Freeze barely escalates | none | 82% reach tier 3 | dropped |
+| Croc has no timing jitter | jitter 0.19 | gap std/mean 0.24, the lowest | reworded |
+| Croc enumerates sequentially | none | | dropped |
+| Croc is not about raw count | | 46 requests; next is 18 | reversed |
+| Croc concentrates on few stages | gating: `port_sweep`, `brute_force` | 3 paths, never above tier 1 | kept |
+| Ra's wastes almost no requests | none | `wasted_request_ratio` 0.23, among the highest | dropped |
+| Ra's reaches the top tier and exits | `clean_operator` | 26% touch tier 4, 85% reach tier 3 | reworded |
+
+**The powerstat table** claimed header stripping, exotic encodings, oversized headers, targeting of
+high-tier paths and combat-driven tier climbing. No code does any of them, and
+`BehaviorProfile.tier_aggression` is read by nothing. v2 and docs/03 Layer 1 state what `behavior.py`,
+`machine.py` and the technique gates do.
+
+**Built.** v1's notes moved verbatim to `prompts/v1/signature_notes.json`. A test renders v1 from the
+seeds and compares it byte for byte with a render taken before the move. `PROMPT_VERSION` is `v2`.
+docs/03 Layers 1 and 2 are rewritten, and `machine.py` no longer says Ra's al Ghul leads
+`pivot_ratio` (audit X-25). The simulator did not change.
+
+**Left as is.** v2 has not been measured. Joker's marker is invisible to the model because
+`context.py` passes no HTTP methods. v2 still does not say whether "stage reached" means cleared or
+attempted. Comments in `signatures.py`, `behavior.py` and `baseline.py` still repeat some of the old
+claims.
+
+**Verified.** pytest 344, ruff clean. No SQL changed. No Gemini calls.

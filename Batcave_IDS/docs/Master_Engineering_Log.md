@@ -539,6 +539,9 @@ Honeypot parser (12-13): four of Joker's five absurd methods were never logged, 
 recorded. The container now runs uvicorn with `--http h11`, replacing the planned method swap.
 The corpus has not been regenerated.
 
+Step 4 (12-13): prompt v2 states only what the simulator produces; most v1 villain notes and the
+powerstat table were wrong. v1 still renders byte for byte. v2 is unmeasured.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

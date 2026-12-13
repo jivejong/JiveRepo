@@ -1,0 +1,14 @@
+{
+  "370-joker": "Abandons a path immediately before it would succeed. Roughly every 8th request carries a deliberate nonsense payload. Occasional absurd HTTP methods.",
+  "558-riddler": "Every request carries a `riddle=` style query parameter - an anagram or word puzzle. Stops entirely on the first hard error; his sessions are short and end abruptly, not because he succeeded or ran out of options.",
+  "60-bane": "Escalates to the most sensitive tier almost immediately, then hammers that single endpoint with large, repeated request bodies. No evasion of any kind.",
+  "165-catwoman": "Minimal footprint: a low total request count, exactly one touch of the most sensitive tier, essentially no errors, and a clean exit. High severity reached with very little volume - the low-volume, high-severity case.",
+  "522-poison-ivy": "A slow drip over a long session. Request body size grows steadily across the session rather than staying flat or random. Gradual escalation, almost no errors.",
+  "576-scarecrow": "Deliberately probes paths that produce errors - an unusually high error rate for the session - then gives up quickly rather than persisting.",
+  "514-penguin": "Source IP rotates within a single session, as if traffic were arriving from multiple machines under one coordinated session. No other villain does this.",
+  "309-harley-quinn": "Elevated, IRREGULAR request spacing and high overall volume - pace variance, not a distinct two-mode burst/pause pattern. Repeats paths in a way that overlaps with Joker's targets, with variation. High persistence carries her through errors that would stop others.",
+  "457-mister-freeze": "Holds connections open: long response times, very few distinct paths touched, the longest overall session duration of any villain, and minimal escalation beyond wherever he starts.",
+  "386-killer-croc": "No evasion, no timing jitter, strictly sequential path access. His defining trace is NOT raw request count (Mister Freeze can rival him there) - it's how much of his activity concentrates into very few stages: a large volume of attempts against a narrow slice of the kill chain, because low targeting precision leaves him little else to try.",
+  "538-ras-al-ghul": "Reaches the most sensitive tier with almost no wasted requests along the way, rotates user agents, then exits. The efficiency itself - very little exploration relative to how far the session gets - is the signature, more than any single technique.",
+  "678-two-face": "Every request is issued exactly twice, as two distinct events. Path choice splits roughly 50/50 between two candidates. Stops on the first error, so sessions tend to be short."
+}

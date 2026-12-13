@@ -76,7 +76,12 @@ meaningless.
 
 ## Prompt design
 
-Versioned files in `services/triage/prompts/`. Record `prompt_version` on every evaluation row.
+Versioned files in `services/triage/prompts/`: each `v<N>/` holds the template and its signature
+notes. Record `prompt_version` on every evaluation row.
+
+**v2 is current (2026-12-13) and has not been measured.** Every LLM figure in this document belongs
+to v1, which still renders as it did when measured. Measuring v2 is `make triage-eval-sample` with a
+key, which lands in its own snapshot.
 
 The system prompt supplies the briefing a real analyst would have:
 
@@ -94,23 +99,19 @@ Two-Face are indistinguishable and technique reconstruction is guesswork. **Do n
 `observability` column** — inferring which techniques are detectable is part of the task.
 
 **Write the signature notes to match what the data actually contains, not the lore (Phase 3
-finding).** Two signatures separate their villains through a *different* mechanism than their prose
-describes, and the prompt must describe the observable, not the story:
+finding).** The notes are threat intelligence *about the observed telemetry*, so they must track what
+the simulator produces and the harness measures (`make separability`), rather than restating a
+character.
 
-- **Harley Quinn** — the lore is "erratic bursts separated by long pauses," but in the data she
-  separates from Joker on *pace variance*, not a distinct bimodal burst shape (her burstiness is
-  capped at the same total timing variance as Joker's high-intelligence jitter; docs/03). The prompt
-  should describe elevated, irregular request spacing and her high volume, not tell the model to look
-  for a burst/pause structure that isn't distinctly there. If Phase 6 shows the model confusing
-  Joker and Harley specifically, the first fix is the truer bimodal burst shape docs/03 flags as a
-  refinement — then update this note.
-- **Killer Croc** — his distinguishing trace is a very high `attempts_per_stage_reached` (he
-  concentrates a large volume into two stages), not the "highest raw request count" the lore
-  emphasizes (Mister Freeze can rival him on raw count). Describe the concentration.
+v1 broke this rule in most of its notes: it described behavior the simulator never had. v2 was checked
+claim by claim against the code and the landed sessions. Two consequences worth knowing:
 
-The general rule: the signature notes are threat intelligence *about the observed telemetry*, so
-they must track the harness's measured discriminators (`make separability`) as those get tuned,
-rather than restating docs/03's character descriptions where the two have diverged.
+- **Some villains have no marker.** Poison Ivy, Harley Quinn and Ra's al Ghul get tendencies only.
+  Harley's timing is no more irregular than several others', so v2 says not to use it to tell her from
+  Joker.
+- **Joker's marker is not in the input.** The model is not given HTTP methods, and v2's note says so.
+
+The claim-by-claim record is in `docs/09-engineering-log.md`, "Prompt v2".
 
 ---
 

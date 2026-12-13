@@ -158,9 +158,10 @@ def _decide_next_action(
     - Retry the same technique while its next-attempt probability is still
       worthwhile *and* the villain has alternatives-appetite below its
       targeting precision; otherwise pivot to the next untried gated technique.
-      High-precision (high-INT) villains pivot sooner rather than grinding,
-      producing the high pivot_ratio Ra's al Ghul is meant to show; low-INT
-      Croc has nothing to pivot to and grinds, producing the high retry_ratio.
+      High-precision (high-INT) villains pivot sooner rather than grinding;
+      Joker, who fails often enough to face the choice, has the high
+      pivot_ratio (docs/03). Low-INT Croc has nothing to pivot to and
+      grinds, producing the high retry_ratio.
     """
     if failures_so_far >= profile.failure_tolerance:
         return "stall", None

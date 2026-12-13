@@ -1,13 +1,26 @@
 """services.triage.prompt — renders against a small in-memory warehouse (no
 live corpus needed), and checks the contract docs/04 specifies: all twelve
 slugs present, observability withheld, every attack_id from the seeds, valid
-JSON output shape embedded, no Windows-console-mojibake characters.
+JSON output shape embedded, no Windows-console-mojibake characters. Every
+prompt version loads, and v1 still renders exactly as it did when measured.
 """
+
+from pathlib import Path
 
 import duckdb
 import pytest
 
-from services.triage.prompt import ARCHETYPES, SIGNATURE_NOTES, build_system_prompt
+from services.triage.prompt import (
+    ARCHETYPES,
+    PROMPT_VERSION,
+    PROMPTS_DIR,
+    build_system_prompt,
+    load_signature_notes,
+)
+
+VERSIONS = sorted(p.name for p in PROMPTS_DIR.iterdir() if p.is_dir())
+SEEDS = Path(__file__).parents[1] / "transform" / "seeds"
+V1_SNAPSHOT = Path(__file__).parent / "fixtures" / "system_prompt_v1.txt"
 
 
 @pytest.fixture
@@ -93,7 +106,7 @@ def test_no_em_dash_mojibake(con):
 
 
 def test_missing_signature_note_raises_rather_than_silently_omitting(con):
-    """A roster grown past SIGNATURE_NOTES must fail loudly, not prompt the
+    """A roster grown past the signature notes must fail loudly, not prompt the
     model with an incomplete signature set."""
     con.execute(
         "insert into dim_villains values "
@@ -112,8 +125,43 @@ def test_archetypes_cover_all_twelve_real_slugs():
     assert len(ARCHETYPES) == 5
 
 
-def test_signature_notes_cover_all_twelve_real_villains():
+def test_current_version_is_v2():
+    assert PROMPT_VERSION == "v2"
+    assert VERSIONS == ["v1", "v2"]
+
+
+@pytest.fixture
+def seeded():
+    """The two dimensions the prompt reads, built from the real seeds."""
+    connection = duckdb.connect()
+    connection.execute(
+        "create table dim_villains as select slug as villain_slug, name as villain_name, "
+        "archetype, intelligence, strength, speed, durability, power, combat "
+        f"from read_csv('{(SEEDS / 'villains.csv').as_posix()}')"
+    )
+    connection.execute(
+        "create table dim_techniques as select * "
+        f"from read_csv('{(SEEDS / 'techniques.csv').as_posix()}')"
+    )
+    return connection
+
+
+def test_v1_renders_exactly_as_measured(seeded):
+    """The fixture was rendered before v1's notes moved out of prompt.py. A
+    seed edit changes it too: regenerate only then, never to fit a v1 edit."""
+    assert build_system_prompt(seeded, "v1") == V1_SNAPSHOT.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("version", VERSIONS)
+def test_every_version_renders_all_twelve_real_villains(seeded, version):
+    prompt = build_system_prompt(seeded, version)
+    for slug, note in load_signature_notes(version).items():
+        assert f"(`{slug}`): {note}" in prompt
+
+
+@pytest.mark.parametrize("version", VERSIONS)
+def test_signature_notes_cover_all_twelve_real_villains(version):
     from services.simulator.catalog import load_villains
 
     real_slugs = set(load_villains())
-    assert set(SIGNATURE_NOTES) == real_slugs
+    assert set(load_signature_notes(version)) == real_slugs
