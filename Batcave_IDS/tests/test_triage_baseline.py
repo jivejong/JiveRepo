@@ -3,9 +3,13 @@ discriminators, checked against a small synthetic warehouse (no live corpus
 needed) and against docs/02's own disambiguating-feature list.
 """
 
+from pathlib import Path
+
 import duckdb
 import pytest
 
+from services.simulator.catalog import load_villains
+from services.triage.__main__ import _select_sessions, _select_stratified_sessions
 from services.triage.baseline import (
     CENTROID_FEATURES,
     HARD_DISCRIMINATORS,
@@ -13,7 +17,9 @@ from services.triage.baseline import (
     build_reference_profiles,
     classify_techniques,
     classify_villain,
+    load_reference_profiles,
 )
+from services.triage.reference import sample_session_ids
 
 
 def _feature_row(**overrides):
@@ -26,28 +32,37 @@ def _feature_row(**overrides):
 def con():
     connection = duckdb.connect()
     cols = ", ".join(f"{c} double" for c in CENTROID_FEATURES)
-    connection.execute(f"create table int_session_features_observed (run_id varchar, {cols})")
-    connection.execute("create table fct_attack_runs (run_id varchar, villain_slug varchar)")
+    connection.execute(
+        f"create table int_session_features_observed (session_id varchar, run_id varchar, {cols})"
+    )
+    connection.execute(
+        "create table fct_attack_runs "
+        "(run_id varchar, villain_slug varchar, session_source varchar default 'headless')"
+    )
 
     # Two well-separated synthetic villains: "loud" has high everything,
     # "quiet" has low everything - trivially separable, to check the
     # mechanics without needing the real corpus's noise.
     for i in range(5):
         connection.execute(
-            "insert into int_session_features_observed values (?, "
+            "insert into int_session_features_observed values (?, ?, "
             + ",".join(["?"] * len(CENTROID_FEATURES))
             + ")",
-            [f"loud-{i}"] + [100.0 + i] * len(CENTROID_FEATURES),
+            [f"loud-session-{i}", f"loud-{i}"] + [100.0 + i] * len(CENTROID_FEATURES),
         )
-        connection.execute("insert into fct_attack_runs values (?, 'loud-villain')", [f"loud-{i}"])
         connection.execute(
-            "insert into int_session_features_observed values (?, "
+            "insert into fct_attack_runs (run_id, villain_slug) values (?, 'loud-villain')",
+            [f"loud-{i}"],
+        )
+        connection.execute(
+            "insert into int_session_features_observed values (?, ?, "
             + ",".join(["?"] * len(CENTROID_FEATURES))
             + ")",
-            [f"quiet-{i}"] + [1.0 + i * 0.1] * len(CENTROID_FEATURES),
+            [f"quiet-session-{i}", f"quiet-{i}"] + [1.0 + i * 0.1] * len(CENTROID_FEATURES),
         )
         connection.execute(
-            "insert into fct_attack_runs values (?, 'quiet-villain')", [f"quiet-{i}"]
+            "insert into fct_attack_runs (run_id, villain_slug) values (?, 'quiet-villain')",
+            [f"quiet-{i}"],
         )
     return connection
 
@@ -68,10 +83,79 @@ def test_nearest_centroid_classifies_a_clear_case_correctly(con):
 def test_build_reference_profiles_raises_on_empty_warehouse():
     empty = duckdb.connect()
     cols = ", ".join(f"{c} double" for c in CENTROID_FEATURES)
-    empty.execute(f"create table int_session_features_observed (run_id varchar, {cols})")
-    empty.execute("create table fct_attack_runs (run_id varchar, villain_slug varchar)")
+    empty.execute(
+        f"create table int_session_features_observed (session_id varchar, run_id varchar, {cols})"
+    )
+    empty.execute(
+        "create table fct_attack_runs "
+        "(run_id varchar, villain_slug varchar, session_source varchar)"
+    )
     with pytest.raises(ValueError, match="no labeled sessions"):
         build_reference_profiles(empty)
+
+
+def test_reference_leaves_out_excluded_and_console_sessions(con):
+    con.execute("update fct_attack_runs set session_source = 'console' where run_id = 'loud-0'")
+    profiles = build_reference_profiles(con, exclude_session_ids=["quiet-session-1"])
+    ids = set(profiles["session_ids"])
+    assert "loud-session-0" not in ids
+    assert "quiet-session-1" not in ids
+    assert len(ids) == 8
+
+
+def test_committed_reference_covers_the_whole_roster():
+    profiles = load_reference_profiles()
+    assert set(profiles["centroids"]) == set(load_villains())
+    assert set(profiles["sessions_per_villain"]) == set(load_villains())
+    assert sum(profiles["sessions_per_villain"].values()) == len(profiles["session_ids"])
+
+
+def test_committed_reference_shares_no_session_with_the_committed_sample():
+    """A clean clone triages the sample, so an overlap would grade the baseline
+    on sessions it was built from."""
+    reference = set(load_reference_profiles()["session_ids"])
+    sample = sample_session_ids(Path(__file__).resolve().parents[1] / "data")
+    assert sample, "no committed sample found - this check would be vacuous"
+    assert not reference & sample
+
+
+def test_reference_built_for_other_features_is_rejected(tmp_path):
+    path = tmp_path / "reference_profiles.json"
+    path.write_text('{"stats": {"request_count": [0, 1]}, "centroids": {}, "session_ids": []}')
+    with pytest.raises(ValueError, match="does not match CENTROID_FEATURES"):
+        load_reference_profiles(path)
+
+
+def test_both_selectors_skip_reference_sessions():
+    warehouse = duckdb.connect()
+    warehouse.execute(
+        "create table mart_threat_scores as select * from (values "
+        "('ref', 'r1', 90.0, true), ('new', 'r2', 80.0, true)) "
+        "t(session_id, run_id, threat_score, above_triage_threshold)"
+    )
+    warehouse.execute(
+        "create table fct_attack_runs as select * from (values "
+        "('r1', '60-bane', 'headless'), ('r2', '60-bane', 'headless')) "
+        "t(run_id, villain_slug, session_source)"
+    )
+    assert _select_sessions(warehouse, 10, ["ref"]) == [("new", "r2")]
+    assert _select_stratified_sessions(warehouse, 1, ["ref"]) == [("new", "r2")]
+
+
+def test_stratified_selection_gives_no_slot_to_a_console_session():
+    """The evaluation marts drop console sessions, so a higher-scoring one must
+    not displace the headless session that would have been scored."""
+    warehouse = duckdb.connect()
+    warehouse.execute(
+        "create table mart_threat_scores as select * from (values "
+        "('console', 'r1', 90.0), ('headless', 'r2', 80.0)) t(session_id, run_id, threat_score)"
+    )
+    warehouse.execute(
+        "create table fct_attack_runs as select * from (values "
+        "('r1', '60-bane', 'console'), ('r2', '60-bane', 'headless')) "
+        "t(run_id, villain_slug, session_source)"
+    )
+    assert _select_stratified_sessions(warehouse, 1, []) == [("headless", "r2")]
 
 
 # --- hard discriminators: docs/02's own list, made executable ------------

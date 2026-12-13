@@ -59,9 +59,9 @@ from services.simulator.probability import compute_probability, resolve_attempt
 from services.simulator.signatures import Signature, signature_for
 from services.simulator.traffic import request_specs_for, send_requests
 
-KAFKA_BOOTSTRAP_SERVERS = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+KAFKA_BOOTSTRAP_SERVERS = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 KAFKA_TOPIC = os.environ.get("KAFKA_TOPIC", "attack.events")
-HONEYPOT_BASE_URL = os.environ.get("HONEYPOT_BASE_URL", "http://localhost:8000")
+HONEYPOT_BASE_URL = os.environ.get("HONEYPOT_BASE_URL", "http://127.0.0.1:8000")
 
 MIN_PROBABILITY_TO_RETRY = 0.05
 # Safety cap so a persistent grinder (or, Phase 8 on, a human clicking through

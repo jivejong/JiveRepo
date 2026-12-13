@@ -13,6 +13,11 @@ lives here once and exactly two children consume it:
   stg_attack_events        [triage_input]  - drops attempt_id
   int_request_attempt_link [ground_truth]  - keeps only event_id -> attempt_id
 
+The raw `headers` JSON is not selected at all. It carries the simulator's control
+channel (X-Attempt-Id, X-Run-Id, X-Sim-Pathology, and X-Sim-Delay-Ms, which only
+Mister Freeze sends), so it hands over attempt boundaries and one villain's
+identity. It stays in the landed Parquet for inspection.
+
 Being ephemeral it is inlined as a CTE rather than materialized, so attempt_id
 is never durably stored next to the observed stream.
 */
@@ -60,8 +65,6 @@ typed as (
         request_body,
         body_bytes,
         status_returned,
-        response_time_ms,
-        headers,
         tls_fingerprint,
         kafka_partition,
         kafka_offset,
@@ -69,6 +72,14 @@ typed as (
         dt,
         cast(hour as integer) as hour,
         {{ is_valid_json('request_body') }} as body_is_valid_json,
+
+        /* Clock skew (docs/03 row 9) makes ~1% of response times negative. The
+           value is clamped to null so it can't skew an average, and flagged so
+           mart_reconciliation can still count it. */
+        case
+            when response_time_ms >= 0 then response_time_ms
+        end as response_time_ms,
+        coalesce(response_time_ms < 0, false) as response_time_was_negative,
 
         /* Quarantine reasons, in the order docs/02 lists them. Rows are FLAGGED,
            never dropped — they flow on to fct_quarantined_events with a reason

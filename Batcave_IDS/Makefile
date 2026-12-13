@@ -1,5 +1,5 @@
 .PHONY: dev-up dev-down dev-reset attack attack-all separability pathology-check landing-check \
-        transform lint-sql feature-crosscheck sample-partition triage triage-eval-sample eval \
+        transform lint-sql feature-crosscheck sample-partition triage triage-eval-sample eval baseline-reference \
         reconcile coverage dashboard dagster docs fmt test console console-web
 
 TOPIC := attack.events
@@ -66,7 +66,7 @@ console:
 # `file://` page is blocked by the browser in most setups - nothing here is a
 # build step. Port :8091.
 console-web:
-	cd console && uv run python -m http.server 8091
+	cd console && uv run python -m http.server 8091 --bind 127.0.0.1
 
 # ── Stubs — arrive in the phase noted, not yet implemented ─────────────
 
@@ -135,6 +135,12 @@ triage-eval-sample:
 eval:
 	uv run python -m services.triage eval
 
+# Rebuilds services/triage/reference_profiles.json, the baseline's fixed villain
+# profiles (docs/04). Leaves out console, evaluated and committed-sample sessions.
+# A rebuild changes every baseline number, so it is never part of another target.
+baseline-reference:
+	uv run python -m services.triage.reference
+
 # mart_reconciliation, readable in ten seconds: does every event the simulator
 # sent still exist somewhere, and is every pathology accounted for. Requires
 # `make transform` first.
@@ -152,7 +158,7 @@ coverage:
 # session's finale is mid-`dbt run` (docs/05 - DuckDB's cross-process lock is an
 # immediate failure, not a wait). Requires `make transform` first.
 dashboard:
-	uv run streamlit run dashboard/app.py --server.port 8501
+	uv run streamlit run dashboard/app.py --server.port 8501 --server.address 127.0.0.1
 
 # DAGSTER_HOME must be set or dagster.yaml (concurrency limits, run
 # coordinator) is silently ignored. UI on :3000; screenshot the asset graph.

@@ -194,6 +194,23 @@ recently ran (currently `gemini-3.1-flash-lite`): the underlying table holds one
 session, not a per-chapter history, so the chart is always a snapshot of the current default, not a
 cross-model comparison. The table above it is the durable record of all three chapters._
 
+_The baseline column was measured with centroids recomputed from the whole corpus, evaluated sessions
+included. Since 2026-12-12 it uses a fixed reference with no evaluated session in it._
+
+**Re-measured 2026-12-12** on 36 sessions, with that baseline and a corrected LLM input. This is a new
+measurement on a partly different set of sessions, so compare its two columns with each other rather
+than with the table above:
+
+| | baseline | gemini-3.1-flash-lite |
+|---|---|---|
+| Attribution: exact / top-3 / archetype | 33.3% / 80.6% / 47.2% | 22.2% / 44.4% / 41.7% |
+| Technique: precision / recall / F1 | 63.6% / 35.2% / 0.45 | 63.5% / 26.2% / 0.37 |
+| Coverage: high / partial tier recall | 87.2% / 0.0% | 62.8% / 3.4% |
+
+The LLM often drops a villain's numeric prefix (`bane` for `60-bane`, 7 of 36), which this table counts as
+wrong. Resolving those names gives it 30.6% exact and 52.8% top-3, which is what `make eval` now reports.
+The baseline still leads on attribution and high-tier coverage. Details: `docs/04-llm-triage.md`.
+
 ¹ Not apples-to-apples with any LLM chapter: the baseline's archetype guess is a mechanical lookup
 on its own villain guess (right villain ⇒ right archetype, for free), and 11 of its 15 archetype
 matches are exactly that: only 4 are genuine wrong-villain-same-family hits. Every LLM's archetype

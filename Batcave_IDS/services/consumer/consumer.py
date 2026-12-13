@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from services.consumer.schemas import KIND_FIELDS
 from services.consumer.writer import (
     PartitionKey,
     parse_timestamp,
@@ -122,8 +123,14 @@ class LandingConsumer:
             event = json.loads(raw)
             if not isinstance(event, dict):
                 raise ValueError(f"expected a JSON object, got {type(event).__name__}")
+            kind = event.get("event_kind")
+            if not isinstance(kind, str) or kind not in KIND_FIELDS:
+                # event_kind names the landing directory, so an arbitrary value
+                # could write outside data/raw.
+                raise ValueError(f"unknown event_kind {kind!r}")
         except (ValueError, UnicodeDecodeError) as exc:
-            # The undeserializable pathology (docs/03 row 6). Park it and keep
+            # The undeserializable pathology (docs/03 row 6), or an event of no
+            # known kind. Park it and keep
             # going — the offset still commits with this batch, because
             # quarantining IS the successful handling of this message.
             self.quarantined.append(
@@ -156,7 +163,7 @@ class LandingConsumer:
                 event.get("received_at"),
             )
             received_at = event["landed_at"]
-        return partition_key(str(event.get("event_kind", "unknown")), received_at)
+        return partition_key(event["event_kind"], received_at)
 
     def should_flush(self) -> bool:
         if self.buffered == 0:

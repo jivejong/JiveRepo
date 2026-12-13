@@ -891,3 +891,204 @@ process holding the warehouse while a finale's dbt run starts can still fail tha
 dashboard mid-query, or a `make transform` run by hand. The dashboard opens and closes a read-only
 connection per query, so its window is short. The failure would now come back with dbt's real error
 text rather than an empty reason.
+
+---
+
+## The baseline was grading itself on sessions it had learned from
+
+**How it was found.** A read-only audit of the code against the docs (2026-12-08,
+`docs/KICKOFF/SPEC.audit.md`). `baseline.py`'s docstring said its villain profiles never touch the
+session being scored. They did: the centroids were rebuilt on every run from every labeled session in
+the warehouse, the scored one and human-paced console ones included.
+
+**How much it mattered.** Less than the audit first claimed. It was rated high severity as inflating the
+published baseline; measuring it brought that down to medium. On the 31 evaluated baseline sessions
+still in the warehouse:
+
+| Reference | Exact | Top-3 | Archetype |
+|---|---|---|---|
+| Every labeled session (before) | 25.8% | 83.9% | 41.9% |
+| Fixed, no evaluated or console session (now) | 25.8% | 80.6% | 38.7% |
+| Leave-one-out, no console session | 25.8% | 67.7% | 38.7% |
+
+Exact match doesn't move because hard rules decide 71% of these sessions before any centroid is used.
+
+**Fixed (2026-12-12).** The profiles are now a committed file, `services/triage/reference_profiles.json`
+(341 headless sessions, 21 to 31 per villain), built by `make baseline-reference`. It leaves out console
+sessions, every session with a prediction, and the committed sample. `make triage` skips the sessions it
+was built from, so the two stay disjoint. Baseline rows now say `rule-based-v2`.
+
+**Considered and not done.** Leave-one-out: a clean clone has one session per villain, so leaving it out
+removes that villain's only centroid. The fixed file also ends the drift docs/04 reports, where the
+baseline moved from 30.6% to 36.1% because the corpus had grown.
+
+**Not re-measured.** The published tables are unchanged, with a note beside them in docs/04 and the
+README. This does not fix Phase 12: `raw_triage_predictions` still has no snapshot identity.
+
+---
+
+## The attempt_id guard checked a column name while the id sat inside `headers`
+
+**What was wrong.** `attempt_id` is stripped from every model the triage side may read, but
+`stg_attack_events` also selected the raw request headers as JSON, and 5,783 of its 5,787 rows had
+`x-attempt-id` in there. The same JSON held `x-sim-delay-ms`, which only Mister Freeze's requests carry.
+**Nothing leaked into a result**: no model, service or dashboard read the column, and `context.py` sends
+an explicit list of columns to the LLM. It was one `select` away from leaking.
+
+**Why the guard missed it.** Three separate reasons in `assert_no_attempt_id_in_triage_input`:
+- it looked only for a column named `attempt_id`;
+- its comment said it covered new models automatically, but it listed five tables by hand, and
+  `mart_threat_scores` was never added;
+- it referenced no models, so dbt was free to run it before they were built. On CI's empty warehouse,
+  that passes without checking anything.
+
+**Fixed (2026-12-12).** `headers` is no longer selected in staging; the landed Parquet keeps it. The guard
+now finds models by their `triage_input` tag and rejects `headers` as well as `attempt_id`. dbt needs a
+test's dependencies written out, so the list is still there, but a tagged model missing from it now
+fails the test.
+
+**Verified by breaking it** in a scratch copy: restoring `headers`, adding a tagged model without listing
+it, and adding `attempt_id` to `mart_threat_scores` each failed the test, and it passed once restored.
+
+**Same flaw, not fixed.** `assert_chat_features_excluded_from_threat_score` also references no models, so
+it can run too early in the same way.
+
+**`run_id` stays.** docs/04 listed it as excluded from the triage input, but the tables carry it and
+selection and scoring join on it. It's a random id, one per session, so docs/04 was corrected instead.
+
+---
+
+## Negative response times were "clamped and counted" only in the docs
+
+docs/03 and `mart_reconciliation`'s own note both said the clock-skew pathology's negative
+`response_time_ms` values are clamped to null. No model did it: 17 negative rows reached
+`fct_attack_events` and shifted `mean_response_time_ms` on 15 sessions, by up to 43 ms.
+
+**Fixed (2026-12-12)** in `stg_attack_events_typed`. Clamping alone would have dropped the after-dedupe
+count in `mart_reconciliation` to zero, so staging also sets `response_time_was_negative` and the mart
+counts that. `assert_no_negative_durations` now checks the clamp.
+
+**Verified, for this entry and the two above.** pytest 289, ruff and sqlfluff clean. `dbt build` 82/82 on
+a scratch copy of the warehouse, and again on a simulated clean clone with only the committed sample.
+Zero negative values left and 17 still counted. `feature-crosscheck` still agrees on every feature. The
+real warehouse was not rebuilt; that needs `make transform`.
+
+The audit's other two findings, `invalid_body_ratio` and the exposed ports, are the next two entries.
+
+---
+
+## `invalid_body_ratio` was 1.0 for every session, so it was removed
+
+**What was wrong.** The feature averaged `case when body_is_valid_json then 0.0 else 1.0 end`. The macro
+returns null for a request with no JSON body, on purpose, so those requests would be left out. A null
+falls through to `else`, so they all counted as invalid instead. No body in the corpus is valid JSON, so
+every session read 1.0, and the LLM was told every session was entirely malformed.
+
+**Why removal and not a fix (2026-12-12).** With nulls skipped it would be 1.0 for the 22 sessions that
+happen to contain a malformed body and empty for the other 419. Malformed bodies are injected at random,
+at the same rate for every villain, so even the corrected feature says nothing about who attacked.
+`mart_reconciliation` already counts them, which is where a data-quality defect belongs.
+
+It was never a threat-score component or a baseline feature, so neither changes. The LLM's input does
+change, and its published results have not been re-run.
+
+---
+
+## The compose ports were open to the network, and closing them slowed every connection
+
+**What was wrong.** All five published ports were bound to every host interface. docs/01 said the honeypot
+was reachable only inside compose, but the simulator runs on the host, so it never was. Kafka mattered
+most: there is no authentication, so anyone who could reach port 9092 could publish events, ground truth
+included. Two further gaps made that worse:
+- the consumer used `event_kind` from the message as a directory name, so a value like `../../x` could
+  write outside `data/raw`;
+- `X-Sim-Delay-Ms` had no upper limit, so a caller could hold honeypot connections open indefinitely.
+
+**Fixed (2026-12-12).**
+- All five ports are bound to 127.0.0.1, and a test fails if one isn't.
+- An event whose kind is not one of the five known kinds is quarantined with the reason, and the consumer
+  carries on. **A new kind must now be declared in `services/consumer/schemas.py` before it can land**;
+  before, it landed with its fields as strings.
+- The delay is capped at 5,000 ms. Mister Freeze, the only villain that uses it, sends 250.
+
+**The side effect, caught by running it.** Windows tries `localhost` over IPv6 first. With the ports bound
+to IPv4 only, each new connection stalled about 2 s and Kafka printed connection failures. Everything still
+worked, so no test would have shown it. The clients and the broker's advertised address now use
+`127.0.0.1`: first request 2.14 s before, 0.08 s after.
+
+**Considered and not done.** Publishing no ports and running everything inside compose is stricter, but the
+console runs dbt against the host's warehouse, so it would have to be containerized too. Other processes on
+the same machine can still send fake traffic. That's accepted for a local demo and stated in docs/01.
+
+**Verified** in a throwaway compose project with its own volume and data folder: all five ports open on
+loopback and refused on every other host address; a forged `../../escaped` event quarantined and nothing
+written outside `data/raw`; a 60 s delay request answered in 5.0 s; a full simulator run landed, with
+`landing-check` passing. pytest 300, ruff and sqlfluff clean, `dbt build` 82/82 on the scratch warehouse.
+
+**The same gap outside compose, closed the same day.** Three servers run directly on the host and also
+listened on every interface: the console backend (`:8090`, no authentication), its static page server
+(`:8091`) and the dashboard (`:8501`, which shows ground truth). All three now bind to 127.0.0.1, with a
+test. Checked by starting each one: it answers on loopback and is refused on the machine's other
+addresses. `make dagster` and `make docs` already bind to loopback by default.
+
+---
+
+## The evaluation sample was spending slots on sessions it would never score
+
+**What was wrong.** `make triage-eval-sample` takes the top three sessions per villain by threat score,
+but didn't check where they came from. Console sessions are dropped by the evaluation marts, so one that
+was picked used up a villain's slot and an LLM call for nothing. Found by dry-running the selection before
+a re-run: it would have picked 36 sessions, 3 of them console, and scored 33.
+
+**Fixed (2026-12-12).** The stratified selector takes headless sessions only, with a test. `make triage`
+is unchanged.
+
+**A trap met on the same run.** Setting `UV_ENV_FILE=.env` to load the Gemini key breaks the second half
+of `make triage` and `make triage-eval-sample`. Both change into `transform/` to run dbt, where `uv` looks
+for `.env` again, doesn't find it and exits. The predictions are written but the marts keep the previous
+results, so `make eval` then prints old numbers with no error of its own. Use an absolute path.
+
+---
+
+## Re-measuring after the fixes: the baseline still leads
+
+**What was run (2026-12-12).** `make triage-eval-sample` on 36 headless sessions, three per villain, after
+the fixes logged above. Old predictions were cleared first, so `make eval` reports 36 for both sources,
+with none orphaned. The previous warehouse is kept locally as `data/warehouse-before-rerun.duckdb`.
+
+**Result.** The baseline scores 33.3% exact and 80.6% top-3; gemini-3.1-flash-lite scores 22.2% and 44.4%.
+The baseline also leads on high-tier recall, 87.2% to 62.8%. Technique precision is level, and the LLM
+leads only on the partial tier, 3.4% to 0%. Full table: docs/04.
+
+**What it settles.** The baseline's lead did not come from being scored on sessions it was built from.
+
+**What it doesn't.** The LLM's exact match is lower than the published 27.8%: 8 sessions instead of 10, on
+a partly different set and with a changed input, so this run can't say why. Seven of its 36 answers were
+malformed slugs, and three of those named the right villain. Validating the slug format is still open.
+
+---
+
+## Right villain, missing number: the LLM's malformed names are resolved before scoring
+
+**What was wrong.** Every model this project has run sometimes drops a slug's numeric prefix: `bane` for
+`60-bane`. It was first noted as a hallucination and left to be measured. In the 2026-12-12 run it was 7 of
+36 suspects and 14 of 72 alternates, and every one was a real villain. Scoring them as wrong measured the
+model's formatting, not its attribution.
+
+**Fixed (2026-12-12).** `fct_intervention_orders` resolves a name that exactly matches one villain, for the
+suspect and the alternates. Only a missing prefix is restored: a wrong prefix or an unknown name is left
+alone and still counted as a hallucination.
+- **The evidence is kept.** `raw_triage_predictions` holds what the model wrote, the mart carries it as
+  `suspected_villain_raw`, and `make eval` prints the malformed rate as `bad_slug`.
+- **The console finale applies the same rule** in Python (`resolve_villain_slug`), because it reads the
+  LLM's answer before the mart runs. It would otherwise have accused "bane" instead of "Bane".
+
+**Effect, on the same 36 answers with no new Gemini calls:** exact 22.2% to 30.6% (8 to 11 sessions) and
+top-3 44.4% to 52.8% (16 to 19). Archetype and the baseline are unchanged, and the baseline still leads on
+all three. The published tables predate this and count malformed names as wrong.
+
+**Considered and not done.** Constraining the LLM's output to the twelve valid slugs. That would end the
+problem, but the schema is deliberately open so that invented villains can be measured (docs/04).
+
+**Verified.** pytest 313, ruff and sqlfluff clean, `dbt build` 83/83 on a scratch copy of the warehouse. A new
+dbt test fails if two villains ever share a name, since resolving would then be a guess.

@@ -7,16 +7,19 @@ Gemini key - the documented zero-credential path a cold clone depends on
 same input contract as the LLM, nothing extra, nothing ground-truth.
 
 **Attribution**: nearest neighbour in normalized (z-scored) feature space
-between the session and each villain's REFERENCE PROFILE, computed as the
-per-villain centroid over the corpus's own labeled sessions - the same
+between the session and each villain's REFERENCE PROFILE, a per-villain
+centroid over labeled headless sessions - the same
 principle `services/simulator/separability.py`'s centroid/effect-size
 reporting already uses, reimplemented here against the warehouse's SQL
 feature table rather than the harness's in-memory event rows, because a real
 baseline classifier is exactly "build reference profiles from historical
 labeled incidents, then match new unlabeled ones against them." Building
-those profiles from ground truth is legitimate (it never touches the
-features of the session actually being scored); scoring a session against
-them never reads that session's own villain_slug.
+those profiles from ground truth is legitimate only if the session being
+scored is not among them, so they are FIXED: built once by
+`services/triage/reference.py` from sessions that are never evaluated, committed
+as `reference_profiles.json`, and loaded here. Until 2026-12-12 they were
+recomputed from every labeled session on each run, the scored one and
+human-paced console ones included (docs/09).
 
 **Signature features are hard discriminators**, not just inputs to the
 distance: five of docs/02's own disambiguating-feature list
@@ -54,10 +57,14 @@ honestly near-zero - that gap is the fair ceiling docs/04 evaluates against.
 
 from __future__ import annotations
 
+import json
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Collection
+from pathlib import Path
 
 import duckdb
+
+REFERENCE_PATH = Path(__file__).with_name("reference_profiles.json")
 
 # Same feature set the harness normalizes over, expressed as SQL columns.
 # Excludes anything ground-truth-derived (retry_ratio, pivot_ratio,
@@ -144,22 +151,30 @@ def _std(xs: list[float]) -> float:
     return (sum((x - m) ** 2 for x in xs) / len(xs)) ** 0.5
 
 
-def build_reference_profiles(con: duckdb.DuckDBPyConnection) -> dict:
-    """Per-villain centroids in z-scored feature space, computed once over
-    every labeled session currently in the warehouse. Returns
-    {"stats": {feature: (mean, std)}, "centroids": {villain_slug: {feature: z}}}.
-    """
+def build_reference_profiles(
+    con: duckdb.DuckDBPyConnection, exclude_session_ids: Collection[str] = ()
+) -> dict:
+    """Per-villain centroids in z-scored feature space, over every labeled
+    headless session not in `exclude_session_ids`. Returns {"session_ids": [...],
+    "stats": {feature: (mean, std)}, "centroids": {villain_slug: {feature: z}}}.
+
+    Scoring uses `load_reference_profiles`, not this; `services/triage/reference.py`
+    is the only production caller."""
     rows = con.execute(
         f"""
-        select r.villain_slug, {", ".join("f." + c for c in CENTROID_FEATURES)}
+        select f.session_id, r.villain_slug, {", ".join("f." + c for c in CENTROID_FEATURES)}
         from int_session_features_observed as f
         inner join fct_attack_runs as r on f.run_id = r.run_id
+        where r.session_source = 'headless'
+        order by f.session_id
         """
     ).fetchall()
+    excluded = set(exclude_session_ids)
+    rows = [row for row in rows if row[0] not in excluded]
     if not rows:
         raise ValueError("no labeled sessions to build reference profiles from")
 
-    columns = list(zip(*[row[1:] for row in rows], strict=True))
+    columns = list(zip(*[row[2:] for row in rows], strict=True))
     stats = {
         feature: (_mean(list(values)), _std(list(values)))
         for feature, values in zip(CENTROID_FEATURES, columns, strict=True)
@@ -167,7 +182,7 @@ def build_reference_profiles(con: duckdb.DuckDBPyConnection) -> dict:
 
     by_villain: dict[str, list[tuple]] = {}
     for row in rows:
-        by_villain.setdefault(row[0], []).append(row[1:])
+        by_villain.setdefault(row[1], []).append(row[2:])
 
     centroids = {}
     for villain, villain_rows in by_villain.items():
@@ -181,7 +196,18 @@ def build_reference_profiles(con: duckdb.DuckDBPyConnection) -> dict:
         centroids[villain] = {
             feature: _mean([z[feature] for z in zvecs]) for feature in CENTROID_FEATURES
         }
-    return {"stats": stats, "centroids": centroids}
+    return {"session_ids": [row[0] for row in rows], "stats": stats, "centroids": centroids}
+
+
+def load_reference_profiles(path: Path = REFERENCE_PATH) -> dict:
+    """The committed reference. Raises if it was built for a different feature
+    list, since the distances would silently mean something else."""
+    profiles = json.loads(path.read_text(encoding="utf-8"))
+    if list(profiles["stats"]) != CENTROID_FEATURES:
+        raise ValueError(
+            f"{path.name} does not match CENTROID_FEATURES - run `make baseline-reference`"
+        )
+    return profiles
 
 
 def _zscore(features: dict, stats: dict) -> dict:

@@ -52,11 +52,9 @@ def test_landed_schema_appends_the_three_consumer_columns(event_kind):
 def test_unknown_kind_still_gets_a_usable_schema():
     """Every real kind in the contract now has a declared schema
     (counterstrike got its own in Phase 10, the last one) - so this
-    exercises the fallback path with a kind that doesn't exist at all,
-    standing in for whatever kind a future phase adds before its schema is
-    declared here. An unknown kind must not halt the consumer - it lands
-    envelope + consumer columns and its own fields ride along as drift
-    strings."""
+    exercises the fallback path with a kind that doesn't exist at all. The
+    consumer quarantines such an event before it gets here; the fallback keeps
+    this function total for any other caller."""
     schema = landed_schema("some_future_kind_not_yet_declared")
     assert schema.names == [name for name, _ in ENVELOPE_FIELDS + CONSUMER_FIELDS]
 

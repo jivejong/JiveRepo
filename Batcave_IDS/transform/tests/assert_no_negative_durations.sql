@@ -1,14 +1,24 @@
 /* Negative durations are nonsense in a mart even though they are expected in
    raw data: the clock-skew pathology emits ~1% negative response_time_ms
-   (docs/03 row 9), which staging keeps and counts rather than quarantining.
+   (docs/03 row 9), which staging clamps to null, flags and counts rather than
+   quarantining. The first check below is that clamp.
 
    What must never be negative is a DERIVED duration, because that would mean
    an event ordered before the thing it follows. */
 
 select
-    'int_session_features_observed.duration_s' as source,
-    session_id as offending_key,
-    duration_s as value
+    'stg_attack_events.response_time_ms' as source,
+    event_id as offending_key,
+    response_time_ms as value
+from {{ ref('stg_attack_events') }}
+where response_time_ms < 0
+
+union all
+
+select
+    'int_session_features_observed.duration_s',
+    session_id,
+    duration_s
 from {{ ref('int_session_features_observed') }}
 where duration_s < 0
 

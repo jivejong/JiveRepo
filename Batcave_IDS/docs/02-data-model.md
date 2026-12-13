@@ -137,8 +137,8 @@ deliberately.
 | `http_method`, `path`, `query_string` | |
 | `path_tier` | Sensitivity 0–4 from the route table |
 | `request_body` | Raw; may be malformed JSON |
-| `body_bytes`, `status_returned`, `response_time_ms` | `response_time_ms` occasionally negative by design |
-| `headers` | JSON string |
+| `body_bytes`, `status_returned`, `response_time_ms` | `response_time_ms` occasionally negative by design; staging clamps those to null and sets `response_time_was_negative` |
+| `headers` | JSON string. Landed Parquet only, **not selected in staging**: it contains the simulator's control headers, including `X-Attempt-Id` |
 | `attempt_id` | Correlation key. **Stripped from `triage_input` models.** |
 
 ### `attack_attempts` (`event_kind = 'attempt'`) — GROUND TRUTH
@@ -278,7 +278,6 @@ Quarantined rows are never dropped. They flow to `fct_quarantined_events` with r
 | `distinct_source_ips` | Penguin signature |
 | `mean_body_bytes`, `max_body_bytes` | strength |
 | `body_bytes_trend` | Poison Ivy signature |
-| `invalid_body_ratio` | power / signature |
 | `exact_duplicate_path_pairs` | Two-Face signature |
 | `riddle_param_count` | Riddler signature |
 | `traversal_pattern_count`, `injection_pattern_count` | evidence for exploit techniques |
@@ -464,7 +463,9 @@ fall below threshold, that is a real detector failure mode worth writing up, not
 
 - `assert_no_ground_truth_leakage` — **the lineage test above. Pytest over the dbt manifest, named
   CI step.**
-- `assert_no_attempt_id_in_triage_input.sql` — belt and braces on the correlation key
+- `assert_no_attempt_id_in_triage_input.sql` — belt and braces on the correlation key: no model
+  tagged `triage_input` may have an `attempt_id` or `headers` column. Finds the models by tag, and
+  fails if a tagged model is missing from its own dependency list
 - `assert_technique_gating_respected.sql` — no attempt uses a technique whose `min_intelligence`
   exceeds the villain's. Catches simulator bugs directly.
 - `assert_probability_calibration.sql` — for techniques with 30+ attempts, observed success rate

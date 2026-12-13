@@ -196,6 +196,14 @@ def _try_parse(text: str) -> dict[str, Any] | None:
     return parsed
 
 
+def resolve_villain_slug(value: str | None, known_villains: set[str]) -> str | None:
+    """`bane` -> `60-bane`: the known slug whose name is exactly `value`, when
+    the model dropped the numeric prefix. Anything else comes back unchanged.
+    fct_intervention_orders applies the same rule to stored predictions."""
+    matches = [slug for slug in known_villains if re.sub(r"^[0-9]+-", "", slug) == value]
+    return matches[0] if len(matches) == 1 else value
+
+
 def validate(
     parsed: dict[str, Any], known_villains: set[str], known_attack_ids: set[str]
 ) -> tuple[dict[str, Any], bool, int, list[str]]:

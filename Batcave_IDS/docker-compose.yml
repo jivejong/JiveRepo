@@ -1,3 +1,7 @@
+# Every published port is bound to 127.0.0.1. Nothing here has authentication, and
+# anyone who can reach the broker can publish events, ground truth included.
+# Clients use 127.0.0.1 rather than localhost, which Windows tries over IPv6 first:
+# that stalls about 2 s per connection against an IPv4-only bind.
 services:
   redpanda:
     image: redpandadata/redpanda:v26.2.2
@@ -12,7 +16,7 @@ services:
       - --kafka-addr
       - internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr
-      - internal://redpanda:29092,external://localhost:9092
+      - internal://redpanda:29092,external://127.0.0.1:9092
       - --schema-registry-addr
       - internal://0.0.0.0:8081,external://0.0.0.0:18081
       - --rpc-addr
@@ -20,9 +24,9 @@ services:
       - --advertise-rpc-addr
       - redpanda:33145
     ports:
-      - "9092:9092" # Kafka API (host-facing), per docs/05-local-environment.md
-      - "18081:18081" # Schema Registry
-      - "9644:9644" # Admin API, used by console and healthcheck
+      - "127.0.0.1:9092:9092" # Kafka API (host-facing), per docs/05-local-environment.md
+      - "127.0.0.1:18081:18081" # Schema Registry
+      - "127.0.0.1:9644:9644" # Admin API, used by console and healthcheck
     volumes:
       - redpanda-data:/var/lib/redpanda/data
     healthcheck:
@@ -41,7 +45,7 @@ services:
     environment:
       KAFKA_BROKERS: redpanda:29092
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   honeypot:
     build:
@@ -55,8 +59,9 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: redpanda:29092
       KAFKA_TOPIC: attack.events
       SESSION_GAP_SECONDS: ${SESSION_GAP_SECONDS:-120}
-      # Trusted only on the compose-internal network, where the simulator is
-      # the only thing that can reach this service (docs/02, Phase 1 plan).
+      # The simulator runs on the host and reaches this service through the
+      # loopback-only port below. Other processes on this machine can too, and
+      # could set the header; nothing off the machine can (docs/01).
       HONEYPOT_TRUST_FORWARDED_FOR: "true"
     healthcheck:
       # No curl in python:3.11-slim; urllib avoids adding a dependency just
@@ -75,7 +80,7 @@ services:
       retries: 10
       start_period: 5s
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
   consumer:
     build:

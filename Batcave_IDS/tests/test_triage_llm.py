@@ -9,11 +9,13 @@ from __future__ import annotations
 import json
 
 import httpx
+import pytest
 
 from services.triage.llm import (
     REQUIRED_FIELDS,
     _strip_fences,
     _try_parse,
+    resolve_villain_slug,
     triage_session,
     validate,
 )
@@ -101,6 +103,25 @@ def test_validate_flags_an_unknown_villain_but_keeps_the_value():
     assert hallucinated_villain is True
     assert parsed["suspected_villain"] == "999-not-a-real-villain"
     assert any("999-not-a-real-villain" in w for w in warnings)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("bane", "60-bane"),
+        ("60-bane", "60-bane"),
+        ("99-bane", "99-bane"),  # a wrong prefix is not a missing one
+        ("clayface", "clayface"),
+        ("unknown", "unknown"),
+        (None, None),
+    ],
+)
+def test_resolve_villain_slug_only_restores_a_missing_prefix(value, expected):
+    assert resolve_villain_slug(value, {"60-bane", "370-joker"}) == expected
+
+
+def test_resolve_villain_slug_does_not_guess_between_two_villains():
+    assert resolve_villain_slug("bane", {"60-bane", "61-bane"}) == "bane"
 
 
 def test_validate_accepts_unknown_as_a_villain_value():

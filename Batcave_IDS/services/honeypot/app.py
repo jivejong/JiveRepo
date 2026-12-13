@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 import time
 from contextlib import asynccontextmanager
@@ -41,7 +42,7 @@ from services.honeypot.models import RequestEvent
 from services.honeypot.routes import match_route
 from services.honeypot.session import COOKIE_NAME, SessionTracker
 
-KAFKA_BOOTSTRAP_SERVERS = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+KAFKA_BOOTSTRAP_SERVERS = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 KAFKA_TOPIC = os.environ.get("KAFKA_TOPIC", "attack.events")
 SESSION_GAP_SECONDS = float(os.environ.get("SESSION_GAP_SECONDS", "120"))
 TRUST_FORWARDED_FOR = os.environ.get("HONEYPOT_TRUST_FORWARDED_FOR", "").lower() in (
@@ -53,6 +54,10 @@ TRUST_FORWARDED_FOR = os.environ.get("HONEYPOT_TRUST_FORWARDED_FOR", "").lower()
 # honeypot's own logic and shouldn't require a live broker. The manual
 # checkpoint (rpk topic consume) always runs against a real one.
 DISABLE_KAFKA = os.environ.get("HONEYPOT_DISABLE_KAFKA", "").lower() in ("1", "true", "yes")
+
+# Ceiling on X-Sim-Delay-Ms, so a caller can't hold a connection open at will.
+# Mister Freeze, the only villain that sends it, uses 250.
+MAX_SIM_DELAY_MS = 5000.0
 
 
 class _NullProducer:
@@ -120,7 +125,9 @@ def _parse_sim_delay_ms(request: Request) -> float:
         delay = float(raw)
     except ValueError:
         return 0.0
-    return max(delay, 0.0)
+    if math.isnan(delay):
+        return 0.0
+    return min(max(delay, 0.0), MAX_SIM_DELAY_MS)
 
 
 def _parse_attempt_id(request: Request) -> str | None:

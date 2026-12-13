@@ -29,7 +29,6 @@ with ordered as (
         request_body,
         body_bytes,
         response_time_ms,
-        body_is_valid_json,
         client_ts,
 
         row_number() over (

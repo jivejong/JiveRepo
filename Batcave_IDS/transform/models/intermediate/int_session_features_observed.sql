@@ -254,10 +254,6 @@ base as (
         avg(e.body_bytes) as mean_body_bytes,
         max(e.body_bytes) as max_body_bytes,
 
-        /* invalid_body_ratio averages only over bodies where "is this valid
-           JSON?" is a meaningful question — see the is_valid_json macro. */
-        avg(case when e.body_is_valid_json then 0.0 else 1.0 end) as invalid_body_ratio,
-
         sum(case when e.query_string like '%riddle=%' then 1 else 0 end) as riddle_param_count,
 
         sum(case when {{ is_traversal_pattern() }} then 1 else 0 end) as traversal_pattern_count,
@@ -350,7 +346,6 @@ select
     least(b.request_count / (b.duration_s / 60.0), 600.0) as requests_per_min,
     coalesce(b.inter_request_stddev_ms, 0.0) as inter_request_stddev_ms,
     coalesce(b.mean_response_time_ms, 0.0) as mean_response_time_ms,
-    coalesce(b.invalid_body_ratio, 0.0) as invalid_body_ratio,
 
     coalesce(ps.distinct_paths, 0) as distinct_paths,
     coalesce(ps.path_entropy, 0.0) as path_entropy,

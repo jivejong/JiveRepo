@@ -44,6 +44,7 @@ select
     o.confidence,
     o.parse_failed,
     o.hallucinated_villain,
+    o.villain_slug_malformed,
 
     (not o.parse_failed and o.suspected_villain = r.villain_slug) as exact_match,
     (

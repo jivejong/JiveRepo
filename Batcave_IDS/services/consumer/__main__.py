@@ -19,7 +19,7 @@ from confluent_kafka import Consumer
 
 from services.consumer.consumer import LandingConsumer
 
-KAFKA_BOOTSTRAP_SERVERS = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+KAFKA_BOOTSTRAP_SERVERS = os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 KAFKA_TOPIC = os.environ.get("KAFKA_TOPIC", "attack.events")
 CONSUMER_GROUP = os.environ.get("CONSUMER_GROUP", "attack-events-writer")
 DATA_ROOT = Path(os.environ.get("DATA_ROOT", "data"))

@@ -53,7 +53,11 @@ the prompt or the baseline classifier — both features are weighted at face val
 - Anything from `attack_attempts`, `attack_runs`, `int_stage_progression`, or
   `int_session_features_truth`
 - `attempt_id`, technique IDs, outcomes, rolls, stage progression, retry and pivot counts
-- `villain_slug`, `name`, `archetype`, `run_id`
+- `villain_slug`, `name`, `archetype`
+
+`run_id` is kept out of the prompt by `context.py`'s explicit column list, not by the lineage test. The
+`triage_input` models do carry it: it's a random id, one per session, that triage selection and
+scoring join on, and it reveals nothing `session_id` doesn't.
 
 `assert_no_ground_truth_leakage` walks the dbt manifest and fails if any model tagged `triage_input`
 has a `ground_truth` ancestor. A column-name check is defeated by renaming; a lineage check is not.
@@ -134,7 +138,9 @@ hand during Phase 6 and note what you find.
 
 Parse defensively: strip fences, retry once with a repair instruction, then write `parse_failed = true`
 rather than raising. Validate every slug against `dim_villains` and every `attack_id` against
-`dim_techniques`; unrecognized values get flagged rather than stored as truth.
+`dim_techniques`; unrecognized values get flagged rather than stored as truth. A villain named without
+its numeric prefix (`bane` for `60-bane`) is resolved before scoring and counted as `bad_slug`; the raw
+prediction keeps what the model wrote.
 
 ---
 
@@ -233,7 +239,10 @@ cheap to build — which falls out of the stat gating rather than being arranged
 The rule-based baseline must attempt **both** tasks:
 
 - **Attribution:** nearest neighbour in normalized stat space between the observed session profile
-  and each villain's expected profile, with the signature features as hard discriminators
+  and each villain's expected profile, with the signature features as hard discriminators. The
+  expected profiles are fixed: `services/triage/reference_profiles.json`, built by
+  `make baseline-reference` from headless sessions, leaving out every session with a prediction and
+  the committed sample. `make triage` skips the sessions it was built from
 - **Technique reconstruction:** keyword and threshold matching of `detection_signature` patterns
   against the evidence features
 
@@ -321,6 +330,14 @@ exact 36 session_ids were re-scored. The evidence this is corpus drift, not a sc
 corpus-wide reference, and its numbers below are **byte-identical** to the `gemini-3.5-flash-lite`
 chapter's baseline row; `classify_villain` is the one that moved (30.6% → 36.1% exact, same 36
 sessions). Full account: docs/09.
+
+**The baseline changed on 2026-12-12, after every table below was measured.** The centroid drift
+described above no longer happens: the baseline (`rule-based-v2`) now uses a fixed reference that
+contains no evaluated session. The published baseline rows are `rule-based-v1` and are left as
+measured. On the 31 evaluated baseline sessions still in the warehouse, v1 scores 25.8% exact, 83.9%
+top-3 and 41.9% archetype, and v2 scores 25.8%, 80.6% and 38.7%. Both were
+re-measured afterwards on 36 sessions: see "Re-measured 2026-12-12" below.
+Full account: docs/09.
 
 **A reproducibility note, added at Phase 10.** The tables below were correct as measured — but
 running the identical eval query against the warehouse today no longer reproduces them: it reports
@@ -530,6 +547,39 @@ characteristic of Penguin's multi-machine coordinated proxying, alongside high r
 equally well-grounded in real features; it's wrong about the villain, not fabricated about the
 evidence. Verdict, both chapters: real inference grounded in the session's own evidence, whether the
 final answer is right or wrong.
+
+### Re-measured 2026-12-12: fixed baseline, changed LLM input
+
+**A new measurement, not a correction of the tables in this section.** Four things differ from the
+published runs, so compare the two columns here with each other, not with the chapters around them:
+- the baseline uses a fixed reference that contains none of the sessions it's scored on;
+- the LLM no longer receives `invalid_body_ratio`, which read 1.0 for every session;
+- negative response times are clamped to null before they're averaged;
+- the 36 sessions are a partly different set: three headless sessions per villain, four of them new.
+
+| | baseline (`rule-based-v2`) | gemini-3.1-flash-lite |
+|---|---|---|
+| n | 36 | 36 |
+| Attribution: exact | 33.3% | 22.2% |
+| Attribution: top-3 | 80.6% | 44.4% |
+| Attribution: archetype | 47.2% | 41.7% |
+| Technique: precision / recall / F1 | 63.6% / 35.2% / 0.45 | 63.5% / 26.2% / 0.37 |
+| Coverage: high tier recall | 87.2% | 62.8% |
+| Coverage: partial tier recall | 0.0% | 3.4% |
+| Parse-failure rate | 0.0% | 0.0% |
+
+- **The baseline leads on attribution, technique recall and high-tier coverage**, now without having seen
+  the sessions it's scored on. Technique precision is level. The LLM leads only on the partial tier.
+- **Malformed slugs: 7 of 36** (6 of 36 in the published run), and 14 of the 72 alternates. All are real
+  villains missing their numeric prefix. The table scores them as wrong, the way every published table
+  does. **Resolved to the villain they name, the LLM scores 30.6% exact and 52.8% top-3**; archetype and
+  the baseline don't change. `make eval` has reported it that way since, with the malformed rate beside it.
+- **Confidence still says almost nothing.** The LLM averages 0.83 when right and 0.80 when wrong, and never
+  answers `"unknown"`. The baseline averages 0.79 and 0.62.
+- **Killer Croc and Ra's al Ghul are 0 of 3 for both.** The LLM calls all three Killer Croc sessions Bane,
+  as before. Ra's al Ghul's single hit in the published run did not repeat.
+
+At n=36 one session is 2.8 points, so small differences from the published numbers mean little.
 
 ### Overall framing
 

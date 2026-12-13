@@ -21,9 +21,9 @@ from pathlib import Path
 import duckdb
 
 from services.triage.baseline import (
-    build_reference_profiles,
     classify_techniques,
     classify_villain,
+    load_reference_profiles,
     villain_archetype_map,
 )
 from services.triage.context import FEATURE_COLUMNS, build_session_context
@@ -41,7 +41,9 @@ DEFAULT_WAREHOUSE = Path("data/warehouse.duckdb")
 DEFAULT_LIMIT = 60
 
 
-def _select_sessions(con: duckdb.DuckDBPyConnection, limit: int) -> list[tuple[str, str]]:
+def _select_sessions(
+    con: duckdb.DuckDBPyConnection, limit: int, reference_ids: list[str]
+) -> list[tuple[str, str]]:
     """Sessions at or above the triage threshold (mart_threat_scores already
     applies docs/02's triage_threshold var), highest score first. This is the
     PRODUCTION trigger (docs/04, Phase 7's Dagster asset uses the same
@@ -54,20 +56,24 @@ def _select_sessions(con: duckdb.DuckDBPyConnection, limit: int) -> list[tuple[s
     extend that snapshot with whatever else clears the threshold - the table
     has no run/snapshot identity, so this isn't a bug here so much as a
     property of the shared table. Bitten this twice already: docs/09,
-    "raw_triage_predictions has no snapshot identity"."""
+    "raw_triage_predictions has no snapshot identity".
+
+    `reference_ids` (the baseline's own reference sessions) are skipped: every
+    order written here is scored by the evaluation marts, and scoring the
+    baseline on sessions it was built from would be self-grading."""
     return con.execute(
         """
         select session_id, run_id from mart_threat_scores
-        where above_triage_threshold
+        where above_triage_threshold and not list_contains(?::varchar[], session_id)
         order by threat_score desc
         limit ?
         """,
-        [limit],
+        [reference_ids, limit],
     ).fetchall()
 
 
 def _select_stratified_sessions(
-    con: duckdb.DuckDBPyConnection, per_villain: int
+    con: duckdb.DuckDBPyConnection, per_villain: int, reference_ids: list[str]
 ) -> list[tuple[str, str]]:
     """`per_villain` sessions from EACH of the twelve villains, regardless of
     threat_score - for evaluation breadth, not the production trigger.
@@ -79,6 +85,9 @@ def _select_stratified_sessions(
     correctly narrow; scoring attribution and technique reconstruction fairly
     across the whole roster needs the other five villains too, or the
     evaluation would silently inherit the same blind spot the threshold has.
+    Skips `reference_ids` for the reason `_select_sessions` gives, and console
+    sessions because the evaluation marts drop them: one picked here would use up
+    a villain's slot, and an LLM call, for a result that is never scored.
     """
     return con.execute(
         """
@@ -90,10 +99,12 @@ def _select_stratified_sessions(
                 ) as rn
             from mart_threat_scores as t
             inner join fct_attack_runs as r on t.run_id = r.run_id
+            where r.session_source = 'headless'
+                and not list_contains(?::varchar[], t.session_id)
         )
         where rn <= ?
         """,
-        [per_villain],
+        [reference_ids, per_villain],
     ).fetchall()
 
 
@@ -110,16 +121,17 @@ def run_triage(
     con: duckdb.DuckDBPyConnection, limit: int, stratified_per_villain: int | None = None
 ) -> None:
     ensure_table(con)
+    profiles = load_reference_profiles()
+    reference_ids = profiles["session_ids"]
     if stratified_per_villain:
-        sessions = _select_stratified_sessions(con, stratified_per_villain)
+        sessions = _select_stratified_sessions(con, stratified_per_villain, reference_ids)
         print(f"stratified selection: up to {stratified_per_villain} sessions per villain")
     else:
-        sessions = _select_sessions(con, limit)
+        sessions = _select_sessions(con, limit, reference_ids)
     if not sessions:
         print("no sessions selected - nothing to do")
         return
 
-    profiles = build_reference_profiles(con)
     id_map = technique_id_to_attack_id(con)
     archetypes = villain_archetype_map(con)
 
@@ -229,7 +241,10 @@ def _print_eval_boundary_counts(con: duckdb.DuckDBPyConnection) -> None:
 
 def _print_attribution_table(con: duckdb.DuckDBPyConnection) -> None:
     print("\n=== Task 1: Attribution ===")
-    print(f"{'source':10} {'n':>5} {'exact':>8} {'top_3':>8} {'archetype':>10} {'parse_fail':>11}")
+    print(
+        f"{'source':10} {'n':>5} {'exact':>8} {'top_3':>8} {'archetype':>10}"
+        f" {'parse_fail':>11} {'bad_slug':>9}"
+    )
     for row in con.execute(
         """
         select
@@ -238,16 +253,18 @@ def _print_attribution_table(con: duckdb.DuckDBPyConnection) -> None:
             avg(case when e.exact_match then 1.0 else 0.0 end) as exact_rate,
             avg(case when e.top_3_match then 1.0 else 0.0 end) as top3_rate,
             avg(case when e.archetype_match then 1.0 else 0.0 end) as archetype_rate,
-            avg(case when o.parse_failed then 1.0 else 0.0 end) as parse_fail_rate
+            avg(case when o.parse_failed then 1.0 else 0.0 end) as parse_fail_rate,
+            avg(case when o.villain_slug_malformed then 1.0 else 0.0 end) as bad_slug_rate
         from fct_triage_evaluations as e
         inner join fct_intervention_orders as o on e.order_id = o.order_id
         group by o.source
         order by o.source
         """
     ).fetchall():
-        source, n, exact, top3, arch, pf = row
-        print(f"{source:10} {n:>5} {exact:>7.1%} {top3:>7.1%} {arch:>9.1%} {pf:>10.1%}")
+        source, n, exact, top3, arch, pf, bad = row
+        print(f"{source:10} {n:>5} {exact:>7.1%} {top3:>7.1%} {arch:>9.1%} {pf:>10.1%} {bad:>8.1%}")
     print("(random baselines: exact 8.3%, top_3 25.0%, archetype ~20%)")
+    print("(bad_slug: suspect named without its numeric prefix - resolved before scoring)")
 
 
 def _print_confusion_matrix(con: duckdb.DuckDBPyConnection, source: str) -> None:

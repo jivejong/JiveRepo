@@ -47,9 +47,9 @@ phase that added each:
 
 | Header | Set by | Purpose |
 |---|---|---|
-| `X-Forwarded-For` | simulator (per run / per request) | Overrides `source_ip`. Only honored when `HONEYPOT_TRUST_FORWARDED_FOR=true` (default off; on only in `docker-compose.yml`'s honeypot service, reachable only from the compose-internal network). Drives Penguin's per-session IP rotation and the per-run distinct IPs. Trusting a client header unconditionally in a service called a honeypot would be a bad look; the flag keeps it off by default. |
+| `X-Forwarded-For` | simulator (per run / per request) | Overrides `source_ip`. Only honored when `HONEYPOT_TRUST_FORWARDED_FOR=true` (default off; on only in `docker-compose.yml`'s honeypot service, whose port is published on 127.0.0.1 only. The simulator runs on the host, so any other process on the same machine could also set this header; that's accepted for a local demo). Drives Penguin's per-session IP rotation and the per-run distinct IPs. Trusting a client header unconditionally in a service called a honeypot would be a bad look; the flag keeps it off by default. |
 | `X-Client-Ts` | simulator (per request) | Populates `client_ts`, parsed leniently as ISO-8601 (absent/unparseable → `null`). The attacker-supplied, deliberately unreliable timestamp (docs/02). Phase 3's out-of-order and late-arrival pathologies set it to shuffled or hours-old values. |
-| `X-Sim-Delay-Ms` | simulator (per request) | Server-side response delay, `await`ed before the response; `response_time_ms` reflects it. Drives Mister Freeze's held-connection signature. Does **not** produce `inter_request_stddev_ms` (that's the simulator's own client-side call pacing, which never touches the honeypot). |
+| `X-Sim-Delay-Ms` | simulator (per request) | Server-side response delay, `await`ed before the response and capped at 5,000 ms; `response_time_ms` reflects it. Drives Mister Freeze's held-connection signature. Does **not** produce `inter_request_stddev_ms` (that's the simulator's own client-side call pacing, which never touches the honeypot). |
 | `X-Attempt-Id` | simulator (per request) | Correlates the HTTP request to the `attempt` event that generated it — the join `mart_detection_correlation` depends on. `null` on a plain curl. |
 | `X-Run-Id` | simulator (per run) | Stamps `run_id` on the request event so it joins to the run's `attempt` events and its `attack_runs` row (the ground-truth key). `null` on a plain curl. |
 | `X-Sim-Pathology` | simulator (per request) | Comma-separated tokens asking the honeypot to inject a deliberate data pathology into *this* request's event (`unkeyed`, `undeserializable`, `duplicate_delivery`, `missing_source_ip`, `missing_path`, `schema_drift`, `clock_skew_future_received_at`, `clock_skew_negative_response`). Corrupts the observed request stream only, never ground-truth attempt events. See `services/simulator/pathologies.py`. |
@@ -74,7 +74,8 @@ Consumer group `attack-events-writer`. Batches and writes partitioned Parquet.
 - Partition values from `received_at`, never `client_ts`
 - **Offsets committed only after a successful flush.** A crash between flush and commit replays the
   batch and produces duplicates. That is intentional; deduplication belongs in staging.
-- Undeserializable messages go to `data/quarantine/undeserializable/` with the offset recorded, and
+- Undeserializable messages, and events whose `event_kind` is not one of the five known kinds, go to
+  `data/quarantine/undeserializable/` with the offset and the reason recorded, and
   the consumer continues rather than halting
 
 ### Warehouse (DuckDB) — Track A

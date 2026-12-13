@@ -32,7 +32,6 @@ FEATURE_COLUMNS = [
     "mean_response_time_ms",
     "mean_body_bytes",
     "max_body_bytes",
-    "invalid_body_ratio",
     "riddle_param_count",
     "traversal_pattern_count",
     "injection_pattern_count",

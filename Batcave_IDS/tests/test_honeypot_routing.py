@@ -11,7 +11,7 @@ os.environ["HONEYPOT_DISABLE_KAFKA"] = "true"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from services.honeypot.app import _parse_attempt_id, app  # noqa: E402
+from services.honeypot.app import _parse_attempt_id, _parse_sim_delay_ms, app  # noqa: E402
 
 
 @pytest.fixture
@@ -67,6 +67,14 @@ def test_wildcard_404_still_logged_not_an_error(client):
 class _FakeRequest:
     def __init__(self, headers: dict[str, str]) -> None:
         self.headers = headers
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("250", 250.0), ("-5", 0.0), ("junk", 0.0), ("nan", 0.0), ("1e9", 5000.0), ("inf", 5000.0)],
+)
+def test_sim_delay_is_bounded(raw, expected):
+    assert _parse_sim_delay_ms(_FakeRequest({"x-sim-delay-ms": raw})) == expected
 
 
 def test_parse_attempt_id_present():

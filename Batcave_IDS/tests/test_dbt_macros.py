@@ -66,7 +66,7 @@ def test_is_valid_json_branches(con, body, expected, why):
 def test_filler_bodies_do_not_count_as_invalid(con):
     """The regression this macro exists to prevent: judging non-JSON filler
     bodies with a bare json_valid() marked 43 of 59 requests invalid in a corpus
-    with zero malformed-JSON rows, which would peg invalid_body_ratio near 1.0
+    with zero malformed-JSON rows, which would swamp the reconciliation count
     for every villain and drown the ~3% pathology it exists to surface."""
     assert _is_valid_json(con, "x" * 512) is None
     # A bare json_valid() would have said False here.
@@ -74,7 +74,7 @@ def test_filler_bodies_do_not_count_as_invalid(con):
 
 
 def test_only_json_shaped_bodies_are_ever_judged(con):
-    """Anything that is judged must be JSON-shaped, so invalid_body_ratio
+    """Anything that is judged must be JSON-shaped, so the invalid-body count
     averages over a population where the question is meaningful."""
     for body in (None, "xxx", "plain", "42", "true"):
         assert _is_valid_json(con, body) is None

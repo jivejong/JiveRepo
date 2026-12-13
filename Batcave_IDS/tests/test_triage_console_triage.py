@@ -11,16 +11,19 @@ session, writing a row that `make eval`'s eval-boundary filter (session_
 source != 'headless') then excludes.
 """
 
+from types import SimpleNamespace
+
 import duckdb
 import pytest
 
-from services.triage.baseline import CENTROID_FEATURES
+from services.triage import console_triage
+from services.triage.baseline import CENTROID_FEATURES, build_reference_profiles
 from services.triage.console_triage import NotAConsoleSessionError, triage_console_session
 from services.triage.context import FEATURE_COLUMNS
 
 
 @pytest.fixture
-def con():
+def con(monkeypatch):
     connection = duckdb.connect()
     cols = ", ".join(f"{c} double" for c in FEATURE_COLUMNS)
     connection.execute(
@@ -76,6 +79,9 @@ def con():
         "insert into fct_attack_runs values "
         "('console-session', 'console-run', 'loud-villain', 'console')"
     )
+    # The committed reference holds the twelve real villains; these two are synthetic.
+    profiles = build_reference_profiles(connection)
+    monkeypatch.setattr(console_triage, "load_reference_profiles", lambda: profiles)
     return connection
 
 
@@ -130,6 +136,20 @@ def test_re_triaging_the_same_session_overwrites_rather_than_duplicates(con):
         "select count(*) from raw_triage_predictions where session_id = 'console-session'"
     ).fetchone()[0]
     assert n == 1
+
+
+def test_the_finale_accuses_the_villain_the_llm_named_without_its_prefix(con, monkeypatch):
+    con.execute("insert into dim_villains values ('60-bane', 'brute')")
+    parsed = {"suspected_villain": "bane", "confidence": 0.8, "identified_techniques": []}
+    answer = SimpleNamespace(parse_failed=False, parsed=parsed)
+    monkeypatch.setattr(console_triage, "build_system_prompt", lambda con: "")
+    monkeypatch.setattr(console_triage, "build_session_context", lambda con, session_id: {})
+    monkeypatch.setattr(console_triage, "triage_session", lambda *args, **kwargs: answer)
+    monkeypatch.setattr(console_triage, "write_llm_order", lambda *args: None)
+
+    result = triage_console_session(con, "console-session", llm_client=object())
+    assert result.source == "llm"
+    assert result.suspected_villain == "60-bane"
 
 
 def test_does_not_disturb_centroid_features_constant_assumption(con):

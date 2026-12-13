@@ -229,6 +229,27 @@ def test_a_json_scalar_is_treated_as_undeserializable(tmp_path):
     assert landing.rows_quarantined == 1
 
 
+@pytest.mark.parametrize("kind", ["../../escaped", "some_future_kind", None, ["request"]])
+def test_an_unknown_event_kind_is_quarantined_not_used_as_a_path(tmp_path, kind):
+    """event_kind names the landing directory, so an unchecked value could
+    write outside data/raw. The good message after it must still land."""
+    data_root = tmp_path / "a" / "data"
+    fake = _FakeConsumer(
+        [
+            _FakeMessage(_event("e1", event_kind=kind), offset=7),
+            _FakeMessage(_event("e2"), offset=8),
+        ]
+    )
+    landing = LandingConsumer(fake, data_root)
+    _drain(landing)
+
+    quarantined = data_root / "quarantine" / "undeserializable" / "partition=0-offset=7.json"
+    assert "unknown event_kind" in json.loads(quarantined.read_text())["error"]
+    landed = list(tmp_path.rglob("*.parquet"))
+    assert [p.relative_to(data_root).parts[:2] for p in landed] == [("raw", "request")]
+    assert fake.commits == 1
+
+
 def test_a_kafka_error_message_is_skipped_without_buffering(tmp_path):
     fake = _FakeConsumer([_FakeMessage(_event(), error="broker transport failure")])
     landing = LandingConsumer(fake, tmp_path)

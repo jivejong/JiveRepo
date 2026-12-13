@@ -209,6 +209,7 @@ separability    run the villain-separability harness (Phase 3 checkpoint)
 transform       dbt deps && dbt run && dbt test
 triage          score sessions, call LLM (or baseline), write orders + evaluations
 eval            print the triage accuracy report
+baseline-reference  rebuild the baseline's fixed villain profiles (changes every baseline number)
 reconcile       print mart_reconciliation
 dagster         dagster dev
 docs            dbt docs generate && dbt docs serve

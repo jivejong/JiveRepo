@@ -496,6 +496,23 @@ Clearing stage 4 by any technique now delivers the bat bot, instead of ending on
 - **Not covered:** another *process* holding the warehouse when a finale's dbt run starts, such as the dashboard mid-query or a hand-run `make transform`. The window is short, and the failure would now carry dbt's real error.
 - **Tooling note:** escape sequences in ad-hoc patch scripts were mangled by the shell layer. A regex escape was written as a raw ESC byte, and a test string's newline escape became a real line break. Both were caught and fixed, now by building those characters from byte values instead.
 
+## Part 11 — Code-vs-docs audit and its first fixes (12-08 → 12-12)
+
+A read-only audit (`docs/KICKOFF/SPEC.audit.md`) compared the code with the docs: 75 requirements, 27
+discrepancies, 18 open questions. Five decisions are implemented, with full accounts in docs/09:
+
+- The baseline uses a fixed, committed reference instead of centroids that included the scored session.
+- Raw `headers` are out of staging, and the `attempt_id` guard finds models by tag.
+- Negative `response_time_ms` is clamped to null, flagged, and still counted.
+- `invalid_body_ratio` is removed; it was 1.0 for every session.
+- Compose ports are loopback-only, unknown event kinds are quarantined, and the simulated delay is capped.
+- The console backend, its static page server and the dashboard also bind to loopback only.
+- The evaluation sample takes headless sessions only.
+
+Re-measured the same day on 36 sessions: baseline 33.3% exact, 80.6% top-3; gemini-3.1-flash-lite 22.2%
+and 44.4%. The published tables stand as measured; the new run is its own section in docs/04.
+Resolving names that lost their numeric prefix then moved the LLM to 30.6% and 52.8% on the same answers.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)
@@ -557,6 +574,7 @@ Hashes for Phases 0–5, the Phase 8 + 3.1 swap commit, and the ST06 reorder are
 | Phase 9 | 260 | 79/79 |
 | Phase 10 | 281 | 82/82 |
 | 10-08 changes | 284 | not re-run; no model changed (the finale's 13-model slice ran clean live) |
+| 12-12 changes | 313 | 83/83 (scratch copy and simulated clean clone) |
 
 ### Final stack
 
@@ -611,14 +629,14 @@ The most urgent items are the possible cross-project commit, key rotation, and P
 - [ ] **Phase 12 — `raw_triage_predictions` snapshot identity:** due after four bites; `make eval` reports n=28 vs the published 36.
 - [ ] **Browser check of the finale:** watch the SIMULATION frame hold and the readout render in a real browser; not yet confirmed.
 - [x] **Serialize finale pipelines (10-08):** fixed the same day with a process-wide lock, an in-memory landing check, and dbt stdout in the failure reason; verified live with four overlapping finales.
-- [ ] **Commit the 10-08 changes:** the bat bot payload change (`services/console/{app,state,batbot}.py`, `console/app.js`, `tests/test_console_api.py`) and the finale fix (`services/console/finale.py`, `tests/test_console_finale.py`), plus docs/08, docs/09 and this log.
+- [x] **Commit the 10-08 changes** (done, `d719616`)**:** the bat bot payload change (`services/console/{app,state,batbot}.py`, `console/app.js`, `tests/test_console_api.py`) and the finale fix (`services/console/finale.py`, `tests/test_console_finale.py`), plus docs/08, docs/09 and this log.
 
 ### Scheduled or small
 
 - [ ] **Joker HTTP-method maintenance phase:** replace four rejected methods (socket-verified), regenerate the corpus, keep before/after numbers in docs/09.
 - [ ] Fix the “0/72” wording in docs/04 and README to 0/36 for gpt-oss-20b.
 - [ ] Confirm whether `CLAUDE.md` should be tracked or gitignored.
-- [ ] Slug-format validation (regex or enum on `suspected_villain`) to close the recurring missing-prefix hallucination.
+- [x] Slug names without their numeric prefix are resolved before scoring and counted (12-12).
 - [ ] Slim images with uv dependency groups so Dagster and Streamlit stay out of pipeline images.
 
 ### Watch or decide later

@@ -174,7 +174,7 @@ Injected at configurable rates via `services/simulator/pathologies.yml`.
 | 2 | **Out-of-order `client_ts`** | Shuffle client timestamps within a 30s window | Never order or watermark on `client_ts` | Model comments |
 | 3 | **Unkeyed messages** | ~1% published with a null Kafka key | Land normally; the ordering test shows these sessions span partitions. Document the consequence. | `assert_session_ordering_preserved` |
 | 4 | **Late arrivals** | ~1% carry `client_ts` 1–6 hours old | Partition on `received_at`; surface `late_arrival_count` | `int_session_features` |
-| 5 | **Malformed JSON bodies** | ~3% truncated or unbalanced | `parse_json_safe()`; set `body_is_valid_json = false`. Valid events with invalid bodies, not quarantine cases. | `invalid_body_ratio` |
+| 5 | **Malformed JSON bodies** | ~3% truncated or unbalanced | `parse_json_safe()`; set `body_is_valid_json = false`. Valid events with invalid bodies, not quarantine cases. | `mart_reconciliation` |
 | 6 | **Undeserializable messages** | ~0.2% published as raw non-JSON bytes | Consumer writes to `data/quarantine/undeserializable/` with the offset, then continues. Must not halt. | Quarantine file count |
 | 7 | **Missing required fields** | ~0.5% with null `source_ip` or null `path` | Null `path` → quarantine. Null `source_ip` → keep, feeds `null_ip_ratio` | `fct_quarantined_events` |
 | 8 | **Schema drift** | Mid-run, bump `schema_version` to `v2`, add `tls_fingerprint` | Staging tolerates the new column; drift test flags the unknown version | dbt test output |

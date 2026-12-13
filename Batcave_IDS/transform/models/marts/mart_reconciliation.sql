@@ -77,7 +77,7 @@ staged as (
         sum(case when quarantine_reason = 'future_received_at' then 1 else 0 end) as q_future,
         sum(case when body_is_valid_json = false then 1 else 0 end) as invalid_bodies,
         sum(case when source_ip is null then 1 else 0 end) as null_source_ip,
-        sum(case when response_time_ms < 0 then 1 else 0 end) as negative_response_time,
+        sum(case when response_time_was_negative then 1 else 0 end) as negative_response_time,
         sum(case when schema_version <> 'v1' then 1 else 0 end) as drifted_schema
     from {{ ref('stg_attack_events') }}
 ),

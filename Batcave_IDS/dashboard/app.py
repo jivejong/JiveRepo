@@ -2,7 +2,7 @@
 
 Presentation over models that already exist. Every panel reads straight
 from a dbt mart or fact table; nothing here computes a metric a dbt model
-doesn't already own. Run with `streamlit run dashboard/app.py`, port 8501
+doesn't already own. Run with `make dashboard`, port 8501
 (docs/01's port table).
 
 Reads `data/warehouse.duckdb` **read-only** — the console backend's finale

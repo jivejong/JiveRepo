@@ -11,7 +11,7 @@ silently triaging one, so nothing here can change what bare `make triage`
 selects.
 
 Reuses every piece `run_triage()` (`services/triage/__main__.py`) already
-assembles per session - `build_reference_profiles`, `technique_id_to_
+assembles per session - `load_reference_profiles`, `technique_id_to_
 attack_id`, `villain_archetype_map`, `classify_villain`, `classify_
 techniques`, `build_session_context`, `triage_session`, `write_baseline_
 order`, `write_llm_order` - a thin wrapper, not new machinery, so the
@@ -26,13 +26,13 @@ import duckdb
 from google import genai
 
 from services.triage.baseline import (
-    build_reference_profiles,
     classify_techniques,
     classify_villain,
+    load_reference_profiles,
     villain_archetype_map,
 )
 from services.triage.context import FEATURE_COLUMNS, build_session_context
-from services.triage.llm import triage_session
+from services.triage.llm import resolve_villain_slug, triage_session
 from services.triage.prompt import PROMPT_VERSION, build_system_prompt
 from services.triage.store import (
     ensure_table,
@@ -99,7 +99,7 @@ def triage_console_session(
         )
 
     ensure_table(con)
-    profiles = build_reference_profiles(con)
+    profiles = load_reference_profiles()
     id_map = technique_id_to_attack_id(con)
     archetypes = villain_archetype_map(con)
     features = _feature_dict(con, session_id)
@@ -148,7 +148,9 @@ def triage_console_session(
             parsed = llm_result.parsed or {}
             result = ConsoleTriagePrediction(
                 source="llm",
-                suspected_villain=parsed.get("suspected_villain"),
+                suspected_villain=resolve_villain_slug(
+                    parsed.get("suspected_villain"), known_villains
+                ),
                 confidence=parsed.get("confidence"),
                 identified_attack_ids=[
                     t.get("attack_id")

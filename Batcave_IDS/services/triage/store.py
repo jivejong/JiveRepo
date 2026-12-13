@@ -153,7 +153,7 @@ def write_baseline_order(
     con.execute(
         f"""
         insert into {TABLE_NAME} values
-        (?, ?, ?, 'baseline', 'rule-based-v1', 'nearest-centroid+keyword', ?, null, ?, ?, ?, ?,
+        (?, ?, ?, 'baseline', 'rule-based-v2', 'nearest-centroid+keyword', ?, null, ?, ?, ?, ?,
          ?, '[]', null, null, null, '[]', null, false, false, 0, null, null, null)
         """,
         [

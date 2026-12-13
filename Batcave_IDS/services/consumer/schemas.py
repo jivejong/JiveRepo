@@ -140,9 +140,9 @@ def landed_schema(event_kind: str) -> pa.Schema:
     An unknown kind (there is no such kind left in the contract as of
     Phase 10 — `chat_turn` got its schema in Phase 9, `counterstrike` here)
     gets envelope + consumer columns only, and its other fields ride along
-    as drift strings. That keeps a new kind from halting the consumer —
-    the same reason undeserializable messages are quarantined rather than
-    raised.
+    as drift strings. The consumer never relies on that: it quarantines an
+    event whose kind is not in KIND_FIELDS, since the kind names the landing
+    directory. A new kind must be declared here before it can land.
     """
     fields = ENVELOPE_FIELDS + KIND_FIELDS.get(event_kind, []) + CONSUMER_FIELDS
     return pa.schema([pa.field(name, dtype) for name, dtype in fields])
