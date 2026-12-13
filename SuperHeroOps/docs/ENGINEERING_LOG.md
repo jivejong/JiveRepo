@@ -113,3 +113,27 @@ Basis: ACTUAL
 Evidence: commit 96687b0; 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 44ms).
 Traces: R-008, R-009, L-008
 Status: active
+
+## L-010 Slice 2: unique indexes, prerender guard, cached reports, and hardened Gemini service (R-016, R-017)
+
+Date: 2026-12-13
+Stage: build
+Type: SLICE
+What: Added composite UNIQUE indexes via EF Core migration AddUniqueScoreAndReportIndexes, extracted DeploymentScores with batched upsert and SSR prerender write guard on DeployCompare (R-016, TC-002), restored explicit Generate/Regenerate button with max-5 cap, cached recall, missing-score guard, and StateHasChanged fix on DeployReports (R-017, TC-003), and hardened GeminiHeroReportService with 30s timeout, key short-circuit, sanitized logging, and 2xx-only JSON retry.
+Why: Implemented SPEC.md to_build requirements R-016 and R-017 and resolved deferred clarity items TC-002 and TC-003.
+Basis: ACTUAL
+Evidence: commit dbf0ab5; 6-project solution build succeeded (0 warnings, 0 errors); dotnet test passed 38/38 (0 failed, 0 skipped, 62ms).
+Traces: R-016, R-017, R-018, R-020, L-009
+Status: active
+
+## L-011 Remap local Docker Postgres host port from 5433 to 5434
+
+Date: 2026-12-13
+Stage: build
+Type: DECISION
+What: Changed default local Docker PostgreSQL host port from 5433 to 5434 in docker-compose.yml, SuperHeroOpsDbContextOptionsFactory.cs, .env.example, SPEC.md, and PostgresTestFixture.cs.
+Why: Avoid host port collision with sibling container force-postgres already bound to 127.0.0.1:5433 while keeping superheroops-postgres-data volume intact.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-13 ("Go with 2. Can we change the default port for this app so it doesn't interfere with the other?"); docker ps showed force-postgres on 5433.
+Traces: R-008, R-010, L-008
+Status: active

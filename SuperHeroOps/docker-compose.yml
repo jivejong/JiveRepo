@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: superheroops
       POSTGRES_PASSWORD: superheroops
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - superheroops-postgres-data:/var/lib/postgresql/data
 

@@ -10,7 +10,7 @@ public static class SuperHeroOpsDbContextOptionsFactory
 
     // Matches docker-compose.yml at the repo root.
     private const string LocalDevDefaultConnectionString =
-        "Host=localhost;Port=5433;Database=superheroops;Username=superheroops;Password=superheroops";
+        "Host=localhost;Port=5434;Database=superheroops;Username=superheroops;Password=superheroops";
 
     public static string ResolveConnectionString()
         => Environment.GetEnvironmentVariable(ConnectionStringEnvVar) is { Length: > 0 } fromEnv
