@@ -1,6 +1,6 @@
 .PHONY: dev-up dev-down dev-reset attack attack-all separability pathology-check landing-check \
         transform lint-sql feature-crosscheck sample-partition triage triage-eval-sample eval baseline-reference \
-        reconcile coverage dashboard dagster docs fmt test console console-web
+        reconcile coverage dashboard dagster docs fmt test console console-web freshness
 
 TOPIC := attack.events
 
@@ -115,6 +115,11 @@ transform:
 	uv run python -c "import duckdb; from services.triage.store import ensure_table; ensure_table(duckdb.connect('data/warehouse.duckdb'))"
 	cd transform && uv run --project .. dbt deps --profiles-dir .
 	cd transform && uv run --project .. dbt build --profiles-dir .
+
+# How old the newest landed event is: warns after 1 hour, errors after 6
+# (docs/02). Not part of `test`, since a local corpus is usually hours old.
+freshness:
+	cd transform && uv run --project .. dbt source freshness --profiles-dir .
 
 # Scores + triages sessions at or above the threat threshold: rule-based
 # baseline always, LLM too when GEMINI_API_KEY is set (docs/04's zero-

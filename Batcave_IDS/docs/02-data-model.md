@@ -554,7 +554,15 @@ fall below threshold, that is a real detector failure mode worth writing up, not
   `assert_no_negative_durations.sql`, `assert_threat_score_bounds.sql`,
   `assert_session_ordering_preserved.sql`
 
-**Source freshness:** `warn_after: 1 hour`, `error_after: 6 hours`.
+`assert_no_future_timestamps` fails on a `received_at` more than 5 minutes ahead of the build. It
+skips quarantined request rows: the clock-skew pathology stamps about 1% of requests an hour ahead
+on purpose, and staging already flags and counts those.
+
+**Source freshness:** `warn_after: 1 hour`, `error_after: 6 hours`, on the newest `received_at` of
+the landed `request`, `attempt` and `attack_run` files (`models/staging/sources.yml`). Check it with
+`make freshness`, which runs `dbt source freshness`; neither `dbt build` nor `make test` does, since
+a local corpus is usually hours old. Rows stamped more than a minute past their landing time are
+left out, so a skewed row can't make old data look current.
 
 **Schema drift:** assert every distinct `schema_version` is in a known-versions list.
 

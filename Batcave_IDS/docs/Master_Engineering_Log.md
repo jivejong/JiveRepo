@@ -563,6 +563,9 @@ Step 10 (12-13): the console accepts only the SPA, survives a Gemini failure and
 sessions; bodies and replies are capped; the simulator and finale report their failures. `chat_turn`
 gains a `fallback` field.
 
+Step 11 (12-13): `make freshness` and a future-timestamp test now exist. The clock-skew pathology
+moves `received_at`, not `client_ts` as the plan said, so both leave the quarantined rows out.
+
 ## Reference
 
 ### LLM results history (same 36 pinned sessions, as published)

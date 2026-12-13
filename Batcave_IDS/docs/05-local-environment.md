@@ -230,6 +230,7 @@ attack          run the simulator once: VILLAIN=<slug> [TIME_SCALE=<factor>]
 attack-all      run all twelve villains sequentially
 separability    run the villain-separability harness (Phase 3 checkpoint)
 transform       dbt deps && dbt run && dbt test
+freshness       age of the newest landed event: warns after 1 hour, errors after 6
 triage          score sessions, call LLM (or baseline), write orders + evaluations
 eval            print the triage accuracy report
 baseline-reference  rebuild the baseline's fixed villain profiles (changes every baseline number)

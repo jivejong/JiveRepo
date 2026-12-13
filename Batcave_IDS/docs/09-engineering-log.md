@@ -1523,3 +1523,25 @@ SPEC.audit's decisions.
 clean on the changed models, `node --check` on the SPA script. `dbt build` 97/97 from the committed
 sample in a scratch warehouse, and again with a `chat_turn` file that has `fallback` beside the sample
 files that don't. No Docker, no Gemini calls, and the SPA was not clicked through in a browser.
+
+---
+
+## The freshness and future-timestamp checks docs/02 promised
+
+**What was wrong (audit doc gap 14).** docs/02 listed source freshness and
+`assert_no_future_timestamps`. Neither existed.
+
+**The plan had the pathology backwards.** It said to check `received_at` and not `client_ts`, "which
+the clock-skew pathology makes deliberately future". The honeypot moves `received_at`: an hour ahead
+on about 1% of requests (23 of 6,159 rows landed locally). A test on every row would have failed
+`make transform` for most of the hour after an attack. Decided with the user: skip quarantined rows.
+
+**Fixed (2026-12-13, plan step 11).**
+- `assert_no_future_timestamps` covers all five event kinds, without quarantined request rows.
+- `make freshness` runs `dbt source freshness` over `request`, `attempt` and `attack_run`. Those
+  sources are declared only for this; models still read through `raw_events`. Skewed rows are
+  filtered out, or one would hide up to an hour of staleness.
+
+**Verified.** pytest 403, ruff and sqlfluff clean, `dbt build` 98/98 from the committed sample in a
+scratch warehouse, and again on a copy re-stamped to now with one row an hour ahead. Freshness passed
+just-landed data, warned at 1.5 hours and errored at 6.5.

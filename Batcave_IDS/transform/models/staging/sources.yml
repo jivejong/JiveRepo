@@ -1,0 +1,28 @@
+version: 2
+
+# The consumer's landed Parquet, declared so `dbt source freshness` (`make
+# freshness`) has something to measure. No model reads these through source():
+# staging goes through the raw_events macro, which also copes with a kind that
+# has no files yet.
+#
+# Only the kinds every simulator run produces. chat_turn and counterstrike come
+# from console sessions alone, so they would read as stale on a working pipeline.
+sources:
+  - name: landing
+    config:
+      meta:
+        external_location: >-
+          read_parquet('{{ var("data_root", "../data") }}/raw/{name}/**/*.parquet',
+          union_by_name = true)
+      loaded_at_field: received_at
+      freshness:
+        warn_after: {count: 1, period: hour}
+        error_after: {count: 6, period: hour}
+        # Rows stamped in the future are left out. The clock-skew pathology
+        # moves received_at an hour ahead (the rows staging quarantines), and
+        # counting one would make an hour-old landing zone look current.
+        filter: "received_at <= landed_at + interval 1 minute"
+    tables:
+      - name: request
+      - name: attempt
+      - name: attack_run
