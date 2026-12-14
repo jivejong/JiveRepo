@@ -10,6 +10,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     List<JobApplication> findByCandidateIdAndRequisitionId(UUID candidateId, UUID requisitionId);
 
+    List<JobApplication> findByRequisitionIdOrderByCreatedAtDesc(UUID requisitionId);
+
     List<JobApplication> findByRequisitionIdInAndCurrentStage(
             Collection<UUID> requisitionIds, PipelineStage currentStage);
 

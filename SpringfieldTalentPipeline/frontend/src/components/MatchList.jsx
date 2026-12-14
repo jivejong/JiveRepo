@@ -11,7 +11,13 @@ import CandidateProfile, { ProfileToggle } from './CandidateProfile.jsx';
  * matching the same term. Re-sorting here would hide the behaviour this screen exists to show, so
  * the rank is printed alongside each row and nothing is reordered.
  */
-export default function MatchList({ requisition, onSelect, selectedCandidateId, disabled }) {
+export default function MatchList({
+  requisition,
+  onSelect,
+  selectedCandidateId,
+  appliedIds,
+  disabled,
+}) {
   const [matches, setMatches] = useState([]);
   const [state, setState] = useState('loading');
   const [error, setError] = useState(null);
@@ -56,34 +62,40 @@ export default function MatchList({ requisition, onSelect, selectedCandidateId, 
             {matches.length} ranked {matches.length === 1 ? 'match' : 'matches'}
           </p>
           <ol className="matches" data-testid="matches-list">
-            {matches.map((match) => (
-              <li key={match.candidateId} data-testid="match-row">
-                <div className="match-main">
-                  <span className="name">{match.name}</span>
-                  <span className="occupation">{match.occupation ?? 'Occupation not on record'}</span>
-                </div>
-                <ProfileToggle
-                  open={profileId === match.candidateId}
-                  onClick={() =>
-                    setProfileId(profileId === match.candidateId ? null : match.candidateId)
-                  }
-                />
-                <span className="rank" title="ts_rank score">
-                  {match.rank.toFixed(5)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onSelect(match)}
-                  disabled={disabled || selectedCandidateId === match.candidateId}
-                  data-testid={`apply-${match.externalId}`}
-                >
-                  {selectedCandidateId === match.candidateId ? 'Applied' : 'Apply'}
-                </button>
-                {profileId === match.candidateId && (
-                  <CandidateProfile candidateId={match.candidateId} />
-                )}
-              </li>
-            ))}
+            {matches.map((match) => {
+              const applied =
+                selectedCandidateId === match.candidateId || appliedIds.has(match.candidateId);
+              return (
+                <li key={match.candidateId} data-testid="match-row">
+                  <div className="match-main">
+                    <span className="name">{match.name}</span>
+                    <span className="occupation">
+                      {match.occupation ?? 'Occupation not on record'}
+                    </span>
+                  </div>
+                  <ProfileToggle
+                    open={profileId === match.candidateId}
+                    onClick={() =>
+                      setProfileId(profileId === match.candidateId ? null : match.candidateId)
+                    }
+                  />
+                  <span className="rank" title="ts_rank score">
+                    {match.rank.toFixed(5)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(match)}
+                    disabled={disabled || applied}
+                    data-testid={`apply-${match.externalId}`}
+                  >
+                    {applied ? 'Applied' : 'Apply'}
+                  </button>
+                  {profileId === match.candidateId && (
+                    <CandidateProfile candidateId={match.candidateId} />
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </>
       )}

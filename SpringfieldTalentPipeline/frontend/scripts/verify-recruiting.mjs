@@ -114,6 +114,45 @@ await openRow(FIRST).getByTestId('fill-requisition').click();
 await visible('matches-list');
 check('Fill opens that requisition', (await testId('requisition-title').innerText()) === FIRST);
 
+console.log('\n4b. Leave an application half way, then resume it');
+await moeRow().getByRole('button', { name: 'Apply' }).click();
+await visible('fit-result', AI_TIMEOUT);
+await testId('nav-forward').click();
+await visible('interview-result', AI_TIMEOUT);
+const assessment = await testId('interview-assessment').innerText();
+await testId('restart').click();
+await openRow(FIRST).getByTestId('fill-requisition').click();
+await visible('applicants');
+const waiting = testId('applicant-row').filter({ hasText: 'SOURCED' });
+// The list from the last visit shows until the new one arrives.
+await waiting.first().waitFor({ timeout: 15000 });
+check('the application is listed with its stage', (await waiting.count()) === 1);
+check(
+  'its match row says Applied and cannot apply again',
+  await moeRow().getByRole('button', { name: 'Applied' }).isDisabled(),
+);
+await page.screenshot({ path: `${SHOTS}2b-applicants.png`, fullPage: true });
+let generations = 0;
+const countGenerations = (r) => {
+  if (r.method() === 'POST' && r.url().endsWith('/mock-interview')) generations += 1;
+};
+page.on('request', countGenerations);
+await waiting.getByTestId('continue-application').click();
+await visible('fit-result', AI_TIMEOUT);
+check('Continue reopens the fit score from cache', (await testId('fit-origin').innerText()) === 'from cache');
+await testId('nav-forward').click();
+await visible('interview-result');
+check(
+  'with the stored interview, not a new one',
+  (await testId('interview-assessment').innerText()) === assessment && generations === 0,
+  `${generations} generation(s)`,
+);
+page.off('request', countGenerations);
+await testId('nav-reject').click();
+await testId('applicant-stage').filter({ hasText: 'SOURCED' }).waitFor({ state: 'detached', timeout: 15000 });
+await moeRow().getByRole('button', { name: 'Apply', exact: true }).waitFor({ timeout: 15000 });
+check('a rejected application has nothing to continue', (await testId('continue-application').count()) === 0);
+
 console.log('\n5. Add from search to an open requisition, then reject from the interview page');
 await testId('restart').click();
 await visible('open-requisitions');

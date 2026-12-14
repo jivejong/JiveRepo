@@ -1,13 +1,17 @@
 package com.jivejong.springfieldtalentpipeline.web;
 
+import com.jivejong.springfieldtalentpipeline.pipeline.JobApplication;
 import com.jivejong.springfieldtalentpipeline.pipeline.PipelineService;
+import com.jivejong.springfieldtalentpipeline.pipeline.PipelineStage;
 import com.jivejong.springfieldtalentpipeline.requisition.Requisition;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionMatchingService;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionService;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionStatus;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -83,6 +87,14 @@ public class RequisitionController {
             String characterStatus,
             double rank) {}
 
+    public record ApplicantResponse(
+            UUID id,
+            UUID candidateId,
+            String candidateName,
+            PipelineStage currentStage,
+            Set<PipelineStage> allowedNextStages,
+            Instant createdAt) {}
+
     @PostMapping
     public ResponseEntity<RequisitionResponse> create(@RequestBody CreateRequisitionRequest request) {
         Requisition saved = requisitions.create(
@@ -139,6 +151,23 @@ public class RequisitionController {
                         match.getOccupation(),
                         match.getCharacterStatus(),
                         match.getRank()))
+                .toList();
+    }
+
+    /** The applications made to this requisition, newest first. */
+    @GetMapping("/{id}/applications")
+    public List<ApplicantResponse> applications(@PathVariable UUID id) {
+        return pipeline.applicants(id).stream()
+                .map(applicant -> {
+                    JobApplication application = applicant.application();
+                    return new ApplicantResponse(
+                            application.getId(),
+                            application.getCandidateId(),
+                            applicant.candidateName(),
+                            application.getCurrentStage(),
+                            pipeline.allowedNextStages(application.getId()),
+                            application.getCreatedAt());
+                })
                 .toList();
     }
 

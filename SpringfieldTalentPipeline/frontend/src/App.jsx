@@ -3,6 +3,7 @@ import { api, STAGE } from './lib/api.js';
 import titleImage from '../images/Springfield.png';
 import OpeningPage from './components/OpeningPage.jsx';
 import MatchList from './components/MatchList.jsx';
+import Applicants, { useApplicants } from './components/Applicants.jsx';
 import FitScore from './components/FitScore.jsx';
 import Interview from './components/Interview.jsx';
 import PipelineActions from './components/PipelineActions.jsx';
@@ -48,6 +49,13 @@ export default function App() {
   // next one.
   const restartCount = useRef(0);
 
+  const applicants = useApplicants(requisition?.id, page === 'applications', application?.id);
+  const appliedIds = new Set(
+    applicants.list
+      .filter((a) => a.currentStage !== STAGE.REJECTED && a.currentStage !== STAGE.WITHDRAWN)
+      .map((a) => a.candidateId),
+  );
+
   function showPage(next) {
     setPage(next);
     window.scrollTo(0, 0);
@@ -81,6 +89,35 @@ export default function App() {
       await startApplication(target, chosen);
     } catch (cause) {
       throw new Error(applicationError(cause, chosen.name));
+    }
+  }
+
+  /** Picks up an application made earlier, with its stored interview if it has one. */
+  async function resume(applicant) {
+    if (applicant.id === application?.id) {
+      showPage('fit');
+      return;
+    }
+    clearApplication();
+    const restartCountAtStart = restartCount.current;
+    setApplyState('loading');
+    try {
+      const sessions = await api.mockInterviews(applicant.id);
+      const latest = sessions.find((session) => session.status === 'GENERATED');
+      const stored = latest && (await api.interviewSession(latest.sessionId));
+      if (restartCountAtStart !== restartCount.current) return;
+      if (stored) {
+        setInterview(stored);
+        setInterviewState('ready');
+      }
+      setCandidate({ candidateId: applicant.candidateId, name: applicant.candidateName });
+      setApplication({ ...applicant, requisitionTitle: requisition.title });
+      setApplyState('idle');
+      showPage('fit');
+    } catch (cause) {
+      if (restartCountAtStart !== restartCount.current) return;
+      setApplyError(cause.message);
+      setApplyState('error');
     }
   }
 
@@ -199,9 +236,21 @@ export default function App() {
         )}
 
         {requisition && (
+          <Applicants
+            applicants={applicants.list}
+            error={applicants.error}
+            onContinue={resume}
+            isDisabled={(applicant) =>
+              applyState === 'loading' || Boolean(application && application.id !== applicant.id)
+            }
+          />
+        )}
+
+        {requisition && (
           <MatchList
             requisition={requisition}
             onSelect={apply}
+            appliedIds={appliedIds}
             selectedCandidateId={candidate?.candidateId}
             disabled={applyState === 'loading' || Boolean(application)}
           />

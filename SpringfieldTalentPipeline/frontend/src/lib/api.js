@@ -79,6 +79,14 @@ export const api = {
   matches: (requisitionId, signal) =>
     request(`/api/requisitions/${requisitionId}/matches`, { signal }),
 
+  applicants: (requisitionId, signal) =>
+    request(`/api/requisitions/${requisitionId}/applications`, { signal }),
+
+  /** Stored interviews, newest first; reading one costs no tokens. */
+  mockInterviews: (applicationId) => request(`/api/applications/${applicationId}/mock-interviews`),
+
+  interviewSession: (sessionId) => request(`/api/mock-interviews/${sessionId}`),
+
   createApplication: (candidateId, requisitionId) =>
     request('/api/applications', {
       method: 'POST',

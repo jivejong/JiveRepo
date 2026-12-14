@@ -182,15 +182,37 @@ public class PipelineService {
     public Map<UUID, List<String>> hiredNames(Collection<UUID> requisitionIds) {
         List<JobApplication> hires = applications.findByRequisitionIdInAndCurrentStage(
                 requisitionIds, PipelineStage.HIRED);
-        Map<UUID, String> names = candidates
-                .findAllById(hires.stream().map(JobApplication::getCandidateId).toList())
-                .stream()
-                .collect(Collectors.toMap(Candidate::getId, Candidate::getName));
+        Map<UUID, String> names = candidateNames(hires);
         return hires.stream()
                 .collect(Collectors.groupingBy(
                         JobApplication::getRequisitionId,
                         Collectors.mapping(
                                 hire -> names.get(hire.getCandidateId()), Collectors.toList())));
+    }
+
+    /** An application with the name of the person who made it. */
+    public record Applicant(JobApplication application, String candidateName) {}
+
+    /** Everyone who has applied to a requisition, newest first; an unknown requisition is a 404. */
+    @Transactional(readOnly = true)
+    public List<Applicant> applicants(UUID requisitionId) {
+        if (!requisitions.existsById(requisitionId)) {
+            throw new NoSuchElementException("No requisition " + requisitionId);
+        }
+        List<JobApplication> found =
+                applications.findByRequisitionIdOrderByCreatedAtDesc(requisitionId);
+        Map<UUID, String> names = candidateNames(found);
+        return found.stream()
+                .map(application ->
+                        new Applicant(application, names.get(application.getCandidateId())))
+                .toList();
+    }
+
+    private Map<UUID, String> candidateNames(List<JobApplication> of) {
+        return candidates
+                .findAllById(of.stream().map(JobApplication::getCandidateId).toList())
+                .stream()
+                .collect(Collectors.toMap(Candidate::getId, Candidate::getName));
     }
 
     /** A machine rehydrated to an application's stored stage. */

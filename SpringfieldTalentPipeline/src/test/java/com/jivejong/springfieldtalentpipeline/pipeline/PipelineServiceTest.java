@@ -243,4 +243,29 @@ class PipelineServiceTest {
         assertThatThrownBy(() -> service.transition(UUID.randomUUID(), PipelineStage.SCREENING, null))
                 .isInstanceOf(NoSuchElementException.class);
     }
+
+    @Test
+    void applicantsCarryTheNameOfWhoApplied() {
+        Candidate moe = mock(Candidate.class);
+        when(moe.getId()).thenReturn(CANDIDATE_ID);
+        when(moe.getName()).thenReturn("Moe Szyslak");
+        when(requisitions.existsById(REQUISITION_ID)).thenReturn(true);
+        when(applications.findByRequisitionIdOrderByCreatedAtDesc(REQUISITION_ID))
+                .thenReturn(List.of(applicationAt(PipelineStage.SCREENING)));
+        when(candidates.findAllById(List.of(CANDIDATE_ID))).thenReturn(List.of(moe));
+
+        assertThat(service.applicants(REQUISITION_ID))
+                .singleElement()
+                .satisfies(applicant -> {
+                    assertThat(applicant.candidateName()).isEqualTo("Moe Szyslak");
+                    assertThat(applicant.application().getCurrentStage())
+                            .isEqualTo(PipelineStage.SCREENING);
+                });
+    }
+
+    @Test
+    void applicantsOfAnUnknownRequisitionAreNotFound() {
+        assertThatThrownBy(() -> service.applicants(UUID.randomUUID()))
+                .isInstanceOf(NoSuchElementException.class);
+    }
 }

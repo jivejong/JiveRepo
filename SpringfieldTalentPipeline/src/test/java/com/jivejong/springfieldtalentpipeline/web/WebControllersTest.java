@@ -413,4 +413,28 @@ class WebControllersTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("GENERATED"));
     }
+
+    @Test
+    void aRequisitionsApplicationsAreListedWithStageAndName() throws Exception {
+        UUID reqId = UUID.randomUUID();
+        UUID appId = UUID.randomUUID();
+        JobApplication application = new JobApplication(UUID.randomUUID(), reqId, Instant.now());
+        ReflectionTestUtils.setField(application, "id", appId);
+        when(pipelineService.applicants(reqId))
+                .thenReturn(List.of(new PipelineService.Applicant(application, "Moe Szyslak")));
+        when(pipelineService.allowedNextStages(appId)).thenReturn(Set.of(PipelineStage.SCREENING));
+
+        mockMvc.perform(get("/api/requisitions/{id}/applications", reqId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(appId.toString()))
+                .andExpect(jsonPath("$[0].candidateName").value("Moe Szyslak"))
+                .andExpect(jsonPath("$[0].currentStage").value("SOURCED"))
+                .andExpect(jsonPath("$[0].allowedNextStages[0]").value("SCREENING"));
+
+        UUID unknown = UUID.randomUUID();
+        when(pipelineService.applicants(unknown))
+                .thenThrow(new NoSuchElementException("No requisition"));
+        mockMvc.perform(get("/api/requisitions/{id}/applications", unknown))
+                .andExpect(status().isNotFound());
+    }
 }
