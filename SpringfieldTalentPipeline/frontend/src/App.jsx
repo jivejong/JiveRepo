@@ -35,9 +35,9 @@ export default function App() {
   const [interviewError, setInterviewError] = useState(null);
   // Bumped on restart so a generation still in flight for the old application can't land on the
   // next one.
-  const session = useRef(0);
+  const restartCount = useRef(0);
 
-  function go(next) {
+  function showPage(next) {
     setPage(next);
     window.scrollTo(0, 0);
   }
@@ -50,7 +50,7 @@ export default function App() {
       const created = await api.createApplication(match.candidateId, requisition.id);
       setApplication({ ...created, requisitionTitle: requisition.title });
       setApplyState('idle');
-      go('fit');
+      showPage('fit');
     } catch (cause) {
       // A 409 here means this candidate already has an active application on this requisition,
       // which is a legitimate answer rather than a fault - say so plainly.
@@ -65,16 +65,16 @@ export default function App() {
   }
 
   async function generateInterview() {
-    const mine = session.current;
+    const restartCountAtStart = restartCount.current;
     setInterviewState('loading');
     setInterviewError(null);
     try {
       const result = await api.mockInterview(application.id);
-      if (mine !== session.current) return;
+      if (restartCountAtStart !== restartCount.current) return;
       setInterview(result);
       setInterviewState('ready');
     } catch (cause) {
-      if (mine !== session.current) return;
+      if (restartCountAtStart !== restartCount.current) return;
       setInterviewError(cause.message);
       setInterviewState('error');
     }
@@ -83,11 +83,11 @@ export default function App() {
   /** Step 3's button. An existing transcript is shown as-is rather than paying for another. */
   function openInterview() {
     if (!interview && interviewState !== 'loading') generateInterview();
-    go('interview');
+    showPage('interview');
   }
 
   function restart() {
-    session.current += 1;
+    restartCount.current += 1;
     setRequisition(null);
     setCandidate(null);
     setApplication(null);
@@ -96,23 +96,23 @@ export default function App() {
     setInterview(null);
     setInterviewState('idle');
     setInterviewError(null);
-    go('applications');
+    showPage('applications');
   }
 
   const nav = {
     applications: {
-      forward: application && { label: 'Continue to fit score →', onClick: () => go('fit') },
+      forward: application && { label: 'Continue to fit score →', onClick: () => showPage('fit') },
     },
     fit: {
-      back: { label: '← Back to applications', onClick: () => go('applications') },
+      back: { label: '← Back to applications', onClick: () => showPage('applications') },
       forward: { label: 'Generate interview', onClick: openInterview },
     },
     interview: {
-      back: { label: '← Back to fit score', onClick: () => go('fit') },
-      forward: { label: 'Go to decision →', onClick: () => go('decision') },
+      back: { label: '← Back to fit score', onClick: () => showPage('fit') },
+      forward: { label: 'Go to decision →', onClick: () => showPage('decision') },
     },
     decision: {
-      back: { label: '← Back to interview', onClick: () => go('interview') },
+      back: { label: '← Back to interview', onClick: () => showPage('interview') },
     },
   }[page];
 

@@ -70,9 +70,7 @@ public class OfferService {
     }
 
     private JobApplication applicationAtOffer(UUID applicationId) {
-        JobApplication application = applications
-                .findById(applicationId)
-                .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
+        JobApplication application = JobApplicationRepository.requireById(applications, applicationId);
 
         // An offer only means anything at OFFER. Refusing here mirrors the transition endpoint's own
         // 409 rather than inventing a second way to describe an illegal move.

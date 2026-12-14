@@ -54,9 +54,7 @@ public class MockInterviewService {
     public record InterviewResult(MockInterviewSession session, GeminiClient.TokenUsage usage) {}
 
     public InterviewResult generate(UUID applicationId) {
-        JobApplication application = applications
-                .findById(applicationId)
-                .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
+        JobApplication application = JobApplicationRepository.requireById(applications, applicationId);
         Candidate candidate = loadCandidate(application);
         Requisition requisition = loadRequisition(application);
 

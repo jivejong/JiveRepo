@@ -47,7 +47,7 @@ export default function OfferForm({ application, candidate, onBeforeSubmit, onDe
   }
 
   return (
-    <div className="probe" data-testid="offer-form">
+    <div className="offer-form" data-testid="offer-form">
       <p className="hint">
         Extend an offer to {candidate.name}. Enter an annual salary — acceptance is decided against
         national wage data for their occupation, not by a model, so the same number always gives the
@@ -89,10 +89,10 @@ export function OfferOutcome({ offer }) {
   const accepted = offer.decision === 'ACCEPTED';
   return (
     <div
-      className={accepted ? 'rejected offer-accepted' : 'rejected'}
+      className={accepted ? 'offer-outcome offer-accepted' : 'offer-outcome'}
       data-testid="offer-outcome"
     >
-      <p className="rejected-code" data-testid="offer-decision">
+      <p className="offer-decision" data-testid="offer-decision">
         Offer {money.format(offer.offerAmount)} — {accepted ? 'ACCEPTED' : 'DECLINED'}
       </p>
       <p data-testid="offer-rationale">{offer.decisionRationale}</p>

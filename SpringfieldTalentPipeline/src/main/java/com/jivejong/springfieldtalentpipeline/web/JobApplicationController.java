@@ -345,7 +345,7 @@ public class JobApplicationController {
      * /transition.
      */
     @PostMapping("/{id}/offer")
-    public ResponseEntity<OfferResponse> offer(
+    public ResponseEntity<OfferResponse> extendOffer(
             @PathVariable UUID id, @RequestBody OfferRequest request) {
         OfferService.OfferResult result = offers.extendOffer(id, request.offerAmount());
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -357,7 +357,7 @@ public class JobApplicationController {
 
     /** The offer decision for this application, if one has been made. */
     @GetMapping("/{id}/offer")
-    public OfferResponse offer(@PathVariable UUID id) {
+    public OfferResponse getOffer(@PathVariable UUID id) {
         OfferDecision decision = offers
                 .findForApplication(id)
                 .orElseThrow(() -> new NoSuchElementException("No offer made for application " + id));

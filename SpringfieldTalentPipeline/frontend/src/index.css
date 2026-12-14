@@ -160,18 +160,18 @@ ol.turns li { border: none; padding: 0.4rem 0 0.7rem; }
 .answer { margin: 0; opacity: 0.9; }
 .assessment { border-top: 1px solid rgba(128, 128, 128, 0.25); margin-top: 0.5rem; }
 
-.probe { margin-top: 0.9rem; border-top: 1px dashed rgba(128, 128, 128, 0.4); padding-top: 0.8rem; }
-.rejected {
+.offer-form { margin-top: 0.9rem; border-top: 1px dashed rgba(128, 128, 128, 0.4); padding-top: 0.8rem; }
+.offer-outcome {
   margin-top: 0.7rem; padding: 0.7rem 0.85rem; border-radius: 6px;
   background: #fdf3e7; border: 1px solid #e6c9a3; color: #6b4310;
 }
 @media (prefers-color-scheme: dark) {
-  .rejected { background: #2e2415; border-color: #6b512c; color: #f0d5ae; }
+  .offer-outcome { background: #2e2415; border-color: #6b512c; color: #f0d5ae; }
 }
-.rejected-code { font-weight: 700; margin: 0 0 0.3rem; }
-.rejected dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.85rem; }
-.rejected dt { font-weight: 600; opacity: 0.8; }
-.rejected dd { margin: 0; font-variant-numeric: tabular-nums; }
+.offer-decision { font-weight: 700; margin: 0 0 0.3rem; }
+.offer-outcome dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.85rem; }
+.offer-outcome dt { font-weight: 600; opacity: 0.8; }
+.offer-outcome dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 .pulse {
   display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.45rem;

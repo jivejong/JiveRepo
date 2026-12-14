@@ -72,9 +72,7 @@ public class AiCandidateProfileService {
      * through is recovered below by returning whatever the winner stored.
      */
     public ProfileResult generateOrGet(UUID applicationId, boolean refresh) {
-        JobApplication application = applications
-                .findById(applicationId)
-                .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
+        JobApplication application = JobApplicationRepository.requireById(applications, applicationId);
         Requisition requisition = requisitions
                 .findById(application.getRequisitionId())
                 .orElseThrow(() -> new NoSuchElementException(

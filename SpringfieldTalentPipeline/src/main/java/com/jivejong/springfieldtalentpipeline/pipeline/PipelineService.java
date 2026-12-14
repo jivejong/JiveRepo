@@ -83,9 +83,7 @@ public class PipelineService {
      */
     @Transactional
     public JobApplication transition(UUID applicationId, PipelineStage requestedStage, String note) {
-        JobApplication application = applications
-                .findById(applicationId)
-                .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
+        JobApplication application = JobApplicationRepository.requireById(applications, applicationId);
         PipelineStage current = application.getCurrentStage();
 
         StateMachine<PipelineStage, PipelineEvent> machine = machineAt(current);
@@ -144,9 +142,7 @@ public class PipelineService {
     /** Stages currently reachable, straight from the machine's configuration. */
     @Transactional(readOnly = true)
     public Set<PipelineStage> allowedNextStages(UUID applicationId) {
-        JobApplication application = applications
-                .findById(applicationId)
-                .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
+        JobApplication application = JobApplicationRepository.requireById(applications, applicationId);
         StateMachine<PipelineStage, PipelineEvent> machine = machineAt(application.getCurrentStage());
         try {
             return Set.copyOf(
@@ -158,9 +154,7 @@ public class PipelineService {
 
     @Transactional(readOnly = true)
     public JobApplication get(UUID applicationId) {
-        return applications
-                .findById(applicationId)
-                .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
+        return JobApplicationRepository.requireById(applications, applicationId);
     }
 
     @Transactional(readOnly = true)
