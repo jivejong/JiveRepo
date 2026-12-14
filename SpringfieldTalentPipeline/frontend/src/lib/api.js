@@ -1,7 +1,7 @@
 /**
  * Thin API layer.
  *
- * Every path is relative so Vite's dev proxy forwards it to Spring Boot on 8080 and the browser
+ * Every path is relative so Vite's dev proxy forwards it to Spring Boot on 8081 and the browser
  * only ever sees same-origin requests - no CORS handling anywhere in the app or the backend.
  *
  * The important distinction this layer preserves: a non-OK response with a parsed body is not the

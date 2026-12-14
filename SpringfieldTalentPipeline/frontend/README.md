@@ -16,7 +16,7 @@ second Gemini call.
 
 ## Running
 
-The Spring Boot API must be running on port 8080 first (`../gradlew bootRun`).
+The Spring Boot API must be running on port 8081 first (`../gradlew bootRun`).
 
 ```bash
 npm install
@@ -78,7 +78,7 @@ second Gemini call, extend offer, and New requisition.
 
 ## Conventions
 
-- **The proxy is the CORS answer.** `vite.config.js` forwards `/api` to `localhost:8080`, so the
+- **The proxy is the CORS answer.** `vite.config.js` forwards `/api` to `localhost:8081`, so the
   browser only ever makes same-origin requests. No `@CrossOrigin` on the backend, no preflight.
   Keep new calls on relative paths (`/api/...`) and they inherit this for free.
 - **Four render states, not three.** loading / error / empty / results. The API returns `200` with

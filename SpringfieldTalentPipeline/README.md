@@ -20,9 +20,9 @@ With JDK 21 installed, Postgres running, and `config/local.yml` filled in (all t
 ./gradlew bootRun                                     # macOS / Linux
 .\gradlew.bat bootRun                                 # Windows
 
-curl http://localhost:8080/actuator/health            # expect "status":"UP" with db also UP
-curl -X POST http://localhost:8080/api/candidates/sync  # populate the pool, ~20–30s, first run only
-curl "http://localhost:8080/api/candidates?q=szyslak"
+curl http://localhost:8081/actuator/health            # expect "status":"UP" with db also UP
+curl -X POST http://localhost:8081/api/candidates/sync  # populate the pool, ~20–30s, first run only
+curl "http://localhost:8081/api/candidates?q=szyslak"
 ```
 
 ## Stack
@@ -84,7 +84,7 @@ The Gemini key is bound into `GeminiProperties`; an unset key leaves the app run
 Then check the app is up and actually talking to Postgres:
 
 ```bash
-curl http://localhost:8080/actuator/health
+curl http://localhost:8081/actuator/health
 ```
 
 A healthy response reports `"status":"UP"` with a `db` component also `UP`:
@@ -208,7 +208,7 @@ The last hop is not a button. At `OFFER` the pipeline waits for a salary, and th
 ## Syncing the candidate pool
 
 ```bash
-curl -X POST http://localhost:8080/api/candidates/sync
+curl -X POST http://localhost:8081/api/candidates/sync
 ```
 
 Pulls all ~1,182 characters and upserts them on `externalId`, so re-running updates rather than duplicates. It walks 60 pages serially with a 200ms pause between them: the API publishes no rate limit, but
@@ -251,9 +251,9 @@ Both were established against the live API rather than taken from its published 
 ## Finding candidates
 
 ```bash
-curl "http://localhost:8080/api/candidates"                 # whole pool, alphabetical (1,182)
-curl "http://localhost:8080/api/candidates?q=burns"         # name or occupation, case-insensitive
-curl "http://localhost:8080/api/candidates?q=bartender"
+curl "http://localhost:8081/api/candidates"                 # whole pool, alphabetical (1,182)
+curl "http://localhost:8081/api/candidates?q=burns"         # name or occupation, case-insensitive
+curl "http://localhost:8081/api/candidates?q=bartender"
 ```
 
 Plain substring matching (`ILIKE`), so `szys` finds the Szyslaks and partial words work. Each record carries a resolved `portraitUrl`. No matches is an empty array, not a 404.
@@ -265,24 +265,24 @@ literal substring, so `q=bartender tavern` matches nothing.
 
 ```bash
 # Create a job opening. targetKeywords is the full-text search query used for matching.
-curl -X POST http://localhost:8080/api/requisitions \
+curl -X POST http://localhost:8081/api/requisitions \
   -H 'Content-Type: application/json' -d '{"title":"Bartender","department":"Food & Beverage","targetKeywords":"bartender tavern bar drinks","hiringManager":"Marge Simpson"}'
 
 # Ranked candidate matches
-curl "http://localhost:8080/api/requisitions/{id}/matches?limit=10"
+curl "http://localhost:8081/api/requisitions/{id}/matches?limit=10"
 
 # Edit a requisition. Omitted fields are left alone. Changing targetKeywords re-ranks matching
 # AND marks every cached AI profile for this requisition stale.
-curl -X PATCH http://localhost:8080/api/requisitions/{id} \
+curl -X PATCH http://localhost:8081/api/requisitions/{id} \
   -H 'Content-Type: application/json' -d '{"targetKeywords":"mixologist cocktails craft spirits"}'
 
 # Create an application, then move it through the pipeline
-curl -X POST http://localhost:8080/api/applications \
+curl -X POST http://localhost:8081/api/applications \
   -H 'Content-Type: application/json' -d '{"candidateId":"...","requisitionId":"..."}'
-curl -X POST http://localhost:8080/api/applications/{id}/transition \
+curl -X POST http://localhost:8081/api/applications/{id}/transition \
   -H 'Content-Type: application/json' -d '{"toStage":"SCREENING","note":"Phone screen booked"}'
 
-curl http://localhost:8080/api/applications/{id}/history
+curl http://localhost:8081/api/applications/{id}/history
 ```
 
 ### Matching
@@ -326,9 +326,9 @@ enforced in the service layer rather than as a unique constraint, deliberately: 
 Needs `GEMINI_API_KEY` (or `gemini.api-key` in `config/local.yml`).
 
 ```bash
-curl -X POST http://localhost:8080/api/applications/{id}/ai-profile
-curl -X POST "http://localhost:8080/api/applications/{id}/ai-profile?refresh=true"
-curl http://localhost:8080/api/applications/{id}/ai-profile   # cached only, 404 if never generated
+curl -X POST http://localhost:8081/api/applications/{id}/ai-profile
+curl -X POST "http://localhost:8081/api/applications/{id}/ai-profile?refresh=true"
+curl http://localhost:8081/api/applications/{id}/ai-profile   # cached only, 404 if never generated
 ```
 
 The response says why it did or did not call the model - `CACHED`, `GENERATED_FIRST_TIME`, `REGENERATED_KEYWORDS_CHANGED`, `REGENERATED_ON_REQUEST` - and reports token usage when a
@@ -357,16 +357,16 @@ Instructing the model to pick the _lower_ band when a candidate sits between two
 
 ```bash
 # Generate an interview. One structured call produces the whole thing.
-curl -X POST http://localhost:8080/api/applications/{id}/mock-interview
+curl -X POST http://localhost:8081/api/applications/{id}/mock-interview
 
 # Every attempt for this application, newest first
-curl http://localhost:8080/api/applications/{id}/mock-interviews
+curl http://localhost:8081/api/applications/{id}/mock-interviews
 
 # One full transcript (costs no tokens - it is stored)
-curl http://localhost:8080/api/mock-interviews/{sessionId}
+curl http://localhost:8081/api/mock-interviews/{sessionId}
 
 # Your own verdict on it. sessionId is optional.
-curl -X POST http://localhost:8080/api/applications/{id}/feedback \
+curl -X POST http://localhost:8081/api/applications/{id}/feedback \
   -H 'Content-Type: application/json' -d '{"sessionId":"...","rating":1,"comments":"AI was generous."}'
 ```
 
@@ -396,7 +396,7 @@ Two instructions are load-bearing for character voice:
 Reaching `OFFER` pauses the pipeline for a real decision. The recruiter enters an annual salary and acceptance is decided **arithmetically against national wage data**: no model involved, so the same number always gives the same answer and the stored rationale is a statement of fact.
 
 ```bash
-curl -X POST http://localhost:8080/api/applications/{id}/offer \
+curl -X POST http://localhost:8081/api/applications/{id}/offer \
   -H 'Content-Type: application/json' -d '{"offerAmount":45000}'
 ```
 
@@ -429,10 +429,10 @@ A React front end in [`frontend/`](frontend/) walks the whole story across four 
 ```bash
 cd frontend
 npm install
-npm run dev            # http://localhost:5173 - needs the API running on 8080
+npm run dev            # http://localhost:5173 - needs the API running on 8081
 ```
 
-Vite proxies `/api` to `localhost:8080`, so the browser only ever makes same-origin requests and neither side needs CORS configuration.
+Vite proxies `/api` to `localhost:8081`, so the browser only ever makes same-origin requests and neither side needs CORS configuration.
 
 It is verified by driving real Chromium with Playwright rather than by trusting that a build succeeded: `npm run verify`, `verify:flow` and `verify:offer` assert against the live DOM and the actual network calls made, against real Gemini generations. See [`frontend/README.md`](frontend/README.md).
 
