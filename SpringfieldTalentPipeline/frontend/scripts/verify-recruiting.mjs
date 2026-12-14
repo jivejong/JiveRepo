@@ -117,6 +117,10 @@ await visible('open-requisitions');
 check('a hired requisition leaves the open list', (await openRow(SECOND).count()) === 0);
 await visible('closed-requisitions');
 check('and is listed as closed', (await closedRow(SECOND).count()) === 1);
+check(
+  'with the name of who was hired',
+  /Hired: Moe Szyslak/.test(await closedRow(SECOND).innerText()),
+);
 await page.screenshot({ path: `${SHOTS}3-closed-requisitions.png`, fullPage: true });
 
 console.log('\n7. Delete');

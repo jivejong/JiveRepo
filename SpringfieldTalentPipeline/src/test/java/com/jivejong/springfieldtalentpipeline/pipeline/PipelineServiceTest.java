@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.jivejong.springfieldtalentpipeline.candidate.Candidate;
 import com.jivejong.springfieldtalentpipeline.candidate.CandidateRepository;
 import com.jivejong.springfieldtalentpipeline.requisition.Requisition;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionRepository;
@@ -192,6 +193,21 @@ class PipelineServiceTest {
 
         assertThat(requisitions.findById(REQUISITION_ID).orElseThrow().getStatus())
                 .isEqualTo(RequisitionStatus.OPEN);
+    }
+
+    @Test
+    void hiredNamesAreGroupedByRequisition() {
+        Candidate moe = mock(Candidate.class);
+        when(moe.getId()).thenReturn(CANDIDATE_ID);
+        when(moe.getName()).thenReturn("Moe Szyslak");
+        when(applications.findByRequisitionIdInAndCurrentStage(
+                        List.of(REQUISITION_ID), PipelineStage.HIRED))
+                .thenReturn(List.of(applicationAt(PipelineStage.HIRED)));
+        when(candidates.findAllById(List.of(CANDIDATE_ID))).thenReturn(List.of(moe));
+
+        assertThat(service.hiredNames(List.of(REQUISITION_ID)))
+                .containsOnlyKeys(REQUISITION_ID)
+                .containsEntry(REQUISITION_ID, List.of("Moe Szyslak"));
     }
 
     @Test

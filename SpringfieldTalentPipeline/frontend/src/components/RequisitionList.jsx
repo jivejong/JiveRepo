@@ -21,6 +21,11 @@ export default function RequisitionList({ name, title, requisitions, state, erro
                   {[requisition.department, requisition.hiringManager].filter(Boolean).join(' · ')}
                   {` · opened ${requisition.openedDate}`}
                 </span>
+                {requisition.hiredCandidates.length > 0 && (
+                  <span className="occupation" data-testid="hired-candidates">
+                    Hired: {requisition.hiredCandidates.join(', ')}
+                  </span>
+                )}
               </div>
               {actions?.(requisition)}
             </li>

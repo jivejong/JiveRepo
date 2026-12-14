@@ -1,11 +1,13 @@
 package com.jivejong.springfieldtalentpipeline.web;
 
+import com.jivejong.springfieldtalentpipeline.pipeline.PipelineService;
 import com.jivejong.springfieldtalentpipeline.requisition.Requisition;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionMatchingService;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionService;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionStatus;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,11 +26,15 @@ public class RequisitionController {
 
     private final RequisitionService requisitions;
     private final RequisitionMatchingService matching;
+    private final PipelineService pipeline;
 
     public RequisitionController(
-            RequisitionService requisitions, RequisitionMatchingService matching) {
+            RequisitionService requisitions,
+            RequisitionMatchingService matching,
+            PipelineService pipeline) {
         this.requisitions = requisitions;
         this.matching = matching;
+        this.pipeline = pipeline;
     }
 
     public record CreateRequisitionRequest(
@@ -53,9 +59,10 @@ public class RequisitionController {
             String targetKeywords,
             String hiringManager,
             RequisitionStatus status,
-            LocalDate openedDate) {
+            LocalDate openedDate,
+            List<String> hiredCandidates) {
 
-        static RequisitionResponse of(Requisition requisition) {
+        static RequisitionResponse of(Requisition requisition, List<String> hiredCandidates) {
             return new RequisitionResponse(
                     requisition.getId(),
                     requisition.getTitle(),
@@ -63,7 +70,8 @@ public class RequisitionController {
                     requisition.getTargetKeywords(),
                     requisition.getHiringManager(),
                     requisition.getStatus(),
-                    requisition.getOpenedDate());
+                    requisition.getOpenedDate(),
+                    hiredCandidates);
         }
     }
 
@@ -83,19 +91,19 @@ public class RequisitionController {
                 request.targetKeywords(),
                 request.hiringManager(),
                 request.openedDate());
-        return ResponseEntity.status(HttpStatus.CREATED).body(RequisitionResponse.of(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
     }
 
     /** Requisitions in one status: the open ones unless asked otherwise. */
     @GetMapping
     public List<RequisitionResponse> list(
             @RequestParam(defaultValue = "OPEN") RequisitionStatus status) {
-        return requisitions.list(status).stream().map(RequisitionResponse::of).toList();
+        return toResponses(requisitions.list(status));
     }
 
     @GetMapping("/{id}")
     public RequisitionResponse get(@PathVariable UUID id) {
-        return RequisitionResponse.of(requisitions.get(id));
+        return toResponse(requisitions.get(id));
     }
 
     /**
@@ -109,7 +117,7 @@ public class RequisitionController {
     @PatchMapping("/{id}")
     public RequisitionResponse update(
             @PathVariable UUID id, @RequestBody UpdateRequisitionRequest request) {
-        return RequisitionResponse.of(requisitions.update(
+        return toResponse(requisitions.update(
                 id,
                 request.title(),
                 request.department(),
@@ -131,6 +139,20 @@ public class RequisitionController {
                         match.getOccupation(),
                         match.getCharacterStatus(),
                         match.getRank()))
+                .toList();
+    }
+
+    private RequisitionResponse toResponse(Requisition requisition) {
+        return toResponses(List.of(requisition)).getFirst();
+    }
+
+    /** Looks up the hires for the whole list at once rather than once per requisition. */
+    private List<RequisitionResponse> toResponses(List<Requisition> found) {
+        Map<UUID, List<String>> hired =
+                pipeline.hiredNames(found.stream().map(Requisition::getId).toList());
+        return found.stream()
+                .map(requisition -> RequisitionResponse.of(
+                        requisition, hired.getOrDefault(requisition.getId(), List.of())))
                 .toList();
     }
 }

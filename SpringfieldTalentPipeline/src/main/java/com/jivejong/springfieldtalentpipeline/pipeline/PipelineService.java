@@ -1,15 +1,18 @@
 package com.jivejong.springfieldtalentpipeline.pipeline;
 
+import com.jivejong.springfieldtalentpipeline.candidate.Candidate;
 import com.jivejong.springfieldtalentpipeline.candidate.CandidateRepository;
 import com.jivejong.springfieldtalentpipeline.requisition.Requisition;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionRepository;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionStatus;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.support.MessageBuilder;
@@ -172,6 +175,22 @@ public class PipelineService {
     public List<StageTransition> history(UUID applicationId) {
         JobApplicationRepository.requireExists(applications, applicationId);
         return transitions.findByApplicationIdOrderByTransitionedAtAsc(applicationId);
+    }
+
+    /** Names of the people hired into each of these requisitions; one with no hire is absent. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<String>> hiredNames(Collection<UUID> requisitionIds) {
+        List<JobApplication> hires = applications.findByRequisitionIdInAndCurrentStage(
+                requisitionIds, PipelineStage.HIRED);
+        Map<UUID, String> names = candidates
+                .findAllById(hires.stream().map(JobApplication::getCandidateId).toList())
+                .stream()
+                .collect(Collectors.toMap(Candidate::getId, Candidate::getName));
+        return hires.stream()
+                .collect(Collectors.groupingBy(
+                        JobApplication::getRequisitionId,
+                        Collectors.mapping(
+                                hire -> names.get(hire.getCandidateId()), Collectors.toList())));
     }
 
     /** A machine rehydrated to an application's stored stage. */
