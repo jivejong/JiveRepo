@@ -945,7 +945,7 @@ Why: The close-out found 19 MUST requirements with an untested clause. Testing t
 Basis: ACTUAL
 Evidence: user instruction "Add the tests." on 2026-12-14, answering the recommendation to accept R-029 and R-013.
 Traces: R-013, R-029
-Status: active
+Status: superseded by L-055
 
 ## L-052 Tests for the untested clauses
 
@@ -969,4 +969,40 @@ Why: Requested by the user.
 Basis: ACTUAL
 Evidence: commit "feat: hide requisition lists and move search above them"; `verify:recruiting` 25 checks passed.
 Traces: R-036
+Status: active
+
+## L-054 Trim closed out
+
+Date: 2026-12-14
+Stage: close
+Type: CLOSE
+What: SPEC 1.5 closed out, with 33 of 48 trim findings applied and 15 declined.
+Why: Requested by the user.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; at 9d62399 `gradlew test` 136 passed, 0 failed, and all five Playwright scripts passed.
+Traces: L-053
+Status: active
+
+## L-055 The two accepted gaps to be closed
+
+Date: 2026-12-14
+Stage: close
+Type: DECISION
+What: Test startup without a database password and without a Gemini key, instead of accepting them.
+Why: The user asked for the two gaps to be closed, which replaces L-051.
+Basis: ACTUAL
+Evidence: user instruction "you may close the 2 other gaps" on 2026-12-14.
+Traces: R-013, R-029, L-051
+Status: active
+
+## L-056 Startup tests
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: One test boots with an empty Gemini key; another starts the app in its own JVM from a folder with no config/local.yml and expects it to fail.
+Why: L-055.
+Basis: ACTUAL
+Evidence: commit "test: cover startup without a password or Gemini key"; `gradlew test` 138 passed, 0 failed, and each test failed when its condition was broken.
+Traces: R-013, R-029
 Status: active

@@ -45,6 +45,7 @@ curl "http://localhost:8081/api/candidates?q=szyslak"
    Or against an existing server: `CREATE DATABASE springfield;`
 3. **A Gemini API key**: free tier, from aistudio.google.com. Only the two AI features need it;
    candidate sync, matching and the pipeline all run without one.
+4. **Node.js** `^20.19 || >=22.12`: only for the [demo front end](#demo-frontend).
 
 ## Configuration
 
@@ -446,9 +447,9 @@ It is verified by driving real Chromium with Playwright rather than by trusting 
 ./gradlew test
 ```
 
-136 tests across 19 classes (128 offline unit and `@WebMvcTest` controller tests across 17 classes, plus 8 live-Postgres tests across 2 classes). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
+138 tests across 21 classes (128 offline unit and `@WebMvcTest` controller tests across 17 classes, plus 10 live-Postgres tests across 4 classes). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
 
-The exceptions are `SpringfieldTalentPipelineApplicationTests` and `DatabaseBehaviourTest`, which start the real application context and therefore **need Postgres running**. That is deliberate: "starts and
+The exceptions are `SpringfieldTalentPipelineApplicationTests`, `DatabaseBehaviourTest` and the two `StartupWithout…` tests, which start the real application context and therefore **need Postgres running**. That is deliberate: "starts and
 connects to Postgres" is the thing worth asserting, and an in-memory stand-in would assert nothing.
 `DatabaseBehaviourTest` covers what lives in SQL (ordering, literal matching, the full-text indexes, the wage rows and the startup scripts) and rolls every change back.
 
