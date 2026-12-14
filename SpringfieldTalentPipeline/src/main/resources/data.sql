@@ -27,3 +27,9 @@ WHERE status = 'OPEN'
               FROM job_application
               WHERE job_application.requisition_id = requisition.id
                 AND job_application.current_stage = 'HIRED');
+
+-- Applications saved before the version column existed have no version, and Hibernate's optimistic
+-- lock cannot increment a missing one, so every move on them failed. A no-op once they have one.
+UPDATE job_application
+SET version = 0
+WHERE version IS NULL;

@@ -17,6 +17,7 @@ import com.jivejong.springfieldtalentpipeline.requisition.RequisitionMatchingSer
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionRepository;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionService;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionStatus;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -68,6 +69,9 @@ class DatabaseBehaviourTest {
 
     @Autowired
     private DataSource dataSource;
+
+    @Autowired
+    private EntityManager entities;
 
     /** Negative external ids cannot collide with anything synced from the API. */
     private Candidate candidate(int externalId, String name, String occupation) {
@@ -141,16 +145,29 @@ class DatabaseBehaviourTest {
         ReflectionTestUtils.setField(application, "currentStage", PipelineStage.HIRED);
         applications.saveAndFlush(application);
 
-        new ResourceDatabasePopulator(
-                        new ClassPathResource("data.sql"),
-                        new ClassPathResource("db/occupation_wage_seed.sql"))
-                .populate(DataSourceUtils.getConnection(dataSource));
+        runStartupScripts();
 
         String status = "select status from requisition where id = ?";
         assertThat(jdbc.queryForObject(status, String.class, hired.getId())).isEqualTo("FILLED");
         assertThat(jdbc.queryForObject(status, String.class, unhired.getId())).isEqualTo("OPEN");
         assertThat(jdbc.queryForObject("select count(*) from occupation_wage", Integer.class))
                 .isEqualTo(831);
+    }
+
+    @Test
+    void anApplicationWithNoVersionCanBeMovedOnceTheStartupScriptsHaveRun() {
+        UUID id = applications
+                .saveAndFlush(new JobApplication(UUID.randomUUID(), UUID.randomUUID(), Instant.now()))
+                .getId();
+        // What a row written before the version column existed looks like.
+        jdbc.update("update job_application set version = null where id = ?", id);
+        entities.clear();
+        runStartupScripts();
+
+        pipeline.transition(id, PipelineStage.REJECTED, null);
+        entities.flush();
+
+        assertThat(pipeline.get(id).getCurrentStage()).isEqualTo(PipelineStage.REJECTED);
     }
 
     @Test
@@ -182,5 +199,13 @@ class DatabaseBehaviourTest {
         assertThat(pipeline.history(id))
                 .extracting(StageTransition::getNote)
                 .containsExactly("first", "second");
+    }
+
+    /** Both startup scripts, on this test's connection, so the rollback covers them. */
+    private void runStartupScripts() {
+        new ResourceDatabasePopulator(
+                        new ClassPathResource("data.sql"),
+                        new ClassPathResource("db/occupation_wage_seed.sql"))
+                .populate(DataSourceUtils.getConnection(dataSource));
     }
 }
