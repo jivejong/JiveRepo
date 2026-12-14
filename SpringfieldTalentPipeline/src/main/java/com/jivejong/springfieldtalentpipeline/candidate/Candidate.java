@@ -154,16 +154,8 @@ public class Candidate {
         }
     }
 
-    public Instant getImportedAt() {
-        return importedAt;
-    }
-
     public void setImportedAt(Instant importedAt) {
         this.importedAt = importedAt;
-    }
-
-    public Instant getLastSyncedAt() {
-        return lastSyncedAt;
     }
 
     public void setLastSyncedAt(Instant lastSyncedAt) {

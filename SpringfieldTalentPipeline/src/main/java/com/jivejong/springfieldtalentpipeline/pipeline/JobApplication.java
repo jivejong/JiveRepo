@@ -95,8 +95,4 @@ public class JobApplication {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
-
-    public Long getVersion() {
-        return version;
-    }
 }

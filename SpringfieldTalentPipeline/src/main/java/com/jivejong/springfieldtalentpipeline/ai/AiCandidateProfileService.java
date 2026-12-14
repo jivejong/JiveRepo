@@ -10,8 +10,6 @@ import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -24,8 +22,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class AiCandidateProfileService {
-
-    private static final Logger log = LoggerFactory.getLogger(AiCandidateProfileService.class);
 
     private final AiCandidateProfileStore profiles;
     private final JobApplicationRepository applications;
@@ -89,7 +85,6 @@ public class AiCandidateProfileService {
         if (existing.isPresent() && !refresh) {
             AiCandidateProfile cached = existing.get();
             if (!cached.isStaleFor(requisition.getKeywordsUpdatedAt())) {
-                log.debug("Serving cached AI profile for application {}", applicationId);
                 return new ProfileResult(cached, Origin.CACHED, null);
             }
         }
@@ -111,11 +106,6 @@ public class AiCandidateProfileService {
                 .orElseThrow(() -> new NoSuchElementException(
                         "No candidate " + application.getCandidateId()));
 
-        log.info(
-                "Generating AI profile for {} against requisition '{}' ({})",
-                candidate.getName(),
-                requisition.getTitle(),
-                origin);
         GeminiClient.StructuredResult<CandidateProfileGenerator.ProfileGeneration> result =
                 generator.generate(candidate, requisition);
         CandidateProfileGenerator.ProfileGeneration generated = result.value();
@@ -145,13 +135,7 @@ public class AiCandidateProfileService {
             // a 500. The tokens this call spent are already gone either way.
             return profiles
                     .find(applicationId)
-                    .map(winner -> {
-                        log.info(
-                                "Concurrent AI profile generation for application {}; returning the "
-                                        + "profile that was stored first",
-                                applicationId);
-                        return new ProfileResult(winner, Origin.CACHED, null);
-                    })
+                    .map(winner -> new ProfileResult(winner, Origin.CACHED, null))
                     .orElseThrow(() -> e);
         }
     }

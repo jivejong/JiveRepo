@@ -14,8 +14,6 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,8 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class OfferService {
-
-    private static final Logger log = LoggerFactory.getLogger(OfferService.class);
 
     private final OfferDecisionRepository decisions;
     private final JobApplicationRepository applications;
@@ -115,16 +111,6 @@ public class OfferService {
                         ? "Offer of %s accepted".formatted(formatCurrency(offerAmount))
                         : "Offer of %s declined".formatted(formatCurrency(offerAmount)));
 
-        log.info(
-                "Offer of {} for {} ({}): {} against {}-{} for {} \"{}\"",
-                formatCurrency(offerAmount),
-                candidate.getName(),
-                applicationId,
-                outcome,
-                formatCurrency(low),
-                formatCurrency(high),
-                wage.getSocCode(),
-                wage.getOccTitle());
         return new OfferResult(decision, moved, match.fellBack());
     }
 

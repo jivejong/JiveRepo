@@ -88,8 +88,7 @@ public class PipelineService {
                 .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
         PipelineStage current = application.getCurrentStage();
 
-        StageTransitionRecorder recorder = new StageTransitionRecorder();
-        StateMachine<PipelineStage, PipelineEvent> machine = machineAt(current, recorder);
+        StateMachine<PipelineStage, PipelineEvent> machine = machineAt(current);
         try {
             Map<PipelineStage, PipelineEvent> allowed =
                     PipelineTransitionRules.allowedFrom(machine, current);
@@ -122,13 +121,9 @@ public class PipelineService {
             application.moveTo(landed, now);
             applications.save(application);
 
-            StageTransitionRecorder.Recorded performed = recorder
-                    .single()
-                    .orElseGet(() -> new StageTransitionRecorder.Recorded(current, landed));
             transitions.save(new StageTransition(
-                    application.getId(), performed.from(), performed.to(), now, note));
+                    application.getId(), current, landed, now, note));
 
-            log.info("Application {} moved {} -> {}", applicationId, performed.from(), performed.to());
             return application;
         } finally {
             machine.stopReactively().block();
@@ -141,8 +136,7 @@ public class PipelineService {
         JobApplication application = applications
                 .findById(applicationId)
                 .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
-        StateMachine<PipelineStage, PipelineEvent> machine =
-                machineAt(application.getCurrentStage(), null);
+        StateMachine<PipelineStage, PipelineEvent> machine = machineAt(application.getCurrentStage());
         try {
             return Set.copyOf(
                     PipelineTransitionRules.allowedStagesFrom(machine, application.getCurrentStage()));
@@ -167,8 +161,7 @@ public class PipelineService {
     }
 
     /** A machine rehydrated to an application's stored stage. */
-    private StateMachine<PipelineStage, PipelineEvent> machineAt(
-            PipelineStage stage, StageTransitionRecorder recorder) {
+    private StateMachine<PipelineStage, PipelineEvent> machineAt(PipelineStage stage) {
         StateMachine<PipelineStage, PipelineEvent> machine = stateMachineFactory.getStateMachine();
         machine.stopReactively().block();
         machine.getStateMachineAccessor()
@@ -176,10 +169,6 @@ public class PipelineService {
                                 new DefaultStateMachineContext<PipelineStage, PipelineEvent>(
                                         stage, null, null, null))
                         .block());
-        if (recorder != null) {
-            // Added after the reset so rehydration itself is not mistaken for a real transition.
-            machine.addStateListener(recorder);
-        }
         machine.startReactively().block();
         return machine;
     }

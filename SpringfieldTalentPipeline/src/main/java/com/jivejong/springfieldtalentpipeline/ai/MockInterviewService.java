@@ -12,8 +12,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -30,8 +28,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class MockInterviewService {
-
-    private static final Logger log = LoggerFactory.getLogger(MockInterviewService.class);
 
     private final MockInterviewStore store;
     private final MockInterviewGenerator generator;
@@ -74,10 +70,6 @@ public class MockInterviewService {
 
         GeminiClient.StructuredResult<MockInterviewGenerator.InterviewGeneration> result;
         try {
-            log.info(
-                    "Generating mock interview: {} for '{}'",
-                    candidate.getName(),
-                    requisition.getTitle());
             result = generator.generate(candidate, requisition);
         } catch (GeminiException e) {
             // Record the attempt before rethrowing, so a run of failures is visible rather than
@@ -100,11 +92,6 @@ public class MockInterviewService {
                 result.modelUsed(),
                 Instant.now(),
                 turns);
-        log.info(
-                "Mock interview {} stored: {} turns, rating {}",
-                session.getId(),
-                turns.size(),
-                session.getOverallRating());
         return new InterviewResult(session, result.usage());
     }
 

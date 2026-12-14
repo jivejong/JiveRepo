@@ -4,8 +4,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.NoSuchElementException;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class RequisitionService {
-
-    private static final Logger log = LoggerFactory.getLogger(RequisitionService.class);
 
     private final RequisitionRepository requisitions;
 
@@ -85,15 +81,7 @@ public class RequisitionService {
         }
         if (targetKeywords != null) {
             requireText(targetKeywords, "targetKeywords");
-            String trimmed = targetKeywords.trim();
-            boolean changed = !trimmed.equals(requisition.getTargetKeywords());
-            requisition.updateTargetKeywords(trimmed, Instant.now());
-            if (changed) {
-                log.info(
-                        "Requisition {} target keywords changed; cached AI profiles for its "
-                                + "applications are now stale and will regenerate on next request",
-                        id);
-            }
+            requisition.updateTargetKeywords(targetKeywords.trim(), Instant.now());
         }
         return requisitions.save(requisition);
     }

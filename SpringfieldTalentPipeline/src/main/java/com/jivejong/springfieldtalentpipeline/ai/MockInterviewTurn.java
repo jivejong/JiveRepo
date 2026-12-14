@@ -47,14 +47,6 @@ public class MockInterviewTurn {
         this.answer = answer;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public MockInterviewSession getSession() {
-        return session;
-    }
-
     public int getQuestionNumber() {
         return questionNumber;
     }

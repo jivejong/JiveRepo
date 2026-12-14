@@ -58,10 +58,6 @@ public class StageTransition {
         this.note = note;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
     public UUID getApplicationId() {
         return applicationId;
     }

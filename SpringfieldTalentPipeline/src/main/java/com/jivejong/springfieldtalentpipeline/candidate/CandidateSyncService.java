@@ -39,7 +39,6 @@ public class CandidateSyncService {
     public SyncSummary syncAll() {
         Instant startedAt = Instant.now();
         long startNanos = System.nanoTime();
-        log.info("Starting candidate sync from {}", properties.getBaseUrl());
 
         SimpsonsCharacterPage firstPage;
         try {
@@ -79,16 +78,6 @@ public class CandidateSyncService {
                 counters.failed,
                 List.copyOf(failures));
 
-        log.info(
-                "Candidate sync finished in {} ms: {} seen, {} created, {} updated, {} failed, "
-                        + "{}/{} pages fetched",
-                summary.durationMs(),
-                summary.recordsSeen(),
-                summary.created(),
-                summary.updated(),
-                summary.failed(),
-                summary.pagesFetched(),
-                summary.pagesExpected());
         return summary;
     }
 

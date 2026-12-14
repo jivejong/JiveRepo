@@ -93,10 +93,6 @@ public class OfferDecision {
         this.decidedAt = decidedAt;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
     public UUID getApplicationId() {
         return applicationId;
     }

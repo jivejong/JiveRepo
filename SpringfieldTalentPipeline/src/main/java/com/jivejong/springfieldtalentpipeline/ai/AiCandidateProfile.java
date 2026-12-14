@@ -57,10 +57,6 @@ public class AiCandidateProfile {
         this.applicationId = applicationId;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
     public UUID getApplicationId() {
         return applicationId;
     }
