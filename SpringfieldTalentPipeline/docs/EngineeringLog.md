@@ -741,7 +741,7 @@ Why: The message asks about 8080 even when `VITE_API_TARGET` points the proxy el
 Basis: ACTUAL
 Evidence: `frontend/src/lib/api.js:38`; `frontend/vite.config.js:17`.
 Traces: R-023
-Status: open
+Status: accepted
 
 ## L-035 Dead null branch in GeminiClient.truncate
 
@@ -753,7 +753,7 @@ Why: No caller can pass null since T-007: reply content is checked first, and a 
 Basis: ACTUAL
 Evidence: `GeminiClient.java:252`; call sites at lines 148, 210 and 221.
 Traces: R-018
-Status: open
+Status: accepted
 
 ## L-036 ApiError exported but only used in api.js
 
@@ -765,7 +765,7 @@ Why: Nothing outside `api.js` references it.
 Basis: ACTUAL
 Evidence: `git grep ApiError` over `frontend/src` and `frontend/scripts` matches only `api.js`.
 Traces: R-023
-Status: open
+Status: accepted
 
 ## L-037 Application existence check repeated four times
 
@@ -777,4 +777,76 @@ Why: The same three lines appear in four methods.
 Basis: ACTUAL
 Evidence: `PipelineService.history`, `MockInterviewService.listForApplication`, two methods in `RecruiterFeedbackService`.
 Traces: R-011
+Status: accepted
+
+## L-038 L-034: port question removed from the API error message
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: The "Could not reach the API" message no longer asks whether Spring Boot is running on 8080.
+Why: It appears only when the browser cannot reach the Vite server. With Spring Boot down, the proxy answers 502.
+Basis: ACTUAL
+Evidence: commit acece41; `gradlew test` 110 passed, 0 failed, `npm run build` and all four Playwright scripts passed.
+Traces: R-023
+Status: active
+
+## L-039 L-035: dead null branch removed from truncate
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Removed the `text == null` branch from `GeminiClient.truncate`.
+Why: No caller can pass null. No behavior change.
+Basis: ACTUAL
+Evidence: commit cc727cb; `gradlew test` 110 passed, 0 failed, `npm run build`, `verify` and `verify:error` passed.
+Traces: R-018
+Status: active
+
+## L-040 L-036: ApiError no longer exported
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Removed `export` from `ApiError`.
+Why: Only `api.js` uses it. No behavior change.
+Basis: ACTUAL
+Evidence: commit cc727cb; `gradlew test` 110 passed, 0 failed, `npm run build`, `verify` and `verify:error` passed.
+Traces: R-023
+Status: active
+
+## L-041 L-037: application existence check in one place
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Four `existsById` checks now call `JobApplicationRepository.requireExists`.
+Why: The same lines appeared in four methods. Same exception and message.
+Basis: ACTUAL
+Evidence: commit cc727cb; `gradlew test` 110 passed, 0 failed, `npm run build`, `verify` and `verify:error` passed.
+Traces: R-011
+Status: active
+
+## L-042 Default backend port changed to 8081
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Set `server.port` and the Vite proxy default to 8081, and updated the READMEs and SPEC 1.2 to match.
+Why: Port 8080 is taken on the user's machine, so `bootRun` failed; requested by the user. `SERVER_PORT` and `VITE_API_TARGET` still override.
+Basis: ACTUAL
+Evidence: commit "chore: default the backend to port 8081"; `gradlew test` 110 passed, 0 failed, `npm run build`, `verify` and `verify:error` passed with no port overrides.
+Traces: R-023
+Status: active
+
+## L-043 verify:error case A comment misnames what it simulates
+
+Date: 2026-12-13
+Stage: trim
+Type: PROPOSAL
+What: Change the comment to say the browser cannot reach the dev server.
+Why: It says the backend is unreachable, but a stopped backend produces a 502 from the proxy.
+Basis: ACTUAL
+Evidence: `frontend/scripts/verify-error.mjs`, case A.
+Traces: R-023
 Status: open
