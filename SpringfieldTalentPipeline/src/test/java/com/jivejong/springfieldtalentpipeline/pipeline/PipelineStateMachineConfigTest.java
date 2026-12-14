@@ -58,7 +58,7 @@ class PipelineStateMachineConfigTest {
     @MethodSource("documentedTransitionTable")
     void machineMatchesTheDocumentedTable(PipelineStage from, Set<PipelineStage> expected) {
         StateMachine<PipelineStage, PipelineEvent> machine = factory.getStateMachine();
-        assertThat(PipelineTransitionRules.allowedStagesFrom(machine, from))
+        assertThat(PipelineTransitionRules.allowedFrom(machine, from).keySet())
                 .containsExactlyInAnyOrderElementsOf(expected);
     }
 
@@ -67,7 +67,7 @@ class PipelineStateMachineConfigTest {
         StateMachine<PipelineStage, PipelineEvent> machine = factory.getStateMachine();
         for (PipelineStage stage : PipelineStage.values()) {
             boolean canReachHired =
-                    PipelineTransitionRules.allowedStagesFrom(machine, stage).contains(PipelineStage.HIRED);
+                    PipelineTransitionRules.allowedFrom(machine, stage).containsKey(PipelineStage.HIRED);
             assertThat(canReachHired).isEqualTo(stage == PipelineStage.OFFER);
         }
     }
@@ -76,9 +76,9 @@ class PipelineStateMachineConfigTest {
     void thereIsNoPathBackwards() {
         // A backward move would make the audit trail meaningless - docs/PIPELINE_STATE_MACHINE.md.
         StateMachine<PipelineStage, PipelineEvent> machine = factory.getStateMachine();
-        assertThat(PipelineTransitionRules.allowedStagesFrom(machine, PipelineStage.INTERVIEWING))
+        assertThat(PipelineTransitionRules.allowedFrom(machine, PipelineStage.INTERVIEWING).keySet())
                 .doesNotContain(PipelineStage.SCREENING, PipelineStage.SOURCED);
-        assertThat(PipelineTransitionRules.allowedStagesFrom(machine, PipelineStage.OFFER))
+        assertThat(PipelineTransitionRules.allowedFrom(machine, PipelineStage.OFFER).keySet())
                 .doesNotContain(PipelineStage.INTERVIEWING);
     }
 

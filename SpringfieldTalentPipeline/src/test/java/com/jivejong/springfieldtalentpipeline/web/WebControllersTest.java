@@ -260,7 +260,7 @@ class WebControllersTest {
         OfferDecision decision = new OfferDecision(
                 appId, 45000, "35-3011", "Bartenders", 20110, 73770, OfferOutcome.ACCEPTED, "Accepted.", Instant.now());
         when(offerService.extendOffer(appId, 45000))
-                .thenReturn(new OfferService.OfferResult(decision, hiredApp, false));
+                .thenReturn(new OfferService.OfferResult(decision, hiredApp));
         when(pipelineService.allowedNextStages(appId)).thenReturn(Set.of());
 
         mockMvc.perform(post("/api/applications/{id}/offer", appId)

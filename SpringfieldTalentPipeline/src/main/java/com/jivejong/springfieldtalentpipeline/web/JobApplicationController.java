@@ -316,8 +316,8 @@ public class JobApplicationController {
             PipelineStage currentStage,
             Set<PipelineStage> allowedNextStages) {
 
-        static OfferResponse of(OfferDecision decision, JobApplication application, boolean fellBack,
-                Set<PipelineStage> allowed) {
+        static OfferResponse of(
+                OfferDecision decision, JobApplication application, Set<PipelineStage> allowed) {
             return new OfferResponse(
                     decision.getApplicationId(),
                     decision.getOfferAmount(),
@@ -328,7 +328,7 @@ public class JobApplicationController {
                     decision.getDecision(),
                     decision.getDecisionRationale(),
                     decision.getDecidedAt(),
-                    fellBack,
+                    decision.usedFallbackOccupation(),
                     application.getCurrentStage(),
                     allowed);
         }
@@ -352,7 +352,6 @@ public class JobApplicationController {
                 .body(OfferResponse.of(
                         result.decision(),
                         result.application(),
-                        result.fellBack(),
                         pipeline.allowedNextStages(id)));
     }
 
@@ -362,8 +361,6 @@ public class JobApplicationController {
         OfferDecision decision = offers
                 .findForApplication(id)
                 .orElseThrow(() -> new NoSuchElementException("No offer made for application " + id));
-        return OfferResponse.of(decision, pipeline.get(id),
-                decision.usedFallbackOccupation(),
-                pipeline.allowedNextStages(id));
+        return OfferResponse.of(decision, pipeline.get(id), pipeline.allowedNextStages(id));
     }
 }

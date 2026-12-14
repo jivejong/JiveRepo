@@ -86,7 +86,7 @@ class OfferServiceTest {
         assertThat(result.decision().getDecisionRationale())
                 .isEqualTo("Offer of $45,000 falls within the typical national range for Bartenders ($20,110–$73,770). Accepted.");
         assertThat(result.application().getCurrentStage()).isEqualTo(PipelineStage.HIRED);
-        assertThat(result.fellBack()).isFalse();
+        assertThat(result.decision().usedFallbackOccupation()).isFalse();
         verify(pipeline).transition(APPLICATION_ID, PipelineStage.HIRED, "Offer of $45,000 accepted");
     }
 
@@ -127,7 +127,6 @@ class OfferServiceTest {
 
         OfferService.OfferResult result = service.extendOffer(APPLICATION_ID, 60000);
 
-        assertThat(result.fellBack()).isTrue();
         assertThat(result.decision().usedFallbackOccupation()).isTrue();
         assertThat(result.decision().getDecisionRationale())
                 .contains("the typical national range across all occupations ($31,200–$128,560)");

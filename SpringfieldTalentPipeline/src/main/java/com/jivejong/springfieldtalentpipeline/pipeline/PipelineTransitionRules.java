@@ -2,9 +2,7 @@ package com.jivejong.springfieldtalentpipeline.pipeline;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import org.springframework.statemachine.StateMachine;
-import org.springframework.statemachine.transition.Transition;
 
 /**
  * Reads the allowed moves out of a configured state machine.
@@ -33,16 +31,8 @@ public final class PipelineTransitionRules {
                         && transition.getTrigger() != null)
                 .sorted((a, b) -> a.getTarget().getId().compareTo(b.getTarget().getId()))
                 .forEach(transition ->
-                        allowed.put(transition.getTarget().getId(), eventOf(transition)));
+                        allowed.put(
+                                transition.getTarget().getId(), transition.getTrigger().getEvent()));
         return allowed;
-    }
-
-    public static Set<PipelineStage> allowedStagesFrom(
-            StateMachine<PipelineStage, PipelineEvent> machine, PipelineStage from) {
-        return allowedFrom(machine, from).keySet();
-    }
-
-    private static PipelineEvent eventOf(Transition<PipelineStage, PipelineEvent> transition) {
-        return transition.getTrigger().getEvent();
     }
 }

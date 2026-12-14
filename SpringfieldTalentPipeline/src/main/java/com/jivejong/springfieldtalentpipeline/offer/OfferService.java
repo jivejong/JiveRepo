@@ -55,7 +55,7 @@ public class OfferService {
         this.pipeline = pipeline;
     }
 
-    public record OfferResult(OfferDecision decision, JobApplication application, boolean fellBack) {}
+    public record OfferResult(OfferDecision decision, JobApplication application) {}
 
     @Transactional
     public OfferResult extendOffer(UUID applicationId, Integer offerAmount) {
@@ -110,7 +110,7 @@ public class OfferService {
                         ? "Offer of %s accepted".formatted(formatCurrency(offerAmount))
                         : "Offer of %s declined".formatted(formatCurrency(offerAmount)));
 
-        return new OfferResult(decision, moved, match.fellBack());
+        return new OfferResult(decision, moved);
     }
 
     @Transactional(readOnly = true)

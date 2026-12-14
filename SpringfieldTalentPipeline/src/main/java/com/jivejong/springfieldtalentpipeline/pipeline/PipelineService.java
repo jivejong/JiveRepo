@@ -139,7 +139,7 @@ public class PipelineService {
         StateMachine<PipelineStage, PipelineEvent> machine = machineAt(application.getCurrentStage());
         try {
             return Set.copyOf(
-                    PipelineTransitionRules.allowedStagesFrom(machine, application.getCurrentStage()));
+                    PipelineTransitionRules.allowedFrom(machine, application.getCurrentStage()).keySet());
         } finally {
             machine.stopReactively().block();
         }
