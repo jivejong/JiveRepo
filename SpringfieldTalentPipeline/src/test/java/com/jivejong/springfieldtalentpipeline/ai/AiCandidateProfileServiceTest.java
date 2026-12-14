@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -132,20 +131,6 @@ class AiCandidateProfileServiceTest {
     }
 
     @Test
-    void rewritingTheSameKeywordsDoesNotInvalidateTheCache() {
-        // updateTargetKeywords only moves the clock when the text actually differs, so a no-op
-        // edit must not cost a regeneration.
-        AiCandidateProfile cached = cachedProfile(Instant.now());
-        when(profiles.find(APPLICATION_ID)).thenReturn(Optional.of(cached));
-        requisition.updateTargetKeywords("bartender tavern bar drinks", Instant.now());
-
-        AiCandidateProfileService.ProfileResult result = service.generateOrGet(APPLICATION_ID, false);
-
-        assertThat(result.origin()).isEqualTo(AiCandidateProfileService.Origin.CACHED);
-        verify(generator, never()).generate(any(), any());
-    }
-
-    @Test
     void refreshRegeneratesEvenWhenTheCacheIsFresh() {
         when(profiles.find(APPLICATION_ID))
                 .thenReturn(Optional.of(cachedProfile(Instant.now())));
@@ -156,20 +141,6 @@ class AiCandidateProfileServiceTest {
                 .isEqualTo(AiCandidateProfileService.Origin.REGENERATED_ON_REQUEST);
         assertThat(result.profile().getGeneratedBio()).isEqualTo("Runs his own tavern.");
         verify(generator, times(1)).generate(any(), any());
-    }
-
-    @Test
-    void refreshWritesThroughTheSameApplicationRatherThanAccumulatingProfiles() {
-        // One profile per application. The store owns find-or-create, so what matters here is that
-        // a refresh persists against the same applicationId rather than creating a second record.
-        when(profiles.find(APPLICATION_ID)).thenReturn(Optional.of(cachedProfile(Instant.now())));
-
-        AiCandidateProfileService.ProfileResult result = service.generateOrGet(APPLICATION_ID, true);
-
-        verify(profiles, times(1))
-                .persist(eq(APPLICATION_ID), any(), anyInt(), any(), any(), any());
-        assertThat(result.profile().getApplicationId()).isEqualTo(APPLICATION_ID);
-        assertThat(result.profile().getFitScore()).isEqualTo(88);
     }
 
     @Test

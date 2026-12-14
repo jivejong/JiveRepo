@@ -26,17 +26,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 const consoleErrors = [];
 const failedRequests = [];
-const expectedConflicts = [];
 page.on('console', (m) => {
-  if (m.type() !== 'error') return;
-  // Chromium logs every non-2xx fetch as a console error. The 409 probe is commented out of the
-  // UI for now, so none is expected - but if the probe comes back, this is where its console
-  // entry is separated from real defects. Health check 8 asserts the count.
-  if (/status of 409/.test(m.text())) {
-    expectedConflicts.push(m.text());
-    return;
-  }
-  consoleErrors.push(m.text());
+  if (m.type() === 'error') consoleErrors.push(m.text());
 });
 page.on('requestfailed', (r) => {
   const reason = r.failure()?.errorText ?? '';
@@ -221,7 +212,6 @@ await settled('transition');
 check('offer accepted and stage is HIRED', (await page.getByTestId('current-stage').innerText()) === 'HIRED');
 check('offer form gone after submission (one-shot)', (await page.getByTestId('offer-form').count()) === 0);
 check('Reject button gone once terminal', (await page.getByTestId('reject').count()) === 0);
-check('terminal probe section is not rendered', (await page.getByTestId('probe-409').count()) === 0);
 await page.screenshot({ path: `${SHOTS}5-decision.png`, fullPage: true });
 
 // --- 6b. New requisition returns to step 1 ----------------------------------------------------
@@ -230,38 +220,9 @@ await page.getByTestId('restart').click();
 check('back on the applications page with an empty form', (await visiblePages()) === 'applications');
 check('requisition form is showing again', await page.getByTestId('req-title').isVisible());
 
-/*
- * --- 7. The 409 - the most important assertion in the earlier version of this stage -----------
- * Commented out with the "HIRED is terminal" probe in PipelineActions.jsx. If that block is
- * restored, restore this step (it needs to run before 6b, while the decision page is still up)
- * and change the health check below back to expecting exactly one 409 in the console.
- *
-console.log('\n7. Second transition must be refused (409)');
-const refused = page.waitForResponse((r) => r.url().includes('/transition') && r.request().method() === 'POST');
-await page.getByTestId('probe-409').click();
-const refusedRes = await refused;
-check('second transition -> HTTP 409', refusedRes.status() === 409, `HTTP ${refusedRes.status()}`);
-await page.waitForSelector('[data-testid="rejection-409"]', { timeout: 20000 });
-const current = await page.getByTestId('rejection-current').innerText();
-const requested = await page.getByTestId('rejection-requested').innerText();
-const allowedNext = await page.getByTestId('rejection-allowed').innerText();
-const errText = await page.getByTestId('rejection-error').innerText();
-check('409 body rendered: currentStage', current === 'HIRED', current);
-check('409 body rendered: requestedStage', requested === 'REJECTED', requested);
-check('409 body rendered: allowedNextStages is empty', allowedNext === '(none)', allowedNext);
-check('409 message explains it is terminal', /terminal/i.test(errText), errText);
-check('no "unexpected" branch fired', (await page.getByTestId('rejection-unexpected').count()) === 0);
-await page.screenshot({ path: `${SHOTS}5-409-refused.png`, fullPage: true });
-*/
-
 // --- 8. Browser health -------------------------------------------------------------------
 console.log('\n8. Browser-level health');
 check('no unexpected console errors', consoleErrors.length === 0, consoleErrors.join(' | ') || 'clean');
-check(
-  'no 409 was logged (the probe that provoked one is commented out)',
-  expectedConflicts.length === 0,
-  `${expectedConflicts.length} occurrence(s)`,
-);
 check('no failed requests', failedRequests.length === 0, failedRequests.join(' | ') || 'clean');
 
 await browser.close();
