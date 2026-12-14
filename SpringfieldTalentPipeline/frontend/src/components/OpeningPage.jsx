@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import RequisitionForm from './RequisitionForm.jsx';
-import OpenRequisitions from './OpenRequisitions.jsx';
+import RequisitionList from './RequisitionList.jsx';
 import CandidateSearch from './CandidateSearch.jsx';
 
 const DEFAULT_DRAFT = {
@@ -11,8 +11,8 @@ const DEFAULT_DRAFT = {
   hiringManager: 'Marge Simpson',
 };
 
-/** The open requisitions, fetched each time the opening page is shown. */
-function useOpenRequisitions() {
+/** The requisitions in one status, fetched each time the opening page is shown. */
+function useRequisitions(status) {
   const [requisitions, setRequisitions] = useState([]);
   const [state, setState] = useState('loading');
   const [error, setError] = useState(null);
@@ -20,7 +20,7 @@ function useOpenRequisitions() {
   useEffect(() => {
     const controller = new AbortController();
     api
-      .openRequisitions(controller.signal)
+      .requisitions(status, controller.signal)
       .then((data) => {
         setRequisitions(data);
         setState(data.length === 0 ? 'empty' : 'ready');
@@ -31,7 +31,7 @@ function useOpenRequisitions() {
         setState('error');
       });
     return () => controller.abort();
-  }, []);
+  }, [status]);
 
   async function cancel(requisition) {
     const question = `Delete “${requisition.title}”? It is cancelled, and its history is kept.`;
@@ -50,13 +50,14 @@ function useOpenRequisitions() {
 }
 
 /**
- * The page shown before a requisition is chosen: open a new one, pick up an open one, or search the
- * pool and add someone straight to either.
+ * The page shown before a requisition is chosen: open a new one, pick up an open one, look back at
+ * closed ones, or search the pool and add someone straight to an open or new one.
  */
 export default function OpeningPage({ onCreated, onFill, onAdd }) {
   const [draft, setDraft] = useState(DEFAULT_DRAFT);
   const [showSearch, setShowSearch] = useState(false);
-  const open = useOpenRequisitions();
+  const open = useRequisitions('OPEN');
+  const closed = useRequisitions('FILLED');
 
   async function add(candidate, chosen) {
     const target = chosen ?? (await api.createRequisition(draft));
@@ -66,12 +67,33 @@ export default function OpeningPage({ onCreated, onFill, onAdd }) {
   return (
     <>
       <RequisitionForm values={draft} onChange={setDraft} onCreated={onCreated} />
-      <OpenRequisitions
+      <RequisitionList
+        name="open"
+        title="Open requisitions"
         requisitions={open.requisitions}
         state={open.state}
         error={open.error}
-        onFill={onFill}
-        onDelete={open.cancel}
+        actions={(requisition) => (
+          <>
+            <button type="button" onClick={() => onFill(requisition)} data-testid="fill-requisition">
+              Fill
+            </button>
+            <button
+              type="button"
+              onClick={() => open.cancel(requisition)}
+              data-testid="delete-requisition"
+            >
+              Delete
+            </button>
+          </>
+        )}
+      />
+      <RequisitionList
+        name="closed"
+        title="Closed requisitions"
+        requisitions={closed.requisitions}
+        state={closed.state}
+        error={closed.error}
       />
       <section className="panel secondary">
         <button

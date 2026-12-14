@@ -61,7 +61,7 @@ export const api = {
 
   candidate: (candidateId, signal) => request(`/api/candidates/${candidateId}`, { signal }),
 
-  openRequisitions: (signal) => request('/api/requisitions', { signal }),
+  requisitions: (status, signal) => request(`/api/requisitions?status=${status}`, { signal }),
 
   /** Every field of `fields` is a string from the form; all are trimmed. */
   createRequisition: (fields) =>

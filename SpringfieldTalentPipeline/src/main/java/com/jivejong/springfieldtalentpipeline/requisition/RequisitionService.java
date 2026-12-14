@@ -53,9 +53,8 @@ public class RequisitionService {
     }
 
     @Transactional(readOnly = true)
-    public List<Requisition> listOpen() {
-        return requisitions.findByStatusOrderByOpenedDateDescKeywordsUpdatedAtDesc(
-                RequisitionStatus.OPEN);
+    public List<Requisition> list(RequisitionStatus status) {
+        return requisitions.findByStatusOrderByOpenedDateDescKeywordsUpdatedAtDesc(status);
     }
 
     /**

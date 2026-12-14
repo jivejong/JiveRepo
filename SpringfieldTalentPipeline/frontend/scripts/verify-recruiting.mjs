@@ -35,6 +35,7 @@ page.on('dialog', (dialog) => dialog.accept());
 const testId = (id) => page.getByTestId(id);
 const visible = (id, timeout = 30000) => page.waitForSelector(`[data-testid="${id}"]`, { state: 'visible', timeout });
 const openRow = (title) => testId('open-requisition-row').filter({ hasText: title });
+const closedRow = (title) => testId('closed-requisition-row').filter({ hasText: title });
 const moeRow = () => testId('match-row').filter({ hasText: 'Moe Szyslak' });
 
 async function addMoeFromSearch(targetLabel) {
@@ -114,6 +115,9 @@ check('no reject once hired', (await testId('nav-reject').count()) === 0);
 await testId('restart').click();
 await visible('open-requisitions');
 check('a hired requisition leaves the open list', (await openRow(SECOND).count()) === 0);
+await visible('closed-requisitions');
+check('and is listed as closed', (await closedRow(SECOND).count()) === 1);
+await page.screenshot({ path: `${SHOTS}3-closed-requisitions.png`, fullPage: true });
 
 console.log('\n7. Delete');
 await openRow(FIRST).getByTestId('delete-requisition').click();
@@ -121,6 +125,8 @@ await openRow(FIRST).waitFor({ state: 'detached', timeout: 15000 });
 await page.reload({ waitUntil: 'domcontentloaded' });
 await visible('open-requisitions');
 check('a deleted requisition stays gone after a reload', (await openRow(FIRST).count()) === 0);
+await visible('closed-requisitions');
+check('a deleted requisition is not listed as closed', (await closedRow(FIRST).count()) === 0);
 
 console.log('\n8. Browser-level health');
 check('no unexpected console errors', consoleErrors.length === 0, consoleErrors.join(' | ') || 'clean');

@@ -86,10 +86,11 @@ public class RequisitionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(RequisitionResponse.of(saved));
     }
 
-    /** Open requisitions only: filled and cancelled ones are no longer being worked on. */
+    /** Requisitions in one status: the open ones unless asked otherwise. */
     @GetMapping
-    public List<RequisitionResponse> listOpen() {
-        return requisitions.listOpen().stream().map(RequisitionResponse::of).toList();
+    public List<RequisitionResponse> list(
+            @RequestParam(defaultValue = "OPEN") RequisitionStatus status) {
+        return requisitions.list(status).stream().map(RequisitionResponse::of).toList();
     }
 
     @GetMapping("/{id}")

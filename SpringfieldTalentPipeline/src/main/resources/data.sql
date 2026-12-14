@@ -17,3 +17,13 @@ CREATE INDEX IF NOT EXISTS idx_candidate_occupation_fts
 CREATE INDEX IF NOT EXISTS idx_occupation_wage_title_fts
     ON occupation_wage
     USING GIN (to_tsvector('english', occ_title));
+
+-- A requisition somebody has been hired into is closed. PipelineService marks it FILLED as the
+-- hire happens; this brings rows written before that rule into line, and is a no-op after.
+UPDATE requisition
+SET status = 'FILLED'
+WHERE status = 'OPEN'
+  AND EXISTS (SELECT 1
+              FROM job_application
+              WHERE job_application.requisition_id = requisition.id
+                AND job_application.current_stage = 'HIRED');
