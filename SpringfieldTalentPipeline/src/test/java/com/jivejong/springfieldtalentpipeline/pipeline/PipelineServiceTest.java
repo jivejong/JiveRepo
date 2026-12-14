@@ -173,6 +173,28 @@ class PipelineServiceTest {
     }
 
     @Test
+    void hiringMarksTheRequisitionFilled() {
+        when(applications.findById(APPLICATION_ID))
+                .thenReturn(Optional.of(applicationAt(PipelineStage.OFFER)));
+
+        service.transition(APPLICATION_ID, PipelineStage.HIRED, null);
+
+        assertThat(requisitions.findById(REQUISITION_ID).orElseThrow().getStatus())
+                .isEqualTo(RequisitionStatus.FILLED);
+    }
+
+    @Test
+    void rejectingLeavesTheRequisitionOpen() {
+        when(applications.findById(APPLICATION_ID))
+                .thenReturn(Optional.of(applicationAt(PipelineStage.SCREENING)));
+
+        service.transition(APPLICATION_ID, PipelineStage.REJECTED, null);
+
+        assertThat(requisitions.findById(REQUISITION_ID).orElseThrow().getStatus())
+                .isEqualTo(RequisitionStatus.OPEN);
+    }
+
+    @Test
     void historyForUnknownApplicationThrowsNotFound() {
         when(applications.existsById(APPLICATION_ID)).thenReturn(false);
 

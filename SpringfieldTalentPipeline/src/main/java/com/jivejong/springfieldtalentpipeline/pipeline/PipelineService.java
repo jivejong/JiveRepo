@@ -107,6 +107,9 @@ public class PipelineService {
             }
 
             recordMove(application, landed, note);
+            if (landed == PipelineStage.HIRED) {
+                markFilled(application.getRequisitionId());
+            }
             return application;
         } finally {
             machine.stopReactively().block();
@@ -137,6 +140,14 @@ public class PipelineService {
         application.moveTo(landed, now);
         applications.save(application);
         transitions.save(new StageTransition(application.getId(), from, landed, now, note));
+    }
+
+    /** A hire fills the opening, so it stops accepting applications. */
+    private void markFilled(UUID requisitionId) {
+        requisitions.findById(requisitionId).ifPresent(requisition -> {
+            requisition.setStatus(RequisitionStatus.FILLED);
+            requisitions.save(requisition);
+        });
     }
 
     /** Stages currently reachable, straight from the machine's configuration. */

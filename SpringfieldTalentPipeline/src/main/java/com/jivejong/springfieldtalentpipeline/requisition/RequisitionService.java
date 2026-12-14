@@ -2,6 +2,7 @@ package com.jivejong.springfieldtalentpipeline.requisition;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,12 @@ public class RequisitionService {
         return requisitions
                 .findById(id)
                 .orElseThrow(() -> new NoSuchElementException("No requisition " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Requisition> listOpen() {
+        return requisitions.findByStatusOrderByOpenedDateDescKeywordsUpdatedAtDesc(
+                RequisitionStatus.OPEN);
     }
 
     /**

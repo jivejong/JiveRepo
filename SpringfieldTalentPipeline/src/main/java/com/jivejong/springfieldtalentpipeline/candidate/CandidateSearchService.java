@@ -1,6 +1,8 @@
 package com.jivejong.springfieldtalentpipeline.candidate;
 
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,14 @@ public class CandidateSearchService {
 
     public CandidateSearchService(CandidateRepository candidates) {
         this.candidates = candidates;
+    }
+
+    /** One candidate with catchphrases loaded; an unknown id throws, which the API reports as 404. */
+    @Transactional(readOnly = true)
+    public Candidate get(UUID id) {
+        return candidates
+                .findWithPhrasesById(id)
+                .orElseThrow(() -> new NoSuchElementException("No candidate " + id));
     }
 
     /**

@@ -86,6 +86,12 @@ public class RequisitionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(RequisitionResponse.of(saved));
     }
 
+    /** Open requisitions only: filled and cancelled ones are no longer being worked on. */
+    @GetMapping
+    public List<RequisitionResponse> listOpen() {
+        return requisitions.listOpen().stream().map(RequisitionResponse::of).toList();
+    }
+
     @GetMapping("/{id}")
     public RequisitionResponse get(@PathVariable UUID id) {
         return RequisitionResponse.of(requisitions.get(id));
