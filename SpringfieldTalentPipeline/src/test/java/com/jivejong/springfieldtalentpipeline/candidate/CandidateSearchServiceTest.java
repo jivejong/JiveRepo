@@ -1,10 +1,13 @@
 package com.jivejong.springfieldtalentpipeline.candidate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,5 +53,11 @@ class CandidateSearchServiceTest {
                 .thenReturn(List.of(new Candidate(13, "Charles Montgomery Burns")));
 
         assertThat(service.search("  burns  ")).hasSize(1);
+    }
+
+    @Test
+    void anUnknownCandidateIdIsNotFound() {
+        assertThatThrownBy(() -> service.get(UUID.randomUUID()))
+                .isInstanceOf(NoSuchElementException.class);
     }
 }

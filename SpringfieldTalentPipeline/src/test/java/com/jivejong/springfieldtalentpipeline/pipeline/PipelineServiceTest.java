@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.statemachine.config.StateMachineFactory;
@@ -215,6 +216,31 @@ class PipelineServiceTest {
         when(applications.existsById(APPLICATION_ID)).thenReturn(false);
 
         assertThatThrownBy(() -> service.history(APPLICATION_ID))
+                .isInstanceOf(NoSuchElementException.class);
+    }
+
+    @Test
+    void anUnknownCandidateOrRequisitionIsNotFound() {
+        assertThatThrownBy(() -> service.createApplication(UUID.randomUUID(), REQUISITION_ID))
+                .isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> service.createApplication(CANDIDATE_ID, UUID.randomUUID()))
+                .isInstanceOf(NoSuchElementException.class);
+        verify(applications, never()).save(any());
+    }
+
+    @Test
+    void theFirstAuditRowHasNoFromStage() {
+        service.createApplication(CANDIDATE_ID, REQUISITION_ID);
+
+        ArgumentCaptor<StageTransition> row = ArgumentCaptor.forClass(StageTransition.class);
+        verify(transitions).save(row.capture());
+        assertThat(row.getValue().getFromStage()).isNull();
+        assertThat(row.getValue().getToStage()).isEqualTo(PipelineStage.SOURCED);
+    }
+
+    @Test
+    void transitioningAnUnknownApplicationIsNotFound() {
+        assertThatThrownBy(() -> service.transition(UUID.randomUUID(), PipelineStage.SCREENING, null))
                 .isInstanceOf(NoSuchElementException.class);
     }
 }

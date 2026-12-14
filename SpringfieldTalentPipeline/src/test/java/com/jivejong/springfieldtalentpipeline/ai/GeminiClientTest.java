@@ -3,6 +3,7 @@ package com.jivejong.springfieldtalentpipeline.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -188,5 +189,31 @@ class GeminiClientTest {
                         0.1))
                 .isInstanceOf(GeminiException.class)
                 .hasMessageContaining("Could not parse Gemini reply");
+    }
+
+    @Test
+    void sendsAStrictSchemaRequestWithLowReasoningEffortAndTheDefaultModel() {
+        server.expect(requestTo(properties.getBaseUrl() + "/chat/completions"))
+                .andExpect(jsonPath("$.model").value("gemini-3.1-flash-lite"))
+                .andExpect(jsonPath("$.response_format.type").value("json_schema"))
+                .andExpect(jsonPath("$.response_format.json_schema.strict").value(true))
+                .andExpect(jsonPath("$.reasoning_effort").value("low"))
+                .andExpect(jsonPath("$.reasoning_format").doesNotExist())
+                .andRespond(withSuccess(
+                        """
+                        {"model":"gemini-3.1-flash-lite","choices":[{"message":{"role":"assistant","content":"{\\"summary\\":\\"Ok\\",\\"score\\":50}"}}]}
+                        """,
+                        MediaType.APPLICATION_JSON));
+
+        client.completeStructured(
+                properties.getModels().getProfile(),
+                "sys",
+                "usr",
+                "sample",
+                Map.of("type", "object"),
+                SampleReply.class,
+                0.1);
+
+        server.verify();
     }
 }

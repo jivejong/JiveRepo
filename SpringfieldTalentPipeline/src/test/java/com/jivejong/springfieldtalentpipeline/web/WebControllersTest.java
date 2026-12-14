@@ -2,6 +2,7 @@ package com.jivejong.springfieldtalentpipeline.web;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -32,6 +33,7 @@ import com.jivejong.springfieldtalentpipeline.pipeline.PipelineService;
 import com.jivejong.springfieldtalentpipeline.pipeline.PipelineStage;
 import com.jivejong.springfieldtalentpipeline.pipeline.RecruiterFeedback;
 import com.jivejong.springfieldtalentpipeline.pipeline.RecruiterFeedbackService;
+import com.jivejong.springfieldtalentpipeline.pipeline.StageTransition;
 import com.jivejong.springfieldtalentpipeline.requisition.CandidateMatch;
 import com.jivejong.springfieldtalentpipeline.requisition.Requisition;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionMatchingService;
@@ -40,6 +42,7 @@ import com.jivejong.springfieldtalentpipeline.requisition.RequisitionStatus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
@@ -290,5 +293,124 @@ class WebControllersTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.decision").value("ACCEPTED"))
                 .andExpect(jsonPath("$.currentStage").value("HIRED"));
+    }
+
+    @Test
+    void theCandidateListOmitsCatchphrasesAndTheProfileIncludesThem() throws Exception {
+        UUID id = UUID.randomUUID();
+        Candidate moe = new Candidate(16, "Moe Szyslak");
+        ReflectionTestUtils.setField(moe, "id", id);
+        moe.setPhrases(List.of("Moe's Tavern."));
+        when(searchService.search(null)).thenReturn(List.of(moe));
+        when(searchService.get(id)).thenReturn(moe);
+
+        mockMvc.perform(get("/api/candidates"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Moe Szyslak"))
+                .andExpect(jsonPath("$[0].catchphrases").doesNotExist())
+                .andExpect(jsonPath("$[0].phrases").doesNotExist());
+        mockMvc.perform(get("/api/candidates/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.candidate.name").value("Moe Szyslak"))
+                .andExpect(jsonPath("$.catchphrases[0]").value("Moe's Tavern."));
+
+        UUID unknown = UUID.randomUUID();
+        when(searchService.get(unknown)).thenThrow(new NoSuchElementException("No candidate"));
+        mockMvc.perform(get("/api/candidates/{id}", unknown)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void requisitionsMapARejectedCreateAKnownIdAndBothListings() throws Exception {
+        UUID reqId = UUID.randomUUID();
+        Requisition req = new Requisition(
+                "Bartender", null, "bartender", null, LocalDate.of(2026, 9, 9), Instant.now());
+        ReflectionTestUtils.setField(req, "id", reqId);
+
+        when(requisitionService.create(any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalArgumentException("title is required"));
+        mockMvc.perform(post("/api/requisitions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        when(requisitionService.get(reqId)).thenReturn(req);
+        mockMvc.perform(get("/api/requisitions/{id}", reqId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Bartender"));
+
+        mockMvc.perform(get("/api/requisitions")).andExpect(status().isOk());
+        verify(requisitionService).list(RequisitionStatus.OPEN);
+
+        when(requisitionService.list(RequisitionStatus.FILLED)).thenReturn(List.of(req));
+        when(pipelineService.hiredNames(List.of(reqId)))
+                .thenReturn(Map.of(reqId, List.of("Moe Szyslak")));
+        mockMvc.perform(get("/api/requisitions").param("status", "FILLED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].hiredCandidates[0]").value("Moe Szyslak"));
+    }
+
+    @Test
+    void applicationDetailAndHistoryReturnTheStoredRows() throws Exception {
+        UUID appId = UUID.randomUUID();
+        JobApplication application =
+                new JobApplication(UUID.randomUUID(), UUID.randomUUID(), Instant.now());
+        ReflectionTestUtils.setField(application, "id", appId);
+        when(pipelineService.get(appId)).thenReturn(application);
+        when(pipelineService.allowedNextStages(appId)).thenReturn(Set.of(PipelineStage.SCREENING));
+        when(pipelineService.history(appId))
+                .thenReturn(List.of(new StageTransition(
+                        appId, null, PipelineStage.SOURCED, Instant.now(), "Application created")));
+
+        mockMvc.perform(get("/api/applications/{id}", appId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentStage").value("SOURCED"))
+                .andExpect(jsonPath("$.allowedNextStages[0]").value("SCREENING"));
+        mockMvc.perform(get("/api/applications/{id}/history", appId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].toStage").value("SOURCED"));
+    }
+
+    @Test
+    void unknownApplicationsAre404AndAMissingStageIs400() throws Exception {
+        UUID unknown = UUID.randomUUID();
+        NoSuchElementException notFound = new NoSuchElementException("No application");
+        when(pipelineService.get(unknown)).thenThrow(notFound);
+        when(pipelineService.history(unknown)).thenThrow(notFound);
+        when(pipelineService.transition(unknown, PipelineStage.SCREENING, null)).thenThrow(notFound);
+        when(pipelineService.createApplication(unknown, unknown)).thenThrow(notFound);
+
+        mockMvc.perform(get("/api/applications/{id}", unknown)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/applications/{id}/history", unknown))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/applications/{id}/transition", unknown)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"toStage":"SCREENING"}
+                                """))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"candidateId":"%s","requisitionId":"%s"}
+                                """.formatted(unknown, unknown)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/applications/{id}/transition", unknown)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aGeneratedMockInterviewIsReturnedAsCreated() throws Exception {
+        UUID appId = UUID.randomUUID();
+        MockInterviewSession session = MockInterviewSession.generated(
+                appId, "Good.", 4, "gemini-3.1-flash-lite", Instant.now());
+        when(mockInterviewService.generate(appId))
+                .thenReturn(new MockInterviewService.InterviewResult(
+                        session, new GeminiClient.TokenUsage(10, 20, 30)));
+
+        mockMvc.perform(post("/api/applications/{id}/mock-interview", appId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("GENERATED"));
     }
 }

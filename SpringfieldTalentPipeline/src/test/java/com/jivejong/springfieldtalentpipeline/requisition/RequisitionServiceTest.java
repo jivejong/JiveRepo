@@ -106,4 +106,11 @@ class RequisitionServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("targetKeywords");
     }
+
+    @Test
+    void createRejectsABlankTitle() {
+        assertThatThrownBy(() -> service.create("  ", null, "bartender", null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("title");
+    }
 }

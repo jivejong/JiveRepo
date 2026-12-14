@@ -202,4 +202,20 @@ class MockInterviewServiceTest {
         assertThatThrownBy(() -> service.listForApplication(UUID.randomUUID()))
                 .isInstanceOf(NoSuchElementException.class);
     }
+
+    @Test
+    void aRatingBelowTheRangeIsRaisedToOne() {
+        generatorReturns(new MockInterviewGenerator.InterviewGeneration(
+                List.of(turn(1)), "Poor.", 0));
+
+        assertThat(service.generate(APPLICATION_ID).session().getOverallRating()).isEqualTo(1);
+    }
+
+    @Test
+    void aMissingRatingStaysEmpty() {
+        generatorReturns(new MockInterviewGenerator.InterviewGeneration(
+                List.of(turn(1)), "Unrated.", null));
+
+        assertThat(service.generate(APPLICATION_ID).session().getOverallRating()).isNull();
+    }
 }

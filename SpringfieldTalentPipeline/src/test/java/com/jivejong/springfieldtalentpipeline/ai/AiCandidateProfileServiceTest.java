@@ -213,4 +213,18 @@ class AiCandidateProfileServiceTest {
                 .isInstanceOf(GeminiException.class)
                 .hasMessageContaining("fitRationale");
     }
+
+    @Test
+    void aNegativeScoreIsClampedToZero() {
+        when(profiles.find(APPLICATION_ID)).thenReturn(Optional.empty());
+        when(generator.generate(any(), any()))
+                .thenReturn(new GeminiClient.StructuredResult<>(
+                        new CandidateProfileGenerator.ProfileGeneration("Bio.", -5, "Rationale."),
+                        "gemini-3.1-flash-lite",
+                        new GeminiClient.TokenUsage(1, 1, 2)));
+
+        AiCandidateProfileService.ProfileResult result = service.generateOrGet(APPLICATION_ID, false);
+
+        assertThat(result.profile().getFitScore()).isZero();
+    }
 }

@@ -11,6 +11,7 @@ import com.jivejong.springfieldtalentpipeline.config.SimpsonsApiProperties;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -117,5 +118,19 @@ class CandidateSyncServiceTest {
         org.mockito.Mockito.verify(upserter, org.mockito.Mockito.times(2))
                 .upsert(any(), stamps.capture());
         assertThat(stamps.getAllValues()).containsOnly(stamps.getAllValues().get(0));
+    }
+
+    @Test
+    void countsEveryFailureButDetailsAtMostFifty() {
+        SimpsonsCharacter[] characters = IntStream.rangeClosed(1, 60)
+                .mapToObj(id -> character(id, "Broken " + id))
+                .toArray(SimpsonsCharacter[]::new);
+        when(client.fetchPage(1)).thenReturn(page(1, characters));
+        when(upserter.upsert(any(), any())).thenThrow(new IllegalArgumentException("unusable"));
+
+        SyncSummary summary = service.syncAll();
+
+        assertThat(summary.failed()).isEqualTo(60);
+        assertThat(summary.failures()).hasSize(50);
     }
 }

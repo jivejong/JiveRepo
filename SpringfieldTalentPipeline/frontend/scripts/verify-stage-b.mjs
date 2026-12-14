@@ -220,6 +220,77 @@ await page.getByTestId('restart').click();
 check('back on the applications page with an empty form', (await visiblePages()) === 'applications');
 check('requisition form is showing again', await page.getByTestId('req-title').isVisible());
 
+// --- 7. A late interview reply, and Reject on the decision page -----------------------------
+// Both AI calls are answered here rather than by the backend, so the first interview reply can be
+// held until after New requisition and neither check pays for a generation.
+console.log('\n7. A late interview reply, and Reject on the decision page');
+const side = await browser.newPage();
+side.on('console', (m) => {
+  if (m.type() === 'error') consoleErrors.push(m.text());
+});
+const reply = (route, status, body) =>
+  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+const fakeInterview = (assessment) => ({
+  sessionId: '00000000-0000-0000-0000-000000000000',
+  status: 'GENERATED',
+  turns: [{ questionNumber: 1, question: 'Question', answer: 'Answer' }],
+  overallAssessment: assessment,
+  overallRating: 3,
+  modelUsed: 'stub',
+});
+
+await side.route('**/ai-profile', (route) =>
+  reply(route, 200, { bio: 'Bio', fitScore: 50, fitRationale: 'Rationale', modelUsed: 'stub' }),
+);
+let heldInterview = null;
+let interviewCalls = 0;
+await side.route('**/mock-interview', (route) => {
+  interviewCalls += 1;
+  if (interviewCalls === 1) {
+    heldInterview = route;
+    return undefined;
+  }
+  return reply(route, 201, fakeInterview('Reply for the second application'));
+});
+
+async function applyMoeAndAskForInterview(title) {
+  await side.getByTestId('req-title').fill(title);
+  await side.getByTestId('req-submit').click();
+  await side.getByTestId('match-row').filter({ hasText: 'Moe Szyslak' }).getByRole('button', { name: 'Apply' }).click();
+  await side.waitForSelector('[data-testid="fit-result"]', { timeout: 20000 });
+  await side.getByTestId('nav-forward').click();
+}
+
+await side.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+await applyMoeAndAskForInterview(`${TITLE} late reply`);
+await side.waitForSelector('[data-testid="interview-loading"]', { timeout: 15000 });
+await side.getByTestId('restart').click();
+const late = side.waitForResponse((r) => r.url().endsWith('/mock-interview'));
+await reply(heldInterview, 201, fakeInterview('Late reply for the first application'));
+await (await late).finished();
+// Nothing should change, so there is no render to wait for; give React a moment to get it wrong.
+await side.waitForTimeout(500);
+
+await applyMoeAndAskForInterview(`${TITLE} after restart`);
+await side.waitForSelector('[data-testid="interview-result"]', { timeout: 15000 });
+check(
+  'a reply arriving after New requisition is ignored',
+  interviewCalls === 2 &&
+    (await side.getByTestId('interview-assessment').innerText()) === 'Reply for the second application',
+  `${interviewCalls} interview request(s)`,
+);
+
+await side.getByTestId('nav-forward').click();
+const moves = [];
+side.on('request', (r) => {
+  if (r.url().endsWith('/transition')) moves.push(r.postDataJSON().toStage);
+});
+await side.getByTestId('reject').click();
+await side.getByTestId('current-stage').filter({ hasText: 'REJECTED' }).waitFor({ timeout: 15000 });
+check('Reject on the decision page goes straight to REJECTED', moves.join() === 'REJECTED', moves.join(', '));
+check('the offer form is gone once rejected', (await side.getByTestId('offer-form').count()) === 0);
+await side.close();
+
 // --- 8. Browser health -------------------------------------------------------------------
 console.log('\n8. Browser-level health');
 check('no unexpected console errors', consoleErrors.length === 0, consoleErrors.join(' | ') || 'clean');
