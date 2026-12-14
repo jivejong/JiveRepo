@@ -20,11 +20,11 @@ export default function OfferForm({ application, candidate, onBeforeSubmit, onDe
   const [amount, setAmount] = useState('45000');
   const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
+  const offerAmount = Number.parseInt(amount, 10);
 
   async function submit(event) {
     event.preventDefault();
-    const parsed = Number.parseInt(amount, 10);
-    if (!Number.isInteger(parsed) || parsed <= 0) {
+    if (!Number.isInteger(offerAmount) || offerAmount <= 0) {
       setError('Enter a positive annual salary.');
       setState('error');
       return;
@@ -39,7 +39,7 @@ export default function OfferForm({ application, candidate, onBeforeSubmit, onDe
         setState('idle');
         return;
       }
-      onDecided(await api.extendOffer(application.id, parsed));
+      onDecided(await api.extendOffer(application.id, offerAmount));
     } catch (cause) {
       setError(cause.message);
       setState('error');
@@ -75,8 +75,8 @@ export default function OfferForm({ application, candidate, onBeforeSubmit, onDe
         </div>
       </form>
       <p className="hint">
-        {amount && Number.parseInt(amount, 10) > 0
-          ? `Offering ${money.format(Number.parseInt(amount, 10))} per year. This cannot be changed once sent.`
+        {offerAmount > 0
+          ? `Offering ${money.format(offerAmount)} per year. This cannot be changed once sent.`
           : 'This cannot be changed once sent.'}
       </p>
       <Status state={state} error={error} testId="offer" />

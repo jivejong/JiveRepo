@@ -9,6 +9,10 @@ import { Status } from './Status.jsx';
  * interview" button starts it before this page is even shown.
  */
 export default function Interview({ candidate, interview, state, error, onGenerate }) {
+  let buttonLabel = 'Run mock interview';
+  if (state === 'loading') buttonLabel = 'Generating…';
+  else if (interview) buttonLabel = 'Generate another';
+
   return (
     <section className="panel">
       <h2>4 · Mock interview</h2>
@@ -18,7 +22,7 @@ export default function Interview({ candidate, interview, state, error, onGenera
       </p>
 
       <button type="button" onClick={onGenerate} disabled={state === 'loading'} data-testid="interview-run">
-        {state === 'loading' ? 'Generating…' : interview ? 'Generate another' : 'Run mock interview'}
+        {buttonLabel}
       </button>
 
       <Status
