@@ -12,6 +12,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
+    // Left to default, Vite binds only the IPv6 loopback and http://127.0.0.1:5173 is refused.
+    host: '127.0.0.1',
     proxy: {
       '/api': {
         target: process.env.VITE_API_TARGET || 'http://localhost:8081',
