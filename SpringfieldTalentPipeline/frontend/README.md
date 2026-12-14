@@ -11,9 +11,10 @@ story, with Back / forward buttons and a New requisition button on each:
 4. **Decision** (step 5): **Extend offer** (walks the application to `OFFER`, then submits the
    salary) or **Reject**.
 
-Before a requisition is chosen, the first page is the opening page: the requisition form, the
-open requisitions (**Fill** opens one's ranked matches, **Delete** cancels it and keeps its
-history), the closed ones with who was hired, and candidate search. Ranked matches and search results have a **View profile** link.
+Before a requisition is chosen, the first page is the opening page: the requisition form,
+candidate search, the open requisitions (**Fill** opens one's ranked matches, **Delete** cancels it
+and keeps its history) and the closed ones with who was hired. Each list has its own **Hide** /
+**Show** button. Ranked matches and search results have a **View profile** link.
 A search profile can add the candidate to an open requisition, or to a new one made from the
 form, and goes straight to the fit score.
 
@@ -56,8 +57,9 @@ no-match query, recovery, browser health.
 `verify-error.mjs`: the error paths, by intercepting at the browser: connection refused and a 500.
 `verify-stage-b.mjs`: the full flow against the live backend and **real Gemini generations**: create
 requisition, ranked matches, apply, fit score, interview, back/forward keeping results with no
-second Gemini call, extend offer, and New requisition.
-`verify-recruiting.mjs`: the open list, profiles, adding from search, reject from steps 3 and 4,
+second Gemini call, extend offer, and New requisition. It then answers the AI calls itself to check
+that an interview reply arriving after New requisition is ignored, and rejects from the decision page.
+`verify-recruiting.mjs`: the search above the lists, hiding them, the open list, profiles, adding from search, reject from steps 3 and 4,
 Fill, Delete, and a hired requisition moving to the closed list with the hired name. It cancels the requisitions it leaves
 open.
 

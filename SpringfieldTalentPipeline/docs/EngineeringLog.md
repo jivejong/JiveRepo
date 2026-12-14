@@ -934,3 +934,39 @@ Basis: ACTUAL
 Evidence: commit "feat: show who was hired on closed requisitions"; `gradlew test` 113 passed, 0 failed; `verify:recruiting` 19, `verify` 14, `verify:flow` 37, `verify:offer` 17 checks and `verify:error` passed.
 Traces: R-031, R-033
 Status: active
+
+## L-051 Close-out coverage gaps
+
+Date: 2026-12-14
+Stage: close
+Type: DECISION
+What: Add tests for the untested MUST clauses, and accept two gaps: startup failure without a database password, and boot without a Gemini key.
+Why: The close-out found 19 MUST requirements with an untested clause. Testing the two accepted ones means starting the app without the local config file.
+Basis: ACTUAL
+Evidence: user instruction "Add the tests." on 2026-12-14, answering the recommendation to accept R-029 and R-013.
+Traces: R-013, R-029
+Status: active
+
+## L-052 Tests for the untested clauses
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: 23 Java tests, including DatabaseBehaviourTest against the local Postgres with rollback, and browser checks for a late interview reply and Reject on the decision page.
+Why: L-051. No source defect was found.
+Basis: ACTUAL
+Evidence: commit "test: cover untested MUST requirement clauses"; `gradlew test` 136 passed, 0 failed; `verify:flow` 40 checks passed, and six source mutations plus removing the late-reply guard each failed the matching test.
+Traces: R-002, R-005, R-006, R-008, R-009, R-011, R-012, R-016, R-018, R-020, R-023, R-024, R-026, R-028, R-030, R-031, R-032
+Status: active
+
+## L-053 Hideable requisition lists below candidate search
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: Candidate search moved above the requisition lists, and each list has a Hide/Show button.
+Why: Requested by the user.
+Basis: ACTUAL
+Evidence: commit "feat: hide requisition lists and move search above them"; `verify:recruiting` 25 checks passed.
+Traces: R-036
+Status: active

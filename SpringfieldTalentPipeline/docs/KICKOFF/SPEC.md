@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.4" project="SpringfieldTalentPipeline">
+<requirements_spec source="reconciled_truth" version="1.5" project="SpringfieldTalentPipeline">
   <goal>
     <idea>A Spring Boot REST API and React demo frontend modeling a recruiting pipeline (ATS) backed by Simpsons character data, Gemini AI generation, and deterministic BLS wage-based offer evaluation.</idea>
     <problem>A Talent Pipeline for the residents of Springfield doesn't exist.</problem>
@@ -358,6 +358,15 @@
       <evidence kind="code" ref="frontend/src/components/PageNav.jsx"/>
       <evidence kind="test" ref="frontend/scripts/verify-recruiting.mjs"/>
     </requirement>
+    <requirement id="R-036" priority="MUST" source="DEC-41" origin="chat">
+      <title>Hideable requisition lists below candidate search</title>
+      <statement>The frontend MUST place candidate search above the open and closed requisition lists on the opening page, and MUST let the user hide and show each list on its own, keeping the choice while the app stays loaded.</statement>
+      <verification>Given the opening page, candidate search sits above both lists; each list hides and shows on its own; a hidden list is still hidden after visiting a requisition and returning.</verification>
+      <evidence kind="code" ref="frontend/src/components/OpeningPage.jsx"/>
+      <evidence kind="code" ref="frontend/src/components/RequisitionList.jsx"/>
+      <evidence kind="code" ref="frontend/src/App.jsx"/>
+      <evidence kind="test" ref="frontend/scripts/verify-recruiting.mjs"/>
+    </requirement>
   </requirements>
   <data_contracts>
     <contract id="DC-01" external="true">
@@ -460,6 +469,7 @@
     <entry version="1.2" date="2026-12-13">Default backend port changed from 8080 to 8081 (R-023, environment constraint).</entry>
     <entry version="1.3" date="2026-12-14">Added open requisitions, candidate profiles, add-from-search, reject from the assessment pages and fill-on-hire (R-030–R-035, DEC-39); candidate search limited to the opening page (R-025); dev server reachable on 127.0.0.1 (R-023).</entry>
     <entry version="1.4" date="2026-12-14">Requisition listing takes a status and returns hired names; hired requisitions are closed at startup and listed on the opening page (R-020, R-031–R-033, DEC-40).</entry>
+    <entry version="1.5" date="2026-12-14">Requisition lists can be hidden and sit below candidate search (R-036, DEC-41).</entry>
   </change_log>
   <components>
     <component class="required" requirement="R-001" ref="src/main/java/com/jivejong/springfieldtalentpipeline/SpringfieldTalentPipelineApplication.java:11">Spring Boot entry point enabling GeminiProperties and SimpsonsApiProperties.<evidence>Entry point loaded by SpringfieldTalentPipelineApplicationTests.java:11-17.</evidence></component>
@@ -533,6 +543,7 @@
     <decision id="DEC-38" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP" refs="R-008, R-009, R-014, R-018, R-019, R-021, DC-08, DC-12">Record the behaviors shipped in 8b80429: match limit cap, feedback sessionId check, OPEN-only applications, blank AI field rejection, optimistic locking, unique offer decision, Retry-After cap, frontend request timeouts, VITE_API_TARGET, off-stage offer message. User decision 2026-12-13.</decision>
     <decision id="DEC-39" bucket="NEW_FEATURE" choice="ADD" refs="R-030, R-031, R-032, R-033, R-034, R-035">Fill opens a requisition and an accepted offer marks it FILLED; Delete cancels and keeps history; adding from search offers a new or an open requisition. Existing hired requisitions are not backfilled. User decision 2026-12-14.</decision>
     <decision id="DEC-40" bucket="NEW_FEATURE" choice="ADD" refs="R-020, R-031, R-032, R-033, DEC-39">Any requisition with a hired candidate is closed, including ones hired before the rule (this replaces the no-backfill sentence of DEC-39), and closed requisitions are listed with who was hired. User decision 2026-12-14.</decision>
+    <decision id="DEC-41" bucket="NEW_FEATURE" choice="ADD" refs="R-036">The open and closed requisition lists can be hidden, and candidate search sits above both. User decision 2026-12-14.</decision>
   </decisions>
   <execution_directives>
     <to_build/>

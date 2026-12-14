@@ -428,7 +428,7 @@ fallback exist.
 
 ## Demo frontend
 
-A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The opening page also lists open requisitions to fill or delete, lists closed ones with who was hired, and searches the candidate pool; a candidate found there can be added straight to a requisition. Candidates have a viewable profile, and the score and interview pages can reject them.
+A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The opening page also lists open requisitions to fill or delete, lists closed ones with who was hired, and searches the candidate pool. The search sits above the two lists, and each list can be hidden. A candidate found there can be added straight to a requisition. Candidates have a viewable profile, and the score and interview pages can reject them.
 
 ```bash
 cd frontend
@@ -446,15 +446,13 @@ It is verified by driving real Chromium with Playwright rather than by trusting 
 ./gradlew test
 ```
 
-113 tests across 17 classes (112 offline unit and `@WebMvcTest` controller tests across 16 classes, plus 1 live-Postgres context test). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
+136 tests across 19 classes (128 offline unit and `@WebMvcTest` controller tests across 17 classes, plus 8 live-Postgres tests across 2 classes). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
 
-The exception is `SpringfieldTalentPipelineApplicationTests.contextLoads`, which starts the real application context and therefore **needs Postgres running**. That is deliberate: "starts and
+The exceptions are `SpringfieldTalentPipelineApplicationTests` and `DatabaseBehaviourTest`, which start the real application context and therefore **need Postgres running**. That is deliberate: "starts and
 connects to Postgres" is the thing worth asserting, and an in-memory stand-in would assert nothing.
+`DatabaseBehaviourTest` covers what lives in SQL (ordering, literal matching, the full-text indexes, the wage rows and the startup scripts) and rolls every change back.
 
-Two behaviours are deliberately not unit-tested, because a test would assert nothing useful:
-
-- **Full-text ranking**, which needs real Postgres and a populated corpus to mean anything.
-- **Character voice in generated interviews**, which is a judgement about prose, not an assertion.
+One behaviour is deliberately not tested, because a test would assert nothing useful: **character voice in generated interviews**, which is a judgement about prose, not an assertion.
 
 ## Attribution and licensing
 
