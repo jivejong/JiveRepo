@@ -4,7 +4,8 @@ Vite + React front end for the Springfield Talent Pipeline API. Four pages walk 
 story, with Back / forward buttons and a New requisition button on each:
 
 1. **Requisition + applications** (steps 1–2): open a requisition, rank the candidate pool against it,
-   apply someone.
+   apply someone. An **Applicants** list shows who has applied and at what stage; **Continue** picks
+   an unfinished application up again, with its stored interview.
 2. **Fit score** (step 3): **Generate interview** starts the mock interview and moves on, or
    **Reject and return to requisition**.
 3. **Mock interview** (step 4): **Go to decision**, or reject and return.
@@ -60,7 +61,7 @@ requisition, ranked matches, apply, fit score, interview, back/forward keeping r
 second Gemini call, extend offer, and New requisition. It then answers the AI calls itself to check
 that an interview reply arriving after New requisition is ignored, and rejects from the decision page.
 `verify-recruiting.mjs`: the search above the lists, hiding them, the open list, profiles, adding from search, reject from steps 3 and 4,
-Fill, Delete, and a hired requisition moving to the closed list with the hired name. It cancels the requisitions it leaves
+resuming an application, Fill, Delete, and a hired requisition moving to the closed list with the hired name. It cancels the requisitions it leaves
 open.
 
 ## Things learned the hard way

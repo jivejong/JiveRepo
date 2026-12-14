@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 const SHOTS = new URL('../screenshots/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const browser = await chromium.launch();
 
-// Case A: backend unreachable (connection refused at the proxy)
+// Case A: backend unreachable (the request is blocked in the browser, not at the proxy)
 let page = await browser.newPage();
 await page.route('**/api/**', (route) => route.abort('connectionrefused'));
 await page.goto('http://localhost:5173', { waitUntil: 'domcontentloaded' });

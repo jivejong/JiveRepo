@@ -849,7 +849,7 @@ Why: It says the backend is unreachable, but a stopped backend produces a 502 fr
 Basis: ACTUAL
 Evidence: `frontend/scripts/verify-error.mjs`, case A.
 Traces: R-023
-Status: open
+Status: accepted
 
 ## L-044 Dev server reachable on 127.0.0.1
 
@@ -897,7 +897,7 @@ Why: Fill shows only ranked matches, and applying the same candidate again retur
 Basis: ACTUAL
 Evidence: `frontend/src/App.jsx`; there is no endpoint listing a requisition's applications.
 Traces: R-033
-Status: open
+Status: accepted
 
 ## L-048 Earlier hires did not fill their requisitions
 
@@ -1017,4 +1017,40 @@ Why: The report that View profile changed the status was a misreading of this, a
 Basis: ACTUAL
 Evidence: user statement on 2026-12-14, "It's fine and enforces a workflow"; in a browser, View profile sent only reads.
 Traces: R-033, R-034
+Status: active
+
+## L-058 Applications with no version can move again
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: A startup statement sets any missing job_application version to 0.
+Why: Rows saved before the version column failed every stage change with a NullPointerException. In the local database 47 had no version, 23 of them still active.
+Basis: ACTUAL
+Evidence: user instruction "yes, I accept your recommendations" on 2026-12-14; commit "fix: give applications with no version one at startup"; the new test failed with that exception before the statement and passed after.
+Traces: R-038
+Status: active
+
+## L-059 Applications can be resumed
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: A requisition lists its applications, and an unfinished one can be continued with its stored interview.
+Why: L-047: after leaving a requisition an applied candidate could not be continued or rejected.
+Basis: ACTUAL
+Evidence: user instruction "yes, I accept your recommendations" on 2026-12-14, accepting L-047; commit "feat: resume an application from its requisition"; `gradlew test` 143 passed, 0 failed, and all five Playwright scripts passed.
+Traces: R-037, L-047
+Status: active
+
+## L-060 Stale comment and references corrected
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: Fixed the verify:error case A comment, removed test counts, line numbers and the deleted class from SPEC, and corrected the sync time and code spans in the README.
+Why: The comment named the wrong failure point, and the counts, line numbers and sync time no longer matched the code or the recorded runs.
+Basis: ACTUAL
+Evidence: user instruction "yes, I accept your recommendations" on 2026-12-14, accepting L-043; commit "docs: record resume and the version fix, drop stale references".
+Traces: L-043
 Status: active

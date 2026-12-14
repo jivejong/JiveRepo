@@ -21,7 +21,7 @@ With JDK 21 installed, Postgres running, and `config/local.yml` filled in (all t
 .\gradlew.bat bootRun                                 # Windows
 
 curl http://localhost:8081/actuator/health            # expect "status":"UP" with db also UP
-curl -X POST http://localhost:8081/api/candidates/sync  # populate the pool, ~20–30s, first run only
+curl -X POST http://localhost:8081/api/candidates/sync  # populate the pool, about 30 seconds, first run only
 curl "http://localhost:8081/api/candidates?q=szyslak"
 ```
 
@@ -105,7 +105,7 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 
 | Method | Path                   | Purpose                                                                                        |
 | ------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
-| `POST` | `/api/candidates/sync` | Full sync from The Simpsons API; upserts on `externalId`, ~20–30s                              |
+| `POST` | `/api/candidates/sync` | Full sync from The Simpsons API; upserts on `externalId`, about 30 seconds                     |
 | `GET`  | `/api/candidates?q=`   | Search/list. Case-insensitive substring on name and occupation; whole pool when `q` is omitted |
 | `GET`  | `/api/candidates/{id}` | One candidate with catchphrases                                                                |
 
@@ -118,6 +118,7 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 | `GET`   | `/api/requisitions/{id}`                | Read one                                                                                                |
 | `PATCH` | `/api/requisitions/{id}`                | Partial update; omitted fields are left alone. Changing `targetKeywords` marks cached AI profiles stale |
 | `GET`   | `/api/requisitions/{id}/matches?limit=` | Full-text-search-ranked candidate matches                                                               |
+| `GET`   | `/api/requisitions/{id}/applications`   | Who has applied, newest first, with their stage                                                         |
 
 ### Applications and the pipeline
 
@@ -169,13 +170,13 @@ Single-character upstream lookups (`GET /characters/{id}`) and event-name transi
 
 Ten entities. UUID primary keys, except `OccupationWage`, which is keyed by SOC code.
 
-**`Candidate`**: synced from The Simpsons API, never hand-entered. `externalId` (the API's own character id) carries a unique constraint and is what makes a re-sync an update rather than a duplicate. `occupation` is free text and does the heavy lifting for matching; it is populated for all 1,182 characters. `age` is null for 94% of them and is never defaulted to 0. `phrases` is an ordered element collection, empty for 77%, and JPA maps it to a separate candidate_phrase`table rather than a column: so`SELECT phrases FROM candidate`will tell you no such column exists; join`candidate_phrase`on`candidate_id`and order by`phrase_order`instead.`characterStatus`is deliberately not called`status`, so it can never be confused with a pipeline stage.
+**`Candidate`**: synced from The Simpsons API, never hand-entered. `externalId` (the API's own character id) carries a unique constraint and is what makes a re-sync an update rather than a duplicate. `occupation` is free text and does the heavy lifting for matching; it is populated for all 1,182 characters. `age` is null for 94% of them and is never defaulted to 0. `phrases` is an ordered element collection, empty for 77%, and JPA maps it to a separate `candidate_phrase` table rather than a column: so `SELECT phrases FROM candidate` will tell you no such column exists; join `candidate_phrase` on `candidate_id` and order by `phrase_order` instead. `characterStatus` is deliberately not called `status`, so it can never be confused with a pipeline stage.
 
 **`Requisition`**: a job opening. `targetKeywords` is the full-text query used for matching.
-`keywordsUpdatedAt` exists so a cached AI profile can tell whether it was scored against a roledescription that has since changed. It advances only when the text genuinely differs, so re-saving
+`keywordsUpdatedAt` exists so a cached AI profile can tell whether it was scored against a role description that has since changed. It advances only when the text genuinely differs, so re-saving
 an unchanged requisition does not invalidate every profile hanging off it.
 
-**`JobApplication`**: the candidate ↔ requisition join, and the actual pipeline record. Named `JobApplication` rather than `Application` to avoid colliding with SpringfieldTalentPipelineApplication`and Spring's own`ApplicationContext`vocabulary.`currentStage` is only ever changed through the state machine.
+**`JobApplication`**: the candidate ↔ requisition join, and the actual pipeline record. Named `JobApplication` rather than `Application` to avoid colliding with `SpringfieldTalentPipelineApplication` and Spring's own `ApplicationContext` vocabulary. `currentStage` is only ever changed through the state machine.
 
 **`StageTransition`**: the audit log, one row per move, written by `PipelineService`. `fromStage` is null only on the synthetic row recording an application's creation.
 
@@ -217,7 +218,7 @@ curl -X POST http://localhost:8081/api/candidates/sync
 ```
 
 Pulls all ~1,182 characters and upserts them on `externalId`, so re-running updates rather than duplicates. It walks 60 pages serially with a 200ms pause between them: the API publishes no rate limit, but
-firing ~60 requests concurrently at a free service is not being a good citizen: which puts a full run at roughly 20 seconds.
+firing ~60 requests concurrently at a free service is not being a good citizen: which puts a full run at about 30 seconds.
 
 The response is a summary rather than a bare 200: bad records are isolated and reported, never allowed to fail the batch:
 
@@ -429,7 +430,7 @@ fallback exist.
 
 ## Demo frontend
 
-A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The opening page also lists open requisitions to fill or delete, lists closed ones with who was hired, and searches the candidate pool. The search sits above the two lists, and each list can be hidden. A candidate found there can be added straight to a requisition. Candidates have a viewable profile, and the score and interview pages can reject them.
+A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The opening page also lists open requisitions to fill or delete, lists closed ones with who was hired, and searches the candidate pool. The search sits above the two lists, and each list can be hidden. A candidate found there can be added straight to a requisition. Candidates have a viewable profile, and the score and interview pages can reject them. A requisition lists who has applied, and an unfinished application can be continued from there.
 
 ```bash
 cd frontend
