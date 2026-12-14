@@ -26,7 +26,7 @@ export default function FitScore({ application, candidate }) {
   const requestedFor = useRef(null);
 
   useEffect(() => {
-    if (requestedFor.current === application.id) return undefined;
+    if (requestedFor.current === application.id) return;
     requestedFor.current = application.id;
 
     setState('loading');
@@ -43,16 +43,13 @@ export default function FitScore({ application, candidate }) {
         setError(cause.message);
         setState('error');
       });
-    // The guard above ensures this effect body runs once per application, so there is nothing stale
-    // to cancel.
-    return undefined;
   }, [application.id]);
 
   return (
     <section className="panel">
       <h2>3 · Fit score</h2>
       <p className="hint">
-        {candidate.name} against {application.requisitionTitle ?? 'this requisition'}
+        {candidate.name} against {application.requisitionTitle}
       </p>
 
       <Status
@@ -76,7 +73,7 @@ export default function FitScore({ application, candidate }) {
           <p className="rationale" data-testid="fit-rationale">
             {profile.fitRationale}
           </p>
-          {profile.bio && <p className="bio">{profile.bio}</p>}
+          <p className="bio">{profile.bio}</p>
           <p className="meta">
             {profile.modelUsed}
             {profile.tokens?.totalTokens ? ` · ${profile.tokens.totalTokens} tokens` : ''}

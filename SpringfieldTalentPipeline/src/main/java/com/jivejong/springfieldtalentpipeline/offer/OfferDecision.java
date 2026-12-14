@@ -7,7 +7,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
@@ -27,7 +26,6 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "offer_decision",
-        indexes = @Index(name = "idx_offer_decision_application", columnList = "application_id"),
         uniqueConstraints =
                 @UniqueConstraint(
                         name = "uk_offer_decision_application",
@@ -38,7 +36,7 @@ public class OfferDecision {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "application_id", nullable = false, unique = true)
+    @Column(name = "application_id", nullable = false)
     private UUID applicationId;
 
     /** Recruiter-entered annual salary, in whole dollars. */

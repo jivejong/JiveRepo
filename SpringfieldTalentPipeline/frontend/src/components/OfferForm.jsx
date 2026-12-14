@@ -35,7 +35,7 @@ export default function OfferForm({ application, candidate, onBeforeSubmit, onDe
       // The offer endpoint needs the application at OFFER, so the caller walks it there first.
       // A failed walk reports its own error, so stop quietly rather than posting an offer that
       // the state machine would refuse.
-      if (onBeforeSubmit && !(await onBeforeSubmit())) {
+      if (!(await onBeforeSubmit())) {
         setState('idle');
         return;
       }

@@ -25,7 +25,6 @@ export default function RequisitionForm({ onCreated }) {
         department: department.trim(),
         targetKeywords: targetKeywords.trim(),
         hiringManager: hiringManager.trim(),
-        openedDate: new Date().toISOString().slice(0, 10),
       });
       setState('idle');
       onCreated(requisition);

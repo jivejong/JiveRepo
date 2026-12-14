@@ -36,7 +36,7 @@ public class Candidate {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "external_id", nullable = false, unique = true)
+    @Column(name = "external_id", nullable = false)
     private Integer externalId;
 
     @Column(nullable = false)

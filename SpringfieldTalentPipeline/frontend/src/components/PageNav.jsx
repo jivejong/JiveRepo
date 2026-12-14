@@ -14,7 +14,6 @@ export default function PageNav({ back, forward, onRestart }) {
         <button
           type="button"
           onClick={forward.onClick}
-          disabled={forward.disabled}
           data-testid="nav-forward"
         >
           {forward.label}

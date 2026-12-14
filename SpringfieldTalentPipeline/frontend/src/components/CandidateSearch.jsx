@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { Status } from './Status.jsx';
 
@@ -16,11 +16,12 @@ export default function CandidateSearch() {
   const [state, setState] = useState('loading');
   const [error, setError] = useState(null);
 
-  const search = useCallback((term, signal) => {
+  useEffect(() => {
+    const controller = new AbortController();
     setState('loading');
     setError(null);
-    return api
-      .searchCandidates(term, signal)
+    api
+      .searchCandidates(submitted, controller.signal)
       .then((data) => {
         setResults(data);
         setState(data.length === 0 ? 'empty' : 'ready');
@@ -31,13 +32,8 @@ export default function CandidateSearch() {
         setResults([]);
         setState('error');
       });
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    search(submitted, controller.signal);
     return () => controller.abort();
-  }, [submitted, search]);
+  }, [submitted]);
 
   const shown = results.slice(0, RENDER_LIMIT);
 

@@ -30,7 +30,7 @@ public class AiCandidateProfile {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "application_id", nullable = false, unique = true)
+    @Column(name = "application_id", nullable = false)
     private UUID applicationId;
 
     @Column(name = "generated_bio", nullable = false, columnDefinition = "text")
