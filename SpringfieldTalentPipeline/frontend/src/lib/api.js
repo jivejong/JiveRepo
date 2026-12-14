@@ -35,7 +35,7 @@ async function request(path, { timeoutMs = DEFAULT_TIMEOUT_MS, ...options } = {}
       throw new ApiError(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
     }
     if (cause.name === 'AbortError') throw cause;
-    throw new ApiError(`Could not reach the API (${cause.message}). Is Spring Boot running on 8080?`);
+    throw new ApiError(`Could not reach the API (${cause.message})`);
   }
 
   const text = await response.text();
