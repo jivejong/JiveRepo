@@ -8,7 +8,7 @@ import OfferForm, { OfferOutcome } from './OfferForm.jsx';
  */
 export default function PipelineActions({ application, candidate }) {
   const [stage, setStage] = useState(application.currentStage);
-  const [allowed, setAllowed] = useState(application.allowedNextStages ?? []);
+  const [allowed, setAllowed] = useState(application.allowedNextStages);
   const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
 
@@ -17,19 +17,11 @@ export default function PipelineActions({ application, candidate }) {
   const terminal = stage === STAGE.HIRED || stage === STAGE.REJECTED || stage === STAGE.WITHDRAWN;
 
   /**
-   * The happy path, in order. HIRED is reachable only from OFFER, so "hire this candidate" is not
-   * one call from SOURCED - it is a walk through every intermediate stage. Sending HIRED directly
-   * is refused with a 409, correctly, which is why Extend offer advances one stage at a time
-   * rather than pretending the pipeline can be skipped.
+   * The walk to OFFER, in order. HIRED is reachable only from OFFER, and sending it from SOURCED is
+   * correctly refused with a 409, so Extend offer advances one legal transition at a time. The walk
+   * stops at OFFER because the last hop needs a salary from a person, through the offer form.
    */
-  const ADVANCE_PATH = [STAGE.SOURCED, STAGE.SCREENING, STAGE.INTERVIEWING, STAGE.OFFER, STAGE.HIRED];
-
-  /**
-   * The walk deliberately stops at OFFER. The three hops before it are mechanical pipeline
-   * movement; the last one needs a salary from a person, so it happens through the offer form
-   * rather than being auto-completed. The form's submit runs the walk and then the offer.
-   */
-  const WALK_TARGET = STAGE.OFFER;
+  const ADVANCE_PATH = [STAGE.SOURCED, STAGE.SCREENING, STAGE.INTERVIEWING, STAGE.OFFER];
 
   async function move(toStage) {
     setState('loading');
@@ -37,7 +29,7 @@ export default function PipelineActions({ application, candidate }) {
     try {
       const updated = await api.transition(application.id, toStage, `Set to ${toStage} from the demo UI`);
       setStage(updated.currentStage);
-      setAllowed(updated.allowedNextStages ?? []);
+      setAllowed(updated.allowedNextStages);
       setState('idle');
       return updated;
     } catch (cause) {
@@ -53,13 +45,7 @@ export default function PipelineActions({ application, candidate }) {
    * - the failure has already been put on screen by move().
    */
   async function advanceToOffer() {
-    const from = ADVANCE_PATH.indexOf(stage);
-    if (from === -1) {
-      setError(`${stage} is not on the path to OFFER.`);
-      setState('error');
-      return false;
-    }
-    const remaining = ADVANCE_PATH.slice(from + 1, ADVANCE_PATH.indexOf(WALK_TARGET) + 1);
+    const remaining = ADVANCE_PATH.slice(ADVANCE_PATH.indexOf(stage) + 1);
     setWalked([]);
     for (const next of remaining) {
       try {
@@ -91,7 +77,7 @@ export default function PipelineActions({ application, candidate }) {
           onDecided={(result) => {
             setOffer(result);
             setStage(result.currentStage);
-            setAllowed(result.allowedNextStages ?? []);
+            setAllowed(result.allowedNextStages);
           }}
         />
       )}

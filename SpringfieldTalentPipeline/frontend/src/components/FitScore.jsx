@@ -32,7 +32,7 @@ export default function FitScore({ application, candidate }) {
     setState('loading');
     setError(null);
     api
-      .aiProfile(application.id, { refresh: false })
+      .aiProfile(application.id)
       .then((data) => {
         setProfile(data);
         setState('ready');

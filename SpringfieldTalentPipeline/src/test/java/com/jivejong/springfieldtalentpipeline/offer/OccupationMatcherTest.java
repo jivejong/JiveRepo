@@ -34,7 +34,6 @@ class OccupationMatcherTest {
 
         assertThat(match.fellBack()).isTrue();
         assertThat(match.wage()).isSameAs(AGGREGATE);
-        assertThat(match.confidence()).isZero();
         verify(wages, never()).findByOccupationText("   ");
     }
 
@@ -59,7 +58,6 @@ class OccupationMatcherTest {
 
         assertThat(match.fellBack()).isTrue();
         assertThat(match.wage()).isSameAs(AGGREGATE);
-        assertThat(match.confidence()).isEqualTo(0.0040);
     }
 
     @Test
@@ -86,7 +84,6 @@ class OccupationMatcherTest {
 
         assertThat(match.fellBack()).isFalse();
         assertThat(match.wage()).isSameAs(bartenders);
-        assertThat(match.confidence()).isEqualTo(0.013);
     }
 
     @Test

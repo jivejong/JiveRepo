@@ -6,18 +6,17 @@
  *
  * The important distinction this layer preserves: a non-OK response with a parsed body is not the
  * same as a dead network. The 409 from an invalid stage transition carries the state machine's own
- * account of what is reachable, and that body is the point rather than an error to swallow.
+ * account of the refusal, and that message is the point rather than an error to swallow.
  */
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const AI_TIMEOUT_MS = 130_000;
 
 export class ApiError extends Error {
-  constructor(message, { status = null, body = null } = {}) {
+  constructor(message, { status = null } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
-    this.body = body;
   }
 }
 
@@ -51,7 +50,7 @@ async function request(path, { timeoutMs = DEFAULT_TIMEOUT_MS, ...options } = {}
 
   if (!response.ok) {
     const detail = body && typeof body === 'object' && body.error ? body.error : response.statusText;
-    throw new ApiError(`${response.status} ${detail}`, { status: response.status, body });
+    throw new ApiError(`${response.status} ${detail}`, { status: response.status });
   }
   return body;
 }
@@ -60,45 +59,40 @@ export const api = {
   searchCandidates: (query, signal) =>
     request(query ? `/api/candidates?q=${encodeURIComponent(query)}` : '/api/candidates', { signal }),
 
-  createRequisition: (payload, signal) =>
-    request('/api/requisitions', { method: 'POST', body: JSON.stringify(payload), signal }),
+  createRequisition: (payload) =>
+    request('/api/requisitions', { method: 'POST', body: JSON.stringify(payload) }),
 
-  /** limit defaults to 20 server-side; passed explicitly so the demo is honest about what it asked for. */
-  matches: (requisitionId, limit = 20, signal) =>
-    request(`/api/requisitions/${requisitionId}/matches?limit=${limit}`, { signal }),
+  matches: (requisitionId, signal) =>
+    request(`/api/requisitions/${requisitionId}/matches`, { signal }),
 
-  createApplication: (candidateId, requisitionId, signal) =>
+  createApplication: (candidateId, requisitionId) =>
     request('/api/applications', {
       method: 'POST',
       body: JSON.stringify({ candidateId, requisitionId }),
-      signal,
     }),
 
   /** Real Gemini call. Seconds, not milliseconds. */
-  aiProfile: (applicationId, { refresh = false } = {}, signal) =>
-    request(`/api/applications/${applicationId}/ai-profile?refresh=${refresh}`, {
+  aiProfile: (applicationId) =>
+    request(`/api/applications/${applicationId}/ai-profile`, {
       method: 'POST',
       timeoutMs: AI_TIMEOUT_MS,
-      signal,
     }),
 
   /** Real Gemini call, and the slower of the two - a whole interview in one generation. */
-  mockInterview: (applicationId, signal) =>
+  mockInterview: (applicationId) =>
     request(`/api/applications/${applicationId}/mock-interview`, {
       method: 'POST',
       timeoutMs: AI_TIMEOUT_MS,
-      signal,
     }),
 
   /**
    * Extends a salary offer. Only legal at OFFER; anything else answers 409 from the same state
    * machine that governs transitions. Accepting lands on HIRED, declining on WITHDRAWN.
    */
-  extendOffer: (applicationId, offerAmount, signal) =>
+  extendOffer: (applicationId, offerAmount) =>
     request(`/api/applications/${applicationId}/offer`, {
       method: 'POST',
       body: JSON.stringify({ offerAmount }),
-      signal,
     }),
 
   /**
@@ -106,11 +100,10 @@ export const api = {
    * names exactly, and the title-case form is rejected with a 400 before it ever reaches the state
    * machine. Verified against the live API.
    */
-  transition: (applicationId, toStage, note, signal) =>
+  transition: (applicationId, toStage, note) =>
     request(`/api/applications/${applicationId}/transition`, {
       method: 'POST',
       body: JSON.stringify({ toStage, note }),
-      signal,
     }),
 };
 

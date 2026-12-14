@@ -35,7 +35,7 @@ public interface OccupationWageRepository extends JpaRepository<OccupationWage, 
                           @@ replace(plainto_tsquery('english', :occupation)::text,
                                      '&', '|')::tsquery
                     ORDER BY rank DESC, length(w.occ_title) ASC
-                    LIMIT 5
+                    LIMIT 1
                     """,
             nativeQuery = true)
     List<OccupationWage> findByOccupationText(@Param("occupation") String occupation);

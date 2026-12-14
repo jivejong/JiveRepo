@@ -20,7 +20,7 @@ export default function MatchList({ requisition, onSelect, selectedCandidateId, 
     setState('loading');
     setError(null);
     api
-      .matches(requisition.id, 20, controller.signal)
+      .matches(requisition.id, controller.signal)
       .then((data) => {
         setMatches(data);
         setState(data.length === 0 ? 'empty' : 'ready');

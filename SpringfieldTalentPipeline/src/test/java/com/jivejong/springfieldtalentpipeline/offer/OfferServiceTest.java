@@ -55,7 +55,7 @@ class OfferServiceTest {
         OccupationWage bartenderWage =
                 new OccupationWage("35-3011", "Bartenders", 20110, 26000, 33000, 48000, 73770);
         when(matcher.match("Bartender and Owner of Moe's Tavern"))
-                .thenReturn(new OccupationMatcher.Match(bartenderWage, 0.013, false));
+                .thenReturn(new OccupationMatcher.Match(bartenderWage, false));
 
         when(pipeline.transition(eq(APPLICATION_ID), any(), any()))
                 .thenAnswer(invocation -> {
@@ -123,7 +123,7 @@ class OfferServiceTest {
         when(candidates.findById(CANDIDATE_ID)).thenReturn(Optional.of(marge));
         OccupationWage aggregate =
                 new OccupationWage("00-0000", "All Occupations", 31200, 37590, 50980, 80520, 128560);
-        when(matcher.match("Unemployed")).thenReturn(new OccupationMatcher.Match(aggregate, 0d, true));
+        when(matcher.match("Unemployed")).thenReturn(new OccupationMatcher.Match(aggregate, true));
 
         OfferService.OfferResult result = service.extendOffer(APPLICATION_ID, 60000);
 

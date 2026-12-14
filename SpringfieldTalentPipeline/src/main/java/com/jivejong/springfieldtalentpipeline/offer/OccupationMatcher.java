@@ -39,46 +39,42 @@ public class OccupationMatcher {
         this.wages = wages;
     }
 
-    /**
-     * The resolved wage row plus how it was reached.
-     *
-     * @param confidence the {@code ts_rank} score of the winning match, or 0 when it fell back
-     */
-    public record Match(OccupationWage wage, double confidence, boolean fellBack) {}
+    /** The resolved wage row plus how it was reached. */
+    public record Match(OccupationWage wage, boolean fellBack) {}
 
     @Transactional(readOnly = true)
     public Match match(String occupation) {
         if (occupation == null || occupation.isBlank()) {
-            return fallback(0d);
+            return fallback();
         }
 
         List<OccupationWage> candidates = wages.findByOccupationText(occupation);
         if (candidates.isEmpty()) {
-            return fallback(0d);
+            return fallback();
         }
 
         OccupationWage best = candidates.get(0);
         double confidence = wages.rankFor(best.getSocCode(), occupation).orElse(0d);
 
         if (confidence < MIN_CONFIDENCE) {
-            return fallback(confidence);
+            return fallback();
         }
         if (!best.hasUsableRange()) {
             // The source publishes some rows without both percentile ends; those cannot price an
             // offer, so treat them as no match rather than inventing a bound.
-            return fallback(confidence);
+            return fallback();
         }
 
-        return new Match(best, confidence, false);
+        return new Match(best, false);
     }
 
-    private Match fallback(double confidence) {
+    private Match fallback() {
         OccupationWage aggregate = wages
                 .findById(OccupationWage.AGGREGATE_SOC_CODE)
                 .orElseThrow(() -> new NoSuchElementException(
                         "Wage reference data is missing its aggregate row ("
                                 + OccupationWage.AGGREGATE_SOC_CODE
                                 + "). Has the import been run?"));
-        return new Match(aggregate, confidence, true);
+        return new Match(aggregate, true);
     }
 }
