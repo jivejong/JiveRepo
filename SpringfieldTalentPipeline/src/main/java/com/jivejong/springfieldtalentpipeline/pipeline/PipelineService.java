@@ -93,16 +93,7 @@ public class PipelineService {
             Map<PipelineStage, PipelineEvent> allowed =
                     PipelineTransitionRules.allowedFrom(machine, current);
 
-            PipelineEvent event = allowed.get(requestedStage);
-            if (event == null) {
-                // Covers both terminal stages (nothing allowed) and skipping ahead, e.g. Sourced ->
-                // Offer: ADVANCE would be accepted but would land on Screening, which is not what was
-                // asked for. Consulting the machine's own transition table first means we never perform
-                // a move the caller did not request.
-                throw new InvalidTransitionException(
-                        current, requestedStage, Set.copyOf(allowed.keySet()));
-            }
-
+            PipelineEvent event = requireEvent(allowed, current, requestedStage);
             StateMachineEventResult.ResultType result = send(machine, event);
             PipelineStage landed = machine.getState().getId();
             if (result != StateMachineEventResult.ResultType.ACCEPTED || landed != requestedStage) {
@@ -117,17 +108,37 @@ public class PipelineService {
                         current, requestedStage, Set.copyOf(allowed.keySet()));
             }
 
-            Instant now = Instant.now();
-            application.moveTo(landed, now);
-            applications.save(application);
-
-            transitions.save(new StageTransition(
-                    application.getId(), current, landed, now, note));
-
+            recordMove(application, landed, note);
             return application;
         } finally {
             machine.stopReactively().block();
         }
+    }
+
+    /**
+     * The event that reaches {@code requested}. Refusing here covers both terminal stages (nothing
+     * allowed) and skipping ahead, e.g. Sourced -> Offer: ADVANCE would be accepted but would land
+     * on Screening, which is not what was asked for. Consulting the machine's own transition table
+     * first means we never perform a move the caller did not request.
+     */
+    private static PipelineEvent requireEvent(
+            Map<PipelineStage, PipelineEvent> allowed,
+            PipelineStage current,
+            PipelineStage requested) {
+        PipelineEvent event = allowed.get(requested);
+        if (event == null) {
+            throw new InvalidTransitionException(current, requested, Set.copyOf(allowed.keySet()));
+        }
+        return event;
+    }
+
+    /** Saves the new stage and its audit row. */
+    private void recordMove(JobApplication application, PipelineStage landed, String note) {
+        PipelineStage from = application.getCurrentStage();
+        Instant now = Instant.now();
+        application.moveTo(landed, now);
+        applications.save(application);
+        transitions.save(new StageTransition(application.getId(), from, landed, now, note));
     }
 
     /** Stages currently reachable, straight from the machine's configuration. */

@@ -100,32 +100,10 @@ public class GeminiClient {
                             + "GEMINI_API_KEY environment variable.");
         }
 
-        GeminiChat.Request request = new GeminiChat.Request(
-                model,
-                List.of(GeminiChat.Message.system(systemPrompt), GeminiChat.Message.user(userPrompt)),
-                GeminiChat.ResponseFormat.jsonSchema(schemaName, schema),
-                properties.getReasoningEffort(),
-                temperature,
-                properties.getMaxCompletionTokens());
-
+        GeminiChat.Request request =
+                buildRequest(model, systemPrompt, userPrompt, schemaName, schema, temperature);
         GeminiChat.Response response = sendWithRateLimitRetry(request, model);
-
-        if (response == null || response.firstContent() == null) {
-            throw new GeminiException("Gemini returned no content for model " + model);
-        }
-
-        String content = response.firstContent();
-        T value;
-        try {
-            value = objectMapper.readValue(content, responseType);
-        } catch (Exception e) {
-            // Schema-constrained output should make this unreachable; if it happens, the raw reply
-            // is the only useful evidence.
-            throw new GeminiException(
-                    "Could not parse Gemini reply as %s: %s"
-                            .formatted(responseType.getSimpleName(), truncate(content)),
-                    e);
-        }
+        T value = parseReply(response, model, responseType);
 
         GeminiClient.TokenUsage usage = TokenUsage.from(response.usage());
         log.info(
@@ -136,6 +114,40 @@ public class GeminiClient {
                 usage.totalTokens());
         return new StructuredResult<>(
                 value, response.model() == null ? model : response.model(), usage);
+    }
+
+    private GeminiChat.Request buildRequest(
+            String model,
+            String systemPrompt,
+            String userPrompt,
+            String schemaName,
+            Map<String, Object> schema,
+            Double temperature) {
+        return new GeminiChat.Request(
+                model,
+                List.of(GeminiChat.Message.system(systemPrompt), GeminiChat.Message.user(userPrompt)),
+                GeminiChat.ResponseFormat.jsonSchema(schemaName, schema),
+                properties.getReasoningEffort(),
+                temperature,
+                properties.getMaxCompletionTokens());
+    }
+
+    private <T> T parseReply(GeminiChat.Response response, String model, Class<T> responseType) {
+        if (response == null || response.firstContent() == null) {
+            throw new GeminiException("Gemini returned no content for model " + model);
+        }
+
+        String content = response.firstContent();
+        try {
+            return objectMapper.readValue(content, responseType);
+        } catch (Exception e) {
+            // Schema-constrained output should make this unreachable; if it happens, the raw reply
+            // is the only useful evidence.
+            throw new GeminiException(
+                    "Could not parse Gemini reply as %s: %s"
+                            .formatted(responseType.getSimpleName(), truncate(content)),
+                    e);
+        }
     }
 
     /**
@@ -151,40 +163,57 @@ public class GeminiClient {
         RestClientResponseException lastRateLimit = null;
         for (int attempt = 1; attempt <= MAX_RATE_LIMIT_ATTEMPTS; attempt++) {
             try {
-                return restClient
-                        .post()
-                        .uri("/chat/completions")
-                        .header("Authorization", "Bearer " + properties.getApiKey())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(request)
-                        .retrieve()
-                        .body(GeminiChat.Response.class);
+                return postChatCompletion(request);
             } catch (RestClientResponseException e) {
                 if (e.getStatusCode().value() != 429) {
-                    throw new GeminiException(
-                            "Gemini returned %d for model %s: %s"
-                                    .formatted(
-                                            e.getStatusCode().value(),
-                                            model,
-                                            truncate(e.getResponseBodyAsString())),
-                            e);
+                    throw errorResponse(model, e);
                 }
                 lastRateLimit = e;
                 if (attempt < MAX_RATE_LIMIT_ATTEMPTS) {
-                    Duration wait = retryAfter(e).orElse(Duration.ofSeconds(1L << attempt));
-                    log.warn(
-                            "Gemini rate-limited {} (attempt {}/{}); waiting {}s",
-                            model,
-                            attempt,
-                            MAX_RATE_LIMIT_ATTEMPTS,
-                            wait.toSeconds());
-                    sleeper.accept(wait);
+                    waitOutRateLimit(e, model, attempt);
                 }
             } catch (Exception e) {
                 throw new GeminiException("Gemini call failed for model " + model, e);
             }
         }
-        throw new GeminiException(
+        throw rateLimitNotCleared(model, lastRateLimit);
+    }
+
+    private GeminiChat.Response postChatCompletion(GeminiChat.Request request) {
+        return restClient
+                .post()
+                .uri("/chat/completions")
+                .header("Authorization", "Bearer " + properties.getApiKey())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(GeminiChat.Response.class);
+    }
+
+    private void waitOutRateLimit(RestClientResponseException rateLimit, String model, int attempt) {
+        Duration wait = retryAfter(rateLimit).orElse(Duration.ofSeconds(1L << attempt));
+        log.warn(
+                "Gemini rate-limited {} (attempt {}/{}); waiting {}s",
+                model,
+                attempt,
+                MAX_RATE_LIMIT_ATTEMPTS,
+                wait.toSeconds());
+        sleeper.accept(wait);
+    }
+
+    private static GeminiException errorResponse(String model, RestClientResponseException error) {
+        return new GeminiException(
+                "Gemini returned %d for model %s: %s"
+                        .formatted(
+                                error.getStatusCode().value(),
+                                model,
+                                truncate(error.getResponseBodyAsString())),
+                error);
+    }
+
+    private static GeminiException rateLimitNotCleared(
+            String model, RestClientResponseException lastRateLimit) {
+        return new GeminiException(
                 "Gemini rate limit not cleared for model %s after %d attempts: %s"
                         .formatted(
                                 model,

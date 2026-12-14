@@ -209,9 +209,8 @@ class WebControllersTest {
     }
 
     @Test
-    void aiProfileMockInterviewFeedbackAndOfferEndpointsMapStatuses() throws Exception {
+    void aiProfileEndpointsMapAMissingProfileAndAGeneratedOne() throws Exception {
         UUID appId = UUID.randomUUID();
-        UUID sessionId = UUID.randomUUID();
 
         when(aiProfileService.find(appId)).thenReturn(Optional.empty());
         mockMvc.perform(get("/api/applications/{id}/ai-profile", appId))
@@ -229,6 +228,13 @@ class WebControllersTest {
                 .andExpect(jsonPath("$.fitScore").value(95))
                 .andExpect(jsonPath("$.cached").value(false));
 
+    }
+
+    @Test
+    void mockInterviewEndpointsMapUpstreamFailureAndAStoredSession() throws Exception {
+        UUID appId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+
         when(mockInterviewService.generate(appId)).thenThrow(new GeminiException("upstream error"));
         mockMvc.perform(post("/api/applications/{id}/mock-interview", appId))
                 .andExpect(status().isBadGateway());
@@ -243,6 +249,13 @@ class WebControllersTest {
                 .andExpect(jsonPath("$.turns[0].question").value("Q1"))
                 .andExpect(jsonPath("$.tokens").doesNotExist());
 
+    }
+
+    @Test
+    void feedbackEndpointReturnsTheCreatedRating() throws Exception {
+        UUID appId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+
         RecruiterFeedback fb = new RecruiterFeedback(appId, sessionId, 4, "Solid", Instant.now());
         ReflectionTestUtils.setField(fb, "id", UUID.randomUUID());
         when(feedbackService.record(appId, sessionId, 4, "Solid")).thenReturn(fb);
@@ -253,6 +266,12 @@ class WebControllersTest {
                                 """.formatted(sessionId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rating").value(4));
+
+    }
+
+    @Test
+    void offerEndpointReturnsTheDecisionAndNewStage() throws Exception {
+        UUID appId = UUID.randomUUID();
 
         JobApplication hiredApp = new JobApplication(UUID.randomUUID(), UUID.randomUUID(), Instant.now());
         ReflectionTestUtils.setField(hiredApp, "id", appId);

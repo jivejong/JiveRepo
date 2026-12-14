@@ -57,16 +57,8 @@ public class MockInterviewService {
         JobApplication application = applications
                 .findById(applicationId)
                 .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
-        // Fetches the phrase collection in the same query: the prompt needs it, and there is no
-        // transaction open around the Gemini call to load it lazily later.
-        Candidate candidate = candidates
-                .findWithPhrasesById(application.getCandidateId())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No candidate " + application.getCandidateId()));
-        Requisition requisition = requisitions
-                .findById(application.getRequisitionId())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No requisition " + application.getRequisitionId()));
+        Candidate candidate = loadCandidate(application);
+        Requisition requisition = loadRequisition(application);
 
         GeminiClient.StructuredResult<MockInterviewGenerator.InterviewGeneration> result;
         try {
@@ -93,6 +85,22 @@ public class MockInterviewService {
                 Instant.now(),
                 turns);
         return new InterviewResult(session, result.usage());
+    }
+
+    private Candidate loadCandidate(JobApplication application) {
+        // Fetches the phrase collection in the same query: the prompt needs it, and there is no
+        // transaction open around the Gemini call to load it lazily later.
+        return candidates
+                .findWithPhrasesById(application.getCandidateId())
+                .orElseThrow(() -> new NoSuchElementException(
+                        "No candidate " + application.getCandidateId()));
+    }
+
+    private Requisition loadRequisition(JobApplication application) {
+        return requisitions
+                .findById(application.getRequisitionId())
+                .orElseThrow(() -> new NoSuchElementException(
+                        "No requisition " + application.getRequisitionId()));
     }
 
     public List<MockInterviewSession> listForApplication(UUID applicationId) {
