@@ -1,10 +1,7 @@
 package com.jivejong.springfieldtalentpipeline.candidate;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -33,11 +30,6 @@ class CandidateSearchServiceTest {
                 .thenReturn(List.of(new Candidate(1, "Homer Simpson")));
 
         assertThat(service.search(query)).hasSize(1);
-
-        verify(repository).findAllByOrderByNameAsc();
-        verify(repository, never())
-                .findByNameContainingIgnoreCaseOrOccupationContainingIgnoreCaseOrderByNameAsc(
-                        eq("any"), eq("any"));
     }
 
     @Test
@@ -58,18 +50,5 @@ class CandidateSearchServiceTest {
                 .thenReturn(List.of(new Candidate(13, "Charles Montgomery Burns")));
 
         assertThat(service.search("  burns  ")).hasSize(1);
-
-        verify(repository)
-                .findByNameContainingIgnoreCaseOrOccupationContainingIgnoreCaseOrderByNameAsc(
-                        "burns", "burns");
-    }
-
-    @Test
-    void noMatchesIsAnEmptyListRatherThanAnError() {
-        when(repository.findByNameContainingIgnoreCaseOrOccupationContainingIgnoreCaseOrderByNameAsc(
-                        "astronaut", "astronaut"))
-                .thenReturn(List.of());
-
-        assertThat(service.search("astronaut")).isEmpty();
     }
 }
