@@ -5,10 +5,17 @@ story, with Back / forward buttons and a New requisition button on each:
 
 1. **Requisition + applications** (steps 1–2): open a requisition, rank the candidate pool against it,
    apply someone.
-2. **Fit score** (step 3): **Generate interview** starts the mock interview and moves on.
-3. **Mock interview** (step 4): **Go to decision**.
+2. **Fit score** (step 3): **Generate interview** starts the mock interview and moves on, or
+   **Reject and return to requisition**.
+3. **Mock interview** (step 4): **Go to decision**, or reject and return.
 4. **Decision** (step 5): **Extend offer** (walks the application to `OFFER`, then submits the
    salary) or **Reject**.
+
+Before a requisition is chosen, the first page is the opening page: the requisition form, the
+open requisitions (**Fill** opens one's ranked matches, **Delete** cancels it and keeps its
+history) and candidate search. Ranked matches and search results have a **View profile** link.
+A search profile can add the candidate to an open requisition, or to a new one made from the
+form, and goes straight to the fit score.
 
 There is no router; the page is plain state in `App.jsx`. Inactive pages stay mounted and are only
 hidden, so going back keeps the fit score, the interview transcript and the stage, and never fires a
@@ -20,7 +27,7 @@ The Spring Boot API must be running on port 8081 first (`../gradlew bootRun`).
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173 or http://127.0.0.1:5173
 ```
 
 ## Verifying
@@ -29,6 +36,7 @@ npm run dev          # http://localhost:5173
 npm run verify         # Stage A: candidate search
 npm run verify:flow    # Stage B: the full paged flow, including live Gemini calls
 npm run verify:offer   # Offer stage: accepted, declined and fallback cases, live Gemini calls
+npm run verify:recruiting  # Opening page, profiles and reject, live Gemini calls
 ```
 
 This is the point of the stage: `vite build` succeeding proves nothing about whether the app renders
@@ -49,6 +57,9 @@ no-match query, recovery, browser health.
 `verify-stage-b.mjs`: the full flow against the live backend and **real Gemini generations**: create
 requisition, ranked matches, apply, fit score, interview, back/forward keeping results with no
 second Gemini call, extend offer, and New requisition.
+`verify-recruiting.mjs`: the open list, profiles, adding from search, reject from steps 3 and 4,
+Fill, Delete, and a hired requisition leaving the list. It cancels the requisitions it leaves
+open.
 
 ## Things learned the hard way
 

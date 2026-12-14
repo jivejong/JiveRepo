@@ -106,12 +106,14 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 | ------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
 | `POST` | `/api/candidates/sync` | Full sync from The Simpsons API; upserts on `externalId`, ~20–30s                              |
 | `GET`  | `/api/candidates?q=`   | Search/list. Case-insensitive substring on name and occupation; whole pool when `q` is omitted |
+| `GET`  | `/api/candidates/{id}` | One candidate with catchphrases                                                                |
 
 ### Requisitions and matching
 
 | Method  | Path                                    | Purpose                                                                                                 |
 | ------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `POST`  | `/api/requisitions`                     | Create a job opening                                                                                    |
+| `GET`   | `/api/requisitions`                     | Open requisitions, newest first                                                                         |
 | `GET`   | `/api/requisitions/{id}`                | Read one                                                                                                |
 | `PATCH` | `/api/requisitions/{id}`                | Partial update; omitted fields are left alone. Changing `targetKeywords` marks cached AI profiles stale |
 | `GET`   | `/api/requisitions/{id}/matches?limit=` | Full-text-search-ranked candidate matches                                                               |
@@ -142,6 +144,8 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 | `POST` | `/api/applications/{id}/offer` | Extend a salary offer. Legal only at `OFFER`; accepting lands on `HIRED`, declining on `WITHDRAWN` |
 | `GET`  | `/api/applications/{id}/offer` | The offer decision for this application, if one was made                                           |
 
+An application reaching `HIRED` marks its requisition `FILLED`, which then stops accepting applications and leaves the open list.
+
 ### Recruiter feedback
 
 | Method | Path                              | Purpose                                     |
@@ -149,7 +153,7 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 | `POST` | `/api/applications/{id}/feedback` | The human's own rating and comments         |
 | `GET`  | `/api/applications/{id}/feedback` | Feedback for this application, newest first |
 
-There is no `GET /api/requisitions` list endpoint: requisitions are read by id. Single-character upstream lookups (`GET /characters/{id}`) and event-name transition payloads from early planning docs are intentionally unbuilt.
+Single-character upstream lookups (`GET /characters/{id}`) and event-name transition payloads from early planning docs are intentionally unbuilt.
 
 ### Status codes
 
@@ -424,7 +428,7 @@ fallback exist.
 
 ## Demo frontend
 
-A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5).
+A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The opening page also lists open requisitions to fill or delete and searches the candidate pool; a candidate found there can be added straight to a requisition. Candidates have a viewable profile, and the score and interview pages can reject them.
 
 ```bash
 cd frontend
@@ -434,7 +438,7 @@ npm run dev            # http://localhost:5173 - needs the API running on 8081
 
 Vite proxies `/api` to `localhost:8081`, so the browser only ever makes same-origin requests and neither side needs CORS configuration.
 
-It is verified by driving real Chromium with Playwright rather than by trusting that a build succeeded: `npm run verify`, `verify:flow` and `verify:offer` assert against the live DOM and the actual network calls made, against real Gemini generations. See [`frontend/README.md`](frontend/README.md).
+It is verified by driving real Chromium with Playwright rather than by trusting that a build succeeded: `npm run verify`, `verify:flow`, `verify:offer` and `verify:recruiting` assert against the live DOM and the actual network calls made, against real Gemini generations. See [`frontend/README.md`](frontend/README.md).
 
 ## Tests
 
@@ -443,6 +447,8 @@ It is verified by driving real Chromium with Playwright rather than by trusting 
 ```
 
 116 tests across 17 classes (115 offline unit and `@WebMvcTest` controller tests across 16 classes, plus 1 live-Postgres context test). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
+
+> Deviation (2026-12-14): the suite now has 112 tests across 17 classes. The figures above are from before the code trim and have not been revised.
 
 The exception is `SpringfieldTalentPipelineApplicationTests.contextLoads`, which starts the real application context and therefore **needs Postgres running**. That is deliberate: "starts and
 connects to Postgres" is the thing worth asserting, and an in-memory stand-in would assert nothing.

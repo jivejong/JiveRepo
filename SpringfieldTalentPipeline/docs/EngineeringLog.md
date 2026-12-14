@@ -850,3 +850,63 @@ Basis: ACTUAL
 Evidence: `frontend/scripts/verify-error.mjs`, case A.
 Traces: R-023
 Status: open
+
+## L-044 Dev server reachable on 127.0.0.1
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: Set the Vite dev server host to 127.0.0.1.
+Why: By default it bound only ::1, so 127.0.0.1 was refused.
+Basis: ACTUAL
+Evidence: commit 50287dd; 127.0.0.1 and localhost both returned 200.
+Traces: R-023
+Status: active
+
+## L-045 Open requisitions, candidate profile and fill-on-hire
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: Added GET /api/requisitions and GET /api/candidates/{id}; reaching HIRED marks the requisition FILLED.
+Why: Requested by the user for the opening page and profile views. Existing rows are not updated.
+Basis: ACTUAL
+Evidence: commit 38d23b7; `gradlew test` 112 passed, 0 failed.
+Traces: R-030, R-031, R-032
+Status: active
+
+## L-046 Open requisitions, profiles and reject in the web UI
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: Added the opening page list with Fill and Delete, profile views, add-from-search and reject on steps 3 and 4; candidate search moved to the opening page.
+Why: Requested by the user.
+Basis: ACTUAL
+Evidence: commit 180d04e; `npm run build` and `verify:error` passed; `verify` 14, `verify:flow` 37, `verify:offer` 17 and `verify:recruiting` 16 checks passed.
+Traces: R-025, R-033, R-034, R-035
+Status: active
+
+## L-047 An application in progress cannot be resumed
+
+Date: 2026-12-14
+Stage: feature
+Type: PROPOSAL
+What: Show which candidates already have applications when a requisition is opened, and let the user continue one.
+Why: Fill shows only ranked matches, and applying the same candidate again returns 409.
+Basis: ACTUAL
+Evidence: `frontend/src/App.jsx`; there is no endpoint listing a requisition's applications.
+Traces: R-033
+Status: open
+
+## L-048 Earlier hires did not fill their requisitions
+
+Date: 2026-12-14
+Stage: feature
+Type: PROPOSAL
+What: Set requisitions that already have a HIRED application to FILLED.
+Why: They still show as open, because the rule applies only to new hires.
+Basis: ACTUAL
+Evidence: `PipelineService.transition` sets the status at the time of the move.
+Traces: R-032
+Status: open
