@@ -13,7 +13,7 @@ story, with Back / forward buttons and a New requisition button on each:
 
 Before a requisition is chosen, the first page is the opening page: the requisition form, the
 open requisitions (**Fill** opens one's ranked matches, **Delete** cancels it and keeps its
-history) and candidate search. Ranked matches and search results have a **View profile** link.
+history), the closed ones with who was hired, and candidate search. Ranked matches and search results have a **View profile** link.
 A search profile can add the candidate to an open requisition, or to a new one made from the
 form, and goes straight to the fit score.
 
@@ -58,7 +58,7 @@ no-match query, recovery, browser health.
 requisition, ranked matches, apply, fit score, interview, back/forward keeping results with no
 second Gemini call, extend offer, and New requisition.
 `verify-recruiting.mjs`: the open list, profiles, adding from search, reject from steps 3 and 4,
-Fill, Delete, and a hired requisition leaving the list. It cancels the requisitions it leaves
+Fill, Delete, and a hired requisition moving to the closed list with the hired name. It cancels the requisitions it leaves
 open.
 
 ## Things learned the hard way

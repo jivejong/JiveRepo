@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.3" project="SpringfieldTalentPipeline">
+<requirements_spec source="reconciled_truth" version="1.4" project="SpringfieldTalentPipeline">
   <goal>
     <idea>A Spring Boot REST API and React demo frontend modeling a recruiting pipeline (ATS) backed by Simpsons character data, Gemini AI generation, and deterministic BLS wage-based offer evaluation.</idea>
     <problem>A Talent Pipeline for the residents of Springfield doesn't exist.</problem>
@@ -206,7 +206,7 @@
     </requirement>
     <requirement id="R-020" priority="MUST" source="FR-021" origin="code">
       <title>Startup FTS index creation and idempotent BLS wage seeding</title>
-      <statement>The system MUST update Hibernate tables on PostgreSQL startup and execute Spring SQL initialization scripts data.sql (creating GIN full-text indexes on candidate.occupation and occupation_wage.occ_title) and db/occupation_wage_seed.sql (idempotently inserting 831 May 2025 BLS total and detailed SOC wage rows with ON CONFLICT (soc_code) DO NOTHING).</statement>
+      <statement>The system MUST update Hibernate tables on PostgreSQL startup and execute Spring SQL initialization scripts data.sql (creating GIN full-text indexes on candidate.occupation and occupation_wage.occ_title, and closing hired requisitions per R-032) and db/occupation_wage_seed.sql (idempotently inserting 831 May 2025 BLS total and detailed SOC wage rows with ON CONFLICT (soc_code) DO NOTHING).</statement>
       <verification>Given application startup against PostgreSQL, both GIN FTS indexes exist and occupation_wage contains the 831 seeded BLS rows idempotently across repeated boots.</verification>
       <evidence kind="doc" ref="README.md:410-418"/>
       <evidence kind="code" ref="src/main/resources/application.yml:24-37"/>
@@ -318,27 +318,28 @@
       <evidence kind="code" ref="src/main/java/com/jivejong/springfieldtalentpipeline/candidate/CandidateSearchService.java"/>
     </requirement>
     <requirement id="R-031" priority="MUST" source="DEC-39" origin="chat">
-      <title>Open requisition listing</title>
-      <statement>The system MUST expose GET /api/requisitions returning only OPEN requisitions, newest openedDate first.</statement>
-      <verification>Given GET /api/requisitions, FILLED and CANCELLED requisitions are absent and the rest are ordered newest first.</verification>
+      <title>Requisition listing by status</title>
+      <statement>The system MUST expose GET /api/requisitions?status= returning the requisitions in that status (default OPEN), newest openedDate first, each with hiredCandidates, the names of the people hired into it (empty when none).</statement>
+      <verification>Given GET /api/requisitions, only OPEN requisitions return, newest first; given status=FILLED, filled requisitions return with the names of who was hired.</verification>
       <evidence kind="code" ref="src/main/java/com/jivejong/springfieldtalentpipeline/web/RequisitionController.java"/>
       <evidence kind="code" ref="src/main/java/com/jivejong/springfieldtalentpipeline/requisition/RequisitionRepository.java"/>
       <evidence kind="test" ref="frontend/scripts/verify-recruiting.mjs"/>
     </requirement>
     <requirement id="R-032" priority="MUST" source="DEC-39" origin="chat">
       <title>A hire fills the requisition</title>
-      <statement>The system MUST set a requisition's status to FILLED when one of its applications reaches HIRED, by offer or by transition; rejection and withdrawal leave it unchanged.</statement>
-      <verification>Given an application at OFFER, moving it to HIRED marks its requisition FILLED; rejecting an application leaves the requisition OPEN.</verification>
+      <statement>The system MUST set a requisition's status to FILLED when one of its applications reaches HIRED, by offer or by transition, and MUST at startup set any OPEN requisition that already has a HIRED application to FILLED; rejection and withdrawal leave it unchanged.</statement>
+      <verification>Given an application at OFFER, moving it to HIRED marks its requisition FILLED; after startup no OPEN requisition has a HIRED application; rejecting an application leaves the requisition OPEN.</verification>
       <evidence kind="code" ref="src/main/java/com/jivejong/springfieldtalentpipeline/pipeline/PipelineService.java"/>
       <evidence kind="test" ref="src/test/java/com/jivejong/springfieldtalentpipeline/pipeline/PipelineServiceTest.java"/>
       <evidence kind="test" ref="frontend/scripts/verify-recruiting.mjs"/>
+      <evidence kind="code" ref="src/main/resources/data.sql"/>
     </requirement>
     <requirement id="R-033" priority="MUST" source="DEC-39" origin="chat">
-      <title>Open requisitions on the opening page</title>
-      <statement>The frontend MUST list the open requisitions on the opening page, each with Fill (open its ranked matches) and Delete (after confirmation, set it to CANCELLED, keeping its applications and history).</statement>
-      <verification>Given the opening page, Fill shows that requisition's ranked matches, and Delete, once confirmed, removes it from the list and it stays absent after a reload.</verification>
+      <title>Open and closed requisitions on the opening page</title>
+      <statement>The frontend MUST list on the opening page the open requisitions, each with Fill (open its ranked matches) and Delete (after confirmation, set it to CANCELLED, keeping its applications and history), and the closed (FILLED) requisitions, read-only, each with the names of who was hired.</statement>
+      <verification>Given the opening page, Fill shows that requisition's ranked matches; Delete, once confirmed, removes it from both lists and it stays absent after a reload; a hired requisition appears in the closed list with the hired name.</verification>
       <evidence kind="code" ref="frontend/src/components/OpeningPage.jsx"/>
-      <evidence kind="code" ref="frontend/src/components/OpenRequisitions.jsx"/>
+      <evidence kind="code" ref="frontend/src/components/RequisitionList.jsx"/>
       <evidence kind="test" ref="frontend/scripts/verify-recruiting.mjs"/>
     </requirement>
     <requirement id="R-034" priority="MUST" source="DEC-39" origin="chat">
@@ -377,7 +378,7 @@
       <evidence kind="code" ref="src/main/java/com/jivejong/springfieldtalentpipeline/candidate/SyncSummary.java:13-25"/>
     </contract>
     <contract id="DC-04" external="true">
-      Requisition REST API: POST /api/requisitions accepts {title, department, targetKeywords, hiringManager, openedDate} returning 201 RequisitionResponse ({id, title, department, targetKeywords, hiringManager, status, openedDate}); GET /api/requisitions returns RequisitionResponse[] of OPEN requisitions; GET /api/requisitions/{id} and PATCH /api/requisitions/{id} ({title?, department?, targetKeywords?, hiringManager?, status?}) return RequisitionResponse; GET /api/requisitions/{id}/matches?limit= returns MatchResponse[] ({candidateId, externalId, name, occupation, characterStatus, rank}).
+      Requisition REST API: POST /api/requisitions accepts {title, department, targetKeywords, hiringManager, openedDate} returning 201 RequisitionResponse ({id, title, department, targetKeywords, hiringManager, status, openedDate, hiredCandidates}); GET /api/requisitions?status= (default OPEN) returns RequisitionResponse[]; GET /api/requisitions/{id} and PATCH /api/requisitions/{id} ({title?, department?, targetKeywords?, hiringManager?, status?}) return RequisitionResponse; GET /api/requisitions/{id}/matches?limit= returns MatchResponse[] ({candidateId, externalId, name, occupation, characterStatus, rank}).
       <evidence kind="code" ref="src/main/java/com/jivejong/springfieldtalentpipeline/web/RequisitionController.java:34-128"/>
     </contract>
     <contract id="DC-05" external="true">
@@ -458,6 +459,7 @@
     <entry version="1.1" date="2026-12-13">Trim review reconciliation: HIRED blocks re-application (DEC-35); unknown application IDs return 404 (DEC-36); usedFallbackOccupation kept (DEC-37); ten shipped behaviors added (DEC-38); completed to_build and to_delete items cleared; fixed debt removed; the config/local.yml groq block question closed (user confirmed no groq block).</entry>
     <entry version="1.2" date="2026-12-13">Default backend port changed from 8080 to 8081 (R-023, environment constraint).</entry>
     <entry version="1.3" date="2026-12-14">Added open requisitions, candidate profiles, add-from-search, reject from the assessment pages and fill-on-hire (R-030–R-035, DEC-39); candidate search limited to the opening page (R-025); dev server reachable on 127.0.0.1 (R-023).</entry>
+    <entry version="1.4" date="2026-12-14">Requisition listing takes a status and returns hired names; hired requisitions are closed at startup and listed on the opening page (R-020, R-031–R-033, DEC-40).</entry>
   </change_log>
   <components>
     <component class="required" requirement="R-001" ref="src/main/java/com/jivejong/springfieldtalentpipeline/SpringfieldTalentPipelineApplication.java:11">Spring Boot entry point enabling GeminiProperties and SimpsonsApiProperties.<evidence>Entry point loaded by SpringfieldTalentPipelineApplicationTests.java:11-17.</evidence></component>
@@ -478,7 +480,7 @@
     <component class="required" requirement="R-021" ref="src/main/java/com/jivejong/springfieldtalentpipeline/offer/OfferService.java:40">Deterministic BLS wage-based offer evaluation service with OccupationMatcher, OccupationWage, OfferDecision, OfferOutcome, and repositories.<evidence>Injected into JobApplicationController.java:41; exercised end-to-end by frontend/scripts/verify-offer.mjs.</evidence></component>
     <component class="required" requirement="R-011" ref="src/main/java/com/jivejong/springfieldtalentpipeline/web/ApiExceptionHandler.java:16">Global REST exception handler mapping domain/upstream exceptions to HTTP 400, 404, 409, and 502.<evidence>@RestControllerAdvice handling InvalidTransitionException, DuplicateApplicationException, NoSuchElementException, GeminiException, IllegalArgumentException.</evidence></component>
     <component class="required" requirement="R-001" ref="src/main/resources/application.yml:1">Spring Boot runtime configuration for Postgres, JPA, SQL init, Actuator, Simpsons API, and Gemini.<evidence>Loaded at boot; defines datasource, actuator health, simpsons.*, and gemini.* properties.</evidence></component>
-    <component class="required" requirement="R-020" ref="src/main/resources/data.sql:1">Startup SQL scripts (data.sql and db/occupation_wage_seed.sql) creating FTS GIN indexes and seeding 831 BLS wage rows.<evidence>Referenced by spring.sql.init.data-locations in application.yml:37.</evidence></component>
+    <component class="required" requirement="R-020" ref="src/main/resources/data.sql:1">Startup SQL scripts (data.sql and db/occupation_wage_seed.sql) creating FTS GIN indexes, closing hired requisitions and seeding 831 BLS wage rows.<evidence>Referenced by spring.sql.init.data-locations in application.yml:37.</evidence></component>
     <component class="required" requirement="R-023" ref="frontend/src/App.jsx:22">React 19 / Vite 8 demo shell, Vite /api proxy, api.js client, RequisitionForm, MatchList, FitScore, Interview, and PageNav.<evidence>Mounted by frontend/src/main.jsx:6-9; exercised by frontend/scripts/verify-stage-b.mjs.</evidence></component>
     <component class="required" requirement="R-024" ref="frontend/src/components/PipelineActions.jsx:14">Decision, OfferForm/OfferOutcome, CandidateSearch, and Status UI components.<evidence>Rendered by frontend/src/App.jsx and components/OpeningPage.jsx; exercised by frontend/scripts/verify.mjs, verify-error.mjs, and verify-offer.mjs.</evidence></component>
     <component class="incidental" requirement="R-011" ref="src/main/java/com/jivejong/springfieldtalentpipeline/pipeline/StageTransitionRecorder.java:18">State machine listener that only buffers (from, to) in memory while PipelineService writes the DB row with a fallback to (current, landed).<evidence>Grep: 5 hits, single caller PipelineService.java:84,117-119,153; fallback at line 119 bypasses it if not exactly 1 event recorded.</evidence></component>
@@ -487,7 +489,7 @@
     <component class="incidental" requirement="R-017" ref="src/main/java/com/jivejong/springfieldtalentpipeline/web/MockInterviewController.java:16">Single-endpoint controller that reuses JobApplicationController.InterviewResponse.<evidence>One @GetMapping("/{sessionId}") method delegating to MockInterviewService.getWithTurns.</evidence></component>
     <component class="speculative" requirement="R-013" ref="src/main/java/com/jivejong/springfieldtalentpipeline/config/GeminiProperties.java:137-160">Separate gemini.models.profile and gemini.models.interview properties kept per DEC-34.<evidence>Both default to gemini-3.1-flash-lite in GeminiProperties.java:140,143 and application.yml:67-68; tested in GeminiPropertiesTest.</evidence></component>
     <component class="speculative" requirement="R-020" ref="src/main/java/com/jivejong/springfieldtalentpipeline/offer/OccupationWage.java:35-42">Seeded pct25, median, and pct75 wage columns and getters kept per DEC-34.<evidence>Present in 831-row db/occupation_wage_seed.sql; OfferService reads only pct10 and pct90.</evidence></component>
-    <component class="required" requirement="R-033" ref="frontend/src/components/OpeningPage.jsx">Opening page: requisition form, OpenRequisitions list and candidate search.<evidence>Rendered by frontend/src/App.jsx.</evidence></component>
+    <component class="required" requirement="R-033" ref="frontend/src/components/OpeningPage.jsx">Opening page: requisition form, open and closed RequisitionList and candidate search.<evidence>Rendered by frontend/src/App.jsx.</evidence></component>
     <component class="required" requirement="R-034" ref="frontend/src/components/CandidateProfile.jsx">Candidate profile view and AddToRequisition control.<evidence>Used by MatchList.jsx and CandidateSearch.jsx.</evidence></component>
   </components>
   <decisions>
@@ -530,6 +532,7 @@
     <decision id="DEC-37" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP" refs="R-022, DEC-34">Keep OfferDecision.usedFallbackOccupation(), which JobApplicationController calls. User decision 2026-12-13.</decision>
     <decision id="DEC-38" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP" refs="R-008, R-009, R-014, R-018, R-019, R-021, DC-08, DC-12">Record the behaviors shipped in 8b80429: match limit cap, feedback sessionId check, OPEN-only applications, blank AI field rejection, optimistic locking, unique offer decision, Retry-After cap, frontend request timeouts, VITE_API_TARGET, off-stage offer message. User decision 2026-12-13.</decision>
     <decision id="DEC-39" bucket="NEW_FEATURE" choice="ADD" refs="R-030, R-031, R-032, R-033, R-034, R-035">Fill opens a requisition and an accepted offer marks it FILLED; Delete cancels and keeps history; adding from search offers a new or an open requisition. Existing hired requisitions are not backfilled. User decision 2026-12-14.</decision>
+    <decision id="DEC-40" bucket="NEW_FEATURE" choice="ADD" refs="R-020, R-031, R-032, R-033, DEC-39">Any requisition with a hired candidate is closed, including ones hired before the rule (this replaces the no-backfill sentence of DEC-39), and closed requisitions are listed with who was hired. User decision 2026-12-14.</decision>
   </decisions>
   <execution_directives>
     <to_build/>

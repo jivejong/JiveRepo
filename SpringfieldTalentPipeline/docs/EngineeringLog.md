@@ -909,4 +909,28 @@ Why: They still show as open, because the rule applies only to new hires.
 Basis: ACTUAL
 Evidence: `PipelineService.transition` sets the status at the time of the move.
 Traces: R-032
-Status: open
+Status: accepted
+
+## L-049 Hired requisitions closed and listed
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: GET /api/requisitions takes a status, the opening page lists closed requisitions, and data.sql marks hired open requisitions FILLED.
+Why: Requested by the user. The first run moved 43 of 75 open requisitions to closed (L-048).
+Basis: ACTUAL
+Evidence: commit 97a6103; `gradlew test` 112 passed, 0 failed; all five Playwright scripts passed.
+Traces: R-020, R-031, R-032, R-033
+Status: active
+
+## L-050 Closed requisitions show who was hired
+
+Date: 2026-12-14
+Stage: feature
+Type: CHANGE
+What: Requisition responses carry hiredCandidates, shown on the closed list.
+Why: Requested by the user; most closed requisitions share a title.
+Basis: ACTUAL
+Evidence: commit "feat: show who was hired on closed requisitions"; `gradlew test` 113 passed, 0 failed; `verify:recruiting` 19, `verify` 14, `verify:flow` 37, `verify:offer` 17 checks and `verify:error` passed.
+Traces: R-031, R-033
+Status: active

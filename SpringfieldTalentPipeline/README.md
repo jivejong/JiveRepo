@@ -113,7 +113,7 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 | Method  | Path                                    | Purpose                                                                                                 |
 | ------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `POST`  | `/api/requisitions`                     | Create a job opening                                                                                    |
-| `GET`   | `/api/requisitions`                     | Open requisitions, newest first                                                                         |
+| `GET`   | `/api/requisitions?status=`             | Requisitions in one status (default `OPEN`), newest first, with who was hired                           |
 | `GET`   | `/api/requisitions/{id}`                | Read one                                                                                                |
 | `PATCH` | `/api/requisitions/{id}`                | Partial update; omitted fields are left alone. Changing `targetKeywords` marks cached AI profiles stale |
 | `GET`   | `/api/requisitions/{id}/matches?limit=` | Full-text-search-ranked candidate matches                                                               |
@@ -144,7 +144,7 @@ If Postgres is not reachable the overall status is `DOWN` with the `db` componen
 | `POST` | `/api/applications/{id}/offer` | Extend a salary offer. Legal only at `OFFER`; accepting lands on `HIRED`, declining on `WITHDRAWN` |
 | `GET`  | `/api/applications/{id}/offer` | The offer decision for this application, if one was made                                           |
 
-An application reaching `HIRED` marks its requisition `FILLED`, which then stops accepting applications and leaves the open list.
+An application reaching `HIRED` marks its requisition `FILLED`, which then stops accepting applications and moves to the closed list. At startup, an open requisition that already has a hire is marked `FILLED` too.
 
 ### Recruiter feedback
 
@@ -428,7 +428,7 @@ fallback exist.
 
 ## Demo frontend
 
-A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The opening page also lists open requisitions to fill or delete and searches the candidate pool; a candidate found there can be added straight to a requisition. Candidates have a viewable profile, and the score and interview pages can reject them.
+A React front end in [`frontend/`](frontend/) walks the whole story across four pages, each with Back / forward buttons and a New requisition button: open a requisition and rank the pool against it (steps 1–2), apply a candidate and score them (3), interview them (4), and extend an offer or reject (5). The opening page also lists open requisitions to fill or delete, lists closed ones with who was hired, and searches the candidate pool; a candidate found there can be added straight to a requisition. Candidates have a viewable profile, and the score and interview pages can reject them.
 
 ```bash
 cd frontend
@@ -446,7 +446,7 @@ It is verified by driving real Chromium with Playwright rather than by trusting 
 ./gradlew test
 ```
 
-112 tests across 17 classes (111 offline unit and `@WebMvcTest` controller tests across 16 classes, plus 1 live-Postgres context test). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
+113 tests across 17 classes (112 offline unit and `@WebMvcTest` controller tests across 16 classes, plus 1 live-Postgres context test). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
 
 The exception is `SpringfieldTalentPipelineApplicationTests.contextLoads`, which starts the real application context and therefore **needs Postgres running**. That is deliberate: "starts and
 connects to Postgres" is the thing worth asserting, and an in-memory stand-in would assert nothing.
