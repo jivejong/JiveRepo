@@ -334,3 +334,447 @@ Decisions: `frontend/.gitignore` covers `node_modules/`, `dist/`, `screenshots/`
 - Backend, Vite dev server, and disposable Postgres container were torn down cleanly after verification.
 
 **Remaining operator item:** Remove any leftover unused `groq:` block in gitignored `config/local.yml` (Step 7).
+
+## L-001 T-001: narration logging removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted the info and debug statements that narrated successful operations, with the log fields, imports, locals and fallback reason argument they left unused.
+Why: T1 requires no logging beyond the requirements. R-003 and R-018 logging and every warn and error log stay.
+Basis: ACTUAL
+Evidence: commit 4114f55, 83 net source lines removed; `gradlew test` 116 passed, 0 failed, 0 skipped.
+Traces: R-003, R-018
+Status: active
+
+## L-002 T-002: StageTransitionRecorder removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted the state machine listener; `PipelineService` writes the audit row from the current and landed stages it already holds.
+Why: B1 and B2. The listener's values always matched those two after the accepted-and-landed check.
+Basis: ACTUAL
+Evidence: commit 4114f55, 46 net source lines removed; `gradlew test` 116 passed, 0 failed, 0 skipped.
+Traces: R-011
+Status: active
+
+## L-003 T-004: unused entity getters removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted eight getters with no caller on six entities; fields and columns are unchanged.
+Why: B7. JPA uses field access and entities are mapped to response records.
+Basis: ACTUAL
+Evidence: commit 4114f55, 32 net source lines removed; `gradlew test` 116 passed, 0 failed, 0 skipped.
+Traces: none
+Status: active
+
+## L-004 T-006: identity methods removed from Candidate
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted `equals`, `hashCode` and `toString` on `Candidate`.
+Why: B1. No collection of candidates is compared by value.
+Basis: ACTUAL
+Evidence: commit 5d44a5f, 21 net source lines removed; `gradlew test` 116 passed, 0 failed at this step.
+Traces: none
+Status: active
+
+## L-005 T-007: guards against ruled-out states removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted null and blank checks, redundant copies, repeated field initializers and one annotation with no effect.
+Why: B4. The schema or the caller already rules out each condition.
+Basis: ACTUAL
+Evidence: commit 5d44a5f, 19 net source lines removed; `gradlew test` 115 passed, 0 failed.
+Traces: R-008
+Status: active
+
+## L-006 TT-013: orphan blank-keywords test removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted `blankKeywordsReturnEmptyWithoutQueryingDatabase` and the two imports only it used.
+Why: B11. It covered only the guard removed by T-007.
+Basis: ACTUAL
+Evidence: commit 5d44a5f, 11 test lines removed; `gradlew test` 115 passed, 0 failed.
+Traces: R-008, L-005
+Status: active
+
+## L-007 T-009: restated defaults removed from application.yml
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted `application.yml` keys that repeated framework or Java defaults.
+Why: B1 and B5. Bound values are unchanged.
+Basis: ACTUAL
+Evidence: commit 5d44a5f, 15 lines removed; `gradlew test` 115 passed, 0 failed, including `contextLoads`.
+Traces: R-013
+Status: active
+
+## L-008 T-012: unused ignore patterns and parallel build removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted `.gitignore` patterns for unused tooling and a duplicated line, and `org.gradle.parallel`.
+Why: B1 and B5. The secret patterns stay and `settings.gradle` declares one project.
+Basis: ACTUAL
+Evidence: commit 8583d8d, 11 lines removed; `gradlew test` 115 passed, 0 failed, and no new untracked files.
+Traces: none
+Status: active
+
+## L-009 T-016: duplicate unique declarations removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted `unique = true` beside three named unique constraints and the `offer_decision` index that duplicated one.
+Why: B1. The named constraints stay, so `application_id` is still unique and indexed; `ddl-auto: update` leaves existing databases unchanged.
+Basis: ACTUAL
+Evidence: commit 8583d8d, 2 net source lines removed; `gradlew test` 115 passed, 0 failed.
+Traces: R-014
+Status: active
+
+## L-010 T-005: dead frontend code and restated defaults removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted unreachable guards, an unset prop, restated Vite settings, a single-caller `useCallback`, an unused style rule and the client-sent `openedDate`.
+Why: B1, B2, B4, B5 and B7. The server now fills `openedDate` with its local date instead of the client's UTC date.
+Basis: ACTUAL
+Evidence: commit 8583d8d, 19 net lines removed; `gradlew test` 115 passed, `npm run build` and all four Playwright scripts passed.
+Traces: R-023
+Status: active
+
+## L-011 T-010: unused API client parameters removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted six `signal` parameters, the `limit` and `refresh` parameters and `ApiError.body` from the frontend API client.
+Why: B5 and B7. The server defaults match the values that were sent.
+Basis: ACTUAL
+Evidence: commit 89546fc, 7 net lines removed; `gradlew test` 115 passed, `npm run build` and all four Playwright scripts passed.
+Traces: R-023
+Status: active
+
+## L-012 T-011: unreachable PipelineActions branches removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted the not-on-path error branch, the `WALK_TARGET` constant and the empty-array fallbacks.
+Why: B4 and B5. The offer form only shows on a non-terminal stage, and every such stage is on the path.
+Basis: ACTUAL
+Evidence: commit 89546fc, 14 net lines removed; `npm run build` and all four Playwright scripts passed, including the three-hop walk.
+Traces: R-024
+Status: active
+
+## L-013 T-013: unused match confidence and extra rows removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted `Match.confidence`, changed the occupation query to `LIMIT 1` and dropped the assertions on the removed field.
+Why: B7 and B1. The threshold check stays in Java, so R-021 is testable offline.
+Basis: ACTUAL
+Evidence: commit 89546fc, 4 source and 3 test lines net removed; `gradlew test` 115 passed, and `verify:offer` resolved Bartenders (35-3011).
+Traces: R-021
+Status: active
+
+## L-014 T-015: forwarding helpers inlined
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Inlined `allowedStagesFrom` and `eventOf`; test call sites use `allowedFrom` directly.
+Why: B3 and B2.
+Basis: ACTUAL
+Evidence: commit 71fcceb, 10 net source lines removed; `gradlew test` 115 passed, 0 failed.
+Traces: R-010
+Status: active
+
+## L-015 T-017: duplicate fallback flag removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted `OfferResult.fellBack`; `OfferResponse` derives the flag from the decision.
+Why: B1. Both derive from the same SOC code, so responses are unchanged.
+Basis: ACTUAL
+Evidence: commit 71fcceb, 3 source and 1 test lines net removed; `gradlew test` 115 passed, 0 failed.
+Traces: R-022
+Status: active
+
+## L-016 TT-003: redundant state machine tests removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted five `PipelineStateMachineConfigTest` methods and their two helpers.
+Why: B11. The table test and `PipelineServiceTest` cover R-010; `PipelineStage.isActive()` has no caller until TC-002.
+Basis: ACTUAL
+Evidence: commit 34b9dbd, 77 test lines removed; `gradlew test` 110 passed, 0 failed at this step.
+Traces: R-010, L-014
+Status: active
+
+## L-017 TT-006: leftovers of the removed 409 probe deleted
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted the commented-out 409 step and the checks for removed UI from `verify-stage-b.mjs`, and updated the matching note in `frontend/README.md` at the user's request (2026-12-13).
+Why: B7 and B11. An unexpected 409 still fails the console error check.
+Basis: ACTUAL
+Evidence: commit 34b9dbd, 39 net script lines removed; `npm run build` and all four Playwright scripts passed.
+Traces: R-024
+Status: active
+
+## L-018 TT-008: duplicate profile cache tests removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted two `AiCandidateProfileServiceTest` methods.
+Why: B11 and B10. The remaining cache and refresh tests cover R-014, and `RequisitionServiceTest` covers the no-op keyword edit.
+Basis: ACTUAL
+Evidence: commit 34b9dbd, 29 test lines removed; `gradlew test` 108 passed, 0 failed.
+Traces: R-014, R-007
+Status: active
+
+## L-019 TT-009: search test assertions on the mock removed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Deleted the `verify` calls and the empty-result test from `CandidateSearchServiceTest`.
+Why: B10. One `never()` check could not fail and the empty-result test asserted the stubbed list.
+Basis: ACTUAL
+Evidence: commit 5c4be4e, 21 test lines removed; `gradlew test` 107 passed, 0 failed.
+Traces: R-005
+Status: active
+
+## L-020 TC-001: generateOrGet split
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Split `AiCandidateProfileService.generateOrGet` into origin choice, generation, validation and saving.
+Why: CL2 and CL3. No transaction boundary moved.
+Basis: ACTUAL
+Evidence: commit 894ebaf; `gradlew test` 107 passed, 0 failed.
+Traces: R-014
+Status: active
+
+## L-021 TC-002: reject and withdraw transitions built in a loop
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Replaced eight transition blocks with a loop over `PipelineStage.isActive()` stages.
+Why: CL3. The 12 transitions and their events are identical, checked with a temporary dump test before and after.
+Basis: ACTUAL
+Evidence: commit 894ebaf; `gradlew test` 107 passed, 0 failed.
+Traces: R-010, L-016
+Status: active
+
+## L-022 TC-003: extendOffer split
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Split `OfferService.extendOffer` into the stage check, the decision and the closing transition.
+Why: CL3. All run inside the same transaction as before.
+Basis: ACTUAL
+Evidence: commit 894ebaf; `gradlew test` 107 passed, 0 failed.
+Traces: R-021
+Status: active
+
+## L-023 TC-004: syncAll split
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Split the remaining-page loop and the summary out of `CandidateSyncService.syncAll`.
+Why: CL3. No behavior change.
+Basis: ACTUAL
+Evidence: commit 894ebaf; `gradlew test` 107 passed, 0 failed.
+Traces: R-002
+Status: active
+
+## L-024 TC-005: interview input loading split out
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Moved candidate and requisition loading out of `MockInterviewService.generate` into two methods.
+Why: CL3. No behavior change.
+Basis: ACTUAL
+Evidence: commit 70f2686; `gradlew test` 110 passed, 0 failed.
+Traces: R-016
+Status: active
+
+## L-025 TC-006: GeminiClient long methods split
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Split request building, reply parsing, the HTTP call, the backoff and the error messages out of the two long methods.
+Why: CL3. No behavior change.
+Basis: ACTUAL
+Evidence: commit 70f2686; `gradlew test` 110 passed, 0 failed.
+Traces: R-018
+Status: active
+
+## L-026 TC-007: transition shortened
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Split the event check and the save out of `PipelineService.transition`.
+Why: CL3. T-014 was declined, so the post-send check stays.
+Basis: ACTUAL
+Evidence: commit 70f2686; `gradlew test` 110 passed, 0 failed.
+Traces: R-011
+Status: active
+
+## L-027 TC-011: controller test split per feature
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Split one `WebControllersTest` method covering four features into four.
+Why: CL2 and CL3. Assertions are unchanged.
+Basis: ACTUAL
+Evidence: commit 70f2686; `gradlew test` 110 passed, 0 failed.
+Traces: R-014, R-016, R-019, R-021
+Status: active
+
+## L-028 TC-012: offer controller methods renamed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Renamed the two `offer` methods in `JobApplicationController` to `extendOffer` and `getOffer`.
+Why: CL1. Routes come from annotations and are unchanged.
+Basis: ACTUAL
+Evidence: commit 1d2e2f3; `gradlew test` 110 passed, 0 failed, `npm run build` and all four Playwright scripts passed.
+Traces: R-021, R-022
+Status: active
+
+## L-029 TC-013: vague names in App renamed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Renamed `session`, `mine` and `go` to `restartCount`, `restartCountAtStart` and `showPage`.
+Why: CL1. No behavior change.
+Basis: ACTUAL
+Evidence: commit 1d2e2f3; `gradlew test` 110 passed, 0 failed, `npm run build` and all four Playwright scripts passed.
+Traces: R-023
+Status: active
+
+## L-030 TC-014: CSS classes from a removed panel renamed
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Renamed `probe`, `rejected` and `rejected-code` to `offer-form`, `offer-outcome` and `offer-decision`.
+Why: CL1. Accepted and declined panels look as intended in the `verify:offer` screenshots.
+Basis: ACTUAL
+Evidence: commit 1d2e2f3; `gradlew test` 110 passed, 0 failed, `npm run build` and all four Playwright scripts passed.
+Traces: R-024
+Status: active
+
+## L-031 TC-015: application lookup deduplicated
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Replaced six find-or-404 chains with the static `JobApplicationRepository.requireById`.
+Why: CL5. Same exception and message.
+Basis: ACTUAL
+Evidence: commit 1d2e2f3; `gradlew test` 110 passed, 0 failed, `npm run build` and all four Playwright scripts passed.
+Traces: R-012
+Status: active
+
+## L-032 TC-016: offer amount parsed once
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: `OfferForm` parses the amount into `offerAmount` once and uses it in submit and in the hint.
+Why: CL5. No behavior change.
+Basis: ACTUAL
+Evidence: commit 275e739; `gradlew test` 110 passed, 0 failed, `npm run build` and all four Playwright scripts passed.
+Traces: R-024
+Status: active
+
+## L-033 TC-017: interview button label flattened
+
+Date: 2026-12-13
+Stage: trim
+Type: CHANGE
+What: Replaced the nested ternary for the interview button label with plain conditionals.
+Why: CL6. No behavior change.
+Basis: ACTUAL
+Evidence: commit 275e739; `gradlew test` 110 passed, 0 failed, `npm run build` and all four Playwright scripts passed.
+Traces: R-016
+Status: active
+
+## L-034 Unreachable-API message names port 8080
+
+Date: 2026-12-13
+Stage: trim
+Type: PROPOSAL
+What: Drop the port from the "Could not reach the API" message, or make it match the proxy target.
+Why: The message asks about 8080 even when `VITE_API_TARGET` points the proxy elsewhere.
+Basis: ACTUAL
+Evidence: `frontend/src/lib/api.js:38`; `frontend/vite.config.js:17`.
+Traces: R-023
+Status: open
+
+## L-035 Dead null branch in GeminiClient.truncate
+
+Date: 2026-12-13
+Stage: trim
+Type: PROPOSAL
+What: Remove the `text == null` branch from `truncate`.
+Why: No caller can pass null since T-007: reply content is checked first, and a response body is never null.
+Basis: ACTUAL
+Evidence: `GeminiClient.java:252`; call sites at lines 148, 210 and 221.
+Traces: R-018
+Status: open
+
+## L-036 ApiError exported but only used in api.js
+
+Date: 2026-12-13
+Stage: trim
+Type: PROPOSAL
+What: Remove `export` from `ApiError`.
+Why: Nothing outside `api.js` references it.
+Basis: ACTUAL
+Evidence: `git grep ApiError` over `frontend/src` and `frontend/scripts` matches only `api.js`.
+Traces: R-023
+Status: open
+
+## L-037 Application existence check repeated four times
+
+Date: 2026-12-13
+Stage: trim
+Type: PROPOSAL
+What: Put the `existsById` check and its "No application" exception in one place, next to `requireById`.
+Why: The same three lines appear in four methods.
+Basis: ACTUAL
+Evidence: `PipelineService.history`, `MockInterviewService.listForApplication`, two methods in `RecruiterFeedbackService`.
+Traces: R-011
+Status: open
