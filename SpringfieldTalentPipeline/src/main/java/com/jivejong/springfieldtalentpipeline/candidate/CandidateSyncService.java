@@ -54,19 +54,35 @@ public class CandidateSyncService {
         List<SyncSummary.FailedRecord> failures = new ArrayList<>();
 
         ingestPage(firstPage, startedAt, counters, failures);
+        ingestRemainingPages(pagesExpected, startedAt, counters, failures);
 
+        return summarize(startedAt, startNanos, pagesExpected, counters, failures);
+    }
+
+    private void ingestRemainingPages(
+            int pagesExpected,
+            Instant syncedAt,
+            Counters counters,
+            List<SyncSummary.FailedRecord> failures) {
         for (int page = 2; page <= pagesExpected; page++) {
             pause(properties.getPageDelay());
             try {
-                ingestPage(client.fetchPage(page), startedAt, counters, failures);
+                ingestPage(client.fetchPage(page), syncedAt, counters, failures);
             } catch (SimpsonsApiException e) {
                 // A page that will not load costs us its 20 records, not the other 1,160.
                 counters.pagesFailed++;
                 log.warn("Skipping page {} of {}: {}", page, pagesExpected, e.getMessage());
             }
         }
+    }
 
-        SyncSummary summary = new SyncSummary(
+    private static SyncSummary summarize(
+            Instant startedAt,
+            long startNanos,
+            int pagesExpected,
+            Counters counters,
+            List<SyncSummary.FailedRecord> failures) {
+        return new SyncSummary(
                 startedAt,
                 Duration.ofNanos(System.nanoTime() - startNanos).toMillis(),
                 pagesExpected,
@@ -77,8 +93,6 @@ public class CandidateSyncService {
                 counters.updated,
                 counters.failed,
                 List.copyOf(failures));
-
-        return summary;
     }
 
     private void ingestPage(

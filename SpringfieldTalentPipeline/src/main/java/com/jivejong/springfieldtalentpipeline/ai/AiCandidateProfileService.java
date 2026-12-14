@@ -81,23 +81,25 @@ public class AiCandidateProfileService {
                         "No requisition " + application.getRequisitionId()));
 
         Optional<AiCandidateProfile> existing = profiles.find(applicationId);
-
-        if (existing.isPresent() && !refresh) {
-            AiCandidateProfile cached = existing.get();
-            if (!cached.isStaleFor(requisition.getKeywordsUpdatedAt())) {
-                return new ProfileResult(cached, Origin.CACHED, null);
-            }
+        if (existing.isPresent()
+                && !refresh
+                && !existing.get().isStaleFor(requisition.getKeywordsUpdatedAt())) {
+            return new ProfileResult(existing.get(), Origin.CACHED, null);
         }
 
-        Origin origin;
-        if (existing.isEmpty()) {
-            origin = Origin.GENERATED_FIRST_TIME;
-        } else if (refresh) {
-            origin = Origin.REGENERATED_ON_REQUEST;
-        } else {
-            origin = Origin.REGENERATED_KEYWORDS_CHANGED;
-        }
+        Origin origin = regenerationOrigin(existing.isPresent(), refresh);
+        return saveProfile(applicationId, generateProfile(application, requisition), origin);
+    }
 
+    private static Origin regenerationOrigin(boolean profileExists, boolean refresh) {
+        if (!profileExists) {
+            return Origin.GENERATED_FIRST_TIME;
+        }
+        return refresh ? Origin.REGENERATED_ON_REQUEST : Origin.REGENERATED_KEYWORDS_CHANGED;
+    }
+
+    private GeminiClient.StructuredResult<CandidateProfileGenerator.ProfileGeneration>
+            generateProfile(JobApplication application, Requisition requisition) {
         // Fetches the phrase collection in the same query. The prompt reads it, and with no
         // transaction open around the Gemini call there is no session left to load it lazily - the
         // same reason MockInterviewService uses this method rather than findById.
@@ -108,8 +110,11 @@ public class AiCandidateProfileService {
 
         GeminiClient.StructuredResult<CandidateProfileGenerator.ProfileGeneration> result =
                 generator.generate(candidate, requisition);
-        CandidateProfileGenerator.ProfileGeneration generated = result.value();
+        requireComplete(result.value());
+        return result;
+    }
 
+    private static void requireComplete(CandidateProfileGenerator.ProfileGeneration generated) {
         if (generated.fitScore() == null) {
             throw new GeminiException("Gemini returned a profile with no fitScore");
         }
@@ -119,7 +124,13 @@ public class AiCandidateProfileService {
         if (generated.fitRationale() == null || generated.fitRationale().isBlank()) {
             throw new GeminiException("Gemini returned a profile with no fitRationale");
         }
+    }
 
+    private ProfileResult saveProfile(
+            UUID applicationId,
+            GeminiClient.StructuredResult<CandidateProfileGenerator.ProfileGeneration> result,
+            Origin origin) {
+        CandidateProfileGenerator.ProfileGeneration generated = result.value();
         try {
             AiCandidateProfile saved = profiles.persist(
                     applicationId,

@@ -63,47 +63,23 @@ public class PipelineStateMachineConfig
                 .withExternal()
                 .source(PipelineStage.OFFER)
                 .target(PipelineStage.HIRED)
-                .event(PipelineEvent.ADVANCE)
-                // Rejection and withdrawal are reachable from any active stage.
-                .and()
-                .withExternal()
-                .source(PipelineStage.SOURCED)
-                .target(PipelineStage.REJECTED)
-                .event(PipelineEvent.REJECT)
-                .and()
-                .withExternal()
-                .source(PipelineStage.SCREENING)
-                .target(PipelineStage.REJECTED)
-                .event(PipelineEvent.REJECT)
-                .and()
-                .withExternal()
-                .source(PipelineStage.INTERVIEWING)
-                .target(PipelineStage.REJECTED)
-                .event(PipelineEvent.REJECT)
-                .and()
-                .withExternal()
-                .source(PipelineStage.OFFER)
-                .target(PipelineStage.REJECTED)
-                .event(PipelineEvent.REJECT)
-                .and()
-                .withExternal()
-                .source(PipelineStage.SOURCED)
-                .target(PipelineStage.WITHDRAWN)
-                .event(PipelineEvent.WITHDRAW)
-                .and()
-                .withExternal()
-                .source(PipelineStage.SCREENING)
-                .target(PipelineStage.WITHDRAWN)
-                .event(PipelineEvent.WITHDRAW)
-                .and()
-                .withExternal()
-                .source(PipelineStage.INTERVIEWING)
-                .target(PipelineStage.WITHDRAWN)
-                .event(PipelineEvent.WITHDRAW)
-                .and()
-                .withExternal()
-                .source(PipelineStage.OFFER)
-                .target(PipelineStage.WITHDRAWN)
-                .event(PipelineEvent.WITHDRAW);
+                .event(PipelineEvent.ADVANCE);
+
+        // Rejection and withdrawal are reachable from any active stage.
+        for (PipelineStage stage : PipelineStage.values()) {
+            if (!stage.isActive()) {
+                continue;
+            }
+            transitions
+                    .withExternal()
+                    .source(stage)
+                    .target(PipelineStage.REJECTED)
+                    .event(PipelineEvent.REJECT)
+                    .and()
+                    .withExternal()
+                    .source(stage)
+                    .target(PipelineStage.WITHDRAWN)
+                    .event(PipelineEvent.WITHDRAW);
+        }
     }
 }

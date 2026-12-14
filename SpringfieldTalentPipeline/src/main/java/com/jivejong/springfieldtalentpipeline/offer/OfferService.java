@@ -63,6 +63,13 @@ public class OfferService {
             throw new IllegalArgumentException("offerAmount must be a positive annual salary");
         }
 
+        JobApplication application = applicationAtOffer(applicationId);
+        OfferDecision decision = decisions.save(
+                decide(applicationId, application.getCandidateId(), offerAmount));
+        return new OfferResult(decision, closeApplication(decision));
+    }
+
+    private JobApplication applicationAtOffer(UUID applicationId) {
         JobApplication application = applications
                 .findById(applicationId)
                 .orElseThrow(() -> new NoSuchElementException("No application " + applicationId));
@@ -77,40 +84,42 @@ public class OfferService {
                     PipelineStage.OFFER,
                     pipeline.allowedNextStages(applicationId));
         }
+        return application;
+    }
 
+    private OfferDecision decide(UUID applicationId, UUID candidateId, int offerAmount) {
         Candidate candidate = candidates
-                .findById(application.getCandidateId())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No candidate " + application.getCandidateId()));
+                .findById(candidateId)
+                .orElseThrow(() -> new NoSuchElementException("No candidate " + candidateId));
 
         OccupationMatcher.Match match = matcher.match(candidate.getOccupation());
         OccupationWage wage = match.wage();
         int low = wage.getPct10();
         int high = wage.getPct90();
-
         boolean within = offerAmount >= low && offerAmount <= high;
-        OfferOutcome outcome = within ? OfferOutcome.ACCEPTED : OfferOutcome.DECLINED;
 
-        OfferDecision decision = decisions.save(new OfferDecision(
+        return new OfferDecision(
                 applicationId,
                 offerAmount,
                 wage.getSocCode(),
                 wage.getOccTitle(),
                 low,
                 high,
-                outcome,
+                within ? OfferOutcome.ACCEPTED : OfferOutcome.DECLINED,
                 rationale(offerAmount, wage, low, high, within, match.fellBack()),
-                Instant.now()));
+                Instant.now());
+    }
 
-        PipelineStage next = within ? PipelineStage.HIRED : PipelineStage.WITHDRAWN;
-        JobApplication moved = pipeline.transition(
-                applicationId,
-                next,
-                within
-                        ? "Offer of %s accepted".formatted(formatCurrency(offerAmount))
-                        : "Offer of %s declined".formatted(formatCurrency(offerAmount)));
-
-        return new OfferResult(decision, moved);
+    /** Moves the application to the terminal stage the decision calls for. */
+    private JobApplication closeApplication(OfferDecision decision) {
+        boolean accepted = decision.getDecision() == OfferOutcome.ACCEPTED;
+        String amount = formatCurrency(decision.getOfferAmount());
+        return pipeline.transition(
+                decision.getApplicationId(),
+                accepted ? PipelineStage.HIRED : PipelineStage.WITHDRAWN,
+                accepted
+                        ? "Offer of %s accepted".formatted(amount)
+                        : "Offer of %s declined".formatted(amount));
     }
 
     @Transactional(readOnly = true)
