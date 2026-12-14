@@ -22,7 +22,12 @@ else
     <p><a class="btn btn-outline-secondary" href="@($"neighborhoods/{AreaId}")">&larr; Back to @area.Name</a></p>
 
     <h1>Select Heroes to Deploy to @area.Name</h1>
-    <p>Search for specific heroes or browse the full seeded roster of @heroes.Count heroes.</p>
+    <p>Search for specific heroes or browse the full seeded roster of @heroes.Count heroes, and add up to @DeploymentSelection.MaxHeroes to your deployment cart.</p>
+
+    <DeploymentCartPanel SelectedHeroes="CartHeroes"
+                         OnRemoveHero="RemoveFromCart"
+                         OnClear="ClearCart"
+                         OnDeploy="GoToDeploy" />
 
     <div class="hero-selection-modes" role="group" aria-label="Hero selection method">
         <button type="button"
@@ -102,18 +107,11 @@ else
     else
     {
     <section class="hero-roster-browser" aria-label="Full hero checklist">
-        <div class="hero-results-actions">
-            <span><strong>@selected.Count</strong> selected</span>
-            <button class="btn btn-success" disabled="@(selected.Count == 0)" @onclick="GoToDeploy">
-                Deploy Selected Heroes &rarr;
-            </button>
-        </div>
-
         <div class="table-responsive">
             <table class="table table-striped table-hover align-middle">
                 <thead>
                     <tr>
-                        <th scope="col">Select</th>
+                        <th scope="col">Deployment</th>
                         <th scope="col"></th>
                         <th scope="col">Name</th>
                         <th scope="col">Publisher</th>
@@ -131,11 +129,25 @@ else
                     {
                         <tr>
                             <td>
-                                <input class="form-check-input hero-select-checkbox"
-                                       type="checkbox"
-                                       aria-label="@($"Select {hero.Name}")"
-                                       checked="@selected.Contains(hero.Id)"
-                                       @onchange="e => ToggleSelected(hero.Id, (bool)e.Value!)" />
+                                @if (cartIds.Contains(hero.Id))
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            aria-label="@($"Remove {hero.Name} from deployment")"
+                                            @onclick="() => RemoveFromCart(hero.Id)">
+                                        Remove
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            disabled="@IsCartFull"
+                                            aria-label="@($"Add {hero.Name} to deployment")"
+                                            @onclick="() => AddToCart(hero.Id)">
+                                        Add to Deployment
+                                    </button>
+                                }
                             </td>
                             <td>
                                 <span class="hero-avatar-placeholder" title="@hero.Name" aria-hidden="true">@hero.Name[0]</span>
@@ -178,14 +190,23 @@ else
     [SupplyParameterFromQuery(Name = "q")]
     public string? InitialQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = "heroIds")]
+    public int[]? HeroIds { get; set; }
+
     private CommunityArea? area;
     private bool found = true;
     private List<Hero>? heroes;
     private string searchQuery = string.Empty;
     private bool autocompleteVisible;
     private bool browseAll;
-    private readonly HashSet<int> selected = [];
+    private readonly HashSet<int> cartIds = [];
     private int page;
+
+    private List<Hero> CartHeroes => heroes is null
+        ? []
+        : heroes.Where(h => cartIds.Contains(h.Id)).ToList();
+
+    private bool IsCartFull => cartIds.Count >= DeploymentSelection.MaxHeroes;
 
     private List<Hero> Suggestions => string.IsNullOrWhiteSpace(searchQuery) || heroes is null
         ? []
@@ -216,7 +237,12 @@ else
         found = true;
         heroes = await db.Heroes.AsNoTracking().OrderBy(h => h.Name).ToListAsync();
         searchQuery = InitialQuery?.Trim() ?? string.Empty;
-        selected.Clear();
+        cartIds.Clear();
+        foreach (var id in DeploymentSelection.NormalizeHeroIds(HeroIds))
+        {
+            cartIds.Add(id);
+        }
+
         page = 0;
     }
 
@@ -235,7 +261,7 @@ else
     {
         searchQuery = heroName;
         autocompleteVisible = false;
-        Nav.NavigateTo($"heroes/{AreaId}/results?q={Uri.EscapeDataString(heroName.Trim())}");
+        Nav.NavigateTo(DeploymentSelection.BuildHeroResultsUrl(AreaId, heroName, cartIds));
     }
 
     private void ShowSearch()
@@ -258,20 +284,20 @@ else
             return;
         }
 
-        Nav.NavigateTo($"heroes/{AreaId}/results?q={Uri.EscapeDataString(query)}");
+        Nav.NavigateTo(DeploymentSelection.BuildHeroResultsUrl(AreaId, query, cartIds));
     }
 
-    private void ToggleSelected(int heroId, bool isSelected)
+    private void AddToCart(int heroId)
     {
-        if (isSelected)
+        if (!IsCartFull)
         {
-            selected.Add(heroId);
-        }
-        else
-        {
-            selected.Remove(heroId);
+            cartIds.Add(heroId);
         }
     }
+
+    private void RemoveFromCart(int heroId) => cartIds.Remove(heroId);
+
+    private void ClearCart() => cartIds.Clear();
 
     private void ChangePage(int delta)
     {
@@ -280,12 +306,12 @@ else
 
     private void GoToDeploy()
     {
-        if (selected.Count == 0)
+        if (cartIds.Count == 0)
         {
             return;
         }
 
-        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(selected.OrderBy(id => id));
+        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(cartIds);
         Nav.NavigateTo($"deploy/{AreaId}/details?{heroIdsQuery}");
     }
 

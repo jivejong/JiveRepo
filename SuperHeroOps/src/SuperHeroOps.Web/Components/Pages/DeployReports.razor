@@ -32,7 +32,7 @@ else
     @if (selectionCapped)
     {
         <div class="alert alert-info" role="status">
-            Selection capped at @MaxHeroCount heroes to limit report generation.
+            Selection capped at @DeploymentSelection.MaxHeroes heroes max.
         </div>
     }
 
@@ -40,26 +40,17 @@ else
     {
         <p class="text-danger"><em>GEMINI_API_KEY is not set in the environment - cannot generate hero reports.</em></p>
     }
-    else
+    else if (!string.IsNullOrEmpty(StatusMessage))
     {
-        <p>
-            <button type="button" class="btn btn-success" disabled="@generatingReports" @onclick="RegenerateReportsAsync">
-                Regenerate Hero Reports
-            </button>
-        </p>
-
-        @if (!string.IsNullOrEmpty(StatusMessage))
-        {
-            <p role="status"><em>@StatusMessage</em></p>
-        }
+        <p role="status"><em>@StatusMessage</em></p>
     }
 
     @if (!geminiKeyMissing || HasAnyReport)
     {
-        <div style="display:flex; flex-wrap:wrap; gap:1rem;">
+        <div class="@($"hero-reports-grid hero-reports-grid-{selectedHeroes.Count}")">
             @foreach (var hero in selectedHeroes)
             {
-                <div class="card" style="min-width:280px; max-width:420px;">
+                <div class="card hero-report-card">
                     <div class="card-body">
                         <h5 class="card-title">@hero.Name</h5>
                         @if (reportResults.TryGetValue(hero.Id, out var result))
@@ -91,8 +82,6 @@ else
 }
 
 @code {
-    private const int MaxHeroCount = 5;
-
     [Parameter]
     public int AreaId { get; set; }
 
@@ -111,8 +100,7 @@ else
     private bool autoGenerateTriggered;
     private Dictionary<int, HeroReportContent?> reportResults = [];
 
-    private int[] CappedHeroIds => (HeroIds ?? []).Distinct().Take(MaxHeroCount).ToArray();
-    private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(CappedHeroIds);
+    private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(HeroIds);
     private bool HasAnyReport => reportResults.Values.Any(r => r is not null);
 
     private string StatusMessage
@@ -141,9 +129,8 @@ else
         geminiKeyMissing = false;
         reportResults = [];
 
-        var distinctIds = (HeroIds ?? []).Distinct().ToArray();
-        selectionCapped = distinctIds.Length > MaxHeroCount;
-        var cappedIds = distinctIds.Take(MaxHeroCount).ToArray();
+        selectionCapped = DeploymentSelection.IsCapped(HeroIds);
+        var cappedIds = DeploymentSelection.NormalizeHeroIds(HeroIds);
 
         await using var db = await DbFactory.CreateDbContextAsync();
 
@@ -182,29 +169,13 @@ else
             return;
         }
 
-        await GenerateReportsForAsync(uncachedHeroes, clearExisting: false);
+        await GenerateUncachedReportsAsync(uncachedHeroes);
     }
 
-    private async Task RegenerateReportsAsync()
-    {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY")))
-        {
-            geminiKeyMissing = true;
-            return;
-        }
-
-        await GenerateReportsForAsync(selectedHeroes!, clearExisting: true);
-    }
-
-    private async Task GenerateReportsForAsync(IReadOnlyList<Hero> targetHeroes, bool clearExisting)
+    private async Task GenerateUncachedReportsAsync(IReadOnlyList<Hero> targetHeroes)
     {
         generatingReports = true;
         generationCompleted = false;
-        if (clearExisting)
-        {
-            reportResults = [];
-        }
-
         StateHasChanged();
 
         try

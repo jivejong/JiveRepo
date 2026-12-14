@@ -1,0 +1,63 @@
+@using SuperHeroOps.Core
+@using SuperHeroOps.Web.Services
+
+<section class="deployment-cart" aria-label="Deployment cart">
+    <div class="deployment-cart-header">
+        <strong>Deployment Cart (@SelectedHeroes.Count / @DeploymentSelection.MaxHeroes)</strong>
+        <div class="deployment-cart-actions">
+            @if (SelectedHeroes.Count > 0)
+            {
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OnClear">
+                    Clear
+                </button>
+            }
+            <button type="button" class="btn btn-success" disabled="@(SelectedHeroes.Count == 0)" @onclick="OnDeploy">
+                Deploy Selected Heroes &rarr;
+            </button>
+        </div>
+    </div>
+
+    @if (SelectedHeroes.Count == 0)
+    {
+        <p class="deployment-cart-empty mb-0">
+            Add up to @DeploymentSelection.MaxHeroes superheroes from search or the full checklist, then deploy.
+        </p>
+    }
+    else
+    {
+        <div class="deployment-cart-chips">
+            @foreach (var hero in SelectedHeroes)
+            {
+                <span class="deployment-cart-chip">
+                    <span class="hero-avatar-placeholder" aria-hidden="true">@hero.Name[0]</span>
+                    <span>@hero.Name</span>
+                    <button type="button"
+                            class="deployment-cart-remove"
+                            aria-label="@($"Remove {hero.Name}")"
+                            @onclick="() => OnRemoveHero.InvokeAsync(hero.Id)">&times;</button>
+                </span>
+            }
+        </div>
+    }
+
+    @if (SelectedHeroes.Count >= DeploymentSelection.MaxHeroes)
+    {
+        <p class="deployment-cart-limit mb-0" role="status">
+            Maximum of @DeploymentSelection.MaxHeroes superheroes reached.
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Hero> SelectedHeroes { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<int> OnRemoveHero { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    [Parameter]
+    public EventCallback OnDeploy { get; set; }
+}

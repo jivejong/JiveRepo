@@ -141,35 +141,35 @@
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/NeighborhoodDetail.razor:1-111"/>
     </requirement>
     <requirement id="R-013" priority="must" source="FR-013" status="active" origin="code">
-      <title>Select heroes via autocomplete search or paginated full checklist</title>
-      <statement>Given a request to /heroes/{AreaId}, the web app MUST default to a case-insensitive substring search across Name, FullName, Aliases, and Publisher with up to 8 live autocomplete suggestions (clicking a suggestion or submitting the search navigates directly to /heroes/{AreaId}/results?q=...) and provide a toggle to a 30-per-page paginated full roster checklist with cross-page multi-select navigating to /deploy/{AreaId}/details?heroIds=....</statement>
+      <title>Select heroes via autocomplete search, full checklist, and persistent deployment cart</title>
+      <statement>Given a request to /heroes/{AreaId}, the web app MUST display a Deployment Cart (capped at 4 heroes, carried via heroIds query parameters across searches and views), default to a case-insensitive substring search across Name, FullName, Aliases, and Publisher with up to 8 live autocomplete suggestions (clicking a suggestion or submitting navigates to /heroes/{AreaId}/results?q=... while preserving cart heroes), and provide a toggle to a 30-per-page paginated full roster checklist with Add to Deployment / Remove controls navigating selected cart hero IDs to /deploy/{AreaId}/details?heroIds=....</statement>
       <verification>
-        <criterion>Given a valid area ID on /heroes/{AreaId}, when a user types a query and clicks an autocomplete suggestion or submits, or switches to Browse Full Checklist and selects heroes across pages, then search navigates to /heroes/{AreaId}/results?q=... and checklist deployment navigates to /deploy/{AreaId}/details?heroIds=....</criterion>
+        <criterion>Given a valid area ID on /heroes/{AreaId}, when a user types a query and clicks an autocomplete suggestion or submits, or switches to Browse Full Checklist and adds/removes heroes up to the 4-hero cap, then search preserves the cart in /heroes/{AreaId}/results?q=... and checklist deployment navigates to /deploy/{AreaId}/details?heroIds=....</criterion>
       </verification>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/HeroRoster.razor:1-309"/>
       <evidence kind="git" ref="94c5be1"/>
     </requirement>
     <requirement id="R-014" priority="must" source="FR-014" status="active" origin="code">
-      <title>Display filtered hero search results with multi-select deployment</title>
-      <statement>Given a request to /heroes/{AreaId}/results?q=..., the web app MUST display matching heroes with powerstats and multi-select checkboxes (or empty-query / no-match alerts) and navigate selected hero IDs to /deploy/{AreaId}/details?heroIds=....</statement>
+      <title>Display filtered hero search results with persistent deployment cart</title>
+      <statement>Given a request to /heroes/{AreaId}/results?q=..., the web app MUST display the active Deployment Cart (up to 4 heroes), matching heroes with powerstats and Add to Deployment / Remove buttons (or empty-query / no-match alerts), links back to search preserving cart heroIds so users can combine multiple searches, and Deploy Selected Heroes navigation to /deploy/{AreaId}/details?heroIds=....</statement>
       <verification>
-        <criterion>Given matching, non-matching, and blank query strings on /heroes/{AreaId}/results, when rendered and heroes are selected, then alerts render for blank/no-match queries and Deploy Selected Heroes navigates to /deploy/{AreaId}/details with the chosen heroIds.</criterion>
+        <criterion>Given matching, non-matching, and blank query strings on /heroes/{AreaId}/results with existing cart heroIds, when heroes are added to the cart, then alerts render for blank/no-match queries, Search More Heroes preserves the cart, and Deploy Selected Heroes navigates to /deploy/{AreaId}/details with the combined heroIds.</criterion>
       </verification>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/HeroSearchResults.razor:1-184"/>
       <evidence kind="git" ref="94c5be1"/>
     </requirement>
     <requirement id="R-015" priority="must" source="FR-015" status="active" origin="code">
       <title>Display Step 1 hero biographical detail cards prior to synthetic boundary</title>
-      <statement>Given a request to /deploy/{AreaId}/details?heroIds=..., the web app MUST display side-by-side cards of 13 biographical fields per selected hero (rendering "—" for missing values) prior to any synthetic output and provide navigation to /deploy/{AreaId}/compare?heroIds=....</statement>
+      <statement>Given a request to /deploy/{AreaId}/details?heroIds=..., the web app MUST enforce the maximum 4-hero cap, display side-by-side cards of 13 biographical fields per selected hero (rendering "—" for missing values) prior to any synthetic output, and provide navigation to /deploy/{AreaId}/compare?heroIds=....</statement>
       <verification>
-        <criterion>Given one or more valid heroIds on /deploy/{AreaId}/details, when rendered, then each hero card displays all 13 biographical fields with "—" for null values and Next navigates to /deploy/{AreaId}/compare with the same heroIds.</criterion>
+        <criterion>Given one or more valid heroIds on /deploy/{AreaId}/details, when rendered, then up to 4 hero cards display all 13 biographical fields with "—" for null values and Next navigates to /deploy/{AreaId}/compare with the same heroIds.</criterion>
       </verification>
       <evidence kind="doc" ref="docs/EngineeringLog.md:141"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployDetails.razor:1-109"/>
     </requirement>
     <requirement id="R-016" priority="must" source="FR-016" status="active" origin="code">
       <title>Display synthetic boundary and safely upsert intervention scores on Step 2</title>
-      <statement>Given a request to /deploy/{AreaId}/compare?heroIds=..., the web app MUST display the "Simulated Intervention Model" banner, compute roster-normalized scores and projected effect percentages for scoreable categories present in the area, upsert InterventionScore rows once per interactive load (guarded against SSR prerender double-writes, backed by a composite UNIQUE index on (community_area_id, hero_id, crime_category), and using a batched lookup rather than N+1 queries), and render the comparison table.</statement>
+      <statement>Given a request to /deploy/{AreaId}/compare?heroIds=..., the web app MUST enforce the maximum 4-hero cap, display the "Simulated Intervention Model" banner, compute roster-normalized scores and projected effect percentages for scoreable categories present in the area, upsert InterventionScore rows once per interactive load (guarded against SSR prerender double-writes, backed by a composite UNIQUE index on (community_area_id, hero_id, crime_category), and using a batched lookup rather than N+1 queries), and render the comparison table.</statement>
       <verification>
         <criterion>Given a fresh navigation to /deploy/{AreaId}/compare?heroIds=70&amp;heroIds=1, when the page loads, then the synthetic banner and exact roster-normalized percentages render, InterventionScore rows are written once without prerender duplication, and the database rejects duplicate (community_area_id, hero_id, crime_category) rows.</criterion>
       </verification>
@@ -179,12 +179,12 @@
       <evidence kind="code" ref="src/SuperHeroOps.Data/SuperHeroOpsDbContext.cs:45-58"/>
     </requirement>
     <requirement id="R-017" priority="must" source="FR-017" status="active" origin="code">
-      <title>Recall cached reports and automatically generate hardened per-hero Gemini reports on Step 3</title>
-      <statement>Given a request to /deploy/{AreaId}/reports?heroIds=..., the web app MUST enforce a maximum cap of 5 heroIds, ensure InterventionScore rows exist before generation, load any cached HeroReport rows from PostgreSQL (backed by a composite UNIQUE index on (community_area_id, hero_id)) with zero LLM calls, automatically generate reports via GeminiHeroReportService for any uncached selected heroes after interactive rendering starts (guarded against SSR prerender double-calls), and provide an explicit Regenerate button to refresh them—where GeminiHeroReportService MUST short-circuit when GEMINI_API_KEY is unset, enforce a 30-second HttpClient timeout, log sanitized status/exception details via ILogger without key or prompt leakage, retry once only on malformed/incomplete JSON from a 2xx response, append the fixed disclaimer, upsert the text-typed HeroReport, and re-render the finished status banner cleanly.</statement>
+      <title>Recall cached reports, automatically generate uncached Gemini reports, and render dynamic-width columns on Step 3</title>
+      <statement>Given a request to /deploy/{AreaId}/reports?heroIds=..., the web app MUST enforce a maximum cap of 4 heroIds, ensure InterventionScore rows exist before generation, load any cached HeroReport rows from PostgreSQL (backed by a composite UNIQUE index on (community_area_id, hero_id)) with zero LLM calls, automatically generate reports via GeminiHeroReportService for any uncached selected heroes after interactive rendering starts (guarded against SSR prerender double-calls) with no manual Regenerate button, and render report cards in a dynamic grid (full width for 1 hero, 1/2 for 2, 1/3 for 3, 1/4 for 4)—where GeminiHeroReportService MUST short-circuit when GEMINI_API_KEY is unset, enforce a 30-second HttpClient timeout, log sanitized status/exception details via ILogger without key or prompt leakage, retry once only on malformed/incomplete JSON from a 2xx response, append the fixed disclaimer, upsert the text-typed HeroReport, and re-render the finished status banner cleanly.</statement>
       <verification>
-        <criterion>Given a URL with more than 5 heroIds or direct navigation without persisted InterventionScores, when /deploy/{AreaId}/reports loads interactively, then selection is capped at 5, cached HeroReports display immediately without calling Gemini, uncached reports auto-generate after ensuring scores, and Regenerate refreshes all selected reports.</criterion>
+        <criterion>Given a URL with more than 4 heroIds or direct navigation without persisted InterventionScores, when /deploy/{AreaId}/reports loads interactively, then selection is capped at 4, no Regenerate button renders, cached HeroReports display immediately without calling Gemini, uncached reports auto-generate after ensuring scores, and the report grid applies the 1/2/3/4-column layout class matching the hero count.</criterion>
         <criterion>Given mocked HTTP responses (200 valid JSON, 200 malformed JSON then valid retry, 401/403/404, timeout, missing key), when GeminiHeroReportService.GenerateAsync runs in unit tests, then 4xx/missing-key calls do not retry, malformed 2xx retries once, disclaimer is appended, and errors are logged without exposing GEMINI_API_KEY.</criterion>
-        <criterion>Given a live browser walkthrough navigating from Step 2 to Step 3, when uncached selected heroes finish auto-generating (or Regenerate is clicked), then each card displays its report (or per-hero error) and the status banner transitions from generating to completed.</criterion>
+        <criterion>Given a live browser walkthrough navigating from Step 2 to Step 3, when uncached selected heroes finish auto-generating, then each card displays its report (or per-hero error) across equal fractional columns and the status banner transitions from generating to completed.</criterion>
       </verification>
       <evidence kind="doc" ref="README.md:19-20"/>
       <evidence kind="doc" ref="docs/EngineeringLog.md:163"/>

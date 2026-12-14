@@ -11,16 +11,17 @@ effect is fiction, and the app draws a hard, visible line between the two.
 1. Browse real Chicago Police Department crime data by neighborhood (community area):
    a sortable list, then a crime-type breakdown for one area.
 2. Search or browse the seeded roster of 566 superheroes (autocomplete search with
-   results page, or paginated full checklist) and select one or more to compare.
+   results page, or paginated full checklist) and add up to 4 heroes to your
+   deployment cart across multiple searches before deploying.
 3. Review biographical details for the selected heroes (Step 1), then continue to
    Impact Comparison (Step 2) — **the real → synthetic pivot point**, marked explicitly
    in the UI with a banner, not just in code comments.
 4. See a deterministic, instant "projected effect" per hero per real crime category
    present in that neighborhood: a capped, illustrative percentage derived from the
    hero's powerstats relative to the rest of the roster. No LLM involved.
-5. Continue to Deployment Reports (Step 3, capped at 5 heroes) to automatically
-   display cached reports or generate any missing LLM-written per-hero reports
-   interpreting those numbers side by side, with a Regenerate button to refresh them.
+5. Continue to Deployment Reports (Step 3, up to 4 heroes) to automatically
+   display cached or newly generated LLM-written per-hero reports interpreting those
+   numbers across equal dynamic-width columns (1/1, 1/2, 1/3, or 1/4).
 
 ## Tech stack
 

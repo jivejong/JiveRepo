@@ -30,6 +30,13 @@ else
     <h1>Deploy to @area.Name</h1>
     <p><em>Step 2 of 3: Impact Comparison</em></p>
 
+    @if (selectionCapped)
+    {
+        <div class="alert alert-info" role="status">
+            Selection capped at @DeploymentSelection.MaxHeroes heroes max.
+        </div>
+    }
+
     <div class="synthetic-banner">
         &#9889; Simulated Intervention Model
         <span class="subtitle">
@@ -94,6 +101,7 @@ else
     private CommunityArea? area;
     private bool found = true;
     private List<Hero>? selectedHeroes;
+    private bool selectionCapped;
     private List<(CrimeCategory Category, int IncidentCount)> categoriesPresent = [];
     private Dictionary<(int HeroId, CrimeCategory Category), double> effectByHeroAndCategory = [];
     private List<InterventionScore> computedScores = [];
@@ -104,6 +112,7 @@ else
     protected override async Task OnParametersSetAsync()
     {
         scoresPersisted = false;
+        selectionCapped = DeploymentSelection.IsCapped(HeroIds);
         categoriesPresent = [];
         effectByHeroAndCategory = [];
         computedScores = [];

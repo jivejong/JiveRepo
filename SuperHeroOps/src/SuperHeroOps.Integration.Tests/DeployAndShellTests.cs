@@ -83,9 +83,9 @@ public sealed class DeployAndShellTests(PostgresTestFixture fixture)
     }
 
     [Fact]
-    public async Task R017_DeployReports_CapsAt5AutoGeneratesUncachedRecallsCacheAndRegenerates()
+    public async Task R017_DeployReports_CapsAt4DynamicGridAutoGeneratesAndRecallsCache()
     {
-        var heroes = Enumerable.Range(1, 6).Select(i => PostgresTestFixture.MakeHero(i, $"Hero {i}")).ToArray();
+        var heroes = Enumerable.Range(1, 5).Select(i => PostgresTestFixture.MakeHero(i, $"Hero {i}")).ToArray();
         await fixture.ResetDataAsync(seedAreas: true, heroes);
         await using (var db = await fixture.DbFactory.CreateDbContextAsync())
         {
@@ -110,43 +110,41 @@ public sealed class DeployAndShellTests(PostgresTestFixture fixture)
                 cappedCtx.Services.AddSingleton(fixture.DbFactory);
                 cappedCtx.Services.AddSingleton(CreateGeminiService(handler));
                 cappedCtx.Services.GetRequiredService<NavigationManager>()
-                    .NavigateTo("/deploy/56/reports?heroIds=1&heroIds=2&heroIds=3&heroIds=4&heroIds=5&heroIds=6");
+                    .NavigateTo("/deploy/56/reports?heroIds=1&heroIds=2&heroIds=3&heroIds=4&heroIds=5");
                 var capped = cappedCtx.Render<DeployReports>(p => p.Add(x => x.AreaId, 56));
                 capped.WaitForAssertion(() => Assert.Contains("Hero reports generated.", capped.Markup));
-                Assert.Equal(5, capped.FindAll(".card").Count);
-                Assert.Contains("Selection capped at 5 heroes", capped.Markup);
+                Assert.Equal(4, capped.FindAll(".card").Count);
+                Assert.NotNull(capped.Find(".hero-reports-grid-4"));
+                Assert.Contains("Selection capped at 4 heroes", capped.Markup);
                 Assert.Contains(HeroReportDisclaimer.Text, capped.Markup);
-                Assert.Equal(5, handler.CallCount);
+                Assert.Empty(capped.FindAll("button"));
+                Assert.Equal(4, handler.CallCount);
             }
 
             await using (var verifyCappedDb = await fixture.DbFactory.CreateDbContextAsync())
             {
-                Assert.Equal(5, await verifyCappedDb.InterventionScores.CountAsync());
-                Assert.Equal(5, await verifyCappedDb.HeroReports.CountAsync());
-                await verifyCappedDb.HeroReports.ExecuteDeleteAsync();
-                verifyCappedDb.HeroReports.Add(new HeroReport
-                {
-                    CommunityAreaId = 56, HeroId = 1, RiskAssessment = "Cached risk.", PredictedImpactNarrative = "Cached narrative.", Recommendation = "Cached rec.", GeneratedAt = DateTime.UtcNow,
-                });
-                await verifyCappedDb.SaveChangesAsync();
+                Assert.Equal(4, await verifyCappedDb.InterventionScores.CountAsync());
+                Assert.Equal(4, await verifyCappedDb.HeroReports.CountAsync());
             }
 
             var cachedCallCountBefore = handler.CallCount;
-            using var cachedCtx = new BunitContext();
-            cachedCtx.Services.AddSingleton(fixture.DbFactory);
-            cachedCtx.Services.AddSingleton(CreateGeminiService(handler));
-            cachedCtx.Services.GetRequiredService<NavigationManager>().NavigateTo("/deploy/56/reports?heroIds=1");
-            var cached = cachedCtx.Render<DeployReports>(p => p.Add(x => x.AreaId, 56));
-            cached.WaitForAssertion(() => Assert.Contains("Cached risk.", cached.Markup));
-            Assert.Contains("Showing cached hero reports.", cached.Markup);
-            Assert.Equal(cachedCallCountBefore, handler.CallCount);
-            Assert.Contains("Regenerate Hero Reports", cached.Find("button.btn-success").TextContent);
-
-            await cached.InvokeAsync(() => cached.Find("button.btn-success").Click());
-            cached.WaitForAssertion(() => Assert.Contains("Hero reports generated.", cached.Markup));
-            Assert.Equal(cachedCallCountBefore + 1, handler.CallCount);
-            Assert.Contains("Elevated theft.", cached.Markup);
-            Assert.Contains(HeroReportDisclaimer.Text, cached.Markup);
+            foreach (var (count, query) in new[]
+            {
+                (1, "heroIds=1"),
+                (2, "heroIds=1&heroIds=2"),
+                (3, "heroIds=1&heroIds=2&heroIds=3"),
+            })
+            {
+                using var cachedCtx = new BunitContext();
+                cachedCtx.Services.AddSingleton(fixture.DbFactory);
+                cachedCtx.Services.AddSingleton(CreateGeminiService(handler));
+                cachedCtx.Services.GetRequiredService<NavigationManager>().NavigateTo($"/deploy/56/reports?{query}");
+                var cached = cachedCtx.Render<DeployReports>(p => p.Add(x => x.AreaId, 56));
+                cached.WaitForAssertion(() => Assert.Contains("Showing cached hero reports.", cached.Markup));
+                Assert.NotNull(cached.Find($".hero-reports-grid-{count}"));
+                Assert.Empty(cached.FindAll("button"));
+                Assert.Equal(cachedCallCountBefore, handler.CallCount);
+            }
 
             await using var verifyDb = await fixture.DbFactory.CreateDbContextAsync();
             verifyDb.HeroReports.Add(new HeroReport

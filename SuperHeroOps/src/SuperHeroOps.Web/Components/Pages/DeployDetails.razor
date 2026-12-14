@@ -24,11 +24,18 @@ else if (selectedHeroes.Count == 0)
 }
 else
 {
-    <p><a class="btn btn-outline-secondary" href="@($"heroes/{AreaId}")">&larr; Back to hero selection</a></p>
+    <p><a class="btn btn-outline-secondary" href="@DeploymentSelection.BuildHeroSearchUrl(AreaId, selectedHeroes.Select(h => h.Id))">&larr; Back to hero selection</a></p>
 
     <h1>Deploy to @area.Name</h1>
     <p><em>Step 1 of 3: Hero Details</em></p>
     <p>Real structured biographical data from SuperheroAPI &mdash; not a powers/abilities description.</p>
+
+    @if (selectionCapped)
+    {
+        <div class="alert alert-info" role="status">
+            Selection capped at @DeploymentSelection.MaxHeroes heroes max.
+        </div>
+    }
 
     <div style="display:flex; flex-wrap:wrap; gap:1rem;">
         @foreach (var hero in selectedHeroes)
@@ -75,11 +82,13 @@ else
     private CommunityArea? area;
     private bool found = true;
     private List<Hero>? selectedHeroes;
+    private bool selectionCapped;
 
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
 
     protected override async Task OnParametersSetAsync()
     {
+        selectionCapped = DeploymentSelection.IsCapped(HeroIds);
         await using var db = await DbFactory.CreateDbContextAsync();
 
         (area, selectedHeroes) = await DeploymentSelection.LoadAsync(db, AreaId, HeroIds);
@@ -88,7 +97,7 @@ else
 
     private void GoNext()
     {
-        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(HeroIds);
+        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(selectedHeroes!.Select(h => h.Id));
         Nav.NavigateTo($"deploy/{AreaId}/compare?{heroIdsQuery}");
     }
 }

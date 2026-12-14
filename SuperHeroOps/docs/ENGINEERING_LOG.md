@@ -173,3 +173,15 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-13; updated R-013/R-017 integration tests and full suite passed 54/54 (38 Core + 16 Integration/bUnit, 0 failed, 0 skipped).
 Traces: R-013, R-017
 Status: active
+
+## L-015 Deployment cart (max 4), remove Regenerate button, and dynamic report columns
+
+Date: 2026-12-13
+Stage: build
+Type: CHANGE
+What: Added DeploymentCartPanel and URL-persisted heroIds cart flow (Add to Deployment / Remove, 4-hero maximum) across HeroRoster, HeroSearchResults, and Steps 1-3; removed the Step 3 Regenerate Hero Reports button; replaced the fixed-flex Step 3 card container with a responsive 1/2/3/4-column CSS grid matching hero count.
+Why: User requested building a multi-hero deployment cart before deploying, removing the manual Regenerate button, and scaling Step 3 report widths dynamically up to 4 heroes max.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-13; updated R-013/R-014/R-017 integration tests and full suite passed 54/54 (38 Core + 16 Integration/bUnit, 0 failed, 0 skipped).
+Traces: R-013, R-014, R-015, R-016, R-017
+Status: active

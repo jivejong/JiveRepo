@@ -91,20 +91,31 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         Assert.EndsWith("/heroes/56/results?q=Bat", nav.Uri);
 
         cut.FindAll(".hero-selection-modes button")[1].Click();
-        cut.FindAll("tbody input[type='checkbox']")[0].Change(true);
+        cut.Find("button[aria-label='Add Batman to deployment']").Click();
+        cut.Find("button[aria-label='Add Hero 01 to deployment']").Click();
+        cut.Find("button[aria-label='Add Hero 02 to deployment']").Click();
         cut.FindAll(".hero-roster-pagination button")[1].Click();
-        cut.FindAll("tbody input[type='checkbox']")[0].Change(true);
-        cut.Find(".hero-results-actions button.btn-success").Click();
-        Assert.EndsWith("/deploy/56/details?heroIds=30&heroIds=70", nav.Uri);
+        cut.Find("button[aria-label='Add Hero 30 to deployment']").Click();
+
+        Assert.Contains("Deployment Cart (4 / 4)", cut.Markup);
+        Assert.Contains("Maximum of 4 superheroes reached.", cut.Markup);
+        Assert.True(cut.Find("button[aria-label='Add Hero 31 to deployment']").HasAttribute("disabled"));
+
+        cut.Find("button[aria-label='Remove Hero 01']").Click();
+        Assert.Contains("Deployment Cart (3 / 4)", cut.Markup);
+        cut.Find("button[aria-label='Add Hero 31 to deployment']").Click();
+        cut.Find(".deployment-cart-actions button.btn-success").Click();
+        Assert.EndsWith("/deploy/56/details?heroIds=2&heroIds=30&heroIds=31&heroIds=70", nav.Uri);
 
         using var suggestionCtx = new BunitContext();
         suggestionCtx.Services.AddSingleton(fixture.DbFactory);
         var suggestionNav = suggestionCtx.Services.GetRequiredService<NavigationManager>();
+        suggestionNav.NavigateTo("/heroes/56?heroIds=1");
         var suggestionCut = suggestionCtx.Render<HeroRoster>(p => p.Add(x => x.AreaId, 56));
         suggestionCut.WaitForAssertion(() => Assert.NotNull(suggestionCut.Find("#hero-search")));
         suggestionCut.Find("#hero-search").Input("Bat");
         await suggestionCut.InvokeAsync(() => suggestionCut.Find(".hero-autocomplete-option").Click());
-        Assert.EndsWith("/heroes/56/results?q=Batman", suggestionNav.Uri);
+        Assert.EndsWith("/heroes/56/results?q=Batman&heroIds=1", suggestionNav.Uri);
     }
 
     [Fact]
@@ -113,7 +124,8 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         await fixture.ResetDataAsync(
             seedAreas: true,
             PostgresTestFixture.MakeHero(70, "Batman"),
-            PostgresTestFixture.MakeHero(71, "Batgirl"));
+            PostgresTestFixture.MakeHero(71, "Batgirl"),
+            PostgresTestFixture.MakeHero(100, "Wonder Woman"));
 
         using (var blankCtx = new BunitContext())
         {
@@ -134,13 +146,18 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         using var matchCtx = new BunitContext();
         matchCtx.Services.AddSingleton(fixture.DbFactory);
         var nav = matchCtx.Services.GetRequiredService<NavigationManager>();
-        nav.NavigateTo("/heroes/56/results?q=Bat");
+        nav.NavigateTo("/heroes/56/results?q=Bat&heroIds=100");
         var match = matchCtx.Render<HeroSearchResults>(p => p.Add(x => x.AreaId, 56));
         match.WaitForAssertion(() => Assert.Equal(2, match.FindAll("tbody tr").Count));
-        match.FindAll("tbody input[type='checkbox']")[0].Change(true);
-        match.WaitForAssertion(() => Assert.False(match.Find(".hero-results-actions button.btn-success").HasAttribute("disabled")));
-        match.Find(".hero-results-actions button.btn-success").Click();
-        Assert.EndsWith("/deploy/56/details?heroIds=71", nav.Uri);
+        Assert.Contains("Deployment Cart (1 / 4)", match.Markup);
+        Assert.Contains("Wonder Woman", match.Find(".deployment-cart").TextContent);
+
+        match.Find("button[aria-label='Add Batgirl to deployment']").Click();
+        match.WaitForAssertion(() => Assert.Contains("Deployment Cart (2 / 4)", match.Markup));
+        Assert.Contains("heroes/56?heroIds=71&amp;heroIds=100", match.Markup);
+
+        match.Find(".deployment-cart-actions button.btn-success").Click();
+        Assert.EndsWith("/deploy/56/details?heroIds=71&heroIds=100", nav.Uri);
     }
 
     [Fact]
