@@ -11,8 +11,17 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     /** The stored application; an unknown id throws, which the API reports as 404. */
     static JobApplication requireById(JobApplicationRepository applications, UUID id) {
-        return applications
-                .findById(id)
-                .orElseThrow(() -> new NoSuchElementException("No application " + id));
+        return applications.findById(id).orElseThrow(() -> unknownApplication(id));
+    }
+
+    /** As {@link #requireById}, for callers that do not need the row. */
+    static void requireExists(JobApplicationRepository applications, UUID id) {
+        if (!applications.existsById(id)) {
+            throw unknownApplication(id);
+        }
+    }
+
+    private static NoSuchElementException unknownApplication(UUID id) {
+        return new NoSuchElementException("No application " + id);
     }
 }

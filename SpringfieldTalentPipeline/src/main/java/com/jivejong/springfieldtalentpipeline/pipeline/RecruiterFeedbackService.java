@@ -31,9 +31,7 @@ public class RecruiterFeedbackService {
     @Transactional
     public RecruiterFeedback record(
             UUID applicationId, UUID sessionId, Integer rating, String comments) {
-        if (!applications.existsById(applicationId)) {
-            throw new NoSuchElementException("No application " + applicationId);
-        }
+        JobApplicationRepository.requireExists(applications, applicationId);
         if (sessionId != null) {
             MockInterviewSession session = sessions
                     .findById(sessionId)
@@ -54,9 +52,7 @@ public class RecruiterFeedbackService {
 
     @Transactional(readOnly = true)
     public List<RecruiterFeedback> listForApplication(UUID applicationId) {
-        if (!applications.existsById(applicationId)) {
-            throw new NoSuchElementException("No application " + applicationId);
-        }
+        JobApplicationRepository.requireExists(applications, applicationId);
         return feedback.findByApplicationIdOrderByCreatedAtDesc(applicationId);
     }
 }

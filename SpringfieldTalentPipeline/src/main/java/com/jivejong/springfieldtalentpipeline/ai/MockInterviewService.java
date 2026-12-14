@@ -102,9 +102,7 @@ public class MockInterviewService {
     }
 
     public List<MockInterviewSession> listForApplication(UUID applicationId) {
-        if (!applications.existsById(applicationId)) {
-            throw new NoSuchElementException("No application " + applicationId);
-        }
+        JobApplicationRepository.requireExists(applications, applicationId);
         return store.listForApplication(applicationId);
     }
 

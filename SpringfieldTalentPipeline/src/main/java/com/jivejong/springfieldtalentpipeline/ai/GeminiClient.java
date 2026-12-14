@@ -249,9 +249,6 @@ public class GeminiClient {
     }
 
     private static String truncate(String text) {
-        if (text == null) {
-            return "(empty)";
-        }
         return text.length() <= 500 ? text : text.substring(0, 500) + "...";
     }
 }

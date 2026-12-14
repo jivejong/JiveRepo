@@ -12,7 +12,7 @@
 const DEFAULT_TIMEOUT_MS = 15_000;
 const AI_TIMEOUT_MS = 130_000;
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(message, { status = null } = {}) {
     super(message);
     this.name = 'ApiError';
