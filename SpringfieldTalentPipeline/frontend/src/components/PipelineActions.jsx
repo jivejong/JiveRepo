@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, STAGE } from '../lib/api.js';
 import { Status } from './Status.jsx';
 import OfferForm, { OfferOutcome } from './OfferForm.jsx';
@@ -6,7 +6,7 @@ import OfferForm, { OfferOutcome } from './OfferForm.jsx';
 /**
  * Step 5. Extend an offer (walking the application to OFFER first) or reject.
  */
-export default function PipelineActions({ application, candidate }) {
+export default function PipelineActions({ application, candidate, onClosed }) {
   const [stage, setStage] = useState(application.currentStage);
   const [allowed, setAllowed] = useState(application.allowedNextStages);
   const [state, setState] = useState('idle');
@@ -15,6 +15,11 @@ export default function PipelineActions({ application, candidate }) {
   const [walked, setWalked] = useState([]);
   const [offer, setOffer] = useState(null);
   const terminal = stage === STAGE.HIRED || stage === STAGE.REJECTED || stage === STAGE.WITHDRAWN;
+
+  // Tells App the application is over, so the other pages stop offering to reject it.
+  useEffect(() => {
+    if (terminal) onClosed(stage);
+  }, [terminal]);
 
   /**
    * The walk to OFFER, in order. HIRED is reachable only from OFFER, and sending it from SOURCED is

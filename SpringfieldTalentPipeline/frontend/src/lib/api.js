@@ -59,8 +59,22 @@ export const api = {
   searchCandidates: (query, signal) =>
     request(query ? `/api/candidates?q=${encodeURIComponent(query)}` : '/api/candidates', { signal }),
 
-  createRequisition: (payload) =>
-    request('/api/requisitions', { method: 'POST', body: JSON.stringify(payload) }),
+  candidate: (candidateId, signal) => request(`/api/candidates/${candidateId}`, { signal }),
+
+  openRequisitions: (signal) => request('/api/requisitions', { signal }),
+
+  /** Every field of `fields` is a string from the form; all are trimmed. */
+  createRequisition: (fields) =>
+    request('/api/requisitions', {
+      method: 'POST',
+      body: JSON.stringify(fields, (key, value) => (typeof value === 'string' ? value.trim() : value)),
+    }),
+
+  cancelRequisition: (requisitionId) =>
+    request(`/api/requisitions/${requisitionId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'CANCELLED' }),
+    }),
 
   matches: (requisitionId, signal) =>
     request(`/api/requisitions/${requisitionId}/matches`, { signal }),

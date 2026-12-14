@@ -13,7 +13,8 @@
     "verify": "node scripts/verify.mjs",
     "verify:flow": "node scripts/verify-stage-b.mjs",
     "verify:error": "node scripts/verify-error.mjs",
-    "verify:offer": "node scripts/verify-offer.mjs"
+    "verify:offer": "node scripts/verify-offer.mjs",
+    "verify:recruiting": "node scripts/verify-recruiting.mjs"
   },
   "dependencies": {
     "react": "^19.3.0",

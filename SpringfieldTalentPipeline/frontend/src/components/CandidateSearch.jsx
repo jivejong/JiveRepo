@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { Status } from './Status.jsx';
+import CandidateProfile, { ProfileToggle } from './CandidateProfile.jsx';
+import AddToRequisition from './AddToRequisition.jsx';
 
 /**
  * Stage A's search, kept as a secondary way into the pool now that ranked matches are the primary
@@ -9,7 +11,8 @@ import { Status } from './Status.jsx';
  */
 const RENDER_LIMIT = 50;
 
-export default function CandidateSearch() {
+export default function CandidateSearch({ openRequisitions, newTitle, onAdd }) {
+  const [profileId, setProfileId] = useState(null);
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
   const [results, setResults] = useState([]);
@@ -75,6 +78,21 @@ export default function CandidateSearch() {
               <li key={candidate.id} data-testid="result-row">
                 <div className="name">{candidate.name}</div>
                 <div className="occupation">{candidate.occupation ?? 'Occupation not on record'}</div>
+                <ProfileToggle
+                  open={profileId === candidate.id}
+                  onClick={() => setProfileId(profileId === candidate.id ? null : candidate.id)}
+                />
+                {profileId === candidate.id && (
+                  <CandidateProfile candidateId={candidate.id}>
+                    <AddToRequisition
+                      openRequisitions={openRequisitions}
+                      newTitle={newTitle}
+                      onAdd={(chosen) =>
+                        onAdd({ candidateId: candidate.id, name: candidate.name }, chosen)
+                      }
+                    />
+                  </CandidateProfile>
+                )}
               </li>
             ))}
           </ul>

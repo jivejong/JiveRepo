@@ -185,3 +185,22 @@ ol.turns li { border: none; padding: 0.4rem 0 0.7rem; }
 @media (prefers-color-scheme: dark) {
   .offer-accepted { background: #16281a; border-color: #2f6338; color: #b9e3c3; }
 }
+
+button.link {
+  border: none; background: none; padding: 0; color: inherit;
+  font-size: 0.85rem; text-decoration: underline;
+}
+select {
+  flex: 1; min-width: 0; padding: 0.55rem 0.7rem; font: inherit;
+  border: 1px solid #bbb; border-radius: 6px; background: Canvas; color: CanvasText;
+}
+ol.matches li { flex-wrap: wrap; }
+.profile { flex-basis: 100%; margin-top: 0.5rem; font-size: 0.85rem; }
+.profile img { float: right; width: 6rem; object-fit: contain; max-height: 9rem; margin-left: 0.75rem; }
+.profile dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem; margin: 0 0 0.5rem; }
+.profile dt { font-weight: 600; opacity: 0.8; }
+.profile dd { margin: 0; }
+.profile form { clear: both; margin-bottom: 0.5rem; }
+.profile .catchphrases li { display: block; border: none; padding: 0; font-style: italic; opacity: 0.8; }
+.requisitions { max-height: 22rem; overflow-y: auto; }
+.requisitions li { display: flex; align-items: center; gap: 0.5rem; }

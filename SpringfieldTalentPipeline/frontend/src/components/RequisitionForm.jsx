@@ -7,11 +7,9 @@ import { Status } from './Status.jsx';
  * query the matches endpoint runs against candidate occupations, so the placeholder suggests
  * several terms rather than one.
  */
-export default function RequisitionForm({ onCreated }) {
-  const [title, setTitle] = useState('Bartender');
-  const [department, setDepartment] = useState('Food & Beverage');
-  const [targetKeywords, setTargetKeywords] = useState('bartender tavern bar drinks');
-  const [hiringManager, setHiringManager] = useState('Marge Simpson');
+export default function RequisitionForm({ values, onChange, onCreated }) {
+  const { title, department, targetKeywords, hiringManager } = values;
+  const set = (field) => (event) => onChange({ ...values, [field]: event.target.value });
   const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
 
@@ -20,12 +18,7 @@ export default function RequisitionForm({ onCreated }) {
     setState('loading');
     setError(null);
     try {
-      const requisition = await api.createRequisition({
-        title: title.trim(),
-        department: department.trim(),
-        targetKeywords: targetKeywords.trim(),
-        hiringManager: hiringManager.trim(),
-      });
+      const requisition = await api.createRequisition(values);
       setState('idle');
       onCreated(requisition);
     } catch (cause) {
@@ -40,13 +33,13 @@ export default function RequisitionForm({ onCreated }) {
       <form onSubmit={onSubmit}>
         <label>
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required data-testid="req-title" />
+          <input value={title} onChange={set('title')} required data-testid="req-title" />
         </label>
         <label>
           Department
           <input
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
+            onChange={set('department')}
             data-testid="req-department"
           />
         </label>
@@ -54,7 +47,7 @@ export default function RequisitionForm({ onCreated }) {
           Target keywords <span className="hint">— the full-text query run against occupations</span>
           <input
             value={targetKeywords}
-            onChange={(e) => setTargetKeywords(e.target.value)}
+            onChange={set('targetKeywords')}
             required
             data-testid="req-keywords"
           />
@@ -63,7 +56,7 @@ export default function RequisitionForm({ onCreated }) {
           Hiring manager
           <input
             value={hiringManager}
-            onChange={(e) => setHiringManager(e.target.value)}
+            onChange={set('hiringManager')}
             data-testid="req-manager"
           />
         </label>

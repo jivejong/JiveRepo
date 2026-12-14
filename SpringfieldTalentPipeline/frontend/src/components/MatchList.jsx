@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { Status } from './Status.jsx';
+import CandidateProfile, { ProfileToggle } from './CandidateProfile.jsx';
 
 /**
  * Step 2. Ranked candidates for a requisition.
@@ -14,6 +15,7 @@ export default function MatchList({ requisition, onSelect, selectedCandidateId, 
   const [matches, setMatches] = useState([]);
   const [state, setState] = useState('loading');
   const [error, setError] = useState(null);
+  const [profileId, setProfileId] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,6 +62,12 @@ export default function MatchList({ requisition, onSelect, selectedCandidateId, 
                   <span className="name">{match.name}</span>
                   <span className="occupation">{match.occupation ?? 'Occupation not on record'}</span>
                 </div>
+                <ProfileToggle
+                  open={profileId === match.candidateId}
+                  onClick={() =>
+                    setProfileId(profileId === match.candidateId ? null : match.candidateId)
+                  }
+                />
                 <span className="rank" title="ts_rank score">
                   {match.rank.toFixed(5)}
                 </span>
@@ -71,6 +79,9 @@ export default function MatchList({ requisition, onSelect, selectedCandidateId, 
                 >
                   {selectedCandidateId === match.candidateId ? 'Applied' : 'Apply'}
                 </button>
+                {profileId === match.candidateId && (
+                  <CandidateProfile candidateId={match.candidateId} />
+                )}
               </li>
             ))}
           </ol>

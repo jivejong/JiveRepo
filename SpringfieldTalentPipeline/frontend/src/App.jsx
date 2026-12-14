@@ -1,14 +1,20 @@
 import { useRef, useState } from 'react';
-import { api } from './lib/api.js';
+import { api, STAGE } from './lib/api.js';
 import titleImage from '../images/Springfield.png';
-import RequisitionForm from './components/RequisitionForm.jsx';
+import OpeningPage from './components/OpeningPage.jsx';
 import MatchList from './components/MatchList.jsx';
 import FitScore from './components/FitScore.jsx';
 import Interview from './components/Interview.jsx';
 import PipelineActions from './components/PipelineActions.jsx';
-import CandidateSearch from './components/CandidateSearch.jsx';
 import PageNav from './components/PageNav.jsx';
 import { Status } from './components/Status.jsx';
+
+/** A 409 is a legitimate answer rather than a fault, so say so plainly. */
+function applicationError(cause, name) {
+  return cause.status === 409
+    ? `${name} already has an active application for this requisition.`
+    : cause.message;
+}
 
 /**
  * The five-step flow across four pages: requisition + applications (steps 1-2), fit score (3),
@@ -26,7 +32,10 @@ export default function App() {
   const [application, setApplication] = useState(null);
   const [applyState, setApplyState] = useState('idle');
   const [applyError, setApplyError] = useState(null);
-  const [showSearch, setShowSearch] = useState(false);
+  // True once the application reaches a terminal stage, when there is nothing left to reject.
+  const [closed, setClosed] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectError, setRejectError] = useState(null);
 
   // The interview lives here rather than in <Interview> because the fit score page's "Generate
   // interview" button starts it before the interview page is shown.
@@ -42,25 +51,34 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  async function startApplication(target, chosen) {
+    const created = await api.createApplication(chosen.candidateId, target.id);
+    setRequisition(target);
+    setCandidate(chosen);
+    setApplication({ ...created, requisitionTitle: target.title });
+    showPage('fit');
+  }
+
   async function apply(match) {
     setApplyState('loading');
     setApplyError(null);
     setCandidate(match);
     try {
-      const created = await api.createApplication(match.candidateId, requisition.id);
-      setApplication({ ...created, requisitionTitle: requisition.title });
+      await startApplication(requisition, match);
       setApplyState('idle');
-      showPage('fit');
     } catch (cause) {
-      // A 409 here means this candidate already has an active application on this requisition,
-      // which is a legitimate answer rather than a fault - say so plainly.
-      setApplyError(
-        cause.status === 409
-          ? `${match.name} already has an active application for this requisition.`
-          : cause.message,
-      );
+      setApplyError(applicationError(cause, match.name));
       setApplyState('error');
       setCandidate(null);
+    }
+  }
+
+  /** From candidate search. The error is rethrown for the search panel to show. */
+  async function addFromSearch(target, chosen) {
+    try {
+      await startApplication(target, chosen);
+    } catch (cause) {
+      throw new Error(applicationError(cause, chosen.name));
     }
   }
 
@@ -86,9 +104,8 @@ export default function App() {
     showPage('interview');
   }
 
-  function restart() {
+  function clearApplication() {
     restartCount.current += 1;
-    setRequisition(null);
     setCandidate(null);
     setApplication(null);
     setApplyState('idle');
@@ -96,7 +113,32 @@ export default function App() {
     setInterview(null);
     setInterviewState('idle');
     setInterviewError(null);
+    setClosed(false);
+    setRejectError(null);
+  }
+
+  function restart() {
+    clearApplication();
+    setRequisition(null);
     showPage('applications');
+  }
+
+  async function rejectAndReturn() {
+    setRejecting(true);
+    setRejectError(null);
+    try {
+      await api.transition(application.id, STAGE.REJECTED, 'Rejected from the demo UI');
+      clearApplication();
+      showPage('applications');
+    } catch (cause) {
+      setRejectError(cause.message);
+    }
+    setRejecting(false);
+  }
+
+  function onClosed(stage) {
+    setClosed(true);
+    if (stage === STAGE.HIRED) setRequisition((current) => ({ ...current, status: 'FILLED' }));
   }
 
   const nav = {
@@ -115,6 +157,7 @@ export default function App() {
       back: { label: '← Back to interview', onClick: () => showPage('interview') },
     },
   }[page];
+  const canReject = (page === 'fit' || page === 'interview') && !closed;
 
   return (
     <div className="app">
@@ -129,7 +172,9 @@ export default function App() {
       </header>
 
       <div hidden={page !== 'applications'} data-testid="page-applications">
-        {!requisition && <RequisitionForm onCreated={setRequisition} />}
+        {!requisition && (
+          <OpeningPage onCreated={setRequisition} onFill={setRequisition} onAdd={addFromSearch} />
+        )}
 
         {requisition && (
           <section className="panel requisition-summary" data-testid="requisition-summary">
@@ -181,25 +226,24 @@ export default function App() {
             />
           </div>
           <div hidden={page !== 'decision'} data-testid="page-decision">
-            <PipelineActions application={application} candidate={candidate} />
+            <PipelineActions
+              application={application}
+              candidate={candidate}
+              onClosed={onClosed}
+            />
           </div>
         </>
       )}
 
       {(page !== 'applications' || requisition) && (
-        <PageNav back={nav.back} forward={nav.forward} onRestart={restart} />
+        <PageNav
+          back={nav.back}
+          forward={nav.forward}
+          reject={canReject ? { onClick: rejectAndReturn, disabled: rejecting } : null}
+          onRestart={restart}
+        />
       )}
-
-      <section className="panel secondary">
-        <button
-          type="button"
-          onClick={() => setShowSearch((open) => !open)}
-          data-testid="toggle-search"
-        >
-          {showSearch ? 'Hide' : 'Show'} candidate search
-        </button>
-        {showSearch && <CandidateSearch />}
-      </section>
+      {canReject && rejectError && <Status state="error" error={rejectError} testId="nav-reject" />}
     </div>
   );
 }
