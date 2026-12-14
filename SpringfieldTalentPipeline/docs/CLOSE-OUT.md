@@ -7,7 +7,7 @@ Tier: T1
 ## Baseline vs final
 
 Baseline is commit `5ae5271` (2026-12-13). Final is commit `9d62399` plus the two startup tests, commit
-"test: cover startup without a password or Gemini key".
+`644996f`.
 
 | Check | Baseline | Final |
 | --- | --- | --- |
@@ -196,11 +196,6 @@ All four were settled by user decisions on 2026-12-13.
 
 ## Open items
 
-### Reported, not reproduced
-
-- On step 2, opening a candidate's profile was reported to change their status to applied. In a browser,
-  View profile sent only reads and no button label changed. Waiting on the steps to reproduce it.
-
 ### Proposals
 
 - L-043: a comment in `verify-error.mjs` case A misnames what it simulates.
@@ -241,5 +236,5 @@ None open: P-1 to P-10 were added to SPEC.md (DEC-38).
   <check n="5" result="pass">All 15 declined findings are listed under "Not touched, and why".</check>
   <check n="6" result="pass">The log's history since baseline removes only Status lines.</check>
   <check n="7" result="fixed">README.md gained the Node.js prerequisite. Endpoints, configuration, commands, entity and test counts and the health example match the code. One earlier sentence naming two non-goals as unbuilt is kept. Measured upstream and model figures were not re-measured.</check>
-  <summary>Closed: 33 of 48 findings applied, each with a CHANGE entry, and 15 declined. The suite is green, and all 27 MUST requirements have verification. The close-out added tests for the clauses that had none, and the README gained the Node.js prerequisite. Open: an unreproduced profile bug report; two proposals (L-043, L-047); stale test counts and references in SPEC.md; the sync duration in the README; and the unchecked question of NULL version rows.</summary>
+  <summary>Closed: 33 of 48 findings applied, each with a CHANGE entry, and 15 declined. The suite is green, and all 27 MUST requirements have verification. The close-out added tests for the clauses that had none, and the README gained the Node.js prerequisite. Open: two proposals (L-043, L-047); stale test counts and references in SPEC.md; the sync duration in the README; and the unchecked question of NULL version rows.</summary>
 </gate_report>

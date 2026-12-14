@@ -1006,3 +1006,15 @@ Basis: ACTUAL
 Evidence: commit "test: cover startup without a password or Gemini key"; `gradlew test` 138 passed, 0 failed, and each test failed when its condition was broken.
 Traces: R-013, R-029
 Status: active
+
+## L-057 Profile report withdrawn
+
+Date: 2026-12-14
+Stage: close
+Type: DECISION
+What: A candidate who has applied keeps showing Applied on step 2 until rejected; no change.
+Why: The report that View profile changed the status was a misreading of this, and the user wants the workflow enforced.
+Basis: ACTUAL
+Evidence: user statement on 2026-12-14, "It's fine and enforces a workflow"; in a browser, View profile sent only reads.
+Traces: R-033, R-034
+Status: active
