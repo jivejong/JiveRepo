@@ -63,7 +63,6 @@ public class Requisition {
         this.targetKeywords = targetKeywords;
         this.hiringManager = hiringManager;
         this.openedDate = openedDate;
-        this.status = RequisitionStatus.OPEN;
         this.keywordsUpdatedAt = now;
     }
 

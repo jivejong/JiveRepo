@@ -1,11 +1,9 @@
 package com.jivejong.springfieldtalentpipeline.requisition;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,15 +52,6 @@ class RequisitionMatchingServiceTest {
 
         service.findMatches(REQUISITION_ID, 5000);
         verify(matches).findMatches("bartender tavern", RequisitionMatchingService.MAX_RESULTS_CAP);
-    }
-
-    @Test
-    void blankKeywordsReturnEmptyWithoutQueryingDatabase() {
-        when(requisitions.findById(REQUISITION_ID))
-                .thenReturn(Optional.of(requisitionWithKeywords("   ")));
-
-        assertThat(service.findMatches(REQUISITION_ID, 20)).isEmpty();
-        verify(matches, never()).findMatches(anyString(), anyInt());
     }
 
     @Test

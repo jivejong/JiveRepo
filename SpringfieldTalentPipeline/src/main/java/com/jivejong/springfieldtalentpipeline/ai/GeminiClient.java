@@ -189,10 +189,7 @@ public class GeminiClient {
                         .formatted(
                                 model,
                                 MAX_RATE_LIMIT_ATTEMPTS,
-                                truncate(
-                                        lastRateLimit == null
-                                                ? null
-                                                : lastRateLimit.getResponseBodyAsString())),
+                                truncate(lastRateLimit.getResponseBodyAsString())),
                 lastRateLimit);
     }
 
@@ -215,7 +212,7 @@ public class GeminiClient {
 
     private static void sleep(Duration duration) {
         try {
-            Thread.sleep(Math.max(0, duration.toMillis()));
+            Thread.sleep(duration.toMillis());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new GeminiException("Interrupted while waiting out a Gemini rate limit", e);

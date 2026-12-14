@@ -62,7 +62,6 @@ public class JobApplication {
     public JobApplication(UUID candidateId, UUID requisitionId, Instant createdAt) {
         this.candidateId = candidateId;
         this.requisitionId = requisitionId;
-        this.currentStage = PipelineStage.SOURCED;
         this.createdAt = createdAt;
         this.updatedAt = createdAt;
     }

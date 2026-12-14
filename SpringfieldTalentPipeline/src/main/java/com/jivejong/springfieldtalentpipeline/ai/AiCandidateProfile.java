@@ -100,8 +100,6 @@ public class AiCandidateProfile {
      * a role description that no longer applies.
      */
     public boolean isStaleFor(Instant keywordsUpdatedAt) {
-        return keywordsUpdatedAt != null
-                && generatedAt != null
-                && keywordsUpdatedAt.isAfter(generatedAt);
+        return keywordsUpdatedAt.isAfter(generatedAt);
     }
 }

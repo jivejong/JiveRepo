@@ -46,7 +46,6 @@ final class GeminiChat {
 
     record JsonSchema(String name, Boolean strict, Map<String, Object> schema) {}
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
     record Response(List<Choice> choices, Usage usage, String model) {
 
         String firstContent() {

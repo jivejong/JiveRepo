@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,7 +75,7 @@ public class OfferService {
                             .formatted(application.getCurrentStage()),
                     application.getCurrentStage(),
                     PipelineStage.OFFER,
-                    Set.copyOf(pipeline.allowedNextStages(applicationId)));
+                    pipeline.allowedNextStages(applicationId));
         }
 
         Candidate candidate = candidates

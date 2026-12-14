@@ -105,7 +105,7 @@ public class MockInterviewGenerator {
                 .append(candidate.getAge() == null ? "not on record" : candidate.getAge())
                 .append('\n');
         List<String> phrases = candidate.getPhrases();
-        if (phrases != null && !phrases.isEmpty()) {
+        if (!phrases.isEmpty()) {
             prompt.append("Things this person is known to say: ")
                     .append(phrases.stream()
                             .limit(MAX_PHRASES)

@@ -117,9 +117,6 @@ public class CandidateSyncService {
     }
 
     private static void pause(Duration delay) {
-        if (delay == null || delay.isZero() || delay.isNegative()) {
-            return;
-        }
         try {
             Thread.sleep(delay.toMillis());
         } catch (InterruptedException e) {

@@ -17,7 +17,6 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -82,8 +81,8 @@ public class Candidate {
     }
 
     public Candidate(Integer externalId, String name) {
-        this.externalId = Objects.requireNonNull(externalId, "externalId");
-        this.name = Objects.requireNonNull(name, "name");
+        this.externalId = externalId;
+        this.name = name;
     }
 
     public UUID getId() {
@@ -149,9 +148,7 @@ public class Candidate {
     public void setPhrases(List<String> phrases) {
         // Mutate in place: Hibernate owns this collection instance.
         this.phrases.clear();
-        if (phrases != null) {
-            this.phrases.addAll(phrases);
-        }
+        this.phrases.addAll(phrases);
     }
 
     public void setImportedAt(Instant importedAt) {
@@ -160,26 +157,5 @@ public class Candidate {
 
     public void setLastSyncedAt(Instant lastSyncedAt) {
         this.lastSyncedAt = lastSyncedAt;
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        }
-        if (!(other instanceof Candidate candidate)) {
-            return false;
-        }
-        return id != null && id.equals(candidate.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Candidate.class.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return "Candidate[externalId=%d, name=%s]".formatted(externalId, name);
     }
 }

@@ -25,11 +25,7 @@ public class RequisitionMatchingService {
         Requisition requisition = requisitions
                 .findById(requisitionId)
                 .orElseThrow(() -> new NoSuchElementException("No requisition " + requisitionId));
-        String keywords = requisition.getTargetKeywords();
-        if (keywords == null || keywords.isBlank()) {
-            return List.of();
-        }
         int clampedLimit = Math.min(MAX_RESULTS_CAP, Math.max(1, maxResults));
-        return matches.findMatches(keywords, clampedLimit);
+        return matches.findMatches(requisition.getTargetKeywords(), clampedLimit);
     }
 }

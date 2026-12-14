@@ -14,7 +14,6 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/springfield}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD}
-    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
@@ -23,7 +22,6 @@ spring:
       # see docs/IMPLEMENTATION_PLAN.md, where schema versioning is optional for v1.
       ddl-auto: update
     open-in-view: false
-    show-sql: false
     # Lets data.sql run after Hibernate has created the tables, so the full-text index in it has
     # a candidate table to attach to.
     defer-datasource-initialization: true
@@ -50,11 +48,6 @@ management:
 # The Simpsons API - no auth of any kind. See docs/SIMPSONS_API.md.
 simpsons:
   base-url: https://thesimpsonsapi.com/api
-  # Confirmed against the live CDN (the spec said not to guess): widths 200, 500 and 1280 serve
-  # {cdn-base-url}/character/{id}.webp
-  cdn-base-url: https://cdn.thesimpsonsapi.com/500
-  # ~60 pages x this delay is the floor on a full sync. Deliberate politeness, not a bug.
-  page-delay: 200ms
   connect-timeout: 10s
   read-timeout: 30s
 
@@ -62,10 +55,6 @@ simpsons:
 # variable or config/local.yml, never from this file. See docs/AI_FEATURES.md for the model choices.
 gemini:
   api-key: ${GEMINI_API_KEY:}
-  base-url: https://generativelanguage.googleapis.com/v1beta/openai
-  models:
-    profile: gemini-3.1-flash-lite
-    interview: gemini-3.1-flash-lite
   # Gemini 3 models think before replying and thinking tokens count against max-completion-tokens;
   # left at the default that blows past the token estimates in docs/AI_FEATURES.md for reasoning
   # neither feature surfaces.
@@ -78,7 +67,3 @@ gemini:
   max-completion-tokens: 3000
   connect-timeout: 10s
   read-timeout: 120s
-
-logging:
-  level:
-    com.jivejong.springfieldtalentpipeline: INFO

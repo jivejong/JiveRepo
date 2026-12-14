@@ -123,7 +123,7 @@ public class RequisitionController {
                         match.getName(),
                         match.getOccupation(),
                         match.getCharacterStatus(),
-                        match.getRank() == null ? 0d : match.getRank()))
+                        match.getRank()))
                 .toList();
     }
 }
