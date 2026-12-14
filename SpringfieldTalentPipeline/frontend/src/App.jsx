@@ -36,6 +36,8 @@ export default function App() {
   const [closed, setClosed] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [rejectError, setRejectError] = useState(null);
+  // Which opening page lists are hidden. Kept here so the choice survives leaving that page.
+  const [collapsed, setCollapsed] = useState({});
 
   // The interview lives here rather than in <Interview> because the fit score page's "Generate
   // interview" button starts it before the interview page is shown.
@@ -173,7 +175,13 @@ export default function App() {
 
       <div hidden={page !== 'applications'} data-testid="page-applications">
         {!requisition && (
-          <OpeningPage onCreated={setRequisition} onFill={setRequisition} onAdd={addFromSearch} />
+          <OpeningPage
+            onCreated={setRequisition}
+            onFill={setRequisition}
+            onAdd={addFromSearch}
+            collapsed={collapsed}
+            onToggleList={(name) => setCollapsed((now) => ({ ...now, [name]: !now[name] }))}
+          />
         )}
 
         {requisition && (

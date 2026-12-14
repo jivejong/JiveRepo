@@ -55,6 +55,29 @@ console.log(`\nRecruiting flow against ${BASE_URL}\n`);
 console.log('1. Opening page, then a new requisition');
 await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
 check('search is offered on the opening page', (await testId('toggle-search').count()) === 1);
+
+/** True when the search button sits above both lists on screen. */
+async function searchIsAboveLists() {
+  const top = async (id) => (await testId(id).boundingBox()).y;
+  const search = await top('toggle-search');
+  return (
+    search < (await top('toggle-open-requisitions')) &&
+    search < (await top('toggle-closed-requisitions'))
+  );
+}
+await visible('toggle-closed-requisitions');
+check('search sits above the open and closed lists', await searchIsAboveLists());
+
+for (const name of ['open', 'closed']) {
+  const list = testId(`${name}-requisitions`);
+  await list.first().waitFor({ timeout: 15000 });
+  await testId(`toggle-${name}-requisitions`).click();
+  check(`the ${name} list can be hidden`, (await list.count()) === 0);
+  await testId(`toggle-${name}-requisitions`).click();
+  check(`and the ${name} list shown again`, (await list.count()) > 0);
+}
+await testId('toggle-closed-requisitions').click();
+
 await testId('req-title').fill(FIRST);
 await testId('req-submit').click();
 await visible('matches-list');
@@ -80,6 +103,12 @@ console.log('\n4. Fill an open requisition');
 await testId('restart').click();
 await visible('open-requisitions');
 check('the new requisition is listed as open', (await openRow(FIRST).count()) === 1);
+check(
+  'a hidden list stays hidden after visiting a requisition',
+  (await testId('closed-requisition-row').count()) === 0 &&
+    (await testId('toggle-closed-requisitions').innerText()) === 'Show',
+);
+await testId('toggle-closed-requisitions').click();
 await page.screenshot({ path: `${SHOTS}2-open-requisitions.png`, fullPage: false });
 await openRow(FIRST).getByTestId('fill-requisition').click();
 await visible('matches-list');

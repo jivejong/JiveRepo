@@ -53,7 +53,7 @@ function useRequisitions(status) {
  * The page shown before a requisition is chosen: open a new one, pick up an open one, look back at
  * closed ones, or search the pool and add someone straight to an open or new one.
  */
-export default function OpeningPage({ onCreated, onFill, onAdd }) {
+export default function OpeningPage({ onCreated, onFill, onAdd, collapsed, onToggleList }) {
   const [draft, setDraft] = useState(DEFAULT_DRAFT);
   const [showSearch, setShowSearch] = useState(false);
   const open = useRequisitions('OPEN');
@@ -67,9 +67,27 @@ export default function OpeningPage({ onCreated, onFill, onAdd }) {
   return (
     <>
       <RequisitionForm values={draft} onChange={setDraft} onCreated={onCreated} />
+      <section className="panel secondary">
+        <button
+          type="button"
+          onClick={() => setShowSearch((shown) => !shown)}
+          data-testid="toggle-search"
+        >
+          {showSearch ? 'Hide' : 'Show'} candidate search
+        </button>
+        {showSearch && (
+          <CandidateSearch
+            openRequisitions={open.requisitions}
+            newTitle={draft.title}
+            onAdd={add}
+          />
+        )}
+      </section>
       <RequisitionList
         name="open"
         title="Open requisitions"
+        collapsed={collapsed.open}
+        onToggle={() => onToggleList('open')}
         requisitions={open.requisitions}
         state={open.state}
         error={open.error}
@@ -94,23 +112,9 @@ export default function OpeningPage({ onCreated, onFill, onAdd }) {
         requisitions={closed.requisitions}
         state={closed.state}
         error={closed.error}
+        collapsed={collapsed.closed}
+        onToggle={() => onToggleList('closed')}
       />
-      <section className="panel secondary">
-        <button
-          type="button"
-          onClick={() => setShowSearch((shown) => !shown)}
-          data-testid="toggle-search"
-        >
-          {showSearch ? 'Hide' : 'Show'} candidate search
-        </button>
-        {showSearch && (
-          <CandidateSearch
-            openRequisitions={open.requisitions}
-            newTitle={draft.title}
-            onAdd={add}
-          />
-        )}
-      </section>
     </>
   );
 }

@@ -204,3 +204,4 @@ ol.matches li { flex-wrap: wrap; }
 .profile .catchphrases li { display: block; border: none; padding: 0; font-style: italic; opacity: 0.8; }
 .requisitions { max-height: 22rem; overflow-y: auto; }
 .requisitions li { display: flex; align-items: center; gap: 0.5rem; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; }
