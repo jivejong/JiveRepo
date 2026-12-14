@@ -18,9 +18,9 @@ effect is fiction, and the app draws a hard, visible line between the two.
 4. See a deterministic, instant "projected effect" per hero per real crime category
    present in that neighborhood: a capped, illustrative percentage derived from the
    hero's powerstats relative to the rest of the roster. No LLM involved.
-5. Continue to Deployment Reports (Step 3, capped at 5 heroes) to view cached reports
-   or click Generate/Regenerate to request a short, LLM-written report per selected hero
-   interpreting those numbers, rendered side by side.
+5. Continue to Deployment Reports (Step 3, capped at 5 heroes) to automatically
+   display cached reports or generate any missing LLM-written per-hero reports
+   interpreting those numbers side by side, with a Regenerate button to refresh them.
 
 ## Tech stack
 
@@ -109,13 +109,13 @@ mapped linearly onto a capped, illustrative "projected effect" percentage. See
 
 ## Local setup
 
-**Prerequisites:** `.NET 10 SDK` and `Docker` (for local PostgreSQL).
+**Prerequisites:** `.NET 10 SDK` and `Docker` (for local PostgreSQL). Run all commands below from the `SuperHeroOps/` directory.
 
 1. **Copy `.env.example` to `.env`** and fill in:
    - `SUPERHERO_API_TOKEN`: required only to run hero ingestion yourself (sign in at
      superheroapi.com with GitHub). `heroes.json` is already checked in, so most
      workflows don't need this.
-   - `GEMINI_API_KEY`: required to generate hero reports. Never commit it; `.env` is gitignored. `GEMINI_MODEL` optionally overrides the default model.
+   - `GEMINI_API_KEY`: required to generate hero reports. Never commit it; `.env` is gitignored. `GEMINI_MODEL` optionally overrides the default model. The web app still runs without `GEMINI_API_KEY` (neighborhood browsing, hero search/roster, and Step 2 scoring all work; only Step 3 report generation requires the key).
    - `SOCRATA_APP_TOKEN`: optional, avoids throttling on the crime pull.
    - `SUPERHEROOPS_DB_CONNECTION`: optional, overrides the local Postgres connection
      string (defaults to match `docker-compose.yml` on `localhost:5434`).
@@ -127,6 +127,7 @@ mapped linearly onto a capped, illustrative "projected effect" percentage. See
    ```
    docker compose up -d
    ```
+   This starts PostgreSQL 16 (`superheroops-postgres`) on `localhost:5434` (database/user/password: `superheroops`) with a persistent Docker volume (`superheroops-postgres-data`).
 
 3. **Pull crime data** (bounded to the trailing 90 days):
    ```
@@ -138,8 +139,22 @@ mapped linearly onto a capped, illustrative "projected effect" percentage. See
    ```
    dotnet run --project src/SuperHeroOps.Web
    ```
-   On first run this applies any remaining migrations and seeds the hero roster from
-   `seed-data/heroes.json`. Visit the URL printed in the console.
+   By default (`http` launch profile), the app listens on and opens `http://localhost:5246`.
+   - To run with HTTPS enabled:
+     ```
+     dotnet run --project src/SuperHeroOps.Web --launch-profile https
+     ```
+     This listens on `https://localhost:7274` (and `http://localhost:5246`).
+   - To use a custom port if `5246` is in use:
+     ```
+     dotnet run --project src/SuperHeroOps.Web --urls http://localhost:5500
+     ```
+   On first run this applies any pending migrations, seeds the 566 heroes from
+   `seed-data/heroes.json`, and serves the Neighborhoods view at `/`.
+
+Stopping local services:
+- Press `Ctrl+C` in the terminal to stop the web app.
+- Run `docker compose down` to stop Postgres while keeping your database volume, or `docker compose down -v` to stop and wipe the local database volume.
 
 Regenerating `heroes.json` yourself (optional, requires `SUPERHERO_API_TOKEN`):
 ```

@@ -96,6 +96,15 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         cut.FindAll("tbody input[type='checkbox']")[0].Change(true);
         cut.Find(".hero-results-actions button.btn-success").Click();
         Assert.EndsWith("/deploy/56/details?heroIds=30&heroIds=70", nav.Uri);
+
+        using var suggestionCtx = new BunitContext();
+        suggestionCtx.Services.AddSingleton(fixture.DbFactory);
+        var suggestionNav = suggestionCtx.Services.GetRequiredService<NavigationManager>();
+        var suggestionCut = suggestionCtx.Render<HeroRoster>(p => p.Add(x => x.AreaId, 56));
+        suggestionCut.WaitForAssertion(() => Assert.NotNull(suggestionCut.Find("#hero-search")));
+        suggestionCut.Find("#hero-search").Input("Bat");
+        await suggestionCut.InvokeAsync(() => suggestionCut.Find(".hero-autocomplete-option").Click());
+        Assert.EndsWith("/heroes/56/results?q=Batman", suggestionNav.Uri);
     }
 
     [Fact]

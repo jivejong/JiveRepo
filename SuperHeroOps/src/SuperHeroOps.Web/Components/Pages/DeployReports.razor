@@ -43,8 +43,8 @@ else
     else
     {
         <p>
-            <button type="button" class="btn btn-success" disabled="@generatingReports" @onclick="GenerateReportsAsync">
-                @(HasAnyReport ? "Regenerate Hero Reports" : "Generate Hero Reports")
+            <button type="button" class="btn btn-success" disabled="@generatingReports" @onclick="RegenerateReportsAsync">
+                Regenerate Hero Reports
             </button>
         </p>
 
@@ -108,6 +108,7 @@ else
     private bool geminiKeyMissing;
     private bool generatingReports;
     private bool generationCompleted;
+    private bool autoGenerateTriggered;
     private Dictionary<int, HeroReportContent?> reportResults = [];
 
     private int[] CappedHeroIds => (HeroIds ?? []).Distinct().Take(MaxHeroCount).ToArray();
@@ -136,6 +137,7 @@ else
     {
         generatingReports = false;
         generationCompleted = false;
+        autoGenerateTriggered = false;
         geminiKeyMissing = false;
         reportResults = [];
 
@@ -165,7 +167,25 @@ else
         }
     }
 
-    private async Task GenerateReportsAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Trigger auto-generation only after interactive rendering starts so SSR prerendering never calls Gemini.
+        if (autoGenerateTriggered || geminiKeyMissing || selectedHeroes is null || selectedHeroes.Count == 0)
+        {
+            return;
+        }
+
+        autoGenerateTriggered = true;
+        var uncachedHeroes = selectedHeroes.Where(h => !reportResults.ContainsKey(h.Id)).ToList();
+        if (uncachedHeroes.Count == 0)
+        {
+            return;
+        }
+
+        await GenerateReportsForAsync(uncachedHeroes, clearExisting: false);
+    }
+
+    private async Task RegenerateReportsAsync()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GEMINI_API_KEY")))
         {
@@ -173,14 +193,23 @@ else
             return;
         }
 
+        await GenerateReportsForAsync(selectedHeroes!, clearExisting: true);
+    }
+
+    private async Task GenerateReportsForAsync(IReadOnlyList<Hero> targetHeroes, bool clearExisting)
+    {
         generatingReports = true;
         generationCompleted = false;
-        reportResults = [];
+        if (clearExisting)
+        {
+            reportResults = [];
+        }
+
         StateHasChanged();
 
         try
         {
-            await GenerateAllSelectedReportsAsync();
+            await GenerateSelectedReportsAsync(targetHeroes);
         }
         finally
         {
@@ -190,20 +219,20 @@ else
         }
     }
 
-    private async Task GenerateAllSelectedReportsAsync()
+    private async Task GenerateSelectedReportsAsync(IReadOnlyList<Hero> targetHeroes)
     {
         await using var db = await DbFactory.CreateDbContextAsync();
         await DeploymentScores.EnsurePersistedAsync(db, AreaId, selectedHeroes!);
 
         var crimeSummary = await BuildCrimeSummaryAsync(db);
-        var selectedIds = selectedHeroes!.Select(h => h.Id).ToList();
+        var selectedIds = targetHeroes.Select(h => h.Id).ToList();
         var scoresByHero = (await db.InterventionScores
             .Where(s => s.CommunityAreaId == AreaId && selectedIds.Contains(s.HeroId))
             .ToListAsync())
             .GroupBy(s => s.HeroId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<InterventionScore>)g.ToList());
 
-        foreach (var hero in selectedHeroes!)
+        foreach (var hero in targetHeroes)
         {
             var scores = scoresByHero.GetValueOrDefault(hero.Id, []);
             var content = await ReportService.GenerateAsync(hero, crimeSummary, scores);

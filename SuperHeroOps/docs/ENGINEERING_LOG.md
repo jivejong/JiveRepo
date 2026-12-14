@@ -161,3 +161,15 @@ Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md, README.md, and final suite result 54 passed, 0 failed, 0 skipped (38 Core + 16 Integration/bUnit).
 Traces: L-012
 Status: active
+
+## L-014 Navigate on autocomplete pick and auto-generate Step 3 reports
+
+Date: 2026-12-13
+Stage: build
+Type: CHANGE
+What: Updated HeroRoster.ChooseSuggestion to navigate directly to /heroes/{AreaId}/results?q=... on dropdown click and updated DeployReports to auto-generate uncached reports after interactive render starts while keeping cache recall and an explicit Regenerate button.
+Why: User requested direct navigation from autocomplete selection and automatic Step 3 report loading without requiring an initial Generate click.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-13; updated R-013/R-017 integration tests and full suite passed 54/54 (38 Core + 16 Integration/bUnit, 0 failed, 0 skipped).
+Traces: R-013, R-017
+Status: active

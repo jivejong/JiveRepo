@@ -235,6 +235,7 @@ else
     {
         searchQuery = heroName;
         autocompleteVisible = false;
+        Nav.NavigateTo($"heroes/{AreaId}/results?q={Uri.EscapeDataString(heroName.Trim())}");
     }
 
     private void ShowSearch()
