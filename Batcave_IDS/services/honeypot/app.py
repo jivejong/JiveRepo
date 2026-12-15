@@ -33,11 +33,13 @@ import os
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
 from confluent_kafka import Producer
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from services.common.producer import producer_config, report_delivery
 from services.honeypot.models import RequestEvent
 from services.honeypot.routes import match_route
 from services.honeypot.session import COOKIE_NAME, SessionTracker
@@ -77,12 +79,7 @@ class _NullProducer:
         return 0
 
 
-def _delivery_report(err, msg) -> None:
-    if err is not None:
-        # Nothing silently dropped (CLAUDE.md working principle) — a failed
-        # produce is logged, not swallowed, even though the honeypot must
-        # keep responding either way.
-        print(f"honeypot: delivery failed for session {msg.key()!r}: {err}")
+_delivery_report = partial(report_delivery, "honeypot")
 
 
 @asynccontextmanager
@@ -90,13 +87,7 @@ async def lifespan(app: FastAPI):
     if DISABLE_KAFKA:
         app.state.producer = _NullProducer()
     else:
-        app.state.producer = Producer(
-            {
-                "bootstrap.servers": KAFKA_BOOTSTRAP_SERVERS,
-                "acks": "all",
-                "enable.idempotence": False,
-            }
-        )
+        app.state.producer = Producer(producer_config(KAFKA_BOOTSTRAP_SERVERS))
     app.state.sessions = SessionTracker(gap_seconds=SESSION_GAP_SECONDS)
     yield
     app.state.producer.flush(10)

@@ -35,6 +35,7 @@ import re
 import time
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
@@ -44,6 +45,7 @@ from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 
 from services.common.envelope import EventEnvelope
+from services.common.producer import report_delivery
 from services.triage.llm import MODEL, TIMEOUT_S
 
 log = logging.getLogger(__name__)
@@ -267,9 +269,7 @@ def scripted_bot_turn(objective: str) -> BotTurn:
 # ---------------------------------------------------------------------------
 
 
-def _delivery_report(err, msg) -> None:
-    if err is not None:
-        print(f"batbot: delivery failed for session {msg.key()!r}: {err}")
+_delivery_report = partial(report_delivery, "batbot")
 
 
 @dataclass

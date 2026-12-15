@@ -43,6 +43,7 @@ import httpx
 from confluent_kafka import Producer
 
 from services.common.envelope import EventEnvelope
+from services.common.producer import producer_config, report_delivery
 from services.honeypot.session import COOKIE_NAME
 from services.simulator.behavior import BehaviorProfile
 from services.simulator.catalog import (
@@ -221,13 +222,7 @@ class StageMachine:
         self.owns_http_client = http_client is None
         self.http_client = http_client or httpx.Client(base_url=HONEYPOT_BASE_URL, timeout=10.0)
         self.owns_producer = kafka_producer is None
-        self.kafka_producer = kafka_producer or Producer(
-            {
-                "bootstrap.servers": KAFKA_BOOTSTRAP_SERVERS,
-                "acks": "all",
-                "enable.idempotence": False,
-            }
-        )
+        self.kafka_producer = kafka_producer or Producer(producer_config(KAFKA_BOOTSTRAP_SERVERS))
 
         # Messages that never reached the broker: callback errors as they
         # happen, plus whatever close() finds still queued.
@@ -565,10 +560,8 @@ class StageMachine:
 
     def _delivery_report(self, err, msg) -> None:
         if err is not None:
-            # Nothing silently dropped (CLAUDE.md working principle), matching
-            # the honeypot's own producer callback.
             self.delivery_failures += 1
-            print(f"simulator: delivery failed for session {msg.key()!r}: {err}")
+        report_delivery("simulator", err, msg)
 
     def close(self) -> None:
         """Owned-resource cleanup, matching the original's `finally:` block.

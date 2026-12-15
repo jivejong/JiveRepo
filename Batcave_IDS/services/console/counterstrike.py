@@ -29,9 +29,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from typing import Literal
 
 from services.common.envelope import EventEnvelope
+from services.common.producer import report_delivery
 
 PREFIX = "[BATCOMPUTER → LUTHOR-RELAY-07]"
 
@@ -145,9 +147,7 @@ def build_script(
     return lines
 
 
-def _delivery_report(err, msg) -> None:
-    if err is not None:
-        print(f"counterstrike: delivery failed for session {msg.key()!r}: {err}")
+_delivery_report = partial(report_delivery, "counterstrike")
 
 
 def emit_counterstrike(
