@@ -23,6 +23,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /** Cache-aside behaviour - the part the Phase 3 checkpoint scrutinises. No network involved. */
@@ -172,59 +174,36 @@ class AiCandidateProfileServiceTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    @Test
-    void aScoreOutsideTheDocumentedRangeIsClamped() {
+    @ParameterizedTest
+    @CsvSource({"140, 100", "-5, 0"})
+    void fitScoresOutsideZeroToOneHundredAreClamped(int rawScore, int expectedScore) {
         when(profiles.find(APPLICATION_ID)).thenReturn(Optional.empty());
         when(generator.generate(any(), any()))
                 .thenReturn(new GeminiClient.StructuredResult<>(
-                        new CandidateProfileGenerator.ProfileGeneration("Bio.", 140, "Rationale."),
+                        new CandidateProfileGenerator.ProfileGeneration("Bio.", rawScore, "Rationale."),
                         "gemini-3.1-flash-lite",
                         new GeminiClient.TokenUsage(1, 1, 2)));
 
         AiCandidateProfileService.ProfileResult result = service.generateOrGet(APPLICATION_ID, false);
 
-        assertThat(result.profile().getFitScore()).isEqualTo(100);
+        assertThat(result.profile().getFitScore()).isEqualTo(expectedScore);
     }
 
-    @Test
-    void blankBioFromModelIsRejectedBeforePersistence() {
+    @ParameterizedTest
+    @CsvSource(
+            value = {"'   ', Rationale., bio", "Bio., NULL, fitRationale"},
+            nullValues = "NULL")
+    void blankBioOrFitRationaleFromModelIsRejectedBeforePersistence(
+            String bio, String rationale, String expectedField) {
         when(profiles.find(APPLICATION_ID)).thenReturn(Optional.empty());
         when(generator.generate(any(), any()))
                 .thenReturn(new GeminiClient.StructuredResult<>(
-                        new CandidateProfileGenerator.ProfileGeneration("   ", 50, "Rationale."),
+                        new CandidateProfileGenerator.ProfileGeneration(bio, 50, rationale),
                         "gemini-3.1-flash-lite",
                         new GeminiClient.TokenUsage(1, 1, 2)));
 
         assertThatThrownBy(() -> service.generateOrGet(APPLICATION_ID, false))
                 .isInstanceOf(GeminiException.class)
-                .hasMessageContaining("bio");
-    }
-
-    @Test
-    void blankFitRationaleFromModelIsRejectedBeforePersistence() {
-        when(profiles.find(APPLICATION_ID)).thenReturn(Optional.empty());
-        when(generator.generate(any(), any()))
-                .thenReturn(new GeminiClient.StructuredResult<>(
-                        new CandidateProfileGenerator.ProfileGeneration("Bio.", 50, null),
-                        "gemini-3.1-flash-lite",
-                        new GeminiClient.TokenUsage(1, 1, 2)));
-
-        assertThatThrownBy(() -> service.generateOrGet(APPLICATION_ID, false))
-                .isInstanceOf(GeminiException.class)
-                .hasMessageContaining("fitRationale");
-    }
-
-    @Test
-    void aNegativeScoreIsClampedToZero() {
-        when(profiles.find(APPLICATION_ID)).thenReturn(Optional.empty());
-        when(generator.generate(any(), any()))
-                .thenReturn(new GeminiClient.StructuredResult<>(
-                        new CandidateProfileGenerator.ProfileGeneration("Bio.", -5, "Rationale."),
-                        "gemini-3.1-flash-lite",
-                        new GeminiClient.TokenUsage(1, 1, 2)));
-
-        AiCandidateProfileService.ProfileResult result = service.generateOrGet(APPLICATION_ID, false);
-
-        assertThat(result.profile().getFitScore()).isZero();
+                .hasMessageContaining(expectedField);
     }
 }

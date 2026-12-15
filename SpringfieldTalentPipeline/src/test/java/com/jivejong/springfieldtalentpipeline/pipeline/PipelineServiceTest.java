@@ -92,7 +92,10 @@ class PipelineServiceTest {
         JobApplication created = service.createApplication(CANDIDATE_ID, REQUISITION_ID);
 
         assertThat(created.getCurrentStage()).isEqualTo(PipelineStage.SOURCED);
-        verify(transitions).save(any(StageTransition.class));
+        ArgumentCaptor<StageTransition> row = ArgumentCaptor.forClass(StageTransition.class);
+        verify(transitions).save(row.capture());
+        assertThat(row.getValue().getFromStage()).isNull();
+        assertThat(row.getValue().getToStage()).isEqualTo(PipelineStage.SOURCED);
     }
 
     @Test
@@ -226,16 +229,6 @@ class PipelineServiceTest {
         assertThatThrownBy(() -> service.createApplication(CANDIDATE_ID, UUID.randomUUID()))
                 .isInstanceOf(NoSuchElementException.class);
         verify(applications, never()).save(any());
-    }
-
-    @Test
-    void theFirstAuditRowHasNoFromStage() {
-        service.createApplication(CANDIDATE_ID, REQUISITION_ID);
-
-        ArgumentCaptor<StageTransition> row = ArgumentCaptor.forClass(StageTransition.class);
-        verify(transitions).save(row.capture());
-        assertThat(row.getValue().getFromStage()).isNull();
-        assertThat(row.getValue().getToStage()).isEqualTo(PipelineStage.SOURCED);
     }
 
     @Test

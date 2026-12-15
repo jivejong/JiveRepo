@@ -26,7 +26,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MockInterviewServiceTest {
 
@@ -173,16 +174,17 @@ class MockInterviewServiceTest {
         verify(store, never()).saveGenerated(any(), any(), any(), any(), any(), any());
     }
 
-    @Test
-    void anOutOfRangeRatingIsClamped() {
+    @ParameterizedTest
+    @CsvSource(
+            value = {"9, 5", "0, 1", "NULL, NULL"},
+            nullValues = "NULL")
+    void overallRatingIsClampedToOneThroughFivePreservingNull(
+            Integer rawRating, Integer expectedRating) {
         generatorReturns(new MockInterviewGenerator.InterviewGeneration(
-                List.of(turn(1), turn(2), turn(3), turn(4), turn(5)), "Superb.", 9));
+                List.of(turn(1)), "Assessed.", rawRating));
 
-        service.generate(APPLICATION_ID);
-
-        ArgumentCaptor<Integer> rating = ArgumentCaptor.forClass(Integer.class);
-        verify(store).saveGenerated(any(), any(), rating.capture(), any(), any(), any());
-        assertThat(rating.getValue()).isEqualTo(5);
+        assertThat(service.generate(APPLICATION_ID).session().getOverallRating())
+                .isEqualTo(expectedRating);
     }
 
     @Test
@@ -201,21 +203,5 @@ class MockInterviewServiceTest {
     void listingInterviewsForUnknownApplicationIsRejected() {
         assertThatThrownBy(() -> service.listForApplication(UUID.randomUUID()))
                 .isInstanceOf(NoSuchElementException.class);
-    }
-
-    @Test
-    void aRatingBelowTheRangeIsRaisedToOne() {
-        generatorReturns(new MockInterviewGenerator.InterviewGeneration(
-                List.of(turn(1)), "Poor.", 0));
-
-        assertThat(service.generate(APPLICATION_ID).session().getOverallRating()).isEqualTo(1);
-    }
-
-    @Test
-    void aMissingRatingStaysEmpty() {
-        generatorReturns(new MockInterviewGenerator.InterviewGeneration(
-                List.of(turn(1)), "Unrated.", null));
-
-        assertThat(service.generate(APPLICATION_ID).session().getOverallRating()).isNull();
     }
 }

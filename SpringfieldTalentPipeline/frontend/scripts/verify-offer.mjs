@@ -34,7 +34,7 @@ async function runOffer({ keywords, candidateName, amount, label }) {
   const page = await browser.newPage();
   const consoleErrors = [];
   page.on('console', (m) => {
-    if (m.type() === 'error' && !/status of 409/.test(m.text())) consoleErrors.push(m.text());
+    if (m.type() === 'error') consoleErrors.push(m.text());
   });
 
   await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
