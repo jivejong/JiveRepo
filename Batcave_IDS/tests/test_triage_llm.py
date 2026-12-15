@@ -12,8 +12,6 @@ import httpx
 import pytest
 
 from services.triage.llm import (
-    _strip_fences,
-    _try_parse,
     resolve_villain_slug,
     triage_session,
     validate,
@@ -38,47 +36,6 @@ VALID_OUTPUT = {
 
 KNOWN_VILLAINS = {"558-riddler", "678-two-face", "370-joker"}
 KNOWN_ATTACK_IDS = {"T1110", "T1190"}
-
-
-# --- fence stripping -------------------------------------------------------
-
-
-def test_strip_fences_removes_json_fence():
-    text = '```json\n{"a": 1}\n```'
-    assert _strip_fences(text) == '{"a": 1}'
-
-
-def test_strip_fences_removes_bare_fence():
-    text = '```\n{"a": 1}\n```'
-    assert _strip_fences(text) == '{"a": 1}'
-
-
-def test_strip_fences_is_a_noop_on_plain_json():
-    text = '{"a": 1}'
-    assert _strip_fences(text) == '{"a": 1}'
-
-
-# --- parsing -----------------------------------------------------------
-
-
-def test_try_parse_handles_fenced_json():
-    text = "```json\n" + json.dumps(VALID_OUTPUT) + "\n```"
-    assert _try_parse(text) == VALID_OUTPUT
-
-
-def test_try_parse_returns_none_on_garbage():
-    assert _try_parse("not json at all") is None
-
-
-def test_try_parse_returns_none_on_a_json_scalar():
-    """A valid JSON value that isn't an object can't be the output - must not
-    be accepted as if it were."""
-    assert _try_parse("42") is None
-    assert _try_parse('"just a string"') is None
-
-
-def test_try_parse_returns_none_on_truncated_json():
-    assert _try_parse('{"threat_level": "high"') is None
 
 
 # --- validation --------------------------------------------------------
@@ -180,6 +137,27 @@ class _ScriptedClient:
     def __init__(self, responses: list[str | Exception]):
         self.calls: list[str] = []
         self.models = _FakeModels(list(responses), self.calls)
+
+
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        (json.dumps(VALID_OUTPUT), VALID_OUTPUT),
+        ("```json\n" + json.dumps(VALID_OUTPUT) + "\n```", VALID_OUTPUT),
+        ("```\n" + json.dumps(VALID_OUTPUT) + "\n```", VALID_OUTPUT),
+        ("not json at all", None),
+        ("42", None),  # valid JSON, but not an object
+        ('"just a string"', None),
+        ('{"threat_level": "high"', None),
+    ],
+)
+def test_triage_session_accepts_only_a_json_object_fenced_or_not(response, expected):
+    client = _ScriptedClient([response, response])  # the second answers a repair retry
+    result = triage_session(
+        client, "system", {"session_id": "s1"}, KNOWN_VILLAINS, KNOWN_ATTACK_IDS
+    )
+    assert result.parsed == expected
+    assert result.parse_failed is (expected is None)
 
 
 def test_triage_session_succeeds_first_try():

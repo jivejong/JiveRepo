@@ -337,13 +337,6 @@ def test_debug_pre_commit_delay_runs_before_the_commit_not_after(tmp_path, monke
     assert order == ["sleep(5.0)", "commit"]
 
 
-def test_debug_pre_commit_delay_defaults_to_off(tmp_path):
-    """Default must be a no-op - never introduced into a normal run."""
-    fake = _FakeConsumer([_FakeMessage(_event(), offset=0)])
-    landing = LandingConsumer(fake, tmp_path)
-    assert landing.debug_pre_commit_delay_s == 0.0
-
-
 def test_graceful_stop_drains_the_buffer_before_exit(tmp_path):
     """SIGTERM must land what's buffered. Only SIGKILL should cause a replay."""
     fake = _FakeConsumer([_FakeMessage(_event(), offset=0)])

@@ -71,7 +71,6 @@
       <verification>Given X-Sim-Delay-Ms of 999999, the delay is 5000 ms; given X-Run-Id, the event carries that run_id.</verification>
       <evidence kind="code" ref="services/honeypot/app.py:_parse_sim_delay_ms (MAX_SIM_DELAY_MS)"/>
       <evidence kind="test" ref="tests/test_honeypot_routing.py:test_run_id_threaded_onto_event"/>
-      <evidence kind="test" ref="tests/test_honeypot_routing.py:test_parse_attempt_id_present"/>
     </requirement>
 
     <requirement id="R-007" priority="MUST" origin="code" source="FR-007">

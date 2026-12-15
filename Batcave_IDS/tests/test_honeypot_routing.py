@@ -14,7 +14,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from services.honeypot.app import (  # noqa: E402
     MAX_BODY_BYTES,
-    _parse_attempt_id,
     _parse_sim_delay_ms,
     app,
 )
@@ -81,16 +80,6 @@ class _FakeRequest:
 )
 def test_sim_delay_is_bounded(raw, expected):
     assert _parse_sim_delay_ms(_FakeRequest({"x-sim-delay-ms": raw})) == expected
-
-
-def test_parse_attempt_id_present():
-    request = _FakeRequest({"x-attempt-id": "b2f1c1e0-0000-0000-0000-000000000000"})
-    assert _parse_attempt_id(request) == "b2f1c1e0-0000-0000-0000-000000000000"
-
-
-def test_parse_attempt_id_absent_is_none():
-    request = _FakeRequest({})
-    assert _parse_attempt_id(request) is None
 
 
 def test_first_response_sets_session_cookie(client):
@@ -197,8 +186,11 @@ def test_run_id_threaded_onto_event():
     with TestClient(app) as c:
         prod = _CapturingProducer()
         c.app.state.producer = prod
-        c.get("/", headers={"X-Run-Id": "run-abc-123"})
-        assert _json.loads(prod.messages[-1][1])["run_id"] == "run-abc-123"
+        c.get("/", headers={"X-Run-Id": "run-abc-123", "X-Attempt-Id": "attempt-1"})
+        event = _json.loads(prod.messages[-1][1])
+        assert (event["run_id"], event["attempt_id"]) == ("run-abc-123", "attempt-1")
+        c.get("/")
+        assert _json.loads(prod.messages[-1][1])["attempt_id"] is None
 
 
 def test_healthz_does_not_set_a_session_cookie(client):

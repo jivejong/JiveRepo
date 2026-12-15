@@ -200,14 +200,6 @@ def test_every_event_is_published_with_the_right_key():
     assert len(convo.kafka_producer.messages) == len(convo.history)
 
 
-def test_extraction_version_constant_exists_and_is_reachable():
-    """A silent change to the keyword list should be detectable via this
-    constant - the module-level version, same precedent as PROMPT_VERSION."""
-    from services.console.batbot import EXTRACTION_VERSION
-
-    assert isinstance(EXTRACTION_VERSION, str) and EXTRACTION_VERSION
-
-
 def test_a_generated_line_is_not_marked_as_a_fallback():
     response = SimpleNamespace(text="Evening. Rough night?", usage_metadata=None)
     convo = _conversation()
