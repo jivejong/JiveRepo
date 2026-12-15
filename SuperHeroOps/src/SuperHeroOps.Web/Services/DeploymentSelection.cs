@@ -43,6 +43,20 @@ public static class DeploymentSelection
         return heroQuery.Length == 0 ? url : $"{url}&{heroQuery}";
     }
 
+    // Case-insensitive substring match across the fields R-013 names for hero search.
+    public static bool MatchesQuery(Hero hero, string query)
+    {
+        var value = query.Trim();
+        return ContainsIgnoringCase(hero.Name, value)
+            || ContainsIgnoringCase(hero.FullName, value)
+            || ContainsIgnoringCase(hero.Aliases, value)
+            || ContainsIgnoringCase(hero.Publisher, value);
+    }
+
+    private static bool ContainsIgnoringCase(string? value, string query) =>
+        !string.IsNullOrWhiteSpace(value)
+        && value.Contains(query, StringComparison.OrdinalIgnoreCase);
+
     public static string BuildDeployStepUrl(int areaId, string step, IEnumerable<int>? heroIds) =>
         $"deploy/{areaId}/{step}?{BuildHeroIdsQuery(heroIds)}";
 

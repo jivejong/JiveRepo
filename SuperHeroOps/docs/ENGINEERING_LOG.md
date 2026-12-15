@@ -245,3 +245,27 @@ Basis: ACTUAL
 Evidence: User approval on 2026-12-14; R013, R014, and R015 bUnit URL assertions pass; dotnet test 54 passed, 0 failed.
 Traces: R-013, R-014, R-015, R-016, R-017
 Status: active
+
+## L-021 Extract shared hero selection code (TC-011)
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Moved the cart state into DeploymentCart, the search matching into DeploymentSelection.MatchesQuery, and the hero table into the HeroSelectionTable component, used by both HeroRoster and HeroSearchResults.
+Why: Removed about 80 duplicated lines between the two selection pages and resolved the SPEC open question on shared selection logic.
+Basis: ACTUAL
+Evidence: User confirmation on 2026-12-14 ("I confirm TC-011"); R013 and R014 bUnit tests pass unchanged; dotnet test 54 passed, 0 failed; source lines 3935 to 3880.
+Traces: R-013, R-014, R-019
+Status: active
+
+## L-022 SPEC 1.2: R-008 retry criterion, cart controls, and drift fixes
+
+Date: 2026-12-14
+Stage: trim
+Type: PLAN_CHANGE
+What: Bumped SPEC.md to 1.2 with a retry criterion on R-008 (resolving TT-007 by keeping the test), the cart Clear and per-hero remove controls in R-013, and DC-09, DC-10, DEC-2, and component text matching automatic Step 3 reports and the 4-hero cap. Stale evidence refs, missing component entries, and the selection open question were updated.
+Why: The retry test guards the DEC-5 tier deviation, and the SPEC lagged the code after L-014, L-015, and the trim refactors.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-14 ("Change the SPEC as needed"; U-003 "The clear button is good"); SPEC.md version 1.2 change_log entry; test renamed R008_FetchWithRetryAsync_RetriesTransientAndMalformedJsonButNot4xx.
+Traces: R-002, R-003, R-008, R-013, L-014, L-015, L-021
+Status: active

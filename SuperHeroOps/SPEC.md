@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.1" project="SuperHeroOps">
+<requirements_spec source="reconciled_truth" version="1.2" project="SuperHeroOps">
   <goal>
     <idea>A Blazor Server portfolio web application that pairs real trailing-90-day Chicago crime statistics with a seeded superhero dataset, a deterministic synthetic intervention-scoring model, and per-hero LLM narrative reports.</idea>
     <problem>Portfolio reviewers and local users browse verifiable Chicago Police Department crime statistics across all 77 community areas and explore clearly separated, fictional superhero deployment scenarios without conflating real crime data with synthetic projections.</problem>
@@ -32,7 +32,7 @@
       </verification>
       <evidence kind="doc" ref="README.md:93-98"/>
       <evidence kind="code" ref="src/SuperHeroOps.Core/Scoring/CrimeTypeCategorizer.cs:35-36"/>
-      <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployCompare.razor:136-138"/>
+      <evidence kind="code" ref="src/SuperHeroOps.Web/Services/DeploymentScores.cs:ComputeAsync"/>
       <evidence kind="test" ref="src/SuperHeroOps.Core.Tests/CrimeTypeCategorizerTests.cs:24-34"/>
     </requirement>
     <requirement id="R-003" priority="must" source="FR-003" status="active" origin="code">
@@ -42,7 +42,7 @@
         <criterion>Given a hero with known powerstats and any of the six scored crime categories, when RawScore is computed, then the result equals the exact sum of the stats configured for that category and ignores all other stats.</criterion>
       </verification>
       <evidence kind="doc" ref="README.md:84-91"/>
-      <evidence kind="code" ref="src/SuperHeroOps.Core/Scoring/CrimeCategoryWeights.cs:10-19"/>
+      <evidence kind="code" ref="src/SuperHeroOps.Core/Scoring/InterventionScoring.cs:WeightsByCategory"/>
       <evidence kind="code" ref="src/SuperHeroOps.Core/Scoring/InterventionScoring.cs:15-16"/>
       <evidence kind="test" ref="src/SuperHeroOps.Core.Tests/InterventionScoringTests.cs:29-75"/>
     </requirement>
@@ -94,6 +94,7 @@
       <verification>
         <criterion>Given a valid Socrata pull, when crime ingestion runs against PostgreSQL, then all 77 community areas exist, crime_incidents contains only the newly fetched trailing-90-day rows, and stale intervention_scores and hero_reports rows are cleared atomically.</criterion>
         <criterion>Given a database write failure during batch insertion, when the transaction rolls back, then prior crime_incidents rows remain intact rather than deleted or partially populated.</criterion>
+        <criterion>Given mocked Socrata responses (a 503 then a 200, malformed JSON then a 200, and a 404), when a page is fetched with retry, then the 503 and the malformed JSON are retried and succeed on the second call, and the 404 returns no page after a single call.</criterion>
       </verification>
       <evidence kind="doc" ref="README.md:72-77"/>
       <evidence kind="code" ref="src/SuperHeroOps.Ingestion.Crime/Program.cs:20-150"/>
@@ -141,7 +142,7 @@
     </requirement>
     <requirement id="R-013" priority="must" source="FR-013" status="active" origin="code">
       <title>Select heroes via autocomplete search, full checklist, and persistent deployment cart</title>
-      <statement>Given a request to /heroes/{AreaId}, the web app MUST display a Deployment Cart (capped at 4 heroes, carried via heroIds query parameters across searches and views), default to a case-insensitive substring search across Name, FullName, Aliases, and Publisher with up to 8 live autocomplete suggestions (clicking a suggestion or submitting navigates to /heroes/{AreaId}/results?q=... while preserving cart heroes), and provide a toggle to a 30-per-page paginated full roster checklist with Add to Deployment / Remove controls navigating selected cart hero IDs to /deploy/{AreaId}/details?heroIds=....</statement>
+      <statement>Given a request to /heroes/{AreaId}, the web app MUST display a Deployment Cart (capped at 4 heroes, carried via heroIds query parameters across searches and views, with a per-hero remove control on each cart entry and a Clear action that empties the cart), default to a case-insensitive substring search across Name, FullName, Aliases, and Publisher with up to 8 live autocomplete suggestions (clicking a suggestion or submitting navigates to /heroes/{AreaId}/results?q=... while preserving cart heroes), and provide a toggle to a 30-per-page paginated full roster checklist with Add to Deployment / Remove controls navigating selected cart hero IDs to /deploy/{AreaId}/details?heroIds=....</statement>
       <verification>
         <criterion>Given a valid area ID on /heroes/{AreaId}, when a user types a query and clicks an autocomplete suggestion or submits, or switches to Browse Full Checklist and adds/removes heroes up to the 4-hero cap, then search preserves the cart in /heroes/{AreaId}/results?q=... and checklist deployment navigates to /deploy/{AreaId}/details?heroIds=....</criterion>
       </verification>
@@ -262,15 +263,15 @@
     <contract id="DC-08" external="false">
       PostgreSQL table intervention_scores: id integer PK identity, community_area_id integer FK RESTRICT, hero_id integer FK RESTRICT, crime_category text NOT NULL, normalized_score double precision NOT NULL, projected_effect_percent double precision NOT NULL, computed_at timestamp with time zone NOT NULL (UTC set in C#); composite UNIQUE index on (community_area_id, hero_id, crime_category); upserted on Step 2 and cleared on crime reload.
       <evidence kind="code" ref="src/SuperHeroOps.Data/Migrations/SuperHeroOpsDbContextModelSnapshot.cs:241-285"/>
-      <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployCompare.razor:ComputeAndPersistScoresAsync"/>
+      <evidence kind="code" ref="src/SuperHeroOps.Web/Services/DeploymentScores.cs:UpsertAsync"/>
     </contract>
     <contract id="DC-09" external="false">
-      PostgreSQL table hero_reports: id integer PK identity, community_area_id integer FK RESTRICT, hero_id integer FK RESTRICT, risk_assessment text NOT NULL, predicted_impact_narrative text NOT NULL (includes code-appended ASCII-hyphen disclaimer), recommendation text NOT NULL, generated_at timestamp with time zone NOT NULL (UTC set in C#); composite UNIQUE index on (community_area_id, hero_id); recalled on Step 3, upserted on explicit Generate/Regenerate, and cleared on crime reload.
+      PostgreSQL table hero_reports: id integer PK identity, community_area_id integer FK RESTRICT, hero_id integer FK RESTRICT, risk_assessment text NOT NULL, predicted_impact_narrative text NOT NULL (includes code-appended ASCII-hyphen disclaimer), recommendation text NOT NULL, generated_at timestamp with time zone NOT NULL (UTC set in C#); composite UNIQUE index on (community_area_id, hero_id); recalled on Step 3, upserted when Step 3 automatically generates a report for an uncached hero, and cleared on crime reload.
       <evidence kind="code" ref="src/SuperHeroOps.Data/Migrations/SuperHeroOpsDbContextModelSnapshot.cs:193-239"/>
-      <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployReports.razor:GenerateReports"/>
+      <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployReports.razor:UpsertHeroReportAsync"/>
     </contract>
     <contract id="DC-10" external="false">
-      Blazor Web URL and query-parameter routes: /, /neighborhoods/{Id:int}, /heroes/{AreaId:int}?q=..., /heroes/{AreaId:int}/results?q=..., /deploy/{AreaId:int}/details?heroIds=..., /deploy/{AreaId:int}/compare?heroIds=..., /deploy/{AreaId:int}/reports?heroIds=... (capped at 5 heroIds), /not-found, /Error.
+      Blazor Web URL and query-parameter routes: /, /neighborhoods/{Id:int}, /heroes/{AreaId:int}?q=..., /heroes/{AreaId:int}/results?q=..., /deploy/{AreaId:int}/details?heroIds=..., /deploy/{AreaId:int}/compare?heroIds=..., /deploy/{AreaId:int}/reports?heroIds=... (all three deploy steps capped at 4 heroIds), /not-found, /Error.
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/HeroRoster.razor:GoToDeploy"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployDetails.razor:HeroIds"/>
     </contract>
@@ -294,7 +295,7 @@
   </later>
   <constraints>
     <constraint basis="observed" area="technical">All 6 projects target .NET 10 (net10.0) in C# with nullable reference types enabled and no frontend JS framework beyond Bootstrap CSS and Blazor Server runtime.<evidence kind="code" ref="src/SuperHeroOps.Web/SuperHeroOps.Web.csproj:4-6"/><evidence kind="code" ref="src/SuperHeroOps.Web/Components/App.razor:9-20"/></constraint>
-    <constraint basis="observed" area="technical">PostgreSQL 16 is accessed via EF Core 10 (Npgsql 10.0.3, EFCore.NamingConventions 10.0.1, EF Core Design pinned to 10.0.4) using IDbContextFactory for Blazor Server circuits.<evidence kind="code" ref="docker-compose.yml:3"/><evidence kind="code" ref="src/SuperHeroOps.Data/SuperHeroOps.Data.csproj:8-13"/><evidence kind="code" ref="src/SuperHeroOps.Data/ServiceCollectionExtensions.cs:15"/></constraint>
+    <constraint basis="observed" area="technical">PostgreSQL 16 is accessed via EF Core 10 (Npgsql 10.0.3, EFCore.NamingConventions 10.0.1, EF Core Design pinned to 10.0.4) using IDbContextFactory for Blazor Server circuits.<evidence kind="code" ref="docker-compose.yml:3"/><evidence kind="code" ref="src/SuperHeroOps.Data/SuperHeroOps.Data.csproj:8-13"/><evidence kind="code" ref="src/SuperHeroOps.Web/Program.cs:AddDbContextFactory"/></constraint>
     <constraint basis="observed" area="technical">Data volume bounds: crime ingestion pulls only the trailing 90 days (5000 rows/page, 300ms inter-page delay, 2000-row insert batches); hero snapshot holds 566 characters (IDs 1-731 fetched at 1100ms pacing for SuperheroAPI's 60 req/min free tier).<evidence kind="code" ref="src/SuperHeroOps.Ingestion.Crime/Program.cs:20-22"/><evidence kind="code" ref="src/SuperHeroOps.Ingestion.Heroes/Program.cs:17-27"/></constraint>
     <constraint basis="observed" area="environment">Local PostgreSQL binds host port 5434; local web dev server binds http://localhost:5246 (https://localhost:7274 in https profile).<evidence kind="code" ref="docker-compose.yml:10"/><evidence kind="code" ref="src/SuperHeroOps.Web/Properties/launchSettings.json:8-17"/></constraint>
     <constraint basis="observed" area="environment">Monorepo CI (.github/workflows/mirror.yml) mirrors SuperHeroOps/** to a standalone public repository on main pushes.<evidence kind="code" ref=".github/workflows/mirror.yml:14,67"/></constraint>
@@ -303,7 +304,7 @@
   <assumptions_and_debt>
     <assumption status="confirmed">Local Docker PostgreSQL default connection fallback in SuperHeroOpsDbContextOptionsFactory.cs remains acceptable for T1 local development; production fail-fast moves to cloud migration (Later).</assumption>
     <assumption status="confirmed">User will manually remove/rotate any stale GROQ_API_KEY entry from their local gitignored .env file.</assumption>
-    <assumption status="confirmed">README.md will be updated to match the final UX (hero search + cached/explicit Step 3 reports), HeroReport.cs:9's stale JSONB comment will be corrected to text, and gitignored HANDOFF.md/SCHEMA.md remain frozen historical notes.</assumption>
+    <assumption status="confirmed">README.md will be updated to match the final UX (hero search + cached/automatic Step 3 reports), HeroReport.cs:9's stale JSONB comment will be corrected to text, and gitignored HANDOFF.md/SCHEMA.md remain frozen historical notes.</assumption>
     <debt severity="high" area="io">GeminiHeroReportService swallows HTTP/network/JSON errors with zero logging, sets no explicit timeout, and blindly retries all null failures (addressed by R-017).<evidence kind="code" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:47-106"/></debt>
     <debt severity="high" area="state">Crime ingestion runs ExecuteDeleteAsync() and batched inserts outside a transaction (addressed by R-008).<evidence kind="code" ref="src/SuperHeroOps.Ingestion.Crime/Program.cs:141-150"/></debt>
     <debt severity="high" area="io">DeployReports.razor auto-fires unbounded sequential paid Gemini calls on render without user confirmation or heroIds cap (addressed by R-017).<evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployReports.razor:79-81,119-153"/></debt>
@@ -318,8 +319,8 @@
   </assumptions_and_debt>
   <components>
     <component class="required" requirement="R-001, R-002" ref="src/SuperHeroOps.Core/Scoring/CrimeTypeCategorizer.cs:CrimeTypeCategorizer">Maps raw IUCR primary crime types to six scoring buckets or null.<evidence>Called at DeployCompare.razor:137; tested by CrimeTypeCategorizerTests.cs (17 test cases).</evidence></component>
-    <component class="required" requirement="R-001, R-003" ref="src/SuperHeroOps.Core/Scoring/CrimeCategory.cs:CrimeCategory">Scoring bucket enum and ToLabel() display formatter.<evidence>Referenced by CrimeTypeCategorizer.cs, CrimeCategoryWeights.cs, InterventionScoring.cs, and DeployCompare.razor:56,154.</evidence></component>
-    <component class="required" requirement="R-003" ref="src/SuperHeroOps.Core/Scoring/CrimeCategoryWeights.cs:CrimeCategoryWeights">Static map of crime categories to Hero powerstat selector functions.<evidence>Referenced by InterventionScoring.cs:16.</evidence></component>
+    <component class="required" requirement="R-001, R-003" ref="src/SuperHeroOps.Core/Scoring/CrimeCategory.cs:CrimeCategory">Scoring bucket enum and ToLabel() display formatter.<evidence>Referenced by CrimeTypeCategorizer.cs, InterventionScoring.cs, DeploymentScores.cs, and DeployCompare.razor.</evidence></component>
+    <component class="required" requirement="R-003" ref="src/SuperHeroOps.Core/Scoring/InterventionScoring.cs:WeightsByCategory">Static map of crime categories to Hero powerstat selector functions (inlined from the former CrimeCategoryWeights.cs by trim T-006).<evidence>Read by InterventionScoring.RawScore.</evidence></component>
     <component class="required" requirement="R-003, R-004, R-005" ref="src/SuperHeroOps.Core/Scoring/InterventionScoring.cs:InterventionScoring">Deterministic raw scoring, roster normalization, and 40%-capped projected effect math.<evidence>Called at DeployCompare.razor:75,153,159; tested by InterventionScoringTests.cs (17 test cases).</evidence></component>
     <component class="required" requirement="R-006" ref="src/SuperHeroOps.Core/Reports/HeroReportDisclaimer.cs:HeroReportDisclaimer">Fixed disclaimer text constant and AppendTo() helper.<evidence>Called at GeminiHeroReportService.cs:67; tested by HeroReportDisclaimerTests.cs (4 test cases).</evidence></component>
     <component class="required" requirement="R-008, R-011, R-012" ref="src/SuperHeroOps.Core/CommunityArea.cs:CommunityArea">Domain entity representing a Chicago community area (1-77).<evidence>Mapped in SuperHeroOpsDbContext.cs:8,16-20; queried by all Web pages and Ingestion.Crime.</evidence></component>
@@ -331,8 +332,8 @@
     <component class="required" requirement="R-016, R-017" ref="src/SuperHeroOps.Core/InterventionScore.cs:InterventionScore">Domain entity for persisted area-hero-category scores.<evidence>Upserted at DeployCompare.razor:162-182; read at DeployReports.razor:149-151.</evidence></component>
     <component class="required" requirement="R-017" ref="src/SuperHeroOps.Core/HeroReport.cs:HeroReport">Domain entity persisted and recalled on Step 3 (promoted from write-only per DEC-2).<evidence>Upserted and recalled in DeployReports.razor; stored in hero_reports table.</evidence></component>
     <component class="required" requirement="R-008, R-010, R-011, R-012, R-016, R-017" ref="src/SuperHeroOps.Data/SuperHeroOpsDbContext.cs:SuperHeroOpsDbContext">EF Core DbContext defining schema, FKs, column types, and indexes.<evidence>Used by Web/Program.cs:23, Ingestion.Crime/Program.cs:123, and all Web pages.</evidence></component>
-    <component class="incidental" requirement="R-008, R-010" ref="src/SuperHeroOps.Data/SuperHeroOpsDbContextOptionsFactory.cs:SuperHeroOpsDbContextOptionsFactory">Connection string resolver and DbContextOptions builder.<evidence>Called by SuperHeroOpsDbContextFactory.cs:10, ServiceCollectionExtensions.cs:17, Ingestion.Crime/Program.cs:122.</evidence></component>
-    <component class="incidental" requirement="R-010" ref="src/SuperHeroOps.Data/ServiceCollectionExtensions.cs:AddSuperHeroOpsDbContext">Single-caller DI extension registering IDbContextFactory.<evidence>Called at src/SuperHeroOps.Web/Program.cs:15.</evidence></component>
+    <component class="incidental" requirement="R-008, R-010" ref="src/SuperHeroOps.Data/SuperHeroOpsDbContextOptionsFactory.cs:SuperHeroOpsDbContextOptionsFactory">Connection string resolver and DbContextOptions builder.<evidence>Called by SuperHeroOpsDbContextFactory.cs, Web/Program.cs (ResolveConnectionString), and Ingestion.Crime/Program.cs.</evidence></component>
+    <component class="incidental" requirement="R-010" ref="src/SuperHeroOps.Web/Program.cs:AddDbContextFactory">IDbContextFactory registration (inlined from the former ServiceCollectionExtensions.cs by trim T-005).<evidence>Web app startup.</evidence></component>
     <component class="incidental" requirement="R-008" ref="src/SuperHeroOps.Data/SuperHeroOpsDbContextFactory.cs:SuperHeroOpsDbContextFactory">EF Core design-time context factory for dotnet ef migrations.<evidence>Implements IDesignTimeDbContextFactory; zero runtime callers.</evidence></component>
     <component class="required" requirement="R-008" ref="src/SuperHeroOps.Data/ChicagoCommunityAreas.cs:ChicagoCommunityAreas">Hardcoded reference list of 77 Chicago community areas.<evidence>Referenced at Ingestion.Crime/Program.cs:67,131,155.</evidence></component>
     <component class="required" requirement="R-010" ref="src/SuperHeroOps.Data/HeroSeedLoader.cs:HeroSeedLoader">Idempotent JSON-to-Postgres hero roster seed loader.<evidence>Called at src/SuperHeroOps.Web/Program.cs:25.</evidence></component>
@@ -348,8 +349,13 @@
     <component class="required" requirement="R-014" ref="src/SuperHeroOps.Web/Components/Pages/HeroSearchResults.razor">Filtered hero search results table with multi-select deployment.<evidence>Route "/heroes/{AreaId:int}/results" navigated from HeroRoster.razor:266.</evidence></component>
     <component class="required" requirement="R-015" ref="src/SuperHeroOps.Web/Components/Pages/DeployDetails.razor">Step 1 side-by-side hero biographical detail cards.<evidence>Route "/deploy/{AreaId:int}/details" navigated from HeroRoster.razor:294 and HeroSearchResults.razor:172.</evidence></component>
     <component class="required" requirement="R-016" ref="src/SuperHeroOps.Web/Components/Pages/DeployCompare.razor">Step 2 synthetic banner, deterministic score calculation/upsert, and comparison table.<evidence>Route "/deploy/{AreaId:int}/compare" navigated from DeployDetails.razor:107.</evidence></component>
-    <component class="required" requirement="R-017, R-018" ref="src/SuperHeroOps.Web/Components/Pages/DeployReports.razor">Step 3 cached recall and explicit per-hero Gemini report generation page.<evidence>Route "/deploy/{AreaId:int}/reports" navigated from DeployCompare.razor:191.</evidence></component>
+    <component class="required" requirement="R-017, R-018" ref="src/SuperHeroOps.Web/Components/Pages/DeployReports.razor">Step 3 cached recall and automatic per-hero Gemini report generation page.<evidence>Route "/deploy/{AreaId:int}/reports" navigated from DeployCompare.razor:191.</evidence></component>
     <component class="required" requirement="R-017, R-006" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:GeminiHeroReportService">Typed HttpClient service calling Gemini OpenAI-compatible API with 30s timeout, sanitized logging, 2xx-only JSON retry, and disclaimer injection.<evidence>Registered at Web/Program.cs:16; injected at DeployReports.razor:8,153.</evidence></component>
+    <component class="required" requirement="R-013, R-014, R-015, R-016, R-017" ref="src/SuperHeroOps.Web/Services/DeploymentSelection.cs:DeploymentSelection">4-hero cap, heroIds normalization, hero search matching, selection and deploy-step URL building, and deploy-page loading.<evidence>Used by HeroRoster, HeroSearchResults, DeployDetails, DeployCompare, and DeployReports.</evidence></component>
+    <component class="required" requirement="R-013, R-014" ref="src/SuperHeroOps.Web/Services/DeploymentCart.cs:DeploymentCart">Capped cart state loaded from the heroIds query parameters.<evidence>Used by HeroRoster and HeroSearchResults (trim TC-011).</evidence></component>
+    <component class="required" requirement="R-013, R-014" ref="src/SuperHeroOps.Web/Components/DeploymentCartPanel.razor">Deployment Cart panel with per-hero remove, Clear, and Deploy actions.<evidence>Rendered by HeroRoster and HeroSearchResults (L-015).</evidence></component>
+    <component class="required" requirement="R-013, R-014, R-019" ref="src/SuperHeroOps.Web/Components/HeroSelectionTable.razor">Hero powerstat table with Add to Deployment / Remove controls and initial-letter placeholders.<evidence>Rendered by HeroRoster (checklist page) and HeroSearchResults (trim TC-011).</evidence></component>
+    <component class="required" requirement="R-016, R-017" ref="src/SuperHeroOps.Web/Services/DeploymentScores.cs:DeploymentScores">Roster-normalized score computation, batched upsert, and the Step 3 missing-score guard.<evidence>Called by DeployCompare and DeployReports (L-010).</evidence></component>
     <component class="required" requirement="R-020" ref="src/SuperHeroOps.Web/Components/Layout/MainLayout.razor">App shell layout, title banner, intro disclaimer, NavMenu, ReconnectModal, Error, and NotFound pages.<evidence>Wired by App.razor:18-19, Routes.razor:1-3, and Web/Program.cs:31,35.</evidence></component>
     <component class="incidental" requirement="none" ref="src/SuperHeroOps.Web/Components/Layout/MainLayout.razor:28-30">Leftover Blazor template "About" link marked for deletion per DEC-8.<evidence>Rendered in top-row at MainLayout.razor:28-30; unrelated to SuperHeroOps.</evidence></component>
     <component class="dead" requirement="none" ref="src/SuperHeroOps.Web/Components/Layout/NavMenu.razor.css:41-47">Unused Blazor template icon CSS classes marked for deletion per DEC-8.<evidence>Grep across src/ shows zero references.</evidence></component>
@@ -363,7 +369,7 @@
   </components>
   <decisions>
     <decision id="DEC-1" bucket="DIRECT_CONFLICT" choice="CUSTOM" refs="R-016, FR-016, X-03">Keep auto-compute on /compare load (no separate confirm button), add SSR prerender write guard, composite UNIQUE index on (community_area_id, hero_id, crime_category), batched score lookup, and clear scores/reports on crime reload.</decision>
-    <decision id="DEC-2" bucket="DIRECT_CONFLICT" choice="CUSTOM" refs="R-017, FR-017, X-01, X-04, X-09">Keep Gemini provider and Start New Analysis link; add cached HeroReport recall with composite UNIQUE index, explicit Generate/Regenerate button, max-5 heroIds cap, missing-score guard, StateHasChanged() fix, 30s timeout, sanitized ILogger logging, key short-circuit, 2xx-only malformed-JSON retry, and unit tests + browser E2E.</decision>
+    <decision id="DEC-2" bucket="DIRECT_CONFLICT" choice="CUSTOM" refs="R-017, FR-017, X-01, X-04, X-09">Keep Gemini provider and Start New Analysis link; add cached HeroReport recall with composite UNIQUE index, explicit Generate/Regenerate button, max-5 heroIds cap, missing-score guard, StateHasChanged() fix, 30s timeout, sanitized ILogger logging, key short-circuit, 2xx-only malformed-JSON retry, and unit tests + browser E2E. Superseded in part on 2026-12-13 by user instruction (L-014, L-015): reports now generate automatically with no Generate/Regenerate button, and the heroIds cap is 4.</decision>
     <decision id="DEC-3" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="DC-07, DC-09, R-006, X-05, X-06, X-10">Keep PostgreSQL text for risk_assessment, nullable image_path + 11 biographical columns, C# UTC timestamps, and ASCII-hyphen disclaimer; fix stale JSONB comment in HeroReport.cs:9 and leave gitignored HANDOFF.md/SCHEMA.md frozen.</decision>
     <decision id="DEC-4" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP-SHOULD" refs="R-007, FR-007, DC-02">Keep hero ingestion CLI as SHOULD with atomic temp-file swap, non-empty/zero-error overwrite guard, JsonException handling, no 4xx retry, and no trailing retry sleep.</decision>
     <decision id="DEC-5" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP-MUST" refs="R-008, FR-008, DC-01">Keep crime ingestion CLI as MUST with single DB transaction wrapping delete+reload (also clearing intervention_scores and hero_reports), JsonException handling, no 4xx retry, and no trailing retry sleep.</decision>
@@ -421,11 +427,12 @@
     </invariants_to_preserve>
   </execution_directives>
   <open_questions>
-    <question blocks="design">Should shared hero matching/selection logic between HeroRoster.razor and HeroSearchResults.razor be extracted into a shared helper during design, or left duplicated while unchanged?</question>
+    <question blocks="design">Should shared hero matching/selection logic between HeroRoster.razor and HeroSearchResults.razor be extracted into a shared helper during design, or left duplicated while unchanged? Resolved 2026-12-14 (user decision): extracted into DeploymentCart, DeploymentSelection.MatchesQuery, and HeroSelectionTable (trim TC-011).</question>
   </open_questions>
   <change_log>
     <entry version="1.0" date="2026-12-12" r_ids="R-001..R-020">Initial reconciled specification from audit-only reconciliation of docs/KICKOFF/SPEC.audit.md with Tier T1 (public) and decisions DEC-1 through DEC-12.</entry>
     <entry version="1.1" date="2026-12-14" r_ids="R-007, R-013, R-014, R-017">R-007 narrowed to the write guard (no write and non-zero exit on fetch errors or zero heroes kept); its atomic swap, retry hardening, and HeroSeedRecord tests moved to later (user decision 2026-12-14). Records the in-place R-013, R-014, and R-017 statement revisions made on 2026-12-13 for the deployment cart and automatic Step 3 reports (L-014, L-015).</entry>
+    <entry version="1.2" date="2026-12-14" r_ids="R-002, R-003, R-008, R-013">R-008 gains a retry criterion for the bounded Socrata retry kept by DEC-5. R-013 names the cart's per-hero remove control and Clear action (user decision 2026-12-14). DC-09, DC-10, DEC-2, and the DeployReports component now describe automatic Step 3 generation and the 4-hero cap. Evidence refs for files removed or moved by trim T-005, T-006, and the deploy-score extraction now point at their current code, and the open question on shared hero selection logic is resolved by TC-011.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-12">
     <check n="1" result="pass">All 12 decisions (DEC-1..DEC-12) were explicitly answered by the user.</check>

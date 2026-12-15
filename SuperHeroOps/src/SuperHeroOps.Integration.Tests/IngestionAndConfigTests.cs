@@ -96,7 +96,7 @@ public sealed class IngestionAndConfigTests(PostgresTestFixture fixture)
     }
 
     [Fact]
-    public async Task R008_FetchWithRetryAsync_HandlesTransientJsonAnd4xxWithoutTrailingSleep()
+    public async Task R008_FetchWithRetryAsync_RetriesTransientAndMalformedJsonButNot4xx()
     {
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
