@@ -116,7 +116,7 @@ claim by claim against the code and the landed sessions. Two consequences worth 
 v2 also defines `reconstructed_stage_reached` as the highest stage **attempted**. v1 asked for the
 stage "reached" without saying which, so both comparisons are still reported.
 
-The claim-by-claim record is in `docs/09-engineering-log.md`, "Prompt v2".
+The claim-by-claim record is in `docs/ENGINEERING_LOG.md`, "Prompt v2".
 
 ---
 
@@ -316,7 +316,7 @@ on this model, so the two are equivalent and the field still isn't set, for the 
 (nothing to gain from setting it). `thinking_budget=-1` (AUTOMATIC) and `thinking_level="low"` both
 still induce real thinking tokens on a trivial prompt (306 and 120, versus 3.5's 132 and 67) — the
 one thing that changed is that the *rejection* of an explicit zero didn't carry over. Full account,
-including the raw API responses: docs/09.
+including the raw API responses: docs/ENGINEERING_LOG.md.
 
 The original Groq→Gemini swap required two real-corpus corrections, preserved here unchanged since
 they still describe how `gemini-3.5-flash-lite` was chosen in the first place:
@@ -368,7 +368,7 @@ exact 36 session_ids were re-scored. The evidence this is corpus drift, not a sc
 `classify_techniques` (the technique-reconstruction baseline) takes only a session's own features, no
 corpus-wide reference, and its numbers below are **byte-identical** to the `gemini-3.5-flash-lite`
 chapter's baseline row; `classify_villain` is the one that moved (30.6% → 36.1% exact, same 36
-sessions). Full account: docs/09.
+sessions). Full account: docs/ENGINEERING_LOG.md.
 
 **The baseline changed on 2026-12-12, after every table below was measured.** The centroid drift
 described above no longer happens: the baseline (`rule-based-v2`) now uses a fixed reference that
@@ -376,7 +376,7 @@ contains no evaluated session. The published baseline rows are `rule-based-v1` a
 measured. On the 31 evaluated baseline sessions still in the warehouse, v1 scores 25.8% exact, 83.9%
 top-3 and 41.9% archetype, and v2 scores 25.8%, 80.6% and 38.7%. Both were
 re-measured afterwards on 36 sessions: see "Re-measured 2026-12-12" below.
-Full account: docs/09.
+Full account: docs/ENGINEERING_LOG.md.
 
 **A reproducibility note, added at Phase 10.** The tables below were correct as measured — but
 running the identical eval query against the warehouse today no longer reproduces them: it reports
@@ -386,7 +386,7 @@ partition regeneration removed 8 of the original 36 sessions' raw data from the 
 sample), orphaning their `raw_triage_predictions` rows — the eval query's join silently drops rows
 with no matching truth, so the table shrank with no error and no changed output from any tool short
 of comparing `n` to what was published. This is `raw_triage_predictions`'s known snapshot-identity
-gap (docs/06's maintenance backlog, docs/09's engineering log) surfacing through a new trigger. The
+gap (docs/06's maintenance backlog, docs/ENGINEERING_LOG.md) surfacing through a new trigger. The
 numbers below stand as a record of that measurement; they are not currently reproducible by re-
 running `make triage && make eval` against the live warehouse, and won't be until that gap is fixed.
 

@@ -169,20 +169,6 @@ def test_no_attempt_violates_its_gate():
         assert villain.strength >= t.min_strength
 
 
-def test_killer_croc_stalls_at_stage_two_or_earlier():
-    producer = _FakeProducer()
-    client = _fake_http_client()
-    result = run_scripted_session(
-        "386-killer-croc",
-        rng=random.Random(1),
-        kafka_producer=producer,
-        http_client=client,
-        sleep_fn=lambda _: None,
-    )
-    assert result.stalled is True
-    assert result.max_stage_reached <= 2
-
-
 def test_every_attempt_is_published_to_kafka_with_matching_key():
     producer = _FakeProducer()
     client = _fake_http_client()

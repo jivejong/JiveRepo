@@ -18,13 +18,15 @@ import json
 import random
 import time
 from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from confluent_kafka import Consumer, TopicPartition
 
 from services.simulator.catalog import load_villains
+from services.simulator.machine import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
 from services.simulator.pathologies import PathologyConfig, PathologyInjector
-from services.simulator.session import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC, run_scripted_session
+from services.simulator.session import run_scripted_session
 
 
 def run_corpus(runs: int, time_scale: float, seed: int) -> dict[str, str]:
@@ -86,72 +88,70 @@ def _parse(value: bytes) -> dict | None:
         return None
 
 
-def report(raw: list[tuple[bytes | None, bytes]], mapping: dict[str, str]) -> bool:
-    counts: Counter[str] = Counter()
-    event_id_seen: Counter[str] = Counter()
-    late_client_ts = 0
-    shuffled_client_ts = 0
-    malformed_body = 0
-    unkeyed = 0
-    attack_runs = 0
-    now = datetime.now(UTC)
+@dataclass
+class _Tally:
+    """What one pass over the raw topic collects."""
 
-    twoface_sessions = {s for s, v in mapping.items() if v == "678-two-face"}
-    twoface_paths: dict[tuple[str, str], set[str]] = defaultdict(set)  # (session,path)->event_ids
-    run_ids_by_session: dict[str, set[str]] = defaultdict(set)
-    received_by_session: dict[str, list[float]] = defaultdict(list)  # for burst detection
-    requests_sent_reported = 0  # summed from attack_run events (ground truth)
-    request_events = 0
+    # These four are listed even at zero, so a missing one shows as ABSENT.
+    counts: Counter[str] = field(
+        default_factory=lambda: Counter(
+            {
+                "unkeyed (null Kafka key)": 0,
+                "late_arrival (client_ts 1-6h old)": 0,
+                "out_of_order_client_ts (shuffled)": 0,
+                "malformed_body (invalid JSON body)": 0,
+            }
+        )
+    )
+    event_ids: Counter[str] = field(default_factory=Counter)
+    twoface_paths: dict[tuple[str, str], set[str]] = field(
+        default_factory=lambda: defaultdict(set)  # (session, path) -> event_ids
+    )
+    run_ids_by_session: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    received_by_session: dict[str, list[float]] = field(default_factory=lambda: defaultdict(list))
+    attack_runs: int = 0
+    requests_sent_reported: int = 0  # summed from attack_run events (ground truth)
+    request_events: int = 0
 
-    for key, value in raw:
-        e = _parse(value)
-        if e is None:
-            counts["undeserializable (raw non-JSON bytes)"] += 1
-            # A null key on the garbage message is the unkeyed pathology too,
-            # but we count unkeyed on request events below where it's clean.
-            continue
-        kind = e.get("event_kind")
-        if kind == "attack_run":
-            attack_runs += 1
-            requests_sent_reported += e.get("requests_sent", 0)
-            continue
-        if kind != "request":
-            continue
 
-        request_events += 1
-        if key is None:
-            unkeyed += 1
-        eid = e["event_id"]
-        event_id_seen[eid] += 1
-        sid = e.get("session_id")
-        if e.get("source_ip") is None:
-            counts["missing_source_ip (null source_ip)"] += 1
-        if e.get("path") is None:
-            counts["missing_path (null path)"] += 1
-        if e.get("schema_version") == "v2" or "tls_fingerprint" in e:
-            counts["schema_drift (v2 + tls_fingerprint)"] += 1
-        if (rt := e.get("response_time_ms")) is not None and rt < 0:
-            counts["clock_skew_negative_response (clamp+count)"] += 1
-        if (ra := e.get("received_at")) and datetime.fromisoformat(ra) > now + timedelta(
-            minutes=30
-        ):
-            counts["clock_skew_future_received_at (quarantine)"] += 1
-        if (cts := e.get("client_ts")) is not None:
-            delta = datetime.fromisoformat(cts) - datetime.fromisoformat(e["received_at"])
-            if delta < timedelta(minutes=-30):
-                late_client_ts += 1
-            elif abs(delta.total_seconds()) > 1:
-                shuffled_client_ts += 1
-        body = e.get("request_body")
-        if body is not None and body.strip().startswith("{") and _parse(body.encode()) is None:
-            malformed_body += 1
-        if e.get("run_id") and sid:
-            run_ids_by_session[sid].add(e["run_id"])
-        if sid and (ra2 := e.get("received_at")):
-            received_by_session[sid].append(datetime.fromisoformat(ra2).timestamp())
-        if sid in twoface_sessions and e.get("path"):
-            twoface_paths[(sid, e["path"])].add(eid)
+def _count_request(
+    tally: _Tally, key: bytes | None, e: dict, twoface_sessions: set[str], now: datetime
+) -> None:
+    counts = tally.counts
+    tally.request_events += 1
+    if key is None:
+        counts["unkeyed (null Kafka key)"] += 1
+    eid = e["event_id"]
+    tally.event_ids[eid] += 1
+    sid = e.get("session_id")
+    if e.get("source_ip") is None:
+        counts["missing_source_ip (null source_ip)"] += 1
+    if e.get("path") is None:
+        counts["missing_path (null path)"] += 1
+    if e.get("schema_version") == "v2" or "tls_fingerprint" in e:
+        counts["schema_drift (v2 + tls_fingerprint)"] += 1
+    if (rt := e.get("response_time_ms")) is not None and rt < 0:
+        counts["clock_skew_negative_response (clamp+count)"] += 1
+    if (ra := e.get("received_at")) and datetime.fromisoformat(ra) > now + timedelta(minutes=30):
+        counts["clock_skew_future_received_at (quarantine)"] += 1
+    if (cts := e.get("client_ts")) is not None:
+        delta = datetime.fromisoformat(cts) - datetime.fromisoformat(e["received_at"])
+        if delta < timedelta(minutes=-30):
+            counts["late_arrival (client_ts 1-6h old)"] += 1
+        elif abs(delta.total_seconds()) > 1:
+            counts["out_of_order_client_ts (shuffled)"] += 1
+    body = e.get("request_body")
+    if body is not None and body.strip().startswith("{") and _parse(body.encode()) is None:
+        counts["malformed_body (invalid JSON body)"] += 1
+    if e.get("run_id") and sid:
+        tally.run_ids_by_session[sid].add(e["run_id"])
+    if sid and (ra2 := e.get("received_at")):
+        tally.received_by_session[sid].append(datetime.fromisoformat(ra2).timestamp())
+    if sid in twoface_sessions and e.get("path"):
+        tally.twoface_paths[(sid, e["path"])].add(eid)
 
+
+def _burst_sessions(received_by_session: dict[str, list[float]]) -> int:
     # Burst: the pathology fires requests back-to-back (~HTTP latency apart)
     # while normal compressed pacing leaves a larger gap. Count sessions with a
     # run of >= 5 consecutive requests spaced under 15ms.
@@ -164,32 +164,53 @@ def report(raw: list[tuple[bytes | None, bytes]], mapping: dict[str, str]) -> bo
             if run_len >= 5:
                 burst_sessions += 1
                 break
-    counts["burst (>=5 requests < 15ms apart)"] = burst_sessions
+    return burst_sessions
 
-    counts["duplicate_delivery (identical event_id)"] = sum(
-        c - 1 for c in event_id_seen.values() if c > 1
+
+def _tally(raw: list[tuple[bytes | None, bytes]], mapping: dict[str, str]) -> _Tally:
+    tally = _Tally()
+    now = datetime.now(UTC)
+    twoface_sessions = {s for s, v in mapping.items() if v == "678-two-face"}
+    for key, value in raw:
+        e = _parse(value)
+        if e is None:
+            # A null key on the garbage message is the unkeyed pathology too,
+            # but we count unkeyed on request events, where it's clean.
+            tally.counts["undeserializable (raw non-JSON bytes)"] += 1
+        elif e.get("event_kind") == "attack_run":
+            tally.attack_runs += 1
+            tally.requests_sent_reported += e.get("requests_sent", 0)
+        elif e.get("event_kind") == "request":
+            _count_request(tally, key, e, twoface_sessions, now)
+
+    tally.counts["burst (>=5 requests < 15ms apart)"] = _burst_sessions(tally.received_by_session)
+    tally.counts["duplicate_delivery (identical event_id)"] = sum(
+        c - 1 for c in tally.event_ids.values() if c > 1
     )
-    counts["unkeyed (null Kafka key)"] = unkeyed
-    counts["late_arrival (client_ts 1-6h old)"] = late_client_ts
-    counts["out_of_order_client_ts (shuffled)"] = shuffled_client_ts
-    counts["malformed_body (invalid JSON body)"] = malformed_body
+    return tally
 
+
+def _print_counts(tally: _Tally) -> list[str]:
+    """Print every count and return the labels that are zero."""
     print("\n=== pathology counts (real consumed data) ===")
     absent = []
-    for label, n in sorted(counts.items()):
+    for label, n in sorted(tally.counts.items()):
         flag = "  <-- ABSENT" if n == 0 else ""
         if n == 0:
             absent.append(label)
         print(f"  {label:44} {n:5}{flag}")
-    print(f"  attack_run events published                  {attack_runs:5}")
+    print(f"  attack_run events published                  {tally.attack_runs:5}")
+    return absent
 
-    # --- the three specific checks ---
+
+def _print_specific_checks(tally: _Tally) -> int:
+    """Print the three specific checks; return how many sessions span runs."""
     print("\n=== specific checks ===")
     # 1. Two-Face distinct-event_id duplicate requests coexist with
     #    identical-event_id delivery duplicates. A (session, path) with >= 2
     #    distinct event_ids is Two-Face re-issuing the same request.
-    tf_distinct = sum(1 for ids in twoface_paths.values() if len(ids) >= 2)
-    delivery_dupes = sum(1 for c in event_id_seen.values() if c > 1)
+    tf_distinct = sum(1 for ids in tally.twoface_paths.values() if len(ids) >= 2)
+    delivery_dupes = sum(1 for c in tally.event_ids.values() if c > 1)
     print(
         f"  Two-Face duplicate requests (distinct event_id): {tf_distinct} sessions; "
         f"delivery duplicates (identical event_id): {delivery_dupes}. "
@@ -197,40 +218,54 @@ def report(raw: list[tuple[bytes | None, bytes]], mapping: dict[str, str]) -> bo
     )
     # 2. undeserializable emitted; handling is Phase 4.
     print(
-        f"  Undeserializable emitted now: {counts['undeserializable (raw non-JSON bytes)']} raw "
+        f"  Undeserializable emitted now: "
+        f"{tally.counts['undeserializable (raw non-JSON bytes)']} raw "
         f"non-JSON messages on the topic. The CONSUMER quarantines them - that's Phase 4; here we "
         f"only prove they're emitted."
     )
     # 3. session-merge bug stays fixed: distinct runs -> distinct session_ids.
-    shared = {s: rids for s, rids in run_ids_by_session.items() if len(rids) > 1}
+    shared = {s: rids for s, rids in tally.run_ids_by_session.items() if len(rids) > 1}
     print(
-        f"  Session-merge fixed: {len(run_ids_by_session)} sessions, "
+        f"  Session-merge fixed: {len(tally.run_ids_by_session)} sessions, "
         f"{len(shared)} shared by >1 run (want 0)."
     )
+    return len(shared)
 
-    # Reconciliation (the mart_reconciliation shape, docs/03). Computed here in
-    # Python; Phase 5's dbt mart_reconciliation must reproduce these same
-    # numbers on the same corpus (the harness/dbt cross-check).
+
+def _print_reconciliation(tally: _Tally) -> None:
+    # The mart_reconciliation shape (docs/03). Computed here in Python; Phase
+    # 5's dbt mart_reconciliation must reproduce these same numbers on the same
+    # corpus (the harness/dbt cross-check).
+    counts = tally.counts
     dup_extra = counts["duplicate_delivery (identical event_id)"]
     print("\n=== reconciliation (pre-consumer; Phase 5 dbt must reproduce) ===")
-    print(f"  requests sent by simulator (attack_runs):    {requests_sent_reported}")
-    print(f"  request events on topic:                     {request_events}")
+    print(f"  requests sent by simulator (attack_runs):    {tally.requests_sent_reported}")
+    print(f"  request events on topic:                     {tally.request_events}")
     print(f"  of which duplicate-delivery copies:          {dup_extra}")
-    print(f"  events with invalid JSON body:               {malformed_body}")
-    print(f"  late arrivals detected:                      {late_client_ts}")
+    malformed = counts["malformed_body (invalid JSON body)"]
+    print(f"  events with invalid JSON body:               {malformed}")
+    late = counts["late_arrival (client_ts 1-6h old)"]
+    print(f"  late arrivals detected:                      {late}")
     undeser = counts["undeserializable (raw non-JSON bytes)"]
     print(f"  undeserializable (non-JSON) messages:        {undeser}")
-    print(f"  attack_run rows:                             {attack_runs}")
+    print(f"  attack_run rows:                             {tally.attack_runs}")
     print(
         "  Note: request events on topic exceed requests-sent (attack_runs counts only technique-"
         "driven sends) by one session warm-up request each, plus duplicate-delivery copies, minus "
         "undeserializable substitutions. Dedupe/quarantine reconcile it in Phase 4/5."
     )
 
+
+def report(raw: list[tuple[bytes | None, bytes]], mapping: dict[str, str]) -> bool:
+    tally = _tally(raw, mapping)
+    absent = _print_counts(tally)
+    shared = _print_specific_checks(tally)
+    _print_reconciliation(tally)
+
     ok = not absent and not shared
     summary = "every pathology present, checks pass"
     if not ok:
-        summary = f"absent={absent} shared={len(shared)}"
+        summary = f"absent={absent} shared={shared}"
     print(f"\n{'PASS' if ok else 'FAIL'}: {summary}")
     return ok
 

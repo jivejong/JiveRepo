@@ -5,20 +5,14 @@ made both interactive decisions - which technique opens a stage, retry-vs-
 pivot - inline in one blocking loop. Phase 8 (docs/06 Track B, docs/08) pulled
 that resumable core out into `StageMachine` so the console can pause at those
 same two points instead of reimplementing them. This module is now a thin
-loop over it that always takes the autopilot's choices
-(`StageMachine.autopilot_choice`, `StageMachine.decide_next_action` - the same
-`_decide_next_action` policy this file always ran) plus the one behavior that
+loop over it that opens a stage with the first shuffled candidate and takes
+retry-or-pivot from `StageMachine.decide_next_action` (the same
+`_decide_next_action` policy this file always ran), plus the one behavior that
 is autopilot-only: the post-stage grind continuation that fills a non-clean-
 operator's request budget (docs/03 - Croc grinds his stall point, Mister
 Freeze holds at the objective). `services/simulator/machine.py`'s module
 docstring covers the extraction itself and the RNG-purity requirement it had
 to preserve; `tests/test_simulator_machine.py` proves it.
-
-`AttemptEvent`, `AttackRunEvent`, and the `KAFKA_*`/`HONEYPOT_BASE_URL`/
-`MAX_ATTEMPTS` constants now live in `machine.py` and are re-exported here so
-every existing importer (`services/consumer/landing_check.py`,
-`services/simulator/pathology_check.py`, `services/simulator/separability.py`,
-`tests/test_consumer_schemas.py`) keeps working unchanged.
 """
 
 from __future__ import annotations
@@ -30,15 +24,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from services.simulator.machine import (
-    HONEYPOT_BASE_URL,  # noqa: F401 - re-exported for existing importers
-    KAFKA_BOOTSTRAP_SERVERS,  # noqa: F401 - re-exported for existing importers
-    KAFKA_TOPIC,  # noqa: F401 - re-exported for existing importers
-    MAX_ATTEMPTS,
-    AttackRunEvent,  # noqa: F401 - re-exported for tests/test_consumer_schemas.py
-    AttemptEvent,  # noqa: F401 - re-exported for tests/test_consumer_schemas.py
-    StageMachine,
-)
+from services.simulator.machine import MAX_ATTEMPTS, AttemptEvent, StageMachine
 from services.simulator.pathologies import PathologyInjector
 
 
@@ -95,7 +81,8 @@ def run_scripted_session(
             if candidates is None:
                 break
 
-            current_technique = machine.autopilot_choice(candidates)
+            # enter_stage shuffled them, so the first is a random pick.
+            current_technique = candidates[0]
             decision = "initial"
 
             while True:

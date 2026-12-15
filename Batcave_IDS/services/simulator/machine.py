@@ -11,8 +11,8 @@ of it."
 
 So this class *is* the stage machine, unchanged from what Track A built and
 verified. `session.py`'s `run_scripted_session` becomes a thin loop over it
-that takes its choices from `StageMachine.autopilot_choice` /
-`StageMachine.decide_next_action` (the same policy `_decide_next_action`
+that opens a stage with the first shuffled candidate and takes retry-or-pivot
+from `StageMachine.decide_next_action` (the same policy `_decide_next_action`
 always was); the console backend (Phase 8) calls the same methods and takes
 its choices from the player instead. One implementation, two drivers.
 
@@ -43,6 +43,7 @@ import httpx
 from confluent_kafka import Producer
 
 from services.common.envelope import EventEnvelope
+from services.common.producer import producer_config, report_delivery
 from services.honeypot.session import COOKIE_NAME
 from services.simulator.behavior import BehaviorProfile
 from services.simulator.catalog import (
@@ -221,13 +222,7 @@ class StageMachine:
         self.owns_http_client = http_client is None
         self.http_client = http_client or httpx.Client(base_url=HONEYPOT_BASE_URL, timeout=10.0)
         self.owns_producer = kafka_producer is None
-        self.kafka_producer = kafka_producer or Producer(
-            {
-                "bootstrap.servers": KAFKA_BOOTSTRAP_SERVERS,
-                "acks": "all",
-                "enable.idempotence": False,
-            }
-        )
+        self.kafka_producer = kafka_producer or Producer(producer_config(KAFKA_BOOTSTRAP_SERVERS))
 
         # Messages that never reached the broker: callback errors as they
         # happen, plus whatever close() finds still queued.
@@ -321,10 +316,10 @@ class StageMachine:
         `None` if the villain has no viable technique at this stage at all -
         the immediate-stall case - and sets `self.stalled`.
 
-        The shuffled order is preserved exactly as before: `autopilot_choice`
-        still means "first after the shuffle," so a console showing the same
-        candidates in a different arrangement (or all of them, since a human
-        picks explicitly) doesn't change what the autopilot draws."""
+        The shuffled order is preserved exactly as before: the autopilot takes
+        the first one, so a console showing the same candidates in a different
+        arrangement (or all of them, since a human picks explicitly) doesn't
+        change what the autopilot draws."""
         self._current_stage_num = stage_num
         self._current_stage = self.stages[stage_num]
         self._stage_entered_at = datetime.now(UTC)
@@ -336,12 +331,6 @@ class StageMachine:
         self.rng.shuffle(candidates)
         self._tried = {}
         return candidates
-
-    @staticmethod
-    def autopilot_choice(candidates: list[Technique]) -> Technique:
-        """The Phase 2/3 policy for which technique opens a stage: the first
-        of the (already shuffled) gated candidates."""
-        return candidates[0]
 
     @property
     def tried_in_current_stage(self) -> dict[str, int]:
@@ -411,39 +400,7 @@ class StageMachine:
             rng=self.rng,
         )
         if technique.produces_traffic:
-            if self.schema_drift_at is not None and self.attempt_seq >= self.schema_drift_at:
-                self.injector.arm_schema_drift()
-            growth = 1.0 + self.profile.body_growth * (self.attempt_seq / 20.0)
-            size = int(self.profile.mean_body_bytes * self.profile.body_repetition * growth)
-            body = (b"x" * size) if size > 0 else None
-            base_headers = {"X-Run-Id": self.run_id, **self.identity.headers()}
-            if self.signature.response_delay_ms > 0:
-                # Mister Freeze holds connections open - the honeypot honors
-                # X-Sim-Delay-Ms as a real server-side response delay,
-                # lifting response_time_ms and duration.
-                base_headers["X-Sim-Delay-Ms"] = str(self.signature.response_delay_ms)
-            specs = self.signature.transform(request_specs_for(technique.technique_id), self.rng)
-            # Per-request pathology injection (Phase 3 Part 2). Decided per
-            # request so rates match the spec; corrupts the observed stream
-            # only. Simulator-direct pathologies change what we send
-            # (malformed body, client_ts); honeypot-executed ones ride the
-            # X-Sim-Pathology header.
-            for spec in specs:
-                req_headers = dict(base_headers)
-                req_body = body
-                if self.injector is not None:
-                    p = self.injector.decide()
-                    if p.header_value():
-                        req_headers["X-Sim-Pathology"] = p.header_value()
-                    if p.malformed_body:
-                        req_body = b'{"truncated": '  # unbalanced JSON
-                    if p.client_ts_offset_s is not None:
-                        skewed = attempt_at + timedelta(seconds=p.client_ts_offset_s)
-                        req_headers["X-Client-Ts"] = skewed.isoformat()
-                send_requests(
-                    self.http_client, [spec], attempt_id, extra_headers=req_headers, body=req_body
-                )
-                self.requests_sent += 1
+            self._drive_traffic(technique, attempt_id, attempt_at)
         event = AttemptEvent(
             session_id=self.session_id,
             run_id=self.run_id,
@@ -479,6 +436,43 @@ class StageMachine:
         else:
             self.sleep_fn(_inter_request_delay(self.profile, self.signature.burstiness, self.rng))
         return event
+
+    def _drive_traffic(self, technique: Technique, attempt_id: str, attempt_at: datetime) -> None:
+        """Send one attempt's HTTP traffic, shaped by the villain's signature
+        and any armed pathologies."""
+        if self.schema_drift_at is not None and self.attempt_seq >= self.schema_drift_at:
+            self.injector.arm_schema_drift()
+        growth = 1.0 + self.profile.body_growth * (self.attempt_seq / 20.0)
+        size = int(self.profile.mean_body_bytes * self.profile.body_repetition * growth)
+        body = (b"x" * size) if size > 0 else None
+        base_headers = {"X-Run-Id": self.run_id, **self.identity.headers()}
+        if self.signature.response_delay_ms > 0:
+            # Mister Freeze holds connections open - the honeypot honors
+            # X-Sim-Delay-Ms as a real server-side response delay,
+            # lifting response_time_ms and duration.
+            base_headers["X-Sim-Delay-Ms"] = str(self.signature.response_delay_ms)
+        specs = self.signature.transform(request_specs_for(technique.technique_id), self.rng)
+        # Per-request pathology injection (Phase 3 Part 2). Decided per
+        # request so rates match the spec; corrupts the observed stream
+        # only. Simulator-direct pathologies change what we send
+        # (malformed body, client_ts); honeypot-executed ones ride the
+        # X-Sim-Pathology header.
+        for spec in specs:
+            req_headers = dict(base_headers)
+            req_body = body
+            if self.injector is not None:
+                p = self.injector.decide()
+                if p.header_value():
+                    req_headers["X-Sim-Pathology"] = p.header_value()
+                if p.malformed_body:
+                    req_body = b'{"truncated": '  # unbalanced JSON
+                if p.client_ts_offset_s is not None:
+                    skewed = attempt_at + timedelta(seconds=p.client_ts_offset_s)
+                    req_headers["X-Client-Ts"] = skewed.isoformat()
+            send_requests(
+                self.http_client, [spec], attempt_id, extra_headers=req_headers, body=req_body
+            )
+            self.requests_sent += 1
 
     def attempt(
         self,
@@ -566,10 +560,8 @@ class StageMachine:
 
     def _delivery_report(self, err, msg) -> None:
         if err is not None:
-            # Nothing silently dropped (CLAUDE.md working principle), matching
-            # the honeypot's own producer callback.
             self.delivery_failures += 1
-            print(f"simulator: delivery failed for session {msg.key()!r}: {err}")
+        report_delivery("simulator", err, msg)
 
     def close(self) -> None:
         """Owned-resource cleanup, matching the original's `finally:` block.

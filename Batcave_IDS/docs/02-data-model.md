@@ -448,7 +448,7 @@ Evaluation marts — **all Phase 6**, since each consumes triage predictions:
 - **`fct_tactic_evaluations`** — per order per catalog tactic: predicted, actual. Built on
   `fct_technique_evaluations` plus the order's `identified_tactics`
 - **`mart_detection_coverage`** — technique recall grouped by observability tier. The headline
-  result of the whole project. Recall is measured over **reachable** techniques (19 of 23) — see
+  result of the whole project. Recall is measured over **reachable** techniques (all 23) — see
   `docs/04-llm-triage.md`.
 
 `assert_threat_score_bounds` is likewise Phase 6: it tests a model that does not exist yet.
@@ -548,7 +548,7 @@ fall below threshold, that is a real detector failure mode worth writing up, not
   directly (not `information_schema`) and fails on any non-null `user_text` row. Phase 8 built this
   as a schema-only check because no `chat_turn` data existed yet to test against; Phase 9 upgraded it
   in place once real data made the real check possible, and a hand grep against a real bat bot
-  conversation's landed sample is recorded in docs/09 as the one-time proof the automated check
+  conversation's landed sample is recorded in docs/ENGINEERING_LOG.md as the one-time proof the automated check
   agrees with
 - `assert_twelve_villains_seeded.sql`, `assert_no_future_timestamps.sql`,
   `assert_no_negative_durations.sql`, `assert_threat_score_bounds.sql`,
@@ -571,5 +571,6 @@ left out, so a skewed row can't make old data look current.
 ## Portability note
 
 Standard SQL throughout. DuckDB-specific constructs confined to `transform/macros/`:
-`parse_json_safe()`, `entropy()`, and the source location macro. State the migration path in the
-README rather than performing it.
+`is_valid_json`, `raw_events`, `attack_patterns` and `empty_event_relation`. Entropy is computed
+inline in `int_session_features_observed`. State the migration path in the README rather than
+performing it.

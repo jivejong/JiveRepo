@@ -38,8 +38,6 @@ HONEYPOT_TOKENS = frozenset(
         "clock_skew_negative_response",
     }
 )
-# Pathologies the simulator applies to its own outgoing request instead.
-SIMULATOR_TOKENS = frozenset({"out_of_order_client_ts", "late_arrival", "malformed_body", "burst"})
 
 
 @dataclass
@@ -90,10 +88,6 @@ class PathologyInjector:
 
     def arm_schema_drift(self) -> None:
         self._schema_drifted = True
-
-    @property
-    def schema_drift_active(self) -> bool:
-        return self._schema_drifted
 
     def decide(self) -> RequestPathologies:
         out = RequestPathologies()

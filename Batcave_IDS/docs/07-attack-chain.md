@@ -113,17 +113,17 @@ framing and the README, not just here.
 | 4 | `exfil_over_c2` | T1041 | Exfiltration Over C2 Channel | 70 | partial |
 | 4 | `deploy_batbot` | T1071 | Application Layer Protocol | 40 | **high** |
 
-**`deploy_batbot` is never attempted in Track A** — corrected in Phase 5 against real data, where it
-received 0 attempts across 144 sessions and 882 stage-4 attempts. This section previously claimed it
-was "attempted as an ordinary technique," which was wrong, and wrong for a reason worth stating:
-technique selection is deterministic, not random. `services/simulator/session.py` opens a stage with
-`candidates[0]` and pivots to `untried[0]` — strict `techniques.csv` row order — so a run ends before
-reaching the tail of a long stage list. `deploy_batbot` is row 7 of 7 at stage 4. Its gate is not the
-obstacle: at `min_intelligence` 40 it is *lower* than three techniques above it that are attempted
-hundreds of times.
+**`deploy_batbot` received no attempts in Phase 5** — 0 across 144 sessions and 882 stage-4
+attempts, found against real data. This section previously claimed it was "attempted as an ordinary
+technique," which was wrong, and wrong for a reason worth stating: technique selection was then
+deterministic, not random. `services/simulator/session.py` opened a stage with `candidates[0]` and
+pivoted to `untried[0]` — strict `techniques.csv` row order — so a run ended before reaching the
+tail of a long stage list. `deploy_batbot` is row 7 of 7 at stage 4. Its gate was not the obstacle:
+at `min_intelligence` 40 it is *lower* than three techniques above it that were attempted hundreds
+of times.
 
-Stage-4 attempts decline monotonically with row order, which is the evidence that this is structural
-rather than sampling noise:
+Stage-4 attempts declined monotonically with row order, which is the evidence that this was
+structural rather than sampling noise:
 
 ```
 row  1 data_local_system  405     row  5 input_capture   32
@@ -132,13 +132,13 @@ row  3 audio_capture      153     row  7 deploy_batbot    0
 row  4 video_capture       82
 ```
 
-Four of the twenty-three catalog techniques are unreachable this way — `identity_gather` and
+Four of the twenty-three catalog techniques were unreachable this way — `identity_gather` and
 `open_source_search` (stage 1, rows 4-5), `exfil_over_c2` and `deploy_batbot` (stage 4, rows 6-7) —
-one in each observability tier. Stages 2 and 3 have no unreachable techniques, because sessions make
-enough attempts there to work through the whole list. The consequence for measurement is in
-`docs/04-llm-triage.md`; the fix is scheduled as Phase 6's first item in `docs/06`.
+one in each observability tier. Stages 2 and 3 had no unreachable techniques, because sessions made
+enough attempts there to work through the whole list. Phase 6 fixed it by shuffling each stage's
+candidates, and all twenty-three techniques are now reachable (`docs/04-llm-triage.md`).
 
-The finale's wiper maps to T1561.001 / T1561.002 (Disk Wipe) and T1529 (System Shutdown/Reboot),
+The finale's wiper maps to T1561.002 (Disk Structure Wipe) and T1529 (System Shutdown/Reboot),
 executed **by the Batcomputer against the villain**. Those are counterstrike events, never attempts,
 and they belong to Track B.
 
@@ -158,7 +158,7 @@ implemented directly in `assert_high_observability_techniques_leave_evidence`:
 | `account_discovery` | Enumeration of user and account endpoints | `path_enumeration_runs` | enforced |
 | `exploit_remote_svc` | Command-injection payloads against service endpoints | `injection_pattern_count` | enforced |
 | `data_local_system` | Repeated GETs on tier-3/4 data endpoints | `sensitive_data_access_runs` | enforced |
-| `deploy_batbot` | Chat session initiated | `chat_turns_completed` | **excluded (Track B)** |
+| `deploy_batbot` | Chat session initiated | `chat_turns_completed` | **excluded** |
 
 Three corrections made in Phase 5, all against real data:
 
@@ -172,9 +172,10 @@ Three corrections made in Phase 5, all against real data:
   payload register as two different techniques' signatures, which would hand Phase 6's
   reconstruction injection evidence for a session that only performed traversal. Sensitive file
   targets are not injection syntax; the two matchers are now orthogonal, and a test asserts it.
-- **`deploy_batbot` is excluded, structurally.** Its evidence is `chat_turns_completed`, and Track A
-  produces no chat turns — it POSTs to `/api/v1/assistant`, which 404s until Track B builds the
-  assistant. The exclusion lifts in Track B. (It is also never attempted at all — see above.)
+- **`deploy_batbot` is excluded, permanently.** Its evidence would be `chat_turns_completed`, and a
+  chat turn is not tied to this technique: the console delivers the bat bot on any stage-4 clear,
+  whichever technique made it. Headless runs produce no chat turns at all; the technique POSTs to
+  `/api/v1/assistant`, which the honeypot answers with 404.
 
 `assert_high_observability_techniques_leave_evidence` enforces this: every `high` technique must
 produce a non-zero evidence feature in sessions that used it. If it does not, either the tier is
@@ -293,7 +294,7 @@ two. Detection evidence is instead carried by `noise_generated`, which is alread
 **Intelligence-aware since Phase 3.** The Phase 2 formula used noise alone and detected roughly 48%
 of all attempts, at near-identical rates for villains with very different stats. Now each unit of
 noise is worth 5%, a villain's intelligence suppresses up to 70% of it (`BehaviorProfile.evasion`),
-and the 0.85 cap keeps detection from ever being certain. Account: `docs/09-engineering-log.md`, "The
+and the 0.85 cap keeps detection from ever being certain. Account: `docs/ENGINEERING_LOG.md`, "The
 Layer 2 detection formula made noise level irrelevant to whether an attempt got caught".
 
 ### Does a failed attempt still generate HTTP traffic?
@@ -307,12 +308,15 @@ off-platform → always `false`; `valid_accounts` is on-platform but camouflaged
 
 ### Wire formats this phase invented
 
-The spec left these open; decided and built in Phase 2, both on `services/honeypot/app.py`:
+The spec left these open; decided and built in Phase 2, on `services/honeypot/app.py`:
 
 | Header | Purpose |
 |---|---|
 | `X-Attempt-Id` (request) | The simulator tags every driven HTTP request with the attempt that generated it, threaded into the emitted `request` event's `attempt_id` — the actual correlation mechanism `mart_detection_correlation` depends on. |
-| `X-Session-Id` (response) | The honeypot echoes back the session_id it derived for this request. The simulator reads it off a bootstrap call before starting the stage machine, since it doesn't control session_id itself (docs/02: gap-based, keyed on source_ip/user_agent) but `attack_attempts` and `attack_events` join on it. |
+
+The session_id travels only in the `batcave_sid` cookie (docs/02). The simulator reads it from the
+cookie set on its warm-up call before starting the stage machine, since it doesn't control
+session_id itself and `attack_attempts` and `attack_events` join on it.
 
 ---
 

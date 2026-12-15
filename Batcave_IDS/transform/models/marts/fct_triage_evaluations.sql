@@ -24,7 +24,7 @@ which is the point: the guard lands before the first real console write,
 not after. Row counts before/after this filter are printed by
 `services/triage/__main__.py`'s eval-boundary preamble, deliberately
 distinct from an order with no `fct_attack_runs` match at all (an
-unrelated, already-live gap - docs/09, "raw_triage_predictions's
+unrelated, already-live gap - docs/ENGINEERING_LOG.md, "raw_triage_predictions's
 snapshot-identity gap bit a fourth time") - a deliberate exclusion and an
 accidental lineage gap must not look the same from outside.
 Scores one snapshot of predictions, int_eval_snapshot's.

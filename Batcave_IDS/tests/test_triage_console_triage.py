@@ -17,7 +17,7 @@ import duckdb
 import pytest
 
 from services.triage import console_triage
-from services.triage.baseline import CENTROID_FEATURES, build_reference_profiles
+from services.triage.baseline import build_reference_profiles
 from services.triage.console_triage import NotAConsoleSessionError, triage_console_session
 from services.triage.context import FEATURE_COLUMNS
 
@@ -150,10 +150,3 @@ def test_the_finale_accuses_the_villain_the_llm_named_without_its_prefix(con, mo
     result = triage_console_session(con, "console-session", llm_client=object())
     assert result.source == "llm"
     assert result.suspected_villain == "60-bane"
-
-
-def test_does_not_disturb_centroid_features_constant_assumption(con):
-    """Sanity check on the fixture itself: CENTROID_FEATURES must be a
-    subset of FEATURE_COLUMNS, or int_session_features_observed as built
-    above wouldn't actually carry what build_reference_profiles reads."""
-    assert set(CENTROID_FEATURES) <= set(FEATURE_COLUMNS)

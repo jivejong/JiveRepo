@@ -45,7 +45,7 @@
       <statement>Given a request without the batcave_sid cookie, with an unknown cookie, or idle for at least SESSION_GAP_SECONDS (default 120), the honeypot MUST mint a new UUID session_id and set it as an httponly, samesite=strict cookie. Given a known, fresh cookie it MUST continue that session regardless of source IP or user agent. State is in memory and evicted after 4x the gap.</statement>
       <verification>Given a request just over the gap, a new session starts; given a fresh cookie with a rotated IP and UA, the same session continues.</verification>
       <evidence kind="code" ref="services/honeypot/session.py:SessionTracker.session_id_for"/>
-      <evidence kind="test" ref="tests/test_honeypot_session.py:test_gap_boundary_just_over_starts_new_session"/>
+      <evidence kind="test" ref="tests/test_honeypot_session.py:test_a_known_cookie_continues_its_session_only_within_the_gap"/>
       <evidence kind="test" ref="tests/test_honeypot_routing.py:test_cookie_carries_session_across_rotated_identity"/>
     </requirement>
 
@@ -71,7 +71,6 @@
       <verification>Given X-Sim-Delay-Ms of 999999, the delay is 5000 ms; given X-Run-Id, the event carries that run_id.</verification>
       <evidence kind="code" ref="services/honeypot/app.py:_parse_sim_delay_ms (MAX_SIM_DELAY_MS)"/>
       <evidence kind="test" ref="tests/test_honeypot_routing.py:test_run_id_threaded_onto_event"/>
-      <evidence kind="test" ref="tests/test_honeypot_routing.py:test_parse_attempt_id_present"/>
     </requirement>
 
     <requirement id="R-007" priority="MUST" origin="code" source="FR-007">
@@ -125,7 +124,7 @@
       <statement>For each attempt, noise_generated MUST equal noise_level × technique_attempt_seq, and detection probability MUST equal min(0.85, 0.05 × noise × (1 − 0.7 × intelligence/100)). A detection roll below it MUST give outcome `detected`, ahead of the success roll.</statement>
       <verification>Given two villains differing only in intelligence, the higher one has the lower detection probability.</verification>
       <evidence kind="code" ref="services/simulator/probability.py:compute_detection_probability"/>
-      <evidence kind="test" ref="tests/test_simulator_probability.py:test_evasion_suppresses_detection"/>
+      <evidence kind="test" ref="tests/test_simulator_probability.py:test_detection_rises_with_noise_and_falls_with_evasion"/>
       <evidence kind="doc" ref="docs/07-attack-chain.md:What makes an attempt detected"/>
     </requirement>
 
@@ -152,7 +151,7 @@
       <statement>Pacing, jitter, duration, failure tolerance (1 + int((durability/100)^2 × 30)), body size, repetition, growth, tier aggression, evasion, precision and UA rotation (intelligence ≥ 80) MUST be derived from a villain's six powerstats, never set per villain.</statement>
       <verification>Given higher durability, session duration and tolerance increase.</verification>
       <evidence kind="code" ref="services/simulator/behavior.py:BehaviorProfile.from_villain"/>
-      <evidence kind="test" ref="tests/test_simulator_behavior.py:test_durability_drives_session_duration_and_tolerance"/>
+      <evidence kind="test" ref="tests/test_simulator_behavior.py:test_a_higher_stat_gives_a_higher_property"/>
     </requirement>
 
     <requirement id="R-016" priority="MUST" origin="code" source="FR-016">
@@ -160,7 +159,7 @@
       <statement>The simulator MUST transform each villain's request specs: Riddler adds a riddle= parameter on every request; Two-Face sends every spec twice; Joker has a 25% chance per request of an absurd method; Scarecrow adds a GET /admin/NNNN 404 per spec; Bane collapses every spec to the deepest one; Penguin rotates IP; Harley has burstiness 0.8; Mister Freeze adds a 250 ms server delay; Ra's al Ghul and Catwoman exit without the grind; Poison Ivy and Killer Croc have no signature. docs/03 and the v2 prompt notes describe exactly this.</statement>
       <verification>Given Two-Face, every request is issued twice; v2 signature notes cover all 12 villains.</verification>
       <evidence kind="code" ref="services/simulator/signatures.py:signature_for"/>
-      <evidence kind="test" ref="tests/test_simulator_signatures.py:test_two_face_issues_every_request_twice"/>
+      <evidence kind="test" ref="tests/test_simulator_signatures.py:test_each_villain_signature_has_its_quirk"/>
       <evidence kind="code" ref="services/triage/prompts/v2/signature_notes.json"/>
     </requirement>
 
@@ -178,7 +177,7 @@
       <verification>Given a run, every attempt is published with a matching key, and every request for it carries its attempt_id.</verification>
       <evidence kind="code" ref="services/simulator/machine.py:StageMachine._emit"/>
       <evidence kind="test" ref="tests/test_simulator_session.py:test_every_attempt_is_published_to_kafka_with_matching_key"/>
-      <evidence kind="test" ref="tests/test_simulator_traffic.py:test_drive_honeypot_tags_every_request_with_attempt_id"/>
+      <evidence kind="test" ref="tests/test_simulator_traffic.py:test_every_driven_request_carries_the_attempt_id"/>
     </requirement>
 
     <requirement id="R-019" priority="MUST" origin="code" source="FR-019">
@@ -322,7 +321,7 @@
       <statement>traversal_pattern_count and injection_pattern_count MUST count requests whose lowercased path + query + body match the traversal set (../ and its encodings) or the injection set (; or %3b followed by a command, |, backtick, $(, union select, ' or 1=1, &lt;script). The sets MUST NOT overlap on catalog payloads.</statement>
       <verification>No catalog payload matches both sets; benign catalog paths match neither.</verification>
       <evidence kind="code" ref="transform/macros/attack_patterns.sql"/>
-      <evidence kind="test" ref="tests/test_dbt_attack_patterns.py:test_traversal_and_injection_do_not_overlap"/>
+      <evidence kind="test" ref="tests/test_dbt_attack_patterns.py:test_a_payload_matches_only_its_own_matcher"/>
     </requirement>
 
     <requirement id="R-036" priority="MUST" origin="code" source="FR-036">
@@ -453,7 +452,7 @@
       <statement>The baseline MUST predict a technique only when its mapped evidence feature is &gt; 0: active_scan and account_discovery → path_enumeration_runs; brute_force → repeated_auth_failure_runs; exploit_public_app → traversal; exploit_remote_svc → injection; data_local_system → sensitive_data_access_runs.</statement>
       <verification>The technique rules match the enforced evidence mapping.</verification>
       <evidence kind="code" ref="services/triage/baseline.py:classify_techniques"/>
-      <evidence kind="test" ref="tests/test_triage_baseline.py:test_technique_evidence_rules_match_the_enforced_mapping"/>
+      <evidence kind="test" ref="tests/test_triage_baseline.py:test_a_technique_is_predicted_only_from_its_own_evidence"/>
     </requirement>
 
     <requirement id="R-051" priority="MUST" origin="code" source="FR-051">
@@ -552,7 +551,7 @@
       <statement>Every readout line MUST start with "[BATCOMPUTER → LUTHOR-RELAY-07]". Only the SUSPECT line carries attributed_villain_slug and confidence, from the triage prediction. attack_id MUST appear only on the disk-structure wiper line (T1561.002) and on a system-shutdown line (T1529); line 9 MUST be that shutdown line, and the readout stays 11 lines. An empty technique list renders "NONE".</statement>
       <verification>attack_id is populated only on the wiper and shutdown lines, and the T1529 line's text describes a shutdown (to build: reword line 9).</verification>
       <evidence kind="code" ref="services/console/counterstrike.py:build_script"/>
-      <evidence kind="test" ref="tests/test_console_counterstrike.py:test_build_script_populates_attack_id_only_on_wiper_and_shutdown_lines"/>
+      <evidence kind="test" ref="tests/test_console_counterstrike.py:test_build_script_reads_out_the_prediction"/>
     </requirement>
 
     <requirement id="R-062" priority="MUST" origin="code" source="FR-062">
@@ -607,7 +606,7 @@
 
     <requirement id="R-068" priority="SHOULD" origin="code" source="FR-068">
       <title>Verification harnesses</title>
-      <statement>`make pathology-check` SHOULD run a seeded corpus and count each pathology on the topic; `make separability` SHOULD report villain effect sizes from SQL features; `make feature-crosscheck` SHOULD compare harness features with the dbt features in the warehouse.</statement>
+      <statement>`make pathology-check` SHOULD run a seeded corpus and count each pathology on the topic; `make separability` SHOULD report villain effect sizes from SQL features, then its diagnostics (request count, attempts per stage, wasted-request ratio and its correlation with error ratio), the mid-stat cluster comparison and feature ablation (full roster only) and the Riddler / Two-Face signature check; its `--villains` option runs a subset and `--consume-only` re-analyzes the topic without a new corpus; `make feature-crosscheck` SHOULD compare harness features with the dbt features in the warehouse.</statement>
       <verification>The separability scoping helpers are unit-tested; each target runs against the live stack.</verification>
       <evidence kind="code" ref="services/simulator/pathology_check.py"/>
       <evidence kind="code" ref="services/simulator/separability.py"/>
@@ -964,6 +963,7 @@
     <entry date="2026-12-08">Codebase audit (docs/KICKOFF/SPEC.audit.md): 75 requirements, 81 components, 27 discrepancies, 18 open questions.</entry>
     <entry date="2026-12-12">Audit decisions recorded and implemented by PLAN.audit-decisions.md steps 0-11 (through 6ea65c0, closed in 5c78d2c).</entry>
     <entry date="2026-12-14">Reconciled against the code as of 5c78d2c in audit-only mode: tier T2, visibility public, nine new decisions.</entry>
+    <entry date="2026-12-14">Trim U-001: R-068 now names the separability diagnostics and the --villains and --consume-only options the code already has.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">

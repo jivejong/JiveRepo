@@ -212,7 +212,7 @@ extends the window itself.
 Turns 2–4 are candidates, drawn in order, not guaranteed slots — a short conversation uses only the
 first one or two before jumping to turn 5's reveal.
 
-**One shared, deterministic, versioned module decides both what the player's reply means and whether
+**One shared, deterministic module decides both what the player's reply means and whether
 it counts as engagement — never two separate heuristics answering related questions.** Given the
 player's typed reply, it returns `extracted_intent_flags`, `refused`, and `engaged`, where
 `engaged = (not refused) and bool(extracted_intent_flags)` — a reply that neither refuses nor
@@ -230,7 +230,7 @@ follows: docs/02.
 **`user_text` never enters the mart layer or the committed sample partition.** Enforced by
 `assert_no_user_text_in_sample`, which reads the committed sample's `chat_turn` Parquet directly, and
 verified by a real hand grep against a real conversation's landed data rather than trusting the code
-— docs/09 has that run recorded. (It does persist locally in the staging table inside the gitignored
+— docs/ENGINEERING_LOG.md has that run recorded. (It does persist locally in the staging table inside the gitignored
 warehouse, by design — docs/02's scope note.)
 
 Same Gemini model as triage, separate prompt file. **Zero-credential fallback scripts only
@@ -319,7 +319,7 @@ Every finished session starts its own finale, stalled runs included, so two can 
 The warehouse is single-writer, so finales take its phases (dbt run, scoring, triage write) one at a
 time. A queued finale stays on TRANSFORMING... while it waits, about 6 s per finale ahead of it. The
 wait is bounded too: past 120 s it ends as **failed** ("warehouse busy") rather than waiting forever
-(docs/09, 2026-10-08).
+(docs/ENGINEERING_LOG.md, 2026-10-08).
 
 ---
 

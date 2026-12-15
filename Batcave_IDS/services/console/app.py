@@ -29,6 +29,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StrictBool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from services.common.producer import producer_config
 from services.console.batbot import ChatTurnEvent
 from services.console.finale import run_finale_pipeline
 from services.console.state import (
@@ -40,13 +41,15 @@ from services.console.state import (
     villain_stage_reach,
 )
 from services.simulator.catalog import Technique, Villain, load_villains
-from services.simulator.machine import KAFKA_BOOTSTRAP_SERVERS, MAX_ATTEMPTS
+from services.simulator.machine import (
+    KAFKA_BOOTSTRAP_SERVERS,
+    MAX_ATTEMPTS,
+    AttemptEvent,
+)
 
 
 def _default_kafka_producer() -> Producer:
-    return Producer(
-        {"bootstrap.servers": KAFKA_BOOTSTRAP_SERVERS, "acks": "all", "enable.idempotence": False}
-    )
+    return Producer(producer_config(KAFKA_BOOTSTRAP_SERVERS))
 
 
 def _default_llm_client():
@@ -305,82 +308,91 @@ def _decide_decision(session: ConsoleSession, technique: Technique) -> str:
     return "pivot"
 
 
-@app.post("/api/session/{console_session_id}/attempt")
-def attempt(console_session_id: str, req: AttemptRequest) -> dict:
-    session = _get_session(console_session_id)
-    if session.finished:
-        raise HTTPException(409, "this run has already ended")
-
+def _offered_technique(session: ConsoleSession, technique_id: str) -> Technique:
+    """The requested technique, or a 400 if the player may not attempt it now."""
     by_id = {t.technique_id: t for t in session.current_candidates}
-    technique = by_id.get(req.technique_id)
+    technique = by_id.get(technique_id)
     if technique is None:
-        raise HTTPException(400, f"'{req.technique_id}' is not available in this stage")
+        raise HTTPException(400, f"'{technique_id}' is not available in this stage")
 
     tried = session.machine.tried_in_current_stage
     last = session.machine.last_technique
-    is_retry_of_current = last is not None and req.technique_id == last.technique_id
-    if req.technique_id in tried and not is_retry_of_current:
+    is_retry_of_current = last is not None and technique_id == last.technique_id
+    if technique_id in tried and not is_retry_of_current:
         raise HTTPException(
             400,
-            f"'{req.technique_id}' was already tried and abandoned this stage - "
+            f"'{technique_id}' was already tried and abandoned this stage - "
             "retry the current technique or pivot to one not yet tried",
         )
+    return technique
 
-    decision = _decide_decision(session, technique)
-    event = session.machine.attempt(technique, decision, req.parameters)
 
-    stage_cleared = event.outcome == "success"
-    run_finished = False
+def _advance_run(session: ConsoleSession, stage_cleared: bool) -> bool:
+    """Move on after an attempt: the next stage, the bat bot hand-off, or a
+    stall. True if the run has stalled and is over."""
+    machine = session.machine
     if stage_cleared:
-        if session.machine.current_stage_num >= 4:
+        if machine.current_stage_num >= 4:
             # Clearing stage 4 delivers the bat bot as the payload (docs/08),
             # whichever technique cleared it. Completion is gated on the
             # conversation reaching reveal (/batbot/reply), not on this
             # success by itself.
             session.batbot_pending = True
-        else:
-            next_candidates = session.machine.enter_stage(session.machine.current_stage_num + 1)
-            if next_candidates is None:
-                run_finished = True
-                session.run_outcome = "stalled"
-            else:
-                session.current_candidates = next_candidates
-    elif session.machine.stalled:
-        # Either MAX_ATTEMPTS (checked inside StageMachine.attempt itself) or
-        # decide_next_action below says no viable path remains.
-        run_finished = True
-        session.run_outcome = "stalled"
-    else:
-        # "Choice inside the envelope" (Phase 8 plan): the player picks retry
-        # vs pivot freely, but failure_tolerance/no-untried-alternative still
-        # ends the run exactly like it would headlessly. decide_next_action is
-        # a pure function of already-recorded state - calling it here to
-        # check viability doesn't consume an rng draw the player's next
-        # choice needs.
-        action, _ = session.machine.decide_next_action(session.current_candidates)
-        if action == "stall":
-            session.machine.stalled = True
-            run_finished = True
-            session.run_outcome = "stalled"
+            return False
+        next_candidates = machine.enter_stage(machine.current_stage_num + 1)
+        if next_candidates is None:
+            return True
+        session.current_candidates = next_candidates
+        return False
+    if machine.stalled:
+        # MAX_ATTEMPTS, checked inside StageMachine.attempt itself.
+        return True
+    # "Choice inside the envelope" (Phase 8 plan): the player picks retry vs
+    # pivot freely, but failure_tolerance/no-untried-alternative still ends the
+    # run exactly like it would headlessly. decide_next_action is a pure
+    # function of already-recorded state - calling it here to check viability
+    # doesn't consume an rng draw the player's next choice needs.
+    action, _ = machine.decide_next_action(session.current_candidates)
+    if action == "stall":
+        machine.stalled = True
+        return True
+    return False
 
-    if run_finished:
+
+def _attempt_event_dict(event: AttemptEvent) -> dict:
+    return {
+        "stage": event.stage,
+        "technique_id": event.technique_id,
+        "attack_id": event.attack_id,
+        "decision": event.decision,
+        "attempt_seq": event.attempt_seq,
+        "technique_attempt_seq": event.technique_attempt_seq,
+        "computed_probability": event.computed_probability,
+        "roll": event.roll,
+        "outcome": event.outcome,
+        "noise_generated": event.noise_generated,
+    }
+
+
+@app.post("/api/session/{console_session_id}/attempt")
+def attempt(console_session_id: str, req: AttemptRequest) -> dict:
+    session = _get_session(console_session_id)
+    if session.finished:
+        raise HTTPException(409, "this run has already ended")
+    technique = _offered_technique(session, req.technique_id)
+
+    decision = _decide_decision(session, technique)
+    event = session.machine.attempt(technique, decision, req.parameters)
+
+    stage_cleared = event.outcome == "success"
+    if _advance_run(session, stage_cleared):
+        session.run_outcome = "stalled"
         session.finished = True
         session.machine.finish()
         app.state.registry.start_finale(session, app.state.llm_client)
 
     return {
-        "event": {
-            "stage": event.stage,
-            "technique_id": event.technique_id,
-            "attack_id": event.attack_id,
-            "decision": event.decision,
-            "attempt_seq": event.attempt_seq,
-            "technique_attempt_seq": event.technique_attempt_seq,
-            "computed_probability": event.computed_probability,
-            "roll": event.roll,
-            "outcome": event.outcome,
-            "noise_generated": event.noise_generated,
-        },
+        "event": _attempt_event_dict(event),
         "stage_cleared": stage_cleared,
         "session": _session_payload(session),
     }

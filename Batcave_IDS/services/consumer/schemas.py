@@ -136,20 +136,13 @@ JSON_ENCODED_FIELDS = frozenset({"headers", "parameters", "extracted_intent_flag
 
 def landed_schema(event_kind: str) -> pa.Schema:
     """The full landed schema for one event_kind: envelope + kind-specific +
-    consumer-added columns.
-
-    An unknown kind (there is no such kind left in the contract as of
-    Phase 10 — `chat_turn` got its schema in Phase 9, `counterstrike` here)
-    gets envelope + consumer columns only, and its other fields ride along
-    as drift strings. The consumer never relies on that: it quarantines an
-    event whose kind is not in KIND_FIELDS, since the kind names the landing
-    directory. A new kind must be declared here before it can land.
-    """
-    fields = ENVELOPE_FIELDS + KIND_FIELDS.get(event_kind, []) + CONSUMER_FIELDS
+    consumer-added columns. A new kind must be declared in KIND_FIELDS before
+    it can land."""
+    fields = ENVELOPE_FIELDS + KIND_FIELDS[event_kind] + CONSUMER_FIELDS
     return pa.schema([pa.field(name, dtype) for name, dtype in fields])
 
 
 def known_field_names(event_kind: str) -> frozenset[str]:
     """Field names the schema types explicitly; anything else in an event is
     drift and lands as a string column."""
-    return frozenset(name for name, _ in ENVELOPE_FIELDS + KIND_FIELDS.get(event_kind, []))
+    return frozenset(name for name, _ in ENVELOPE_FIELDS + KIND_FIELDS[event_kind])

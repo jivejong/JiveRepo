@@ -106,10 +106,11 @@ claim before seeing what they say.
   theoretically possible from session context.
 - **`deploy_batbot`'s evidence is structurally unmeasurable in Track A specifically**, independent of
   sample size or model quality: its detection signature is `chat_turns_completed`, and Track A's
-  headless simulator never produces a chat turn: the endpoint it targets 404s outside the console.
+  headless simulator never produces a chat turn: the honeypot answers the endpoint it targets
+  (`/api/v1/assistant`) with a 404.
   Track B's bat bot now exists and does produce chat turns, but only for a human playing through the
   console, so the headless corpus that the evaluation runs on still cannot show recall on this
-  technique, and the exclusion stands (`docs/07` explains why the headless run never attempts it).
+  technique, and the exclusion stands (`docs/07`).
 - **Three models across two providers have been run through this pipeline, and none of the three
   results should stand in for "what LLM triage does" in general.** The first chapter ran on Groq's
   free tier against `qwen/qwen3.8-27b` (a substitute for the originally planned model, which Groq
@@ -357,10 +358,13 @@ than falls permanently behind._
 
 ## Quickstart
 
+There is no separate install step: `make dev-up` builds the service images, and `uv run`, which the
+Python targets use, creates the environment on first use.
+
 ```bash
 make dev-up                        # Redpanda + honeypot + consumer
 make attack VILLAIN=558-riddler    # run one villain against the honeypot
-make transform                     # dbt run + dbt test
+make transform                     # dbt build: seeds, models, tests
 make triage                        # LLM triage (or baseline without a key)
 make eval                          # accuracy report, latest triage run (SNAPSHOT=<id> for another)
 make reconcile                     # data quality reconciliation
@@ -383,7 +387,7 @@ beyond the four attack stages:
 
 - **Bat bot.** A deliberately adversarial chat that appears helpful while probing the player. It
   opens only after a blocking consent notice that discloses the simulation and that typed text is
-  retained locally. The model writes the dialogue; a small, versioned keyword extractor alone decides
+  retained locally. The model writes the dialogue; a small keyword extractor alone decides
   intent flags, refusal, and whether the conversation continues, inside a hard 3-5 turn cap. Without
   a `GEMINI_API_KEY` it falls back to a scripted bot. Raw `user_text` stays out of marts and out of
   the committed sample partition, which `assert_no_user_text_in_sample` checks directly.
@@ -402,6 +406,62 @@ make dashboard     # Batanalytics on :8501: needs make transform first
 
 ---
 
+## Configuration
+
+All settings are environment variables. The CLI, console and dashboard processes do not load `.env`,
+so export them in your shell; `docker compose` does read `.env` for the container settings.
+`.env.example` lists the common ones.
+
+| Variable                       | Default                                            | Used by                                   |
+| ------------------------------ | -------------------------------------------------- | ----------------------------------------- |
+| `GEMINI_API_KEY`               | empty                                              | LLM triage and the bat bot                |
+| `TRIAGE_MODEL`                 | `gemini-3.1-flash-lite`                            | LLM triage and the bat bot                |
+| `TRIAGE_TIMEOUT_S`             | `30`                                               | LLM triage and the bat bot                |
+| `KAFKA_BOOTSTRAP_SERVERS`      | `127.0.0.1:9092`                                   | host processes; compose sets containers   |
+| `KAFKA_TOPIC`                  | `attack.events`                                    | host processes; compose sets containers   |
+| `HONEYPOT_BASE_URL`            | `http://127.0.0.1:8000`                            | simulator and console                     |
+| `HONEYPOT_TRUST_FORWARDED_FOR` | off; `docker-compose.yml` turns it on              | honeypot                                  |
+| `SESSION_GAP_SECONDS`          | `120`; `make console` uses `900`                   | honeypot container                        |
+| `CONSUMER_FLUSH_MAX_MESSAGES`  | `5000`                                             | consumer container                        |
+| `CONSUMER_FLUSH_INTERVAL_S`    | `30`; `make console` uses `3`                      | consumer container                        |
+| `LOG_LEVEL`                    | `INFO`                                             | triage CLI and consumer                   |
+
+---
+
+## Running the tests
+
+```bash
+make transform                     # builds the warehouse the dbt tests run against
+make test                          # pytest, then dbt test
+make lint-sql                      # sqlfluff
+uv run ruff check .
+uv run ruff format --check .
+```
+
+None of these needs Docker or a `GEMINI_API_KEY`. `.github/workflows/batcave-ids.yml` runs lint,
+tests and a dbt build in CI.
+
+---
+
+## Operational limits
+
+- Every port is bound to `127.0.0.1`.
+- `attack.events` has 3 partitions, replication factor 1 and 24-hour retention.
+- The honeypot keeps the first 65,536 bytes of a request body and caps `X-Sim-Delay-Ms` at 5,000 ms.
+  The simulator's HTTP client times out after 10 s.
+- A run stops at 400 attempts.
+- The consumer flushes at 5,000 messages or 30 s.
+- `make triage` handles up to 60 sessions per call (`LIMIT=` changes it).
+- The LLM sees at most 40 request paths and 5 request bodies of 200 characters per session. A call
+  times out after 30 s and is retried once.
+- The console holds 20 live sessions. Past that it frees a finished one, or, if none has finished,
+  drops the oldest and does not record its run. A chat message is limited to 2,000 characters.
+- The finale waits 45 s for the session to land, gives dbt 60 s and waits 120 s for the warehouse
+  lock.
+- The dashboard tries a locked warehouse 5 times, 0.5 s apart.
+
+---
+
 ## Documentation
 
 | Doc                                                                      | Contents                                                                           | Track |
@@ -414,7 +474,7 @@ make dashboard     # Batanalytics on :8501: needs make transform first
 | [`docs/06-implementation-plan.md`](docs/06-implementation-plan.md)       | Phases and checkpoints across all three tracks                                     | All   |
 | [`docs/07-attack-chain.md`](docs/07-attack-chain.md)                     | Stage machine, technique catalog, gating, probability model                        | A     |
 | [`docs/08-interactive-experience.md`](docs/08-interactive-experience.md) | Console, bat bot, finale, dashboard                                                | B     |
-| [`docs/09-engineering-log.md`](docs/09-engineering-log.md)               | Bugs, diagnoses, and tuning decisions: what broke, how it was caught, what changed | All   |
+| [`docs/ENGINEERING_LOG.md`](docs/ENGINEERING_LOG.md)                     | Bugs, diagnoses, and tuning decisions: what broke, how it was caught, what changed | All   |
 | [`docs/exercises.md`](docs/exercises.md)                                 | One-off demonstrations against the live stack, with real output                    | A     |
 
 **Tracks.** A is the headless pipeline and the shippable milestone. B adds the interactive console,
@@ -433,7 +493,7 @@ baseline model: before either was traced to the same underlying ambiguity. A ver
 this very phase silently shifted a reported number by 2.4 points before the mismatch against an
 already-published figure caught it. A JSON-body-validity check flagged 43 of 59 requests as invalid
 in a corpus with zero malformed bodies, because it was answering the wrong question, not the wrong
-answer. `docs/09-engineering-log.md` has the rest, organized by what broke and how it was actually
+answer. `docs/ENGINEERING_LOG.md` has the rest, organized by what broke and how it was actually
 caught: most of them by a number that didn't add up, not by a test.
 
 ---

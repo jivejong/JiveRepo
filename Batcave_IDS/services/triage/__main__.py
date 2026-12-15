@@ -24,21 +24,9 @@ from pathlib import Path
 
 import duckdb
 
-from services.triage.baseline import (
-    classify_techniques,
-    classify_villain,
-    load_reference_profiles,
-    villain_archetype_map,
-)
-from services.triage.context import FEATURE_COLUMNS, build_session_context
-from services.triage.prompt import PROMPT_VERSION, build_system_prompt
-from services.triage.store import (
-    ensure_table,
-    new_snapshot_id,
-    technique_id_to_attack_id,
-    write_baseline_order,
-    write_llm_order,
-)
+from services.triage.baseline import load_reference_profiles, villain_archetype_map
+from services.triage.prompt import PROMPT_VERSION
+from services.triage.store import ensure_table, new_snapshot_id, technique_id_to_attack_id
 
 log = logging.getLogger("triage")
 
@@ -109,18 +97,16 @@ def _select_stratified_sessions(
     ).fetchall()
 
 
-def _feature_dict(con: duckdb.DuckDBPyConnection, session_id: str) -> dict:
-    row = con.execute(
-        f"select {', '.join(FEATURE_COLUMNS)} from int_session_features_observed "
-        "where session_id = ?",
-        [session_id],
-    ).fetchone()
-    return dict(zip(FEATURE_COLUMNS, row, strict=True))
-
-
 def run_triage(
     con: duckdb.DuckDBPyConnection, limit: int, stratified_per_villain: int | None = None
 ) -> None:
+    # Imported here so that eval and coverage do not load the Gemini SDK.
+    from services.triage.console_triage import (
+        load_llm_inputs,
+        write_session_baseline,
+        write_session_llm,
+    )
+
     ensure_table(con)
     profiles = load_reference_profiles()
     reference_ids = profiles["session_ids"]
@@ -142,63 +128,45 @@ def run_triage(
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     llm_client = None
-    system_prompt = None
-    known_villains: set[str] = set()
-    known_attack_ids: set[str] = set()
+    llm_inputs = None
     if gemini_key:
         from google import genai
 
         llm_client = genai.Client(api_key=gemini_key)
-        system_prompt = build_system_prompt(con)
-        known_villains = {
-            r[0] for r in con.execute("select villain_slug from dim_villains").fetchall()
-        }
-        known_attack_ids = {
-            r[0] for r in con.execute("select attack_id from dim_techniques").fetchall()
-        }
+        llm_inputs = load_llm_inputs(con)
         print(f"GEMINI_API_KEY present - running LLM (prompt {PROMPT_VERSION}) + baseline")
     else:
         print("no GEMINI_API_KEY - running baseline only (docs/04's zero-credential path)")
 
     for i, (session_id, run_id) in enumerate(sessions, 1):
-        features = _feature_dict(con, session_id)
-
-        predicted, alternates, confidence = classify_villain(features, profiles)
-        techniques = classify_techniques(features)
-        write_baseline_order(
+        predicted, _, _ = write_session_baseline(
             con,
             session_id,
             run_id,
-            suspected_villain=predicted,
-            alternate_suspects=alternates,
-            confidence=confidence,
-            technique_predictions=techniques,
+            profiles=profiles,
             id_map=id_map,
-            archetype=archetypes.get(predicted),
+            archetypes=archetypes,
             snapshot_id=snapshot_id,
         )
-
         status = f"[{i}/{len(sessions)}] {session_id[:8]} baseline={predicted}"
 
         if llm_client is not None:
-            from services.triage.llm import triage_session
-
-            context = build_session_context(con, session_id)
-            result = triage_session(
-                llm_client,
-                system_prompt,
-                context,
-                known_villains,
-                known_attack_ids,
-                prompt_version=PROMPT_VERSION,
+            result = write_session_llm(
+                con,
+                session_id,
+                run_id,
+                llm_client=llm_client,
+                inputs=llm_inputs,
+                snapshot_id=snapshot_id,
             )
-            write_llm_order(con, session_id, run_id, result, snapshot_id=snapshot_id)
             llm_guess = (
                 "parse_failed"
                 if result.parse_failed
                 else (result.parsed or {}).get("suspected_villain")
             )
             status += f" llm={llm_guess} ({result.latency_ms:.0f}ms)"
+            if result.error:
+                status += f" error={result.error}"
 
         print(status)
 
@@ -255,7 +223,7 @@ def _check_eval_boundary(
     session_source='headless', so a console session's prediction never shifts
     these numbers - a deliberate exclusion. Their inner join to fct_attack_runs
     also drops any order whose run_id has no matching row at all, which is an
-    accidental lineage gap (docs/09, "raw_triage_predictions's snapshot-identity
+    accidental lineage gap (docs/ENGINEERING_LOG.md, "raw_triage_predictions's snapshot-identity
     gap bit a fourth time"). The two are counted separately, and the second one
     stops the evaluation: it once turned n=36 into n=28 without a word."""
     total, excluded_console, orphaned = con.execute(

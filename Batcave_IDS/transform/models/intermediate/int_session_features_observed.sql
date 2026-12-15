@@ -186,7 +186,7 @@ chat as (
            "turns" ("3-5 turns") - a real Phase 9 conversation of 4 rounds
            landed as 7 rows (the reveal has no user reply), and count(*)
            reported 7, not 4. Found live, against the first real chat_turn
-           data this dormant model ever saw - docs/09 has the full account. */
+           data this dormant model ever saw - docs/ENGINEERING_LOG.md has the account. */
         count(distinct turn_number) as chat_turns_completed,
         /* Mirrors extract()'s `engaged` rule in services/console/batbot.py
            exactly - (not refused) and a non-empty extracted_intent_flags -
@@ -195,8 +195,7 @@ chat as (
            extracted_intent_flags, not engaged), so this necessarily
            duplicates the rule rather than reading it from one place; keep
            this formula in sync with extract() by hand if that rule ever
-           changes, the same way EXTRACTION_VERSION exists so a silent
-           keyword-list change doesn't go unnoticed there.
+           changes.
 
            Scoping to speaker = 'user' also fixes a real SQL trap the
            original formula had: `refused` is structurally null on every bot

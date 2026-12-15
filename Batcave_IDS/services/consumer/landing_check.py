@@ -34,7 +34,7 @@ from confluent_kafka import Consumer, TopicPartition
 
 from services.consumer.consumer import UNPARSEABLE, parse_event
 from services.consumer.writer import INVALID_FIELDS, UNDESERIALIZABLE
-from services.simulator.session import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
+from services.simulator.machine import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
 
 EVENT_KINDS = ("request", "attempt", "attack_run")
 
@@ -43,7 +43,7 @@ def _glob(data_root: Path, event_kind: str) -> str:
     return str(data_root / "raw" / event_kind / "**" / "*.parquet").replace("\\", "/")
 
 
-def _read(con: duckdb.DuckDBPyConnection, data_root: Path, event_kind: str) -> str | None:
+def _read(data_root: Path, event_kind: str) -> str | None:
     """A DuckDB relation over one event_kind's landed files, or None if the
     kind hasn't landed anything."""
     pattern = _glob(data_root, event_kind)
@@ -94,15 +94,8 @@ def topic_counts() -> dict[str, int]:
     return counts
 
 
-def report(data_root: Path, check_topic: bool = True) -> bool:
-    con = duckdb.connect()
-    # `received_at` lands as TIMESTAMP WITH TIME ZONE, and DuckDB renders those
-    # in the session's local zone. Without this, strftime(received_at, '%H')
-    # returns the LOCAL hour and disagrees with the UTC `hour=` partition for
-    # every row anywhere but UTC. Phase 5's dbt profile needs the same setting.
-    con.execute("SET TimeZone = 'UTC'")
-    ok = True
-
+def _report_partitions(data_root: Path) -> bool:
+    """Print the partition directories written; False if nothing has landed."""
     print("\n=== landed partitions (real directories on disk) ===")
     any_landed = False
     for event_kind in EVENT_KINDS:
@@ -120,95 +113,110 @@ def report(data_root: Path, check_topic: bool = True) -> bool:
         print(f"              {shown}{more}")
     if not any_landed:
         print("  NOTHING LANDED - run a corpus with the consumer up first.")
-        return False
+    return any_landed
 
+
+def _report_rows(con: duckdb.DuckDBPyConnection, data_root: Path) -> dict[str, int]:
+    """Print and return the landed row count per event_kind."""
     print("\n=== rows per event_kind (DuckDB over the Hive layout) ===")
     landed: dict[str, int] = {}
     for event_kind in EVENT_KINDS:
-        relation = _read(con, data_root, event_kind)
+        relation = _read(data_root, event_kind)
         if relation is None:
             continue
         landed[event_kind] = con.sql(f"SELECT count(*) FROM {relation}").fetchone()[0]
         print(f"  {event_kind:11} {landed[event_kind]:6} rows")
+    return landed
 
-    # -- reconciliation against ground truth -----------------------------
-    run_relation = _read(con, data_root, "attack_run")
+
+def _report_reconciliation(
+    con: duckdb.DuckDBPyConnection, run_relation: str | None, landed: dict[str, int]
+) -> bool:
+    """Compare landed rows with what the attack_run rows say was sent."""
     print("\n=== reconciliation vs attack_runs (ground truth) ===")
     if run_relation is None:
         print("  no attack_run rows landed - cannot reconcile")
-        ok = False
-    else:
-        runs, sent, attempts = con.sql(
-            f"SELECT count(*), sum(requests_sent), sum(attempts_made) FROM {run_relation}"
-        ).fetchone()
-        print(f"  attack_run rows landed:               {runs:6}")
-        print(f"  requests_sent (sum over runs):        {sent:6}")
-        print(f"  request rows landed:                  {landed.get('request', 0):6}")
-        print(f"  attempts_made (sum over runs):        {attempts:6}")
-        print(f"  attempt rows landed:                  {landed.get('attempt', 0):6}")
-        if landed.get("attempt", 0) != attempts:
-            print("  NOTE: attempt rows should equal attempts_made exactly (no pathology")
-            print("        touches the ground-truth stream); a delta here is duplicate delivery")
-            print("        from a replay, which is expected only after a restart exercise.")
+        return False
+    runs, sent, attempts = con.sql(
+        f"SELECT count(*), sum(requests_sent), sum(attempts_made) FROM {run_relation}"
+    ).fetchone()
+    print(f"  attack_run rows landed:               {runs:6}")
+    print(f"  requests_sent (sum over runs):        {sent:6}")
+    print(f"  request rows landed:                  {landed.get('request', 0):6}")
+    print(f"  attempts_made (sum over runs):        {attempts:6}")
+    print(f"  attempt rows landed:                  {landed.get('attempt', 0):6}")
+    if landed.get("attempt", 0) != attempts:
+        print("  NOTE: attempt rows should equal attempts_made exactly (no pathology")
+        print("        touches the ground-truth stream); a delta here is duplicate delivery")
+        print("        from a replay, which is expected only after a restart exercise.")
+    return True
 
-    # -- partition values come from received_at --------------------------
-    request_relation = _read(con, data_root, "request")
-    if request_relation is not None:
-        mismatched = con.sql(
-            f"""
-            SELECT count(*) FROM {request_relation}
-            WHERE dt::VARCHAR <> strftime(received_at, '%Y-%m-%d')
-               OR hour::VARCHAR <> strftime(received_at, '%H')
-            """
-        ).fetchone()[0]
-        print("\n=== partition values derive from received_at, never client_ts ===")
-        print(f"  rows whose dt/hour disagree with received_at: {mismatched}")
-        if mismatched:
-            print("  FAIL: partitioning is not keyed on received_at")
-            ok = False
 
-    # -- the two duplicate populations -----------------------------------
-    if request_relation is not None:
-        print("\n=== duplicates: two populations Phase 5 must treat oppositely ===")
-        replayed = con.sql(
+def _report_partition_values(con: duckdb.DuckDBPyConnection, request_relation: str) -> bool:
+    """Partition values must come from received_at, never client_ts."""
+    mismatched = con.sql(
+        f"""
+        SELECT count(*) FROM {request_relation}
+        WHERE dt::VARCHAR <> strftime(received_at, '%Y-%m-%d')
+           OR hour::VARCHAR <> strftime(received_at, '%H')
+        """
+    ).fetchone()[0]
+    print("\n=== partition values derive from received_at, never client_ts ===")
+    print(f"  rows whose dt/hour disagree with received_at: {mismatched}")
+    if mismatched:
+        print("  FAIL: partitioning is not keyed on received_at")
+    return not mismatched
+
+
+def _report_duplicates(
+    con: duckdb.DuckDBPyConnection, request_relation: str, run_relation: str | None
+) -> None:
+    """Count the two duplicate populations; informational, never a failure."""
+    print("\n=== duplicates: two populations Phase 5 must treat oppositely ===")
+    replayed = con.sql(
+        f"""
+        SELECT coalesce(sum(n - 1), 0) FROM (
+            SELECT count(*) AS n FROM {request_relation}
+            GROUP BY event_id HAVING count(*) > 1
+        )
+        """
+    ).fetchone()[0]
+    print(f"  same event_id, >1 row (delivery dup + replay): {replayed:5}  -> dedupe REMOVES")
+
+    # Two-Face specifically, not "any session that revisited a path" -
+    # Killer Croc's real retries (highest retry_ratio, docs/03) match that
+    # same shape and would otherwise inflate this count with an unrelated
+    # signal. villain_slug lives only on attack_run, joined by run_id.
+    # DISTINCT first: attack_run rows duplicate on replay too (this
+    # corpus's Croc run did), and joining the raw relation fans out.
+    if run_relation is not None:
+        twoface = con.sql(
             f"""
-            SELECT coalesce(sum(n - 1), 0) FROM (
-                SELECT count(*) AS n FROM {request_relation}
-                GROUP BY event_id HAVING count(*) > 1
+            WITH run_villain AS (SELECT DISTINCT run_id, villain_slug FROM {run_relation}),
+                 twoface_requests AS (
+                     SELECT req.* FROM {request_relation} req
+                     JOIN run_villain rv ON req.run_id = rv.run_id
+                     WHERE rv.villain_slug = '678-two-face'
+                 )
+            SELECT count(*) FROM (
+                SELECT session_id, path FROM twoface_requests
+                WHERE path IS NOT NULL
+                GROUP BY session_id, path
+                HAVING count(DISTINCT event_id) > 1
             )
             """
         ).fetchone()[0]
-        print(f"  same event_id, >1 row (delivery dup + replay): {replayed:5}  -> dedupe REMOVES")
+        print(
+            f"  Two-Face, same (session, path), distinct event_ids:  {twoface:5}  -> dedupe KEEPS"
+        )
 
-        # Two-Face specifically, not "any session that revisited a path" -
-        # Killer Croc's real retries (highest retry_ratio, docs/03) match that
-        # same shape and would otherwise inflate this count with an unrelated
-        # signal. villain_slug lives only on attack_run, joined by run_id.
-        # DISTINCT first: attack_run rows duplicate on replay too (this
-        # corpus's Croc run did), and joining the raw relation fans out.
-        if run_relation is not None:
-            twoface = con.sql(
-                f"""
-                WITH run_villain AS (SELECT DISTINCT run_id, villain_slug FROM {run_relation}),
-                     twoface_requests AS (
-                         SELECT req.* FROM {request_relation} req
-                         JOIN run_villain rv ON req.run_id = rv.run_id
-                         WHERE rv.villain_slug = '678-two-face'
-                     )
-                SELECT count(*) FROM (
-                    SELECT session_id, path FROM twoface_requests
-                    WHERE path IS NOT NULL
-                    GROUP BY session_id, path
-                    HAVING count(DISTINCT event_id) > 1
-                )
-                """
-            ).fetchone()[0]
-            print(
-                f"  Two-Face, same (session, path), distinct event_ids:  {twoface:5}  "
-                f"-> dedupe KEEPS"
-            )
 
-    # -- quarantine, and proof the consumer continued --------------------
+def _report_quarantine(
+    con: duckdb.DuckDBPyConnection, data_root: Path
+) -> tuple[bool, dict[str, list[dict]]]:
+    """Print each quarantine category and return its documents. False if nothing
+    landed after a quarantined offset: the consumer did not continue past it."""
+    continued = True
     quarantined: dict[str, list[dict]] = {}
     for category in (UNDESERIALIZABLE, INVALID_FIELDS):
         directory = data_root / "quarantine" / category
@@ -223,7 +231,7 @@ def report(data_root: Path, check_topic: bool = True) -> bool:
             partition, offset = document["kafka_partition"], document["kafka_offset"]
             survived = 0
             for event_kind in EVENT_KINDS:
-                relation = _read(con, data_root, event_kind)
+                relation = _read(data_root, event_kind)
                 if relation is None:
                     continue
                 survived += con.sql(
@@ -236,31 +244,59 @@ def report(data_root: Path, check_topic: bool = True) -> bool:
                 f"partition -> {verdict}"
             )
             if not survived:
-                ok = False
+                continued = False
+    return continued, quarantined
 
-    # -- topic vs disk ---------------------------------------------------
+
+def _report_topic_vs_disk(landed: dict[str, int], quarantined: dict[str, list[dict]]) -> bool:
+    """Compare the topic with what landed; False on any divergence."""
+    print("\n=== topic vs disk (two paths over the same events) ===")
+    balanced = True
+    on_topic = topic_counts()
+    invalid = Counter(
+        parse_event(base64.b64decode(d["raw_b64"]))["event_kind"]
+        for d in quarantined[INVALID_FIELDS]
+    )
+    for event_kind in EVENT_KINDS:
+        t, d, q = on_topic.get(event_kind, 0), landed.get(event_kind, 0), invalid[event_kind]
+        flag = "" if t == d + q else "   <-- DIVERGENCE"
+        held = f"  invalid fields {q:4}" if q else ""
+        print(f"  {event_kind:11} topic {t:6}  disk {d:6}{held}{flag}")
+        if t != d + q:
+            balanced = False
+    undeser = on_topic.get(UNDESERIALIZABLE, 0)
+    print(
+        f"  {UNDESERIALIZABLE:11} topic {undeser:6}  "
+        f"quarantined {len(quarantined[UNDESERIALIZABLE]):6}"
+    )
+    print("  (quarantined messages are on the topic and never in Parquet - that is")
+    print("   the only legitimate topic/disk difference)")
+    return balanced
+
+
+def report(data_root: Path, check_topic: bool = True) -> bool:
+    con = duckdb.connect()
+    # `received_at` lands as TIMESTAMP WITH TIME ZONE, and DuckDB renders those
+    # in the session's local zone. Without this, strftime(received_at, '%H')
+    # returns the LOCAL hour and disagrees with the UTC `hour=` partition for
+    # every row anywhere but UTC. Phase 5's dbt profile needs the same setting.
+    con.execute("SET TimeZone = 'UTC'")
+
+    if not _report_partitions(data_root):
+        return False
+    landed = _report_rows(con, data_root)
+    run_relation = _read(data_root, "attack_run")
+    checks = [_report_reconciliation(con, run_relation, landed)]
+    request_relation = _read(data_root, "request")
+    if request_relation is not None:
+        checks.append(_report_partition_values(con, request_relation))
+        _report_duplicates(con, request_relation, run_relation)
+    continued, quarantined = _report_quarantine(con, data_root)
+    checks.append(continued)
     if check_topic:
-        print("\n=== topic vs disk (two paths over the same events) ===")
-        on_topic = topic_counts()
-        invalid = Counter(
-            parse_event(base64.b64decode(d["raw_b64"]))["event_kind"]
-            for d in quarantined[INVALID_FIELDS]
-        )
-        for event_kind in EVENT_KINDS:
-            t, d, q = on_topic.get(event_kind, 0), landed.get(event_kind, 0), invalid[event_kind]
-            flag = "" if t == d + q else "   <-- DIVERGENCE"
-            held = f"  invalid fields {q:4}" if q else ""
-            print(f"  {event_kind:11} topic {t:6}  disk {d:6}{held}{flag}")
-            if t != d + q:
-                ok = False
-        undeser = on_topic.get(UNDESERIALIZABLE, 0)
-        print(
-            f"  {UNDESERIALIZABLE:11} topic {undeser:6}  "
-            f"quarantined {len(quarantined[UNDESERIALIZABLE]):6}"
-        )
-        print("  (quarantined messages are on the topic and never in Parquet - that is")
-        print("   the only legitimate topic/disk difference)")
+        checks.append(_report_topic_vs_disk(landed, quarantined))
 
+    ok = all(checks)
     print(f"\n{'PASS' if ok else 'FAIL'}: landing verification")
     return ok
 

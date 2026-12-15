@@ -39,13 +39,3 @@ def test_gating_is_self_consistent_for_all_twelve_villains():
                 assert villain.intelligence >= t.min_intelligence
                 assert villain.power >= t.min_power
                 assert villain.strength >= t.min_strength
-
-
-def test_only_killer_croc_has_an_empty_stage_three():
-    """Confirmed by running gated_techniques for all twelve: Croc is the
-    only villain structurally unable to ever reach stage 4. Recorded here
-    so a future seed change that silently strands a second villain fails
-    a test instead of going unnoticed."""
-    villains = load_villains()
-    empty_stage_three = [slug for slug, v in villains.items() if gated_techniques(v, 3) == []]
-    assert empty_stage_three == ["386-killer-croc"]

@@ -83,7 +83,7 @@ pydantic             # event schema validation at the producer boundary
 pyyaml               # reads services/simulator/pathologies.yml
 google-genai         # triage LLM client (Gemini); originally groq, swapped post-Phase-7 for an
                      # operational reason (Groq's VPN incompatibility), not a quality one — docs/04,
-                     # docs/09
+                     # docs/ENGINEERING_LOG.md
 ```
 
 Dev: `ruff`, `pytest`, `sqlfluff` with the DuckDB dialect, `sqlfluff-templater-dbt`, `pre-commit`.
@@ -229,7 +229,7 @@ dev-reset       docker compose down -v, wipe data/raw except the committed sampl
 attack          run the simulator once: VILLAIN=<slug> [TIME_SCALE=<factor>]
 attack-all      run all twelve villains sequentially
 separability    run the villain-separability harness (Phase 3 checkpoint)
-transform       dbt deps && dbt run && dbt test
+transform       create raw_triage_predictions if missing, then dbt deps && dbt build
 freshness       age of the newest landed event: warns after 1 hour, errors after 6
 triage          score sessions, call LLM (or baseline), write orders + evaluations
 eval            print the triage accuracy report

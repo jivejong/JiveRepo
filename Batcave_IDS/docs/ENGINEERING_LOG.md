@@ -1,4 +1,725 @@
-# Engineering log
+# Engineering log: Batcave IDS
+
+Opened: 2026-12-14
+SPEC version: 1.0
+Lock: tier T2; situation existing; style unset
+Standard: engineering-log-standard 2
+
+This file replaces `docs/09-engineering-log.md` and `docs/Master_Engineering_Log.md`. Their text is
+kept as written in the two history sections below, so an older reference to "docs/09" or to the
+Master log means this file. Entries in the log standard's format start at L-001, after the history.
+
+## History: phases and decisions (from Master_Engineering_Log.md)
+
+Sep 27, 2026 · @Jong
+
+### About this log
+
+This log merges four source logs into one record of batcave-ids, from the first idea (before 2026-09-11) to the bat bot becoming the payload for every cleared run (2026-10-08). It is ordered by date where dates are known and by build phase where they are not.
+
+| Tag | Source | Covers | Authoritative for |
+| --- | --- | --- | --- |
+| \[A\] | Planning Chat A | Concept, design, Phases 0–7 as reported, Groq→Gemini swap, Track B handoff, first GCP revision | Design rationale and decisions |
+| \[CC1\] | Claude Code session, 09-17 → 09-21 | Phase 6, Phase 7, Groq→Gemini swap, close-out | Phase 6–7 commit hashes, exact output, test counts |
+| \[C1\] | Track B review chat, ends 09-26 | Phases 8–10, gemini-3.1 swap, CI fixes, GCP checklist | Phase 8 detail and plan-review decisions |
+| \[CC2\] | Claude Code session, 09-22 → 09-26, resumed 10-08 | Phase 9 close, Phase 10, latency fix, Track C re-plan, bat bot as payload | Phase 9–10 commit hashes, exact output, test counts |
+
+- Where a chat and a Claude Code session describe the same event, the Claude Code log wins on numbers, hashes and command output.
+- Git history was rewritten after the CC1 session. All hashes here are current hashes, mapped by commit subject.
+- The early part of CC2 (Phase 9 build) came from a compacted summary, so its detail is secondhand. \[C1\] covers the same work first-hand.
+- Places where sources disagree are listed in [Reconciliation notes](#reconciliation-notes) rather than silently resolved.
+
+### Timeline at a glance
+
+Track A (headless pipeline) closed at 102 commits by 09-21; Track B (interactive console) closed with Phase 10 on 09-23; Track C (cloud) is planned but not started.
+
+| When | Track / phase | Outcome | Key commit |
+| --- | --- | --- | --- |
+| Before \~09-11 | Concept and design | Villain roster, kill chain, observed/truth boundary, local-only stack | — |
+| \~09-11 | Handoff doc set | README, CLAUDE.md, docs/01–06 first written | — |
+| \~09-11 → 09-17 | Track A, Phases 0–5 | Honeypot, streaming, landing, dbt layer; 137 tests by Phase 4 | — |
+| 09-17 | Track A, Phase 6 | Threat scoring, rule baseline, LLM triage on Groq (qwen) | `7a3031b` |
+| 09-17 → 09-21 | Track A, Phase 7 | Dagster, presentation, CI green via `ci-verify` branch | `1de4ef9` |
+| 09-21 | Maintenance | Groq → `gemini-3.5-flash-lite`; eval re-run | `b0ce0e4` |
+| \~09-21 → 09-22 | Track B, Phase 8 | Terminal console; `session_source` field; → `gemini-3.1-flash-lite` | `53be19a` area\* |
+| 09-22 → 09-23 | Track B, Phase 9 | Bat bot; four dormant chat-feature bugs fixed | `48e7b04` |
+| 09-23 | Track B, Phase 10 | Counterstrike finale, Batanalytics dashboard, orphan-row finding | `5fc91b1` |
+| 09-25 | Track C planning | Re-plan to GCP + kind; handoff rewritten | `b439944` |
+| 10-08 | Track B change | Bat bot becomes the payload for any cleared run; concurrent-finale collision found and fixed | uncommitted |
+
+\*The Phase 8 + model-swap commit and the ST06 lint fix are not hashed in the sources; `53be19a` is the ST06-era commit named in the CI investigation.
+
+### Part 1 — Concept, positioning and design (before \~09-11)
+
+The project became a fully local data-engineering pipeline whose LLM infers the attacker from behavior alone and is scored against ground truth. \[A\]
+
+#### Concept
+
+- **Idea (Jong):** pick a Batman villain, run a simulated attack against a honeypot, and have an LLM decide whether Batman intervenes.
+- **Architecture correction:** the honeypot absorbs the attack and emits telemetry; the warehouse is an analytics sink, not a router.
+- **Core evaluation idea:** never tell the LLM which villain attacked. Villain stats shape behavior; the model's guess is scored against ground truth. This became the evaluation harness.
+- **Villain data:** akabab/superhero-api (static CDN JSON, MIT). superhero-api.com rejected as slow and unreliable.
+
+#### Positioning
+
+- **Goal:** a repo AI sourcing tools (SeekOut, Eightfold) index well. They read repo metadata, so tool names go in the description, topics and the first README paragraphs; commit steadily.
+- **Real gap:** data engineering, Jong's specialty, had no portfolio project. Audience includes internal Booz Allen recruiters and leads.
+- **Consequences:** add dbt (staging → intermediate → marts), dbt tests as the quality layer, an orchestrator, and deliberate mess in the generator. The LLM is a downstream consumer, not the headline.
+- Existing repos reframed: the chord chart app is a document-to-warehouse ETL pipeline; the SQL art repo shows advanced SQL.
+
+#### Stack decisions
+
+| Decision | Rationale |
+| --- | --- |
+| Build locally first; no AWS account yet | Trial clocks start at signup; personal account avoids IP questions |
+| Snowflake dropped; DuckDB | Must keep running after any trial expires; Databricks covers the warehouse story elsewhere |
+| Redpanda (Kafka API) instead of Firehose | Real sub-second streaming, at-least-once semantics, no account |
+| Dagster instead of Airflow | Native dbt asset lineage; Airflow moves to the Kubernetes repo |
+| Terraform + Kubernetes in a separate project (`k8s-data-platform`) | Keeps batcave-ids pure data engineering |
+
+Cost research at the time: EKS control plane about $73/month, Kinesis about $11/month per shard, MWAA several hundred a month. A correction noted that GKE's $74.40/month credit covers only the management fee, not nodes. The missing-AWS gap was flagged, not resolved.
+
+#### Design refinement
+
+- **Roster:** 12 villains, checked against the live 563-character dataset. Clayface and Mad Hatter are absent; Man-Bat excluded (“wings aren't conducive for a keyboard”). All six stats used, since four stats left Riddler and Two-Face only 12.0 apart. Seed: `transform/seeds/villains.csv`.
+- **Behavior model:** Layer 1 derives traffic shape from stats; Layer 2 adds one lore signature per villain (Riddler's riddle parameters, Two-Face's duplicates, Penguin's IP rotation, Poison Ivy's growing bodies). Five archetypes; tiered scoring exact / top-3 / archetype.
+- **Kill chain:** Reconnaissance (narrated by Lex Luthor), Network Intrusion, Initial Exploit, Lateral Movement, Action, mapped to real MITRE ATT&CK IDs. Payload is a bat bot; the finale targets the villain's machine inside a persistent SIMULATION frame, never a real fullscreen takeover. A consent notice discloses that chat text is stored.
+- **Technique catalog:** `transform/seeds/techniques.csv`, 23 techniques, weights summing to 1.0, observability 7 high / 7 partial / 9 low.
+- **Observed/truth boundary:** features split into `int_session_features_observed` (`triage_input`) and `int_session_features_truth` (`ground_truth`). `assert_no_ground_truth_leakage` is a lineage test over the dbt manifest, since a column-name check is defeated by a rename. Recall is reported by observability tier, turning a weak number into a coverage-gap analysis.
+- **Phasing:** local minimal UI → enhanced UI → optional cloud, which became Tracks A / B / C. `docs/07` (headless engine) split from `docs/08` (UI) so UI isn't built during Track A.
+- **Claude Code setup:** `opusplan`; `/model opus` for the separability loop and the boundary split. Fable 5.1 skipped because its safeguards redirect cybersecurity-heavy content.
+
+### Part 2 — Track A, Phases 0–5 (\~09-11 → 09-17)
+
+Phases 0–5 built the headless pipeline end to end, finishing with a dbt layer that matched the Python harness exactly (`max_delta = 0`). Source: \[A\], as reported by Claude Code.
+
+#### Phase 0 — Scaffolding
+
+- Seven spec conflicts (A–G) resolved. The important one: the JiveRepo root `.gitignore` had an unanchored `data/` rule that silently ignored `Batcave_IDS/data/`. Fixed with a local override, verified with `git check-ignore -v`; the shared root file was left alone.
+- Sample data uses a `sample-*` filename at a real `dt=`/`hour=` path (a `sample/` directory would break Hive partition inference). A placeholder is committed so the `.gitignore` negation is proven continuously.
+- Running `dev-reset` showed it would delete the committed sample; fixed.
+- CI path-scoped to `Batcave_IDS/**`. `pre-commit` added. Rule set by Jong: no push until the local version works.
+
+#### Phase 1 — Honeypot and event contract
+
+- FastAPI + Uvicorn, sharing Pydantic with envelope validation; API docs disabled; Kafka producer created once at startup.
+- Gap-based sessions (continue while the gap is under 120 s). Invented headers `X-Client-Ts`, `X-Sim-Delay-Ms`, and `X-Forwarded-For` (trusted only when `HONEYPOT_TRUST_FORWARDED_FOR` is on).
+- `attempt_id` added as nullable from day one. Result: zero field-level corrections against `docs/02`; 23 tests.
+
+#### Phase 2 — Technique catalog and stage machine
+
+- All 23 ATT&CK IDs verified live. MITRE renamed TA0005 “Defense Evasion” to “Stealth” and added TA0112 “Defense Impairment”.
+- Computed gates showed Killer Croc cannot pass stage 3 and Ra's al Ghul fails `privesc_exploit`'s power gate; the narrative changed, not the thresholds.
+- New `produces_traffic` column: 8 low-tier techniques leave no HTTP evidence at all; `valid_accounts` leaves evidence that blends in.
+- A missing healthcheck had hidden a crash-looping honeypot; the first healthcheck then polluted `attack.events`. Both fixed.
+
+#### Phase 3 — Villain behavior, separability, pathologies
+
+- Session continuity moved to a honeypot-minted cookie plus gap logic, since IP and UA rotation split sessions.
+- Separability harness written as SQL over DuckDB (liftable into dbt), with N-run averaging and effect size as the headline.
+- Calibration: observed success 0.234 vs computed 0.418, because `detected` consumed about 48% of attempts. Fixed; gap 0.006, intelligence ↔ detection r = −0.957.
+- **Joker 405:** non-standard HTTP methods were rejected without an event; a silent-drop audit was added. (Part of this defect survived; see Phase 8.)
+- Request budgets fixed so volume spans 5–46 attempts. Two-knob timing: request budgets plus a `time_scale` idle-gap compression factor.
+- Pathologies corrupt the observed stream only. `attack_run` became a fifth event kind, linked by `X-Run-Id`. `runs = 12`; all ten pathologies present across 144 sessions and 2,592 request events.
+
+#### Phase 4 — Consumer and landing
+
+- Explicit pyarrow schemas (an all-null batch otherwise infers type `null`). Temp-file-then-rename writes; quarantine envelope; unknown drift fields landed as strings.
+- Restart exercise: a 92-row batch with no committed offsets replayed to 184 rows, proving at-least-once.
+- A stale LocalStack note the chat asked to remove never existed (confirmed by grep and `git log -S`). 137 tests.
+
+#### Phase 5 — dbt transformation layer
+
+- Typed empty `stg_botchat_turns` and `stg_counterstrike_events` built now so the triage input contract holds across tracks. This dormant chain later carried four bugs (Phase 9).
+- The harness SQL was split at the observed/truth boundary; lifting it unchanged would have leaked attempt-derived features.
+- Bugs found: `is_valid_json` rejected 43 of 59 valid bodies; traversal and injection matchers overlapped on `/etc/passwd`; calibration needed a 3-sigma binomial band (gap 0.0038).
+- 4 of 23 techniques were never reached, because selection always took the first row. Fix committed to Phase 6.
+- Results: harness ↔ dbt `max_delta = 0` across 17 features × 144 sessions; reconciliation exact; the leakage test was shown to fail when broken on purpose. `requests_per_min` sat at its 600 cap for 132 of 144 sessions.
+
+### Part 3 — Phase 6: scoring, triage and evaluation (09-17)
+
+Phase 6 delivered threat scoring, a rule-based baseline and LLM triage; the baseline beat the LLM on attribution, and the most useful LLM behavior was calibrated uncertainty. Sources: \[CC1\] §3.1–3.6, \[A\] #22.
+
+#### Secrets first
+
+- A live Groq key sat in plaintext in untracked, unignored `Batcave_IDS/api.txt`.
+- `api.txt`, `*.key`, `*.pem`, `credentials*`, `secrets*`, `*token*` added to `.gitignore` (`79b9a0e`). History checked with `git log --all --full-history` and `git log -S`: never committed. Key moved to `.env`; rotation agreed.
+
+#### Part A — debts paid
+
+- Technique selection randomized with `rng.shuffle` at stage entry; a many-seed coverage test fails without it (`537bc73`). 23 of 23 techniques now attempted.
+- Corpus regenerated at `time_scale = 0.2` (0.1 is exactly the noise floor). Cap saturation fell from 132/144 to 71/156 sessions.
+- Three `separability.py` bugs (`ecfef68`): an undeserializable-message crash (fixed in a sibling harness in Phase 3, never propagated); `time_scale` never passed through, so every corpus recorded 1.0; and a self-introduced **264-session contamination** from 120 real plus 144 unrelated sessions. Caught by an implausible count, not a test.
+- Two-Face dbt test scoped to traffic-producing sessions, plus `assert_twoface_test_is_not_vacuous` (28/33 qualify) (`4d51ebc`).
+- New ablation shows 0/66 load-bearing pairs for both `error_ratio` and `wasted_request_ratio`, but it's confounded (selection and clock changed together). Both features weighted at face value (`0cdc7ae`).
+
+#### Parts B–D — score, prompt, baseline, marts
+
+- `mart_threat_scores` with eight weighted components (`f33f6a7`). Range 14.78–70.57; only 7 of 12 villains ever cross the threshold of 60 (Catwoman mean 33.2).
+- sqlfluff's ST06 autofix moved columns away from their comments; handled with scoped `noqa`, never the autofix.
+- Prompt v1 never exposes `observability` (`57022bb`). `request_body` added to `fct_attack_events` (`a501806`). Groq client with retry, fence stripping, one repair retry, and `parse_failed` instead of raising (`5fc9841`).
+- Baseline: nearest-centroid in z-scored feature space plus hard discriminators (`d2091a8`). The Two-Face discriminator fired on 143 of 381 sessions (about 28 real), because Croc's retries look the same; dropped. Exact accuracy on the full corpus rose from 29.4% to 42.8%.
+- 11 of the baseline's 15 archetype matches are automatic, since its archetype is looked up from its own villain guess.
+- Evaluation marts `fct_intervention_orders`, `fct_triage_evaluations`, `fct_technique_evaluations`, `mart_detection_coverage` (`955104a`). Stratified sampling (`make triage-eval-sample`, 3 per villain) kept separate from the production threshold (`4c288a0`).
+
+#### The Groq model saga
+
+| Attempt | Model | Outcome |
+| --- | --- | --- |
+| 1 | `llama-3.3-70b-versatile` | 404; no longer served |
+| 2 | `openai/gpt-oss-20b` | JSON-validate failures; reasoning tokens exhausted the 200k/day cap; 0/36 valid parses |
+| 3 | `qwen/qwen3.8-27b` | Completed; hit the 1,000 output-tokens/minute cap repeatedly |
+
+- qwen on 36 sessions: exact 16.7%, top-3 36.1%, parse failures 27.8% (4 rate-limit, 6 genuine). Full comparison in [Reference](#reference).
+- **Strongest finding:** qwen was right on Killer Croc in both sessions that got a real response, and answered `unknown` at 0.45 confidence on Ra's al Ghul, naming the missing signatures. The baseline was 0/3 on both.
+- Write-up committed unedited with Jong's framing (`0f9f031`, `d0ce845`, `7a3031b`). One commit swept in more than its message described; left as is.
+
+### Part 4 — Phase 7: orchestration, presentation and CI (09-17 → 09-21)
+
+Phase 7 wired Dagster end to end with zero credentials, rewrote the README around decisions and limitations, and proved CI green through one authorized push. Sources: \[CC1\] §3.7–3.10, \[A\] #23–#24.
+
+#### Starting state
+
+- `orchestration/` was empty; four Makefile targets (`reconcile`, `coverage`, `docs`, dbt half of `test`) were stubs, including one the README Quickstart advertised. Un-stubbed and verified (`2144294`).
+- CLAUDE.md's CURRENT POSITION still said Phase 5 and claimed “19 reachable” techniques.
+
+#### Decisions
+
+| Question | Decision |
+| --- | --- |
+| Where findings live | New `docs/09-engineering-log.md`, by finding; README points to it |
+| Charts | Coverage chart as hand-written SVG; Jong captures Dagster and Redpanda screenshots |
+| CI | Push a temporary `ci-verify` branch, fix until green, delete it (Jong overruled “verify locally”) |
+| Asset names | Keep dbt model names; explain in docs/01 |
+
+#### Dagster layer (`4d63f9f`)
+
+- dbt graph split as `dbt_upstream` → Python triage asset (`AssetKey(["triage","raw_triage_predictions"])`) → `dbt_evaluation`; selections verified disjoint and complete (4 + 31 = 35 nodes).
+- DuckDB single-writer lock handled three ways: in-process executor, a pool of 1, and a run coordinator allowing 1 run.
+- Fixes along the way: removed `from __future__ import annotations` (broke context typing); moved run limits to `concurrency.runs`; used `dagster job execute -j batcave_pipeline` because Windows globbed `--select '*'`; added `dagster-webserver` 1.13.22 as a pinned runtime dependency; gitignored `DAGSTER_HOME` state except `dagster.yaml`.
+- Zero-credential run succeeded with `.env` moved aside (73 upstream nodes → baseline-only triage → 4 downstream models).
+- **Contamination #1:** that run added 4 sessions to the pinned 36-session eval set; the coverage chart showed 87.3% instead of 89.7%. Caught because the number disagreed with the docs. Sessions removed, marts rebuilt.
+
+#### Presentation (`4b0fa0a`)
+
+- Decision log and honest limitations placed before results; `generate_coverage_chart.py` + SVG; `docs/09` started with 11 findings; a second exercise in `docs/exercises.md`.
+- Jong's draft said two techniques were structurally unmeasurable; only `deploy_batbot` could be substantiated, and Jong confirmed one.
+
+#### CI — the one authorized push
+
+- The workflow never ran `dbt test`; a `dbt build` against the committed sample was added and proven in a clean `git worktree`: 231 pytest, dbt 77/77, leakage test 11/11 (`05ded2b`).
+- Run 1 failed at setup: `astral-sh/setup-uv@v10` isn't a real tag; pinned `v10.1.0` (`f55b48f`).
+- A force-push triggered nothing, because the `paths:` filter ignores workflow-only changes; added `workflow_dispatch` (`f4e5306`).
+- Run `35288537225`: all three jobs green. `ci-verify` deleted remotely and locally.
+
+#### Screenshot prep (`1de4ef9`)
+
+- The burst procedure was wrong: `TIME_SCALE=1` never outruns the 30 s flush. `TIME_SCALE=0.02` shows lag 0 → 322 → 0.
+- docs/01's “evaluation” lineage band doesn't exist; real groups are `raw`, `staging`, `intermediate`, `marts` (18, including eval), `triage`, plus seed singletons.
+- Track A closed at 102 commits.
+
+#### Git housekeeping (09-17)
+
+- `end-of-file-fixer` failed commits, once with a stash conflict; re-staged, and `--no-verify` used for whitespace-only commits.
+- The steady VS Code “Git” output is background polling, not an error. `.github/workflows/` lives at the monorepo root.
+
+### Part 5 — Groq → Gemini swap and close-out (09-21)
+
+Groq was removed entirely for `gemini-3.5-flash-lite`; schema-constrained output cut parse failures from 27.8% to 0%, but the model stopped saying `unknown` (0 of 36). Recorded as a trade, not a win. Sources: \[CC1\] §3.11–3.12, \[A\] #25–#26. Committed by Jong as `b0ce0e4`.
+
+#### Why and how
+
+- **Trigger (Jong):** Groq fails behind his VPN, and its free-tier limits caused the earlier infra parse failures.
+- **Decisions (Jong):** remove Groq; re-run the same 36 sessions; keep qwen as labeled history; show numbers before any doc changes.
+- Doc summaries described `client.interactions.create()`; the installed `google-genai` 2.24.0 has no such attribute. Real call is `client.models.generate_content(...)`. Caught by inspecting the package before writing code.
+- `http_options.timeout` is milliseconds. Retries catch both `APIError` and raw `httpx` errors, since a VPN drop has no HTTP response.
+- `TriageOutput` Pydantic schema passed as `response_schema`. Villain slug and `attack_id` left unconstrained so hallucination stays measurable.
+- `gemini-2.5-flash-lite` returned 404 (“no longer available to new users”). `thinking_budget=0` returned an opaque 400 on 3.5, isolated by testing each parameter alone; omitting `thinking_config` already gives zero thinking tokens.
+
+#### Findings
+
+- Mean confidence 0.84 even on wrong answers; about 3,733 input / 423 output tokens and 1.8 s per call.
+- The Croc / Ra's al Ghul result did not repeat: both 0/3, every Croc session called Bane.
+- One Two-Face → Killer Croc miss, reasoned from auth failures rather than duplicate paths; recorded as related, not a third confirmation.
+- Villain slugs missing their numeric prefix appeared under both models: a validation-layer property.
+- `CLAUDE.md` turned out to be gitignored (with history from before that); edits stay local.
+
+#### Close-out and contamination #2
+
+- `make coverage`, `make eval` and `dagster definitions validate` run via the literal targets; no `GROQ` references left in compose or CI.
+- A zero-credential `make triage` added the same 4 sessions to the eval set (72 → 76 rows). Restored; numbers back to 66.0 / 5.6 / 89.7.
+- **Root cause:** both selectors are correct; `raw_triage_predictions` has no run or snapshot ID, so any selector extends whatever the table holds. Logged in docs/09 with a pointer at `_select_sessions()`. This later became Phase 12.
+
+#### Track B handoff
+
+- Start Track B in a new chat and Claude Code session; stay on `opusplan`, `/model sonnet` for straightforward assembly. Artifacts: `batcave-ids-track-a-handoff.md` and a kickoff prompt.
+
+### Part 6 — Track B, Phase 8: terminal console and the gemini-3.1 swap (\~09-21 → 09-22)
+
+Phase 8 added a human-driven console over the same stage machine, with events indistinguishable from headless runs and zero dbt model changes; the default model then moved to `gemini-3.1-flash-lite` for cost. Source: \[C1\] §1–3.
+
+#### Conflicts resolved before planning
+
+| Conflict | Decision |
+| --- | --- |
+| docs/08 wanted stage-0 recon rows; no stage-0 techniques exist | Luthor's bullets are narrative only, citing ATT&CK IDs in prose |
+| `parameters` is `{}` everywhere and read by nothing | Console records player choices there; no effect on probability |
+| 120 s session gap breaks under human reading time | Gap raised to 900 s for the console stack via `SESSION_GAP_SECONDS` |
+| Free retry/pivot vs `failure_tolerance` stalls | Player chooses within the envelope; UI shows remaining tolerance |
+
+- `detected` neither advances nor counts as failure, so repeated detection loops toward `MAX_ATTEMPTS` (400). Phase 8 only shows a detected tally and attempt counter; whether `detected` should count against tolerance is deferred.
+- A browser can't reach Kafka or own the honeypot cookie, so a console backend is mandatory; docs say so.
+
+#### `session_source` field
+
+- New `AttackRunEvent.session_source` (`headless` | `console`), record-only, on the ground-truth side like `timing_compression_factor`. Separability consumers can exclude console runs while `int_session_features_observed` keeps them.
+- Old sample rows read as `NULL` via `union_by_name=true`; staging coalesces to `headless`. No sample regeneration needed.
+
+#### Architecture
+
+- `services/simulator/machine.py`: a resumable `StageMachine`; the headless runner becomes an autopilot driver over it. One implementation, two drivers.
+- The RNG draw order had to survive the extraction; a characterization test was green before refactoring. A 12-villain × 5-seed before/after diff found zero mismatches after fixing one misplaced draw.
+- `services/console/` FastAPI backend on port 8090 (host, `make console`); `console/` static SPA on 8091 (`make console-web`). A persistent SIMULATION frame; no `requestFullscreen` anywhere, enforced by grep.
+- Verified live: a 168.8 s idle survived; a 21-field diff between console and headless event shapes was empty (re-run on Ra's al Ghul).
+
+#### Joker's absurd HTTP methods (pre-existing Track A bug)
+
+- Joker draws from `BREW`, `PROPFIND`, `WHACK`, `MEOW`, `SMITE`. Uvicorn's parser rejects all but `PROPFIND` at the wire, before honeypot code runs.
+- Impact: 82 of 416 expected request rows missing across 296 attempts (about 20%), present since Phase 3. Confirmed with a raw-socket test.
+- Not fixed inline, and not filed as a known limitation. Scheduled as its own maintenance phase: verify replacements at the socket level, regenerate, keep before/after numbers.
+
+#### Model swap to gemini-3.1-flash-lite
+
+- Motivation: cost. Pinned to the original 36 session IDs. 3.1 accepts `thinking_budget=0`.
+- A real trade: exact 13.9% → 27.8% and archetype 30.6% → 44.4%, but technique precision 71.4% → 60.9%, high-tier recall 66.0% → 55.7%, and malformed slugs 2 → 6. Ra's al Ghul 1/3 (first hit under any model); Croc still 0/3.
+- A 3-session corpus change shifted the baseline's centroid reference; `classify_techniques` was byte-identical, so the comparison was not contaminated.
+- **Contamination #3:** the missing snapshot ID bit again mid-verification, caught by row counts.
+- docs/04 gained “Why gemini-3.1-flash-lite is the default”; docs/06 gained a Maintenance section with Phase 12 (snapshot identity). Committed with Phase 8 as one commit; the pre-commit hook fixed two missing trailing newlines first.
+
+#### CI fix #1 — ST06 column order
+
+- `sqlfluff` ST06 failed on `stg_attack_runs.sql`: the `session_source` coalesce sat among passthrough columns. Four-line reorder; dbt 79/79; distribution unchanged (console 2, headless 409). This reorder later caused the Phase 10 binder error.
+
+### Part 7 — Track B, Phase 9: bat bot (09-22 → 09-23)
+
+Phase 9 shipped the consented 3–5 turn bat bot, and its first real data exposed four dormant formula bugs in Phase 5 dbt code. Committed as `48e7b04` (2026-09-23 00:53). Sources: \[C1\] §4, \[CC2\] §1–2.
+
+#### Decisions (three plan rounds)
+
+| Topic | Decision |
+| --- | --- |
+| Event grain | Two `chat_turn` rows per round (`speaker` bot / user) sharing `turn_number`; nulls mean “not applicable” |
+| Architecture | Console backend publishes `chat_turn`; honeypot untouched |
+| Trigger | `deploy_batbot` is an ordinary stage-4 option with no hint; checkpoints drive it deliberately |
+| Signals | One deterministic, versioned keyword module: `engaged = (not refused) and bool(flags)` |
+| Turn count | Rapport → 1–3 probes → reveal; engagement-driven; floor 3, hard cap 5 enforced in code |
+| Zero credentials | Only `bot_text` is scripted; signals still come from real input |
+| Sample | Every field copied raw except `user_text`, nulled in the copy query |
+| Test | `assert_no_user_text_in_sample.sql` upgraded in place to read the committed Parquet |
+
+#### Build
+
+- `services/console/batbot.py`, `prompts/v1/batbot_system.md`, 15 deterministic tests (cap on “always engaged”, floor on “always refused”, `engaged` truth table).
+- `/batbot/start` and `/batbot/reply` endpoints; a `deploy_batbot` success now sets `batbot_pending` instead of ending the run. Non-dismissible consent panel and chat screen.
+- `user_text` is selected in exactly one model, `stg_botchat_turns.sql`. It persists in the local, gitignored warehouse but never reaches a mart or the committed sample. docs/02 now states that scope precisely.
+
+#### Bugs found on real data
+
+| # | Bug | Fix / evidence |
+| --- | --- | --- |
+| 1 | Stale consumer image landed `chat_turn` as drift strings | `docker compose build consumer` |
+| 2 | `chat_turns_completed` counted rows | `count(distinct turn_number)`: 7 → 4 |
+| 3 | `probe_engagement_ratio`: NULL fell into the CASE `ELSE`, counting bot rows | Filter to user rows: 1.0 → 0.667 |
+| 4 | `probe_engagement_ratio` ignored the `engaged` rule | SQL mirrors the Python predicate, with a cross-reference comment |
+| 5 | `intent_flags_triggered` counted rows, right by coincidence | `sum(json_array_length(...))` |
+| 6 | `choose_sessions()` ignored chat coverage | New highest-priority sort key |
+| 7 | `stg_botchat_turns` had no dedup | Existing `row_number()` pattern plus tiebreak `(user_text is null) asc`; 21 → 14 rows |
+
+- The dedup is a missing instance of the Phase 4/5 pattern, not a new one. `chat_turn` needs the third tiebreak because it's the first kind with an excluded column, so its sample copy isn't byte-identical.
+- Adding `engaged` as a landed column was rejected as scope creep; the duplication is accepted and noted in docs/09.
+
+#### `bot_text` echo risk
+
+- `user_text` redaction is airtight, but `bot_text` can repeat what the player typed into the public sample.
+- Mitigated three ways: a consent-notice sentence explaining why, a docs/02 scope note, and a hand-check of `bot_text` on every sample regeneration. A scrubber was ruled out.
+
+#### Result
+
+- 260 pytest, dbt 79/79 re-confirmed after the dedup fix; checks re-run: `user_text` on one model only; 0 non-null values in 7 sample rows. Verified on both the Gemini and zero-credential paths.
+- Commit first failed `ruff-check` on import order in `test_consumer_schemas.py`; fixed and re-committed.
+
+### Part 8 — Track B, Phase 10: counterstrike finale and Batanalytics dashboard (09-23)
+
+Phase 10 closed Track B: a finale that accuses whoever the triage model names (verified with a real wrong accusation) and a seven-panel Streamlit dashboard. Committed as `5fc91b1` (2026-09-23 19:20). Sources: \[C1\] §5, \[CC2\] §3–12.
+
+#### Top finding: orphaned triage predictions (contamination #4)
+
+- `raw_triage_predictions` held 72 orders / 36 sessions; 16 orders (8 sessions) were orphans absent from `fct_attack_runs`, silently dropped by an inner join.
+- **Published numbers were correct as measured:** predictions were written 09-22 13:40–13:41; the orphaning commit landed about 9 hours later. They are no longer reproducible: `make eval` now reports n=28.
+- **Root cause (confirmed with `git log --diff-filter=D`):** `48e7b04` deleted the `dt=2026-09-16` sample files during regeneration, and the sample was the only surviving copy of those sessions. Phase 9's new sort key makes recurrence more likely.
+- Landed now: a docs/09 entry, a docs/04 reproducibility note, and Phase 12 bumped to “due, not backlog”. Underlying fix still in Phase 12.
+
+| Source | n | exact | top-3 | archetype |
+| --- | --- | --- | --- | --- |
+| baseline, published | 36 | 36.1% | 77.8% | 44.4% |
+| baseline, today | 28 | 32.1% | 78.6% | 42.9% |
+| llm 3.1, published | 36 | 27.8% | 50.0% | 44.4% |
+| llm 3.1, today | 28 | 32.1% | 50.0% | 50.0% |
+
+#### Decisions
+
+| Topic | Decision |
+| --- | --- |
+| Finale data path | Async pre-warm with an in-fiction “analyzing” beat; bounded stages and a real failed state. In-process feature computation rejected as two sources of truth |
+| Console predictions | Stored normally; `session_source = 'headless'` filter at the eval boundary, with printed total / excluded / dropped counts |
+| Threshold | Console sessions (max score 50.16, threshold 60) get a single-session triage path; `triage_console_session` refuses headless sessions |
+| Event grain | One counterstrike event per readout line; attribution on the SUSPECT line only (Jong overrode the agent) |
+| Remediation | `mitigations.csv` seed, 23 techniques only |
+| Ground-truth panels | `retry_ratio` / `pivot_ratio` labeled “(ground truth)” in the UI itself |
+
+#### Build
+
+- `console_triage.py`, `counterstrike.py` (11-line script, 4-line degraded script; `T1561.002` wiper, `T1529` shutdown), and `finale.py` states pending → ingesting → transforming → scoring → attributing → ready | failed.
+- Fixes during build: tests spawned real pipelines (new `finale_runner` seam); `read_parquet` raises on an empty glob (`glob()` first); status endpoint treated dicts as objects; `stg_counterstrike_events` dedup (no third tiebreak needed).
+- Mitigation seed from each ATT&CK page; four techniques genuinely have none (T1056, T1113, T1123, T1125). `mart_remediation` tagged `ground_truth`. dbt 82/82.
+- Dashboard: Streamlit 1.64.0, 7 panels, palette validated; `AppTest` ran clean; pytest 281.
+- `counterstrike` was missing from `sample_partition.py`'s `EVENT_KINDS`; added with a sort key. Regenerated sample: 377 rows including 11 counterstrike; dedup 44 → 33.
+
+#### DuckDB concurrency — an assumption disproved
+
+- The docs said a read-only dashboard connection “briefly blocks” behind a writer. A cross-process test on Windows showed an immediate `IOException` instead.
+- Decision (Jong): bounded retry on that exception only (5 attempts, 0.5 s backoff), then “warehouse busy”. A lock file was rejected as disproportionate. Docs 01, 05 and 08 corrected.
+- Verified both orderings: reads recovered in 1.27 s and 1.25 s; a 10 s writer produced a clean failure at 2.59 s.
+
+#### Non-deterministic CI binder error
+
+- `Binder Error: Column "session_source" ... cannot be referenced before it is defined` in CI, not reproducible locally.
+- Identical SQL passed in a later run with identical versions (`dbt=1.12.4`, `duckdb=1.11.0`), so version drift is ruled out. The ST06 reorder had created the fragile forward-alias pattern.
+- Structural fix: `session_source` computed in a `typed` CTE, passed through by the outer SELECT. dbt 82/82; distribution unchanged (console 13, headless 397); sqlfluff clean. Exact binder mechanism not pinned down.
+
+#### Verification (re-run at Jong's request, with fresh evidence)
+
+- Real wrong accusation: Poison Ivy played, Ra's al Ghul accused at 0.9.
+- Bare `make triage` selected exactly the 17 sessions above threshold, 0 console.
+- Counterstrike field placement: four violation queries over 44 rows, all 0.
+- Eval boundary printed `76 / 4 / 16`, matched by hand; excluded and orphaned sets disjoint.
+- All 7 panels showed real content; charts checked by asserting on their exact queries, since `AppTest` can't read Altair data.
+- Three failure paths forced live (no landing, broken dbt, missing key falls back to baseline); all degrade cleanly.
+
+#### Latency and tooling
+
+- Finale latency cut from about 40–50 s to 10.1 s. Measured first: the 30 s consumer flush dominated. `make console` now sets `CONSUMER_FLUSH_INTERVAL_S=3`; `finale.py` runs `dbt run` on a 17-model slice; polls cut to 1 s.
+- `make dashboard` target added (port 8501).
+- Jong's manual pass: ports 8090 and 8501 were held by earlier verification instances (identified with `Get-CimInstance`), and the SPA is on 8091. A stage-4 clear without the bat bot is expected; only `deploy_batbot` delivers it.
+- The frontend was verified through the HTTP API, not in a browser; the commit message says so.
+- Commit hit `ruff-format` (8 files), reviewed and re-staged. A `git add -A` during that fix swept in changes from another project in the monorepo (see open items).
+
+### Part 9 — Track C re-plan: GCP and kind (09-25)
+
+Track C is now a single GCP path funded by the $300 / 90-day trial, integrated first on kind, living as a subfolder of `Batcave_IDS`. Committed as `b439944` (2026-09-25 20:25). Sources: \[CC2\] §13, \[C1\] §6, \[A\] #27.
+
+#### How the plan evolved
+
+1. **Original:** AWS (Lambda → Firehose → S3 → Glue → Athena), then Kubernetes moved to a separate `k8s-data-platform` repo with free-control-plane options (DigitalOcean, Vultr, Linode). \[A\]
+2. **First GCP revision:** zonal Standard GKE, Spot VMs only for Airflow task pods, Workload Identity for logs, Gateway API instead of retired ingress-nginx, DNS-based control-plane endpoint (IP allow-lists break on VPN changes), `make verify-destroyed`, and an AWS equivalents table. \[A\]
+3. **Final re-plan (09-25):** the decisions below. \[CC2\]
+
+#### Decisions
+
+| Topic | Decision |
+| --- | --- |
+| Cloud | GCP only; kind locally; trial treated as a hard ceiling |
+| Orchestrator | Airflow, KubernetesExecutor, thin DAG of `KubernetesPodOperator` tasks running the batcave-ids image; Dagster stays local |
+| Data plane | Same stack; storage in Cloud Storage via the FUSE CSI driver and Workload Identity; no Pub/Sub or BigQuery |
+| Scope | Lean core; Gateway API with domain/TLS and removing Cloud NAT are stretches; UI via port-forward |
+| Code home | Subfolder of `Batcave_IDS` (same code, no version skew); one-way dependency |
+| Phasing (agent, flagged) | C0–C6, integration on kind (C2) before any spend; system pool e2-standard-4, to be measured on kind |
+
+#### Verified trial facts (free-program page, updated 2026-09-24)
+
+- $300 over 90 days, then resources stop, then a 30-day grace period. No quota increases, GPUs, Marketplace or Windows VMs.
+- The credit can't pay for Gemini API usage in AI Studio.
+- No fixed vCPU cap is listed any more; the region's CPUS quota binds. (This supersedes the “8-vCPU” figure in \[A\].)
+- Always Free covers one zonal or Autopilot GKE cluster's management fee, 5 GB-months Cloud Storage, 0.5 GB Artifact Registry, 2,500 Cloud Build minutes, and more.
+- The GKE pricing page couldn't be fetched, so the $0.10/hr fee and $74.40/month credit remain unverified.
+- Corpus: `data/raw` 8.1 MB, `warehouse.duckdb` 118 MB, well inside the free allowance.
+
+#### Gotchas handed to the next agent
+
+1. The consumer's `.tmp` + `os.replace` write isn't atomic over Cloud Storage FUSE on a flat-namespace bucket.
+2. Never open DuckDB read-write over FUSE.
+3. `raw_triage_predictions` can't be rebuilt; persist it on a PVC and copy it to the bucket; run warehouse tasks sequentially.
+4. `uv sync --no-dev` pulls in Dagster and Streamlit, bloating every image.
+5. Keep the 30 s flush in the cloud; Class A operations are the allowance a workload can exhaust.
+
+#### Changes made
+
+- `k8s-data-platform/HANDOFF.md` rewritten: read order, decisions, reuse table, gotchas, architecture, FinOps Terraform defaults (zonal, 30 GB `pd-standard`, `deletion_protection = false`, managed Prometheus off, us-central1), teardown discipline, AWS mapping, verify-later list.
+- `CLAUDE.md` wrongly said `k8s-data-platform/` had moved to the JiveRepo root; it lives at `Batcave_IDS/k8s-data-platform/`. Corrected.
+- `.gitignore` narrowed from the whole folder to `HANDOFF.md` only, so deployment files will be tracked.
+- docs/06 Track C rewritten (50–70 hours; all-track total 120–165); docs/01, 05, README and root `ARCHITECTURE.md` reframed as an optional layer.
+- &#91;C1\] also produced a 7-step prerequisites checklist: create the project and link billing, enable APIs, install gcloud + kubectl + `gke-gcloud-auth-plugin`, hand-create a versioned GCS state bucket, a scoped Terraform service account (prefer Workload Identity Federation), a budget alert before the first apply, and record the trial expiry date somewhere durable.
+
+### Part 10 — The bat bot becomes the payload for any cleared run (10-08)
+
+Clearing stage 4 by any technique now delivers the bat bot, instead of ending on a bare “Run complete: CLEARED.” Verified live. A separate concurrency bug in the finale surfaced during the live run and was fixed the same day. Uncommitted as of this entry. Source: \[CC2\] (resumed 10-08).
+
+#### Why
+
+- **Jong's request:** the bat bot should be the payload for a successful attack. “Cleared” on its own is a weak reward for clearing the kill chain.
+- Until now, only a `deploy_batbot` success at stage 4 delivered it (Phase 9 decision 3; Part 8's manual pass noted this as expected). That limited it to villains whose intelligence clears the technique's gate (`min_intelligence` 40), and only when the player happened to pick it.
+
+#### Decisions
+
+| Topic | Decision |
+| --- | --- |
+| Trigger | Any stage-4 success sets `batbot_pending`. Consent, conversation, reveal and finale unchanged. A stalled run gets no payload. |
+| `deploy_batbot` technique | Kept unchanged, as an ordinary stage-4 technique (T1071). Jong first chose to remove it, then reversed once its reach was measured. |
+| Workflow | Plan stated before any code change, at Jong's request. |
+
+**Why removal was rejected:** it's one of the 23 catalog techniques. The corpus holds 426 attempts of it across 67 runs (76 successes, 19 rows in the committed sample), and `stg_attack_attempts`' `relationships` test to `stg_techniques` would fail on every one. Removing it would also mean regenerating the corpus, invalidating the published docs/04 numbers, and changing every “23” in the docs.
+
+#### Build
+
+- One branch in `services/console/app.py`'s `/attempt`: the `technique_id == "deploy_batbot"` check removed, so any stage-4 success sets `batbot_pending`.
+- Comments in `app.py`, `state.py`, `batbot.py` and `console/app.js` no longer name `deploy_batbot` as the trigger. `docs/08` describes the bat bot as the payload for a cleared run and says why `deploy_batbot` stays. `docs/09` has entries for both this change and the concurrency finding below.
+- Tests: the stage-4 helper clears stage 4 with any technique **except** `deploy_batbot`, so `test_clearing_stage_four_delivers_the_bat_bot_instead_of_finishing` proves the new route rather than the old one. The bat bot tests passed 10 out of 10 repeated runs against the unseeded RNG. pytest 281.
+
+#### Live verification
+
+1. **First run hit stale code.** A Ra's al Ghul session cleared stage 4 with `exfil_over_c2` and finished as “cleared” with no bat bot: the old behavior. Port 8090 was held by a console backend started during the 09-23 verification (PID 36440), still serving pre-change code. Restarting Docker doesn't touch it, since the console runs on the host. Stopped and restarted on current code.
+2. **The payload worked; the finale failed.** Poison Ivy cleared stage 4 with `screen_capture`; the bat bot appeared and ran five turns to reveal. The finale then failed with `dbt run failed (exit 2):` and an empty reason, rendering the degraded “ATTRIBUTION INCONCLUSIVE” readout. A second run (`audio_capture`) failed identically.
+3. **Clean run.** With finales serialized by the test script, Ra's al Ghul cleared stage 4 with `input_capture`; bat bot through reveal; finale ready in 11.0 s (ingesting 5.0 s). **The baseline accused Scarecrow at 0.9**: another real wrong accusation.
+
+#### Concurrent finales collide (found during live verification)
+
+- **Symptom:** `dbt run` exit 2 from the finale, while the identical command succeeded from a shell and from a `uv run python` process launched the same way as the console. Neither failing run appeared in `transform/logs/dbt.log`.
+- **Diagnosis:** every finished session starts its own finale, stalled ones included. In both failing runs, a stalled session finished seconds earlier. Its finale reached **ready**; the cleared session's finale, started while the first was still in its dbt run, **failed**. With finales serialized, the cleared session's finale succeeded. Two `dbt` processes on the single-writer DuckDB file (and, likely, the same `dbt.log` on Windows) can't run at once.
+- **Not caused by the payload change.** It's latent in Phase 10's design: finale pipelines aren't serialized across sessions. Phase 10's verification ran sessions minutes apart, so it never overlapped. A human who stalls and immediately plays again within about 10 s would hit it.
+- **Second gap:** `finale.py` keeps only stderr in the failure reason, but dbt writes its errors to stdout, so the reason was empty and the real error was lost.
+#### Fix (10-08, at Jong's go-ahead)
+
+- **Lock:** a process-wide `threading.Lock` in `finale.py` around the warehouse phases (dbt run, scoring, triage write). Finales are threads in one console process, so an in-process lock is enough. A queued finale shows TRANSFORMING... while it waits; the wait is bounded at 120 s, then it fails as “warehouse busy”.
+- **Landing check off the warehouse:** it uses an in-memory DuckDB connection. It only reads raw Parquet, and opening the warehouse read-write every second was a second collision path.
+- **Failure reason:** includes dbt's stdout, with ANSI color codes stripped.
+- **Tests:** three new tests in `tests/test_console_finale.py`: maximum concurrency of 1 across two finales, a bounded wait, and stdout in the reason. With the lock swapped for a no-op, the concurrency test fails (`assert 2 == 1`), so it isn't vacuous. pytest 284.
+- **Live, harsher than the original failure:** four sessions finished within 1.2 s (two stalled, two cleared through the bat bot), and all four finales hit the transform step together. All four reached **ready**, serialized at 13.1, 19.4, 25.5 and 32.0 s.
+- **Not covered:** another *process* holding the warehouse when a finale's dbt run starts, such as the dashboard mid-query or a hand-run `make transform`. The window is short, and the failure would now carry dbt's real error.
+- **Tooling note:** escape sequences in ad-hoc patch scripts were mangled by the shell layer. A regex escape was written as a raw ESC byte, and a test string's newline escape became a real line break. Both were caught and fixed, now by building those characters from byte values instead.
+
+### Part 11 — Code-vs-docs audit and its first fixes (12-08 → 12-13)
+
+A read-only audit (`docs/KICKOFF/SPEC.audit.md`) compared the code with the docs: 75 requirements, 27
+discrepancies, 18 open questions. Five decisions are implemented, with full accounts in docs/09:
+
+- The baseline uses a fixed, committed reference instead of centroids that included the scored session.
+- Raw `headers` are out of staging, and the `attempt_id` guard finds models by tag.
+- Negative `response_time_ms` is clamped to null, flagged, and still counted.
+- `invalid_body_ratio` is removed; it was 1.0 for every session.
+- Compose ports are loopback-only, unknown event kinds are quarantined, and the simulated delay is capped.
+- The console backend, its static page server and the dashboard also bind to loopback only.
+- The evaluation sample takes headless sessions only.
+
+Re-measured the same day on 36 sessions: baseline 33.3% exact, 80.6% top-3; gemini-3.1-flash-lite 22.2%
+and 44.4%. The published tables stand as measured; the new run is its own section in docs/04.
+Resolving names that lost their numeric prefix then moved the LLM to 30.6% and 52.8% on the same answers.
+Committed as `07fbc38` and `467312f`.
+
+The other eleven questions and 13 remaining bugs were decided the same day. The work is planned in
+`docs/KICKOFF/PLAN.audit-decisions.md`, steps 0-11, starting with Phase 12 snapshot identity. Also decided:
+- the four promised metrics get built
+- prompt v2 gets villain notes that match the simulator
+- console consent is checked in the backend
+- CORS is locked to the SPA
+- the consumer's crash paths quarantine instead of crashing
+
+No code has changed yet. Full account in docs/09.
+
+Step 0 (12-12): all 18 answers are recorded in the audit's new `<decisions>` block.
+
+Step 1 (12-12): each triage run writes its own snapshot and evaluation reads exactly one. `make eval`
+fails on orphaned orders instead of reporting a smaller n. This closes Phase 12.
+
+Step 2 (12-12): docs/04's triage trigger now matches the code (60 per run, re-triage allowed).
+
+Step 3 (12-12): the four promised metrics are built, from stored answers. Stage reconstruction is
+reported against both cleared and attempted stage, because the prompt never said which it meant:
+30.6% exact against 66.7%. The LLM's confidence is uninformative (+0.021).
+
+Honeypot parser (12-13): four of Joker's five absurd methods were never logged, as Phase 8 had
+recorded. The container now runs uvicorn with `--http h11`, replacing the planned method swap.
+The corpus has not been regenerated.
+
+Step 4 (12-13): prompt v2 states only what the simulator produces; most v1 villain notes and the
+powerstat table were wrong. v1 still renders byte for byte. v2 is unmeasured.
+
+Step 5 (12-13): docs/07 gets the code's detection formula in place of the Phase 2 one. Docs only.
+
+v2 input (12-13): the model is given HTTP method counts, and v2 defines "stage reached" as the
+highest stage attempted. Still unmeasured.
+
+Step 6 (12-13): the console backend refuses to open the bat bot without consent. Pathologies stay on in
+console sessions, now written down and tested.
+
+Step 7 (12-13): the unused `dagster-duckdb` dependency and the schema-registry port are gone. Verified
+on a second, isolated compose stack.
+
+Step 8 (12-13): Dagster's schedule and sensor are explicitly off, and stale statements about the
+akabab data, Makefile stubs and test locations are corrected.
+
+Step 9 (12-13): a bad field or empty message is quarantined instead of crashing the consumer, and the
+chat-features guard can no longer pass before its table exists.
+
+Step 10 (12-13): the console accepts only the SPA, survives a Gemini failure and frees finished
+sessions; bodies and replies are capped; the simulator and finale report their failures. `chat_turn`
+gains a `fallback` field.
+
+Step 11 (12-13): `make freshness` and a future-timestamp test now exist. The clock-skew pathology
+moves `received_at`, not `client_ts` as the plan said, so both leave the quarantined rows out.
+
+Plan finished (12-13): all twelve steps committed; pytest 403, `dbt build` 98/98. Prompt v2 is
+unmeasured. What is left open is listed in docs/09's closing entry.
+
+### Reference
+
+#### LLM results history (same 36 pinned sessions, as published)
+
+| Metric | Baseline | qwen3.8-27b (Groq) | gemini-3.5-flash-lite | gemini-3.1-flash-lite (default) |
+| --- | --- | --- | --- | --- |
+| Exact | 30.6% → 36.1%\* | 16.7% | 13.9% | 27.8% |
+| Top-3 | 77.8% | 36.1% | 41.7% | 50.0% |
+| Archetype | 41.7% → 44.4%\* | 36.1% | 30.6% | 44.4% |
+| Parse failures | 0.0% | 27.8% | 0.0% | — |
+| Technique precision / recall / F1 | 65.4 / 39.7 / 0.49 | 57.0 / 20.5 / 0.30 | 71.4 / 29.7 / 0.42 | 60.9 / — / — |
+| High-tier recall | 89.7% | 44.3% | 66.0% | 55.7% |
+| `unknown` answers | n/a | 8/36 | 0/36 | — |
+| Malformed slugs | n/a | 1 | 2 | 6 |
+
+\*Baseline moved between the 3.5 and 3.1 measurements because 3 new sessions shifted its centroid reference. Partial-tier recall is 0% for every source. Since Phase 10, `make eval` reports n=28 against the current warehouse.
+
+#### Commit map (current hashes)
+
+| Hash | Date | Subject |
+| --- | --- | --- |
+| `b439944` | 09-25 | Docs: Track C moved from AWS to GCP and kind |
+| `5fc91b1` | 09-23 | Phase 10: counterstrike, dashboard, orphan-row finding |
+| `48e7b04` | 09-23 | Phase 9: bat bot and dormant-model fixes |
+| `53be19a` | \~09-22 | Claimed dbt compatibility fix; ST06-era `stg_attack_runs` |
+| `b0ce0e4` | 09-21 | Model change qwen → gemini-3.5-flash-lite |
+| `1de4ef9` | 09-21 | Correct burst instructions and lineage group claim |
+| `f4e5306` | 09-21 | CI: `workflow_dispatch`; CLAUDE.md Phase 7 progress |
+| `f55b48f` | 09-21 | CI: pin `setup-uv` to `v10.1.0` |
+| `05ded2b` | 09-21 | CI: `dbt build` against the sample partition |
+| `4b0fa0a` | 09-17+ | README presentation, results chart, engineering log |
+| `4d63f9f` | 09-17+ | Dagster orchestration, zero-credential verified |
+| `2144294` | 09-17+ | Un-stub four Makefile targets |
+| `7a3031b` | 09-17 | Phase 6 checkpoint: LLM vs baseline results |
+| `d0ce845` | 09-17 | Two-Face / Killer Croc recurring confusion |
+| `0f9f031` | 09-17 | Pin working Groq model |
+| `4c288a0` | 09-17 | Stratified sampling for evaluation |
+| `955104a` | 09-17 | Evaluation pipeline and marts |
+| `d2091a8` | 09-17 | Rule-based baseline |
+| `5fc9841` | 09-17 | Groq client, parsing, repair retry |
+| `a501806` | 09-17 | Session context assembly |
+| `57022bb` | 09-17 | Prompt v1 |
+| `f33f6a7` | 09-17 | `mart_threat_scores` |
+| `0cdc7ae` | 09-17 | Audit follow-ons |
+| `4d51ebc` | 09-17 | Scope Two-Face duplicates test |
+| `ecfef68` | 09-17 | Fix `separability.py` |
+| `537bc73` | 09-17 | Randomize technique selection |
+| `79b9a0e` | 09-17 | Cover `api.txt` and secret shapes in `.gitignore` |
+
+Hashes for Phases 0–5, the Phase 8 + 3.1 swap commit, and the ST06 reorder are not recorded in the sources. `8038757` (later docs/09 touch) is mentioned without detail.
+
+#### Test and build counts
+
+| Point | pytest | dbt build |
+| --- | --- | --- |
+| Phase 1 | 23 | — |
+| Phase 4 | 137 | — |
+| Phase 7 CI | 231 | 77/77 |
+| Phase 9 | 260 | 79/79 |
+| Phase 10 | 281 | 82/82 |
+| 10-08 changes | 284 | not re-run; no model changed (the finale's 13-model slice ran clean live) |
+| 12-12 changes | 313 | 83/83 (scratch copy and simulated clean clone) |
+
+#### Final stack
+
+| Layer | Technology |
+| --- | --- |
+| Honeypot | FastAPI + Uvicorn |
+| Streaming | Redpanda `v26.2.2` (Kafka API), confluent-kafka |
+| Landing | pyarrow Parquet, Hive partitions, at-least-once |
+| Warehouse | DuckDB |
+| Transform | dbt-core 1.12.4 + dbt-duckdb, sqlfluff-templater-dbt |
+| Orchestration | Dagster 1.13.22 + dagster-dbt + dagster-webserver |
+| LLM | google-genai, `gemini-3.1-flash-lite` |
+| Console / UI | FastAPI backend (8090), vanilla JS SPA (8091), Streamlit 1.64.0 + Altair dashboard (8501) |
+| Tooling | uv, ruff, pytest (+ `AppTest`), pre-commit, GitHub Actions |
+| Reference data | akabab/superhero-api (12 villains), MITRE ATT&CK (23 techniques, mitigations seed) |
+| Planned (Track C) | Terraform, Helm, kind, GKE Standard (zonal), Airflow, Cloud Storage FUSE, Workload Identity, Artifact Registry |
+
+#### Recurring patterns
+
+- **Implausible numbers caught what tests missed:** 264 sessions, 43/59 “invalid” JSON bodies, 11/15 automatic archetype matches, an 87.3% chart value, `intent_flags_triggered` reading 6 instead of 3.
+- **Fixes that didn't reach parallel code:** undeserializable handling (Phase 3 → Phase 6); dedup missing on each new staging model (`stg_botchat_turns`, then `stg_counterstrike_events`); each new event kind missing from `sample_partition.py`.
+- **No snapshot identity on `raw_triage_predictions`:** four bites (Dagster check, `make triage`, 3.1 verification, sample-regeneration orphans). Now Phase 12, due.
+- **Two-Face / Killer Croc confusion:** dbt test scoping, the baseline discriminator, a partial LLM case under qwen, and again under Gemini.
+- **Docs and prose wrong until measured:** gating narrative, Ra's pivot claim, Croc volume, “two” unmeasurable techniques, the burst procedure, the lineage band, DuckDB “briefly blocks”, the `interactions` API.
+- **Dormant code breaks on first real data:** four chat-feature bugs in Phase 5 models, first exercised in Phase 9.
+- **Stale long-running processes served old code:** ports 8090 and 8501 held by verification instances in Part 8's manual pass, and again on 10-08, when a 15-day-old console backend made a live run show pre-change behavior.
+- **Concurrency assumptions fail on the single-writer warehouse:** the dashboard “briefly blocks” claim (Part 8), then two finales running `dbt` at once (Part 10).
+
+### Reconciliation notes
+
+Eight places where the four sources disagree, with how this log treats each.
+
+| Topic | What the sources say | Treatment here |
+| --- | --- | --- |
+| Dashboard `make` target | \[C1\] lists it as missing and open; \[CC2\] §11 adds `make dashboard` before the Phase 10 commit | Closed |
+| gpt-oss “0/72” | \[A\], docs/04 and README say 0 of 72; \[CC1\] §8 says run 1 was the llama 404 and gpt-oss had one run of 36 | Corrected to 0/36; docs/04 and README still need the fix |
+| Baseline published numbers | \[A\]/\[CC1\] give 30.6 / 77.8 / 41.7; \[C1\]/\[CC2\] cite 36.1 / 77.8 / 44.4 | Both kept; the second reflects a centroid shift from 3 added sessions |
+| Trial vCPU limit | \[A\] says commonly 8 vCPU; \[CC2\] verified no fixed cap, regional CPUS quota binds | \[CC2\] supersedes |
+| `k8s-data-platform` location | \[A\] says moved to a sibling location; `CLAUDE.md` said JiveRepo root; \[CC2\] found it at `Batcave_IDS/k8s-data-platform/` | Now a `Batcave_IDS` subfolder by decision |
+| `CLAUDE.md` in git | \[A\] advised against ignoring it (09-17); \[CC1\] found it gitignored (09-21) | Open: confirm intended state |
+| Count of contamination events | \[A\] says three; \[C1\] says the 3.1 swap was the third and the orphan finding the fourth | Four, as listed in Recurring patterns; the 264-session separability bug is a separate class |
+| `53be19a` purpose | Its message claims a deprecated-syntax dbt fix; \[C1\] found the actual error was a forward-alias binder issue | Treated as not addressing the root cause; the CTE split did |
+
+### Open items as of 2026-10-08
+
+The most urgent items are the possible cross-project commit, key rotation, and Phase 12; everything else is scheduled or watch-only.
+
+#### Do soon
+
+- [ ] **Cross-project commit:** a `git add -A` during the Phase 10 ruff-format fix swept another project's changes into the commit. Check `git show --stat 5fc91b1`; if unpushed, `git reset --mixed HEAD~1` and re-stage only `Batcave_IDS/`; if pushed, `git revert`.
+- [ ] **Rotate keys:** the Gemini key appeared in plaintext in a session transcript; revoke the unused Groq key.
+- [x] **Phase 12 — `raw_triage_predictions` snapshot identity:** done 12-12, step 1 of `docs/KICKOFF/PLAN.audit-decisions.md`.
+- [ ] **Browser check of the finale:** watch the SIMULATION frame hold and the readout render in a real browser; not yet confirmed.
+- [x] **Serialize finale pipelines (10-08):** fixed the same day with a process-wide lock, an in-memory landing check, and dbt stdout in the failure reason; verified live with four overlapping finales.
+- [x] **Commit the 10-08 changes** (done, `d719616`)**:** the bat bot payload change (`services/console/{app,state,batbot}.py`, `console/app.js`, `tests/test_console_api.py`) and the finale fix (`services/console/finale.py`, `tests/test_console_finale.py`), plus docs/08, docs/09 and this log.
+
+#### Scheduled or small
+
+- [ ] **Joker corpus regeneration:** the honeypot accepts all five methods since 12-13 (`--http h11`, instead of swapping methods). Rebuild the container, regenerate the corpus, keep before/after numbers in docs/09.
+- [ ] Fix the “0/72” wording in docs/04 and README to 0/36 for gpt-oss-20b.
+- [ ] Confirm whether `CLAUDE.md` should be tracked or gitignored.
+- [x] Slug names without their numeric prefix are resolved before scoring and counted (12-12).
+- [ ] Slim images with uv dependency groups so Dagster and Streamlit stay out of pipeline images.
+
+#### Watch or decide later
+
+- [ ] Calibrated uncertainty under Gemini: is its loss due to constrained decoding, the model, or the prompt?
+- [ ] Whether `detected` outcomes should count against `failure_tolerance`.
+- [ ] Python `extract()` vs its SQL mirror in `int_session_features_observed.sql`; act only if they diverge.
+- [ ] The AWS gap is covered only by the GCP → AWS equivalents table.
+
+#### Track C
+
+- [ ] Not started; handed off through `k8s-data-platform/HANDOFF.md`.
+- [ ] Verify before spending: GKE fee and $74.40 credit, FUSE rename semantics and whether hierarchical-namespace buckets qualify for the free tier, GKE and provider defaults, Airflow 3 chart details, the trial's CPUS quota.
+- [ ] Decide whether the cloud deployment stays live or is a one-time documented run, and record the trial expiry date.
+
+## History: findings (from 09-engineering-log.md)
 
 Findings from building this pipeline — bugs, diagnoses, and tuning decisions that changed how a
 model or a measurement worked. Organized by finding, not by phase: each entry is what broke, how it
@@ -12,7 +733,7 @@ would actually want.
 
 ---
 
-## The request budget was silently capped at 7-12 attempts regardless of villain stats
+### The request budget was silently capped at 7-12 attempts regardless of villain stats
 
 **What broke:** `request_count` didn't track speed at all. Mister Freeze and Riddler, both speed 12,
 produced 12.5 vs 4.7 requests/min — because the run loop terminated on stage *resolution* (a handful
@@ -37,7 +758,7 @@ every effect-size denominator in the separability harness, so this unblocked tha
 
 ---
 
-## `is_valid_json` marked 43 of 59 legitimately-invalid-body requests as invalid — and also 43 of 59 *valid* ones
+### `is_valid_json` marked 43 of 59 legitimately-invalid-body requests as invalid — and also 43 of 59 *valid* ones
 
 **What broke:** a bare `json_valid()` check judged every request body, including ones from techniques
 that were never supposed to send JSON at all (a raw form post, an empty body). It marked 43 of 59
@@ -54,7 +775,7 @@ request whose technique never sends JSON isn't invalid; it's just not JSON.
 
 ---
 
-## The traversal and injection technique matchers overlapped on one payload
+### The traversal and injection technique matchers overlapped on one payload
 
 **What broke:** the technique-evidence matchers in `transform/` are pinned to the literal payloads
 `services/simulator/traffic.py` emits and tested against them by import rather than by copied string
@@ -73,7 +794,7 @@ technique's evidence should never have shared a token in the first place. (`d7d7
 
 ---
 
-## A corpus mixing bug produced six-figure-millisecond timing values that would have read as real findings
+### A corpus mixing bug produced six-figure-millisecond timing values that would have read as real findings
 
 **What broke:** while re-running the separability harness for Phase 6, fixing an unrelated crash (a
 tolerant-parse fix for the undeserializable pathology) required deriving villain identity from
@@ -100,7 +821,7 @@ See also `docs/05-local-environment.md`'s Timing model section for the full trac
 
 ---
 
-## Two-Face and Killer Croc are confusable on the same feature, twice, in two unrelated places
+### Two-Face and Killer Croc are confusable on the same feature, twice, in two unrelated places
 
 **What broke:** `exact_duplicate_path_pairs` — Two-Face's documented signature (he issues every
 request exactly twice) — can't distinguish deliberate doubling from Killer Croc's retry-driven
@@ -125,7 +846,7 @@ paths repeat, not just that they do.
 
 ---
 
-## Docker's own healthcheck was polluting the ground-truth event stream
+### Docker's own healthcheck was polluting the ground-truth event stream
 
 **What broke:** the honeypot's catch-all route logs and publishes every request it receives, including
 Docker's healthcheck hitting `GET /` every 5 seconds. Ten `Python-urllib` healthcheck requests turned
@@ -143,7 +864,7 @@ cycles, and the container still reported healthy. (`88d90b5`)
 
 ---
 
-## `dev-reset`'s own spec would have deleted the committed sample partition
+### `dev-reset`'s own spec would have deleted the committed sample partition
 
 **What broke:** docs/05's original spec for `make dev-reset` was `rm -rf data/raw` — which, run as
 written, destroys the committed sample partition (`data/raw/*/dt=*/hour=*/sample-*`) along with the
@@ -159,7 +880,7 @@ removes generated data and the warehouse while leaving the sample partition unto
 
 ---
 
-## The Layer 2 detection formula made noise level irrelevant to whether an attempt got caught
+### The Layer 2 detection formula made noise level irrelevant to whether an attempt got caught
 
 **What broke:** the Phase 2 detection formula (`noise_generated / 10`) detected roughly 48% of all
 attempts across *every* villain regardless of intelligence or evasion — so loud that the noise and
@@ -177,7 +898,7 @@ became true in the data rather than only true in the narrative. (`a2bf0f4`)
 
 ---
 
-## Flushing before committing offsets — the order that loses nothing, verified by inverting it
+### Flushing before committing offsets — the order that loses nothing, verified by inverting it
 
 **What broke:** nothing, this one is a design decision proven by testing its own failure mode. The
 consumer commits Kafka offsets only after every Parquet and quarantine file in a batch is durably on
@@ -196,7 +917,7 @@ handles. (`ea0d7a0`)
 
 ---
 
-## Two dbt tests were wrong on first run, and the data was right both times
+### Two dbt tests were wrong on first run, and the data was right both times
 
 **What broke:** `assert_stage_monotonic` failed on all 144 sessions, requiring stage 0 cleared before
 stage 1 — but stage 0 (Reconnaissance) is performed offstage by Lex Luthor and produces no attempts at
@@ -220,7 +941,7 @@ Overall calibration gap once correctly scoped: 0.0038, confirming Phase 3's inde
 
 ---
 
-## Verifying the zero-credential orchestration path silently mutated the reported evaluation dataset
+### Verifying the zero-credential orchestration path silently mutated the reported evaluation dataset
 
 **What broke:** Phase 7's Dagster checkpoint requires proving the whole asset graph materializes with
 no Groq key present. That verification run correctly exercised the triage asset's zero-credential
@@ -244,7 +965,7 @@ a silently shifted dataset can coexist.
 
 ---
 
-## A live doc-fetch on Gemini's API described a method that doesn't exist in the installed SDK
+### A live doc-fetch on Gemini's API described a method that doesn't exist in the installed SDK
 
 **What broke:** nothing in the codebase — this is a finding from *before* any code was written, while
 researching the Groq→Gemini provider swap. Two independent fetches of Google's official quickstart and
@@ -288,7 +1009,7 @@ work" is calling it.
 
 ---
 
-## Schema-constrained output fixed parse failures completely, and quietly removed calibrated uncertainty
+### Schema-constrained output fixed parse failures completely, and quietly removed calibrated uncertainty
 
 **What broke:** nothing, exactly — this is a trade discovered by re-running the same 36-session
 evaluation against a different provider, not a bug. Groq's free tier didn't cooperate with the
@@ -325,7 +1046,7 @@ one comparison — worth a note for whoever picks this pattern up next, not a co
 
 ---
 
-## `raw_triage_predictions` has no snapshot identity, and it's bitten the same evaluation twice
+### `raw_triage_predictions` has no snapshot identity, and it's bitten the same evaluation twice
 
 **What broke, the first time:** documented above ("Verifying the zero-credential orchestration path
 silently mutated the reported evaluation dataset") — the Phase 7 Dagster zero-credential check ran
@@ -360,7 +1081,7 @@ live table production writes to — worth doing if this bites a third time, not 
 
 ---
 
-## Extracting `StageMachine` reordered two `rng` calls for six of twelve villains
+### Extracting `StageMachine` reordered two `rng` calls for six of twelve villains
 
 **What broke:** Phase 8 pulled the Phase 2/3 stage machine out of one blocking function
 (`run_scripted_session`) into a resumable `StageMachine` so the console could pause where a human
@@ -396,7 +1117,7 @@ where the original computed it, not wherever construction happens to occur.
 
 ---
 
-## A new ground-truth column landing on an already-populated corpus doesn't just read back `NULL` — it doesn't exist at all
+### A new ground-truth column landing on an already-populated corpus doesn't just read back `NULL` — it doesn't exist at all
 
 **What broke:** Phase 8 added `session_source` (`headless` | `console`) to the `attack_run` event so
 a reader could tell a human-paced console session from a corpus-grade headless one — the same
@@ -426,8 +1147,8 @@ not just before it will read correctly.
 
 ---
 
-## Swapping to `gemini-3.1-flash-lite`: a deliberate change, verified with the same rigor as every
-## forced one — and `raw_triage_predictions`'s missing snapshot identity bit a third time, self-inflicted
+### Swapping to `gemini-3.1-flash-lite`: a deliberate change, verified with the same rigor as every
+### forced one — and `raw_triage_predictions`'s missing snapshot identity bit a third time, self-inflicted
 
 **The swap itself.** Every prior model change in this project (Llama → `gpt-oss-20b` → qwen → Gemini
 3.5) was forced by an operational failure - a model pulled from serving, a reasoning-token budget
@@ -508,7 +1229,7 @@ whoever picks it up next doesn't need to go looking for justification.
 
 ---
 
-## Three chat features, dormant since Phase 5, were all wrong the first time real data touched them
+### Three chat features, dormant since Phase 5, were all wrong the first time real data touched them
 
 **What broke.** `int_session_features_observed`'s `chat` CTE (`chat_turns_completed`,
 `probe_engagement_ratio`, `intent_flags_triggered`) was written in Phase 5, before any `chat_turn`
@@ -565,7 +1286,7 @@ detour from it.
 
 ---
 
-## The same checkpoint, a fifth bug: `stg_botchat_turns` had no deduplication, and the committed sample was the thing that finally exercised it
+### The same checkpoint, a fifth bug: `stg_botchat_turns` had no deduplication, and the committed sample was the thing that finally exercised it
 
 **What broke.** Immediately after fixing the four bugs above, `make sample-partition` was re-run to
 pull the real bat bot conversation into the committed sample (docs/06 Phase 9 checkpoint 7) - and
@@ -650,7 +1371,7 @@ actually sampled, actually reconciled by hand against what was actually typed an
 
 ---
 
-## `raw_triage_predictions`'s snapshot-identity gap bit a fourth time, and this time it made a published table unreproducible
+### `raw_triage_predictions`'s snapshot-identity gap bit a fourth time, and this time it made a published table unreproducible
 
 **What was found, at the start of Phase 10.** Querying the built warehouse directly:
 `raw_triage_predictions` holds 72 orders across 36 sessions, but 16 of those orders (8 distinct
@@ -711,7 +1432,7 @@ not just a triage re-run), with no code change required to reproduce it again.
 
 ---
 
-## `sample_partition.py`'s coverage gap, found again for a new kind the same way it was for chat_turn
+### `sample_partition.py`'s coverage gap, found again for a new kind the same way it was for chat_turn
 
 **What happened.** After building Phase 10's counterstrike pipeline, `make sample-partition` was
 re-run to regenerate the committed sample with a real counterstrike sequence attached - and copied
@@ -747,7 +1468,7 @@ n=28 headless numbers stayed exactly as they were before this fix.
 
 ---
 
-## `stg_attack_runs.sql`'s ST06 reorder left a same-list forward-reference trap, and it fired non-deterministically in CI
+### `stg_attack_runs.sql`'s ST06 reorder left a same-list forward-reference trap, and it fired non-deterministically in CI
 
 **What happened.** A prior commit (`53be19a`, "Fix dbt error during CI/CD pipeline execution...",
 made outside this session) moved `coalesce(session_source, 'headless') as session_source` from its
@@ -786,7 +1507,7 @@ CTE split doesn't reintroduce ST06 or trip any other rule; full pytest suite (28
 
 ---
 
-## The bat bot became the payload for any cleared run, reversing a Phase 9 decision
+### The bat bot became the payload for any cleared run, reversing a Phase 9 decision
 
 **What changed.** Phase 9 delivered the bat bot only when the `deploy_batbot` technique succeeded at
 stage 4 (Phase 9 plan, decision 3: "an ordinary stage-4 option, no UI hint that it leads anywhere").
@@ -833,7 +1554,7 @@ and both are worth knowing:
 
 ---
 
-## Two finished sessions close together collide in the finale, and the error message was being thrown away
+### Two finished sessions close together collide in the finale, and the error message was being thrown away
 
 **What happened.** During the live check of the bat-bot-as-payload change (2026-10-08), the bat bot
 worked, but the finale that follows it failed twice with `dbt run failed (exit 2):` and an empty
@@ -894,7 +1615,7 @@ text rather than an empty reason.
 
 ---
 
-## The baseline was grading itself on sessions it had learned from
+### The baseline was grading itself on sessions it had learned from
 
 **How it was found.** A read-only audit of the code against the docs (2026-12-08,
 `docs/KICKOFF/SPEC.audit.md`). `baseline.py`'s docstring said its villain profiles never touch the
@@ -927,7 +1648,7 @@ README. This does not fix Phase 12: `raw_triage_predictions` still has no snapsh
 
 ---
 
-## The attempt_id guard checked a column name while the id sat inside `headers`
+### The attempt_id guard checked a column name while the id sat inside `headers`
 
 **What was wrong.** `attempt_id` is stripped from every model the triage side may read, but
 `stg_attack_events` also selected the raw request headers as JSON, and 5,783 of its 5,787 rows had
@@ -958,7 +1679,7 @@ selection and scoring join on it. It's a random id, one per session, so docs/04 
 
 ---
 
-## Negative response times were "clamped and counted" only in the docs
+### Negative response times were "clamped and counted" only in the docs
 
 docs/03 and `mart_reconciliation`'s own note both said the clock-skew pathology's negative
 `response_time_ms` values are clamped to null. No model did it: 17 negative rows reached
@@ -977,7 +1698,7 @@ The audit's other two findings, `invalid_body_ratio` and the exposed ports, are 
 
 ---
 
-## `invalid_body_ratio` was 1.0 for every session, so it was removed
+### `invalid_body_ratio` was 1.0 for every session, so it was removed
 
 **What was wrong.** The feature averaged `case when body_is_valid_json then 0.0 else 1.0 end`. The macro
 returns null for a request with no JSON body, on purpose, so those requests would be left out. A null
@@ -994,7 +1715,7 @@ change, and its published results have not been re-run.
 
 ---
 
-## The compose ports were open to the network, and closing them slowed every connection
+### The compose ports were open to the network, and closing them slowed every connection
 
 **What was wrong.** All five published ports were bound to every host interface. docs/01 said the honeypot
 was reachable only inside compose, but the simulator runs on the host, so it never was. Kafka mattered
@@ -1033,7 +1754,7 @@ addresses. `make dagster` and `make docs` already bind to loopback by default.
 
 ---
 
-## The evaluation sample was spending slots on sessions it would never score
+### The evaluation sample was spending slots on sessions it would never score
 
 **What was wrong.** `make triage-eval-sample` takes the top three sessions per villain by threat score,
 but didn't check where they came from. Console sessions are dropped by the evaluation marts, so one that
@@ -1050,7 +1771,7 @@ results, so `make eval` then prints old numbers with no error of its own. Use an
 
 ---
 
-## Re-measuring after the fixes: the baseline still leads
+### Re-measuring after the fixes: the baseline still leads
 
 **What was run (2026-12-12).** `make triage-eval-sample` on 36 headless sessions, three per villain, after
 the fixes logged above. Old predictions were cleared first, so `make eval` reports 36 for both sources,
@@ -1068,7 +1789,7 @@ malformed slugs, and three of those named the right villain. Validating the slug
 
 ---
 
-## Right villain, missing number: the LLM's malformed names are resolved before scoring
+### Right villain, missing number: the LLM's malformed names are resolved before scoring
 
 **What was wrong.** Every model this project has run sometimes drops a slug's numeric prefix: `bane` for
 `60-bane`. It was first noted as a hallucination and left to be measured. In the 2026-12-12 run it was 7 of
@@ -1095,7 +1816,7 @@ dbt test fails if two villains ever share a name, since resolving would then be 
 
 ---
 
-## The audit's last eleven questions are decided, and the remaining work is a written plan
+### The audit's last eleven questions are decided, and the remaining work is a written plan
 
 **What happened (2026-12-12).** The audit's fixes so far landed as `07fbc38` (the fixed baseline
 reference) and `467312f` (the decisions above and the name fix). Seven of the audit's 18 questions had
@@ -1169,7 +1890,7 @@ changing an event contract.
 
 ---
 
-## Plan step 0: the answers are recorded next to the questions
+### Plan step 0: the answers are recorded next to the questions
 
 **What changed (2026-12-12).** `docs/KICKOFF/SPEC.audit.md` has a new `<decisions>` block after its open
 questions: one entry for each of the 18, naming the option chosen and the commit or plan step that
@@ -1178,7 +1899,7 @@ The entry above had already listed the new decisions, so they aren't repeated he
 
 ---
 
-## Every triage run now has its own snapshot
+### Every triage run now has its own snapshot
 
 **What was wrong.** `raw_triage_predictions` was keyed on session and source, with no record of which
 run wrote a row. A later run overwrote some rows and added others, and `eval` read whatever was left.
@@ -1214,7 +1935,7 @@ build from the committed sample passes, 85/85. No Gemini calls. pytest 327, ruff
 
 ---
 
-## docs/04 described a triage trigger that was never built
+### docs/04 described a triage trigger that was never built
 
 **Doc correction (2026-12-12), plan step 2.** The "Trigger" section named an asset
 `intervention_orders` that skipped sessions already triaged and stopped at 10. The asset is
@@ -1226,7 +1947,7 @@ snapshot. Docs only.
 
 ---
 
-## The four metrics docs/04 promised, and a stage number with two answers
+### The four metrics docs/04 promised, and a stage number with two answers
 
 **What was missing.** docs/04 listed calibration, tactic-level recall, stage reconstruction and
 techniques named but never attempted. None was computed. The column `make eval` called
@@ -1252,7 +1973,7 @@ The new figures reconcile with existing ones: never-attempted is 1 - precision f
 
 ---
 
-## The honeypot now logs all five of Joker's absurd methods
+### The honeypot now logs all five of Joker's absurd methods
 
 **What was wrong (2026-12-13, found while measuring for plan step 4).** The container ran uvicorn
 with its default parser, `httptools`, which answers a method it does not know with a 400 before the
@@ -1278,7 +1999,7 @@ open.
 
 ---
 
-## Prompt v2: villain notes that match the simulator
+### Prompt v2: villain notes that match the simulator
 
 **What was wrong.** The audit named three notes describing behavior the simulator never had. Checking
 every claim against the code and the landed sessions (2026-12-13, plan step 4) found it in most of
@@ -1342,7 +2063,7 @@ claims.
 
 ---
 
-## docs/07 still showed the Phase 2 detection formula
+### docs/07 still showed the Phase 2 detection formula
 
 **What was wrong.** Phase 3 replaced `noise_generated / 10` with an intelligence-aware formula, and
 this log said so, but docs/07 kept the old one (audit FR-012). The code is authoritative.
@@ -1367,7 +2088,7 @@ Docs only.
 
 ---
 
-## v2 is given HTTP methods, and "stage reached" means attempted
+### v2 is given HTTP methods, and "stage reached" means attempted
 
 Two gaps v2 had on its first writing, both settled on 2026-12-13 before anything was measured.
 
@@ -1385,7 +2106,7 @@ the definition. For v2, the attempted figure is the one the model was asked for.
 
 ---
 
-## Consent is checked by the console backend
+### Consent is checked by the console backend
 
 **What was wrong.** docs/06 Phase 9 required that the chat endpoint not allow entry without consent.
 Only the SPA enforced it: any caller could `POST /batbot/start` and open a conversation that stores
@@ -1406,7 +2127,7 @@ against the old endpoint. The browser flow was not clicked through. No SQL chang
 
 ---
 
-## Two unused things removed: dagster-duckdb and the schema-registry port
+### Two unused things removed: dagster-duckdb and the schema-registry port
 
 **What was unused (2026-12-13, plan step 7).** Nothing imported `dagster_duckdb`, and nothing used a
 schema registry, though compose configured one and published it on `:18081`.
@@ -1432,7 +2153,7 @@ recreates the broker container (its data volume stays) and rebuilds both images.
 
 ---
 
-## Dagster stays manual, and three stale statements
+### Dagster stays manual, and three stale statements
 
 **Schedule and sensor (2026-12-13, plan step 8).** Both now say `STOPPED` explicitly. That was
 already Dagster's default, so nothing behaves differently; the code now records that it is a choice,
@@ -1457,7 +2178,7 @@ changed. `dagster dev` was not started.
 
 ---
 
-## One bad message no longer stops the consumer
+### One bad message no longer stops the consumer
 
 **What was wrong (audit bugs 1, 3 and 4).** One value that didn't fit its column, such as a
 non-integer `path_tier`, raised out of the flush. Nothing was committed, so a restart replayed the
@@ -1490,7 +2211,7 @@ corpus. No broker was involved: the running consumer keeps the old code until it
 
 ---
 
-## The console, honeypot and simulator stop trusting their surroundings
+### The console, honeypot and simulator stop trusting their surroundings
 
 **What was wrong (audit bugs 2, 5-8 and 10-12).** A failed Gemini call turned a bat bot turn into
 a 500 and stranded the run. The honeypot read a request body of any size, and one over the broker's
@@ -1526,7 +2247,7 @@ files that don't. No Docker, no Gemini calls, and the SPA was not clicked throug
 
 ---
 
-## The freshness and future-timestamp checks docs/02 promised
+### The freshness and future-timestamp checks docs/02 promised
 
 **What was wrong (audit doc gap 14).** docs/02 listed source freshness and
 `assert_no_future_timestamps`. Neither existed.
@@ -1548,7 +2269,7 @@ just-landed data, warned at 1.5 hours and errored at 6.5.
 
 ---
 
-## The audit plan is finished
+### The audit plan is finished
 
 All twelve steps of `docs/KICKOFF/PLAN.audit-decisions.md` are committed (2026-12-12 and 13). pytest
 went from 313 to 403, and `dbt build` from 83 to 98 nodes. No step called Gemini.
@@ -1583,3 +2304,819 @@ methods (`5d51d4c`), and giving v2 the method counts and a definition of "stage 
 - Some wrong values still convert without complaint in the consumer: `1.5` becomes `1`, a string
   becomes a list of characters, an unparseable timestamp becomes null.
 - The consent flow and the SPA changes from step 10 have not been tried in a browser.
+
+## L-001 Approved trim set
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: Approved: T-001 to T-011, TT-001 to TT-023, TC-001 and TC-003 to TC-009, the doc drift in TRIM-REPORT section 4, and U-001 to U-005 as recommended. Declined: TT-024 and TC-002.
+Why: docs/trim/TRIM-REPORT.md records the findings but not which ones were approved.
+Basis: ACTUAL
+Evidence: User instructions of 2026-12-14.
+Traces: R-079
+Status: active
+
+## L-002 One commit per batch
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: Each trim commit covers one batch of findings and names every ID in its subject; each finding still gets its own CHANGE entry.
+Why: The user set batches of three or four findings, in place of one commit per finding.
+Basis: ACTUAL
+Evidence: User instruction of 2026-12-14.
+Traces: L-001
+Status: active
+
+## L-003 One engineering log
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: The two narrative logs are merged into docs/ENGINEERING_LOG.md, which new entries go into.
+Why: The project had two narrative logs and none in the log standard.
+Basis: ACTUAL
+Evidence: User instruction of 2026-12-14.
+Traces: L-001
+Status: active
+
+## L-004 Finish evicted sessions as stalled
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Build R-076: evicting an unfinished console session finishes it as stalled and publishes its attack_run.
+Why: It adds behavior or tests, which a trim run does not do; it is built in a separate session after the trim.
+Basis: ACTUAL
+Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-076.
+Traces: R-076
+Status: open
+
+## L-005 End-to-end smoke target
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Build R-077: `make e2e` plus its manual browser checklist.
+Why: It adds behavior or tests, which a trim run does not do; it is built in a separate session after the trim.
+Basis: ACTUAL
+Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-077.
+Traces: R-077
+Status: open
+
+## L-006 README images
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Capture docs/images/dagster-lineage.png and redpanda-lag.png from a live run (R-078).
+Why: It adds behavior or tests, which a trim run does not do; it is built in a separate session after the trim.
+Basis: ACTUAL
+Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-078.
+Traces: R-078, R-077
+Status: open
+
+## L-007 Missing requirement tests
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Write the tests that R-005, R-043, R-044 and R-063 call for.
+Why: It adds behavior or tests, which a trim run does not do; it is built in a separate session after the trim.
+Basis: ACTUAL
+Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-005, R-043, R-044 and R-063.
+Traces: R-005, R-043, R-044, R-063
+Status: open
+
+## L-008 Counterstrike line 9 wording
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Reword readout line 9 so the T1529 line describes a shutdown (R-061).
+Why: It adds behavior or tests, which a trim run does not do; it is built in a separate session after the trim.
+Basis: ACTUAL
+Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-061.
+Traces: R-061
+Status: open
+
+## L-009 T-001 unread triage fields removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Removed REQUIRED_FIELDS, TriageResult.warnings and raw_response, and the parsed value validate() returned; TT-002 and TT-003 went with them.
+Why: Nothing stored, printed or read them.
+Basis: ACTUAL
+Evidence: Commit d0a4720, llm.py net -31 lines; the suite then passed 401, with dbt build 98/98.
+Traces: R-052, R-053
+Status: active
+
+## L-010 T-002 session.py re-exports removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The four importers of machine.py names through session.py now import from machine.
+Why: The re-export layer only forwarded names.
+Basis: ACTUAL
+Evidence: Commit d0a4720, net -12 source lines; the suite then passed 401, with dbt build 98/98.
+Traces: R-013
+Status: active
+
+## L-011 T-003 drive_honeypot deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the wrapper; its test (TT-001) now calls send_requests, and SPEC.md's R-018 evidence names the renamed test.
+Why: Only a test used it.
+Basis: ACTUAL
+Evidence: Commit d0a4720, traffic.py -12 lines; the suite then passed 401, with dbt build 98/98.
+Traces: R-018
+Status: active
+
+## L-012 T-005 one-value dbt vars inlined
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The calibration and Two-Face thresholds moved from dbt_project.yml into the two singular tests, with the same values.
+Why: Each var had one value and one reader.
+Basis: ACTUAL
+Evidence: Commit da3eeca; both tests compile to the same SQL as before, and the suite then passed 401, with dbt build 98/98.
+Traces: R-041
+Status: active
+
+## L-013 T-006 autopilot_choice inlined
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: run_scripted_session takes candidates[0] itself, and StageMachine.autopilot_choice is gone.
+Why: It had one caller.
+Basis: ACTUAL
+Evidence: Commit da3eeca, net -5 source lines with T-005; the suite then passed 401, with dbt build 98/98.
+Traces: R-013
+Status: active
+
+## L-014 One unlisted test line edited for T-004
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: test_no_column_is_null_typed loops over KIND_FIELDS alone, without the made-up kind.
+Why: The made-up kind only exercised the fallback T-004 removes, and the report did not list that test.
+Basis: ACTUAL
+Evidence: With T-004 applied that test failed with KeyError; user instruction of 2026-12-14.
+Traces: R-026, L-001
+Status: active
+
+## L-015 T-004 unknown-kind schema fallback removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: landed_schema and known_field_names index KIND_FIELDS directly; TT-004 went with the fallback.
+Why: The consumer quarantines an undeclared kind before either function is called.
+Basis: ACTUAL
+Evidence: Commit 7a7ab58, schemas.py net -7 lines; the suite then passed 400, with dbt build 98/98.
+Traces: R-024, R-026, L-014
+Status: active
+
+## L-016 T-007 schema_drift_active deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the PathologyInjector property; TT-010 dropped the two asserts that read it.
+Why: Only a test read it.
+Basis: ACTUAL
+Evidence: Commit 0207335, pathologies.py -4 lines; the suite then passed 400, with dbt build 98/98.
+Traces: R-020
+Status: active
+
+## L-017 T-008 SIMULATOR_TOKENS deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the constant and its comment.
+Why: Nothing referenced it.
+Basis: ACTUAL
+Evidence: Commit 0207335, pathologies.py -2 lines; the suite then passed 400, with dbt build 98/98.
+Traces: R-020
+Status: active
+
+## L-018 T-009 eviction multiple made a constant
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: SessionTracker no longer takes eviction_multiple; EVICTION_GAP_MULTIPLE = 4.0 replaces it.
+Why: Production never passed the parameter.
+Basis: ACTUAL
+Evidence: Commit 0207335, honeypot/session.py net +1 line; the suite then passed 400, with dbt build 98/98.
+Traces: R-003
+Status: active
+
+## L-019 T-010 unused connection parameter removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: landing_check._read no longer takes a DuckDB connection.
+Why: It never used the argument.
+Basis: ACTUAL
+Evidence: Commit db781bc; the suite then passed 400, with dbt build 98/98.
+Traces: R-067
+Status: active
+
+## L-020 T-011 six placeholders removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the .gitkeep files under orchestration/ and five transform/ directories.
+Why: Each directory already holds tracked files; data/villains/.gitkeep stays for R-074.
+Basis: ACTUAL
+Evidence: Commit db781bc; the suite then passed 400, with dbt build 98/98.
+Traces: R-074
+Status: active
+
+## L-021 TT-005 parse helper tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Seven tests of the private fence and parse helpers became one table through triage_session.
+Why: They tested internals.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, test_triage_llm.py net -22 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-052
+Status: active
+
+## L-022 TT-006 attempt id asserted on the event
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: attempt_id is now asserted on the published event, and SPEC.md's R-006 evidence drops the removed header-parser test.
+Why: The old tests called a private function.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, test_honeypot_routing.py net -8 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-006
+Status: active
+
+## L-023 TT-007 extraction version test dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped the test that EXTRACTION_VERSION exists.
+Why: It asserted an internal constant.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, -8 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-058
+Status: active
+
+## L-024 TT-008 debug delay default test dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped the test that the debug pre-commit delay defaults to zero.
+Why: It asserted an attribute's default.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, -7 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-022
+Status: active
+
+## L-025 TT-009 constant-subset test dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped the check that CENTROID_FEATURES is a subset of FEATURE_COLUMNS.
+Why: load_reference_profiles already raises on a feature mismatch.
+Basis: ACTUAL
+Evidence: Commit bba7538, -7 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-049
+Status: active
+
+## L-026 TT-011 session tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The honeypot session tests are three tables, which now pin the exact gap and 4x eviction boundaries.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit bba7538, net -27 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-003
+Status: active
+
+## L-027 TT-012 probability tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The probability and detection tests are one test or table per rule.
+Why: They were variations of two rules.
+Basis: ACTUAL
+Evidence: Commit bba7538, net -31 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-011, R-012
+Status: active
+
+## L-028 TT-013 matcher tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The matcher tests are one payload table and the catalog sweep.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit bba7538, net -63 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-035
+Status: active
+
+## L-029 TT-014 baseline rule tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The hard discriminator and technique rule tests are one table each.
+Why: They were variations of two rules.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -23 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-049, R-050
+Status: active
+
+## L-030 TT-015 lineage checker tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The synthetic manifest cases are one table of lineage to expected leaks.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -9 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-039
+Status: active
+
+## L-031 TT-016 quarantine tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The undeserializable message tests are one table, including the repeated unparseable-message test.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -18 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-024
+Status: active
+
+## L-032 TT-017 signature tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The villain signature tests are one table.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -32 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-016
+Status: active
+
+## L-033 TT-018 counterstrike tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The readout script tests are one table plus the degraded-script test.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -35 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-061
+Status: active
+
+## L-034 TT-019 behavior profile tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The behavior profile tests are one stat-to-property table.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -23 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-015
+Status: active
+
+## L-035 TT-020 identity tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The identity rotation tests are one table.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -2 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-017
+Status: active
+
+## L-036 TT-021 repeated Croc stall tests dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped two of the three Killer Croc stall tests, keeping the exact gated-technique case.
+Why: They asserted one fact three times; the seeded-sequence test still pins the run's stall.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -24 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-010
+Status: active
+
+## L-037 TT-022 repeated writer test removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: test_an_already_string_value_is_not_double_encoded is gone.
+Why: Another writer test already covers it.
+Basis: ACTUAL
+Evidence: Commit 538424d, test_consumer_writer.py -21 lines together with TT-023; the suite then passed 392, with dbt build 98/98.
+Traces: R-023
+Status: active
+
+## L-038 TT-023 per-kind landing test removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: test_attack_run_events_land_the_same_way is gone, although the report's stated cover (a landed chat_turn row) is wrong: the named test writes an attack_run row.
+Why: The writer has no branch per event kind, and the schema parity tests cover chat_turn.
+Basis: ACTUAL
+Evidence: Commit 538424d, same file; the suite then passed 392, with dbt build 98/98.
+Traces: R-024, R-026
+Status: active
+
+## L-039 R-068 characterization test
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: tests/test_simulator_pathology_check.py pins every pathology count and the pass or fail result of pathology_check.report.
+Why: No test covered the function TC-004 splits.
+Basis: ACTUAL
+Evidence: Commit 2637554, +62 test lines; passed on the unchanged code; the suite then passed 393, with dbt build 98/98.
+Traces: R-068
+Status: active
+
+## L-040 TC-001 emit traffic loop split out
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: StageMachine._emit hands its traffic driving to _drive_traffic.
+Why: One function resolved, shaped, sent, published and paced (CL2, CL3).
+Basis: ACTUAL
+Evidence: Commit 96de4de, machine.py +38 -33; the pinned sequence digest passes and request output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-018, R-020
+Status: active
+
+## L-041 TC-003 landing report split by check
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: landing_check.report is one function per printed section.
+Why: One function printed five independent checks (CL2, CL3).
+Basis: ACTUAL
+Evidence: Commit f3c267d, landing_check.py +138 -102; report output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-067
+Status: active
+
+## L-042 TC-004 pathology report split
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: pathology_check.report has separate counting and printing functions.
+Why: One function counted and printed everything (CL3).
+Basis: ACTUAL
+Evidence: Commit 6956de6, pathology_check.py +121 -87; report output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-068, L-039
+Status: active
+
+## L-043 TC-005 finale pipeline flattened
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: run_finale_pipeline calls _wait_for_landing and _score_and_attribute.
+Why: Ingest polling, the lock and scoring sat in nested try blocks (CL3).
+Basis: ACTUAL
+Evidence: Commit 96de4de, finale.py +62 -56; finale states, failure reasons and lock release output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-059
+Status: active
+
+## L-044 R-078 characterization test
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: tests/test_coverage_chart.py pins render_svg's output for a fixed input.
+Why: No test covered the generator TC-009 splits.
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), +23 test lines; passed on the unchanged code; the suite then passed 394, with dbt build 98/98.
+Traces: R-078
+Status: active
+
+## L-045 TC-006 per-session triage steps shared
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: run_triage and triage_console_session call the baseline and LLM order steps in console_triage.py, where an existing test's mocks still apply.
+Why: Both functions inlined the same steps (CL3).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), __main__.py +22 -56 and console_triage.py +106 -46; stored rows, prompts and results matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98.
+Traces: R-047, R-059
+Status: active
+
+## L-046 TC-007 attempt endpoint split
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The attempt handler calls _offered_technique and _advance_run.
+Why: One handler validated, attempted, advanced and finished the run (CL3).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), app.py +69 -57 including TC-008; every attempt branch matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98.
+Traces: R-057
+Status: active
+
+## L-047 TC-008 producer settings and delivery report shared
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: services/common/producer.py holds the producer settings and the failed-delivery message used by four services.
+Why: The settings were repeated three times and the callback four times (CL5).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), producer.py +16; settings and messages matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98; the honeypot image was not built.
+Traces: R-001, R-018, R-058, R-061, DC-01
+Status: active
+
+## L-048 TC-009 render_svg split
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: render_svg is assembled from header, gridline, bar, tier label and legend functions.
+Why: One function built the whole chart (CL3).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), generate_coverage_chart.py +65 -57; the SVG matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98.
+Traces: R-078, L-044
+Status: active
+
+## L-049 R-079 docs corrected
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The drifted statements in docs/02, 03, 05 and 07 and the traffic.py docstring now describe the code, and a README clause pointing at a removed explanation is gone.
+Why: R-079 requires the docs to match the code; the same fixes to the gitignored CLAUDE.md stay local.
+Basis: ACTUAL
+Evidence: Commit 123a3be; R-079's search finds only the metric name in docs/04 and a phase checkpoint in docs/06; the suite then passed 394, with dbt build 98/98.
+Traces: R-079, R-070, R-003, R-030
+Status: active
+
+## L-050 U-001 separability extras kept in R-068
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: The separability diagnostics and the --villains and --consume-only options stay, and R-068 in SPEC.md now names them; the SPEC stays at version 1.0.
+Why: The user chose to keep the Phase 3 investigation tools rather than delete them.
+Basis: ACTUAL
+Evidence: Commit 1817dc8, SPEC.md +2 -1.
+Traces: R-068
+Status: active
+
+## L-051 U-002 EXTRACTION_VERSION deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The constant, the comments that cited it and two doc mentions of a versioned keyword module are gone.
+Why: No production code read it and no chat_turn row recorded it; the user chose deletion.
+Basis: ACTUAL
+Evidence: Commit 52e8cc4; the suite then passed 394, with dbt build 98/98.
+Traces: R-058
+Status: active
+
+## L-052 U-003 LLM failure made visible
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: make triage prints why the LLM gave no answer, a finale that fell back to the baseline reports it as its reason, and the message includes the transport error.
+Why: The error was kept in TriageResult.error, which nothing printed or stored.
+Basis: ACTUAL
+Evidence: Commit 43fabb6; a client that cannot connect showed the cause on both paths; 394 tests passed, dbt build 98/98.
+Traces: R-050, R-059
+Status: active
+
+## L-053 U-004 tests keep their names
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: Tests are not renamed to carry R-IDs; the evidence elements in SPEC.md are the trace.
+Why: The user chose the existing mapping over renaming the tests.
+Basis: ACTUAL
+Evidence: L-001 records the approved set; no test was renamed for this.
+Traces: none
+Status: active
+
+## L-054 U-005 test ratio accepted
+
+Date: 2026-12-14
+Stage: trim
+Type: DEVIATION
+What: Test lines are 48.1% of implementation lines (6051 of 12581), over the B12 cap of 35%.
+Why: What remains after the test findings is acceptance testing at tier T2, and the user accepted the ratio.
+Basis: ACTUAL
+Evidence: Line counts at 43fabb6; the baseline ratio was 50.8%.
+Traces: none
+Status: active
+
+## L-055 pathology-check can pass with a pathology missing
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: List all twelve pathology counts even at zero, so an absent one fails the check.
+Why: Six are listed only once counted: missing source_ip, missing path, schema drift, both clock skews and undeserializable.
+Basis: ACTUAL
+Evidence: report() returned True on the R-068 test corpus with the missing-path event removed.
+Traces: R-068
+Status: open
+
+## L-056 Three baseline hard rules have no test
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Add tests for the Poison Ivy, Scarecrow and Ra's al Ghul rules.
+Why: A change to any of them would go unnoticed.
+Basis: ACTUAL
+Evidence: With each rule switched off, on a scratch copy at 43fabb6 the full suite still passed (394).
+Traces: R-049
+Status: open
+
+## L-057 Probability clamp test never reaches a bound
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Make test_probability_clamped_to_bounds use inputs that hit 0.02 and 0.95.
+Why: Only the pinned seeded-sequence hash notices a removed clamp, and regenerating that hash would accept it.
+Basis: ACTUAL
+Evidence: With either bound removed, on a scratch copy at 43fabb6 the full suite failed only the pinned-sequence test.
+Traces: R-011
+Status: open
+
+## L-058 run_triage has no test
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Add a test that run_triage writes a baseline order, and an LLM order when a key is set, for each selected session.
+Why: TC-006 and U-003 changed it and were checked only by one-off captures.
+Basis: ACTUAL
+Evidence: git grep run_triage -- tests finds only a docstring.
+Traces: R-047
+Status: open
+
+## L-059 LLM failure reason is not in the SPEC
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: State in the SPEC that a failed LLM call is shown by make triage and in the finale reason, and test it.
+Why: U-003 added the behavior and no requirement or test covers it.
+Basis: ACTUAL
+Evidence: No requirement in docs/KICKOFF/SPEC.md mentions it.
+Traces: R-050, R-059, L-052
+Status: open
+
+## L-060 triage_session is 79 lines
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Split the repair retry out of triage_session.
+Why: It is over the CL3 length and was not among the approved findings.
+Basis: ACTUAL
+Evidence: services/triage/llm.py at 43fabb6.
+Traces: R-050
+Status: open
+
+## L-061 SPEC component list names removed code
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Drop the session.py re-exports, drive_honeypot and schema_drift_active components from SPEC.md.
+Why: The trim removed that code.
+Basis: ACTUAL
+Evidence: The component entries remain at 43fabb6; git grep finds no drive_honeypot or schema_drift_active in services or tests.
+Traces: R-013, R-018, R-020
+Status: open
+
+## L-062 R-068 lists no test evidence for the pathology report
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Add tests/test_simulator_pathology_check.py to R-068's evidence.
+Why: The test was added during the trim and U-004 makes SPEC evidence the trace.
+Basis: ACTUAL
+Evidence: R-068 in docs/KICKOFF/SPEC.md has only code evidence.
+Traces: R-068, L-039
+Status: open
+
+## L-063 README wording on the assistant endpoint
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Say that the honeypot answers /api/v1/assistant with 404, not that it 404s outside the console.
+Why: The console does not serve that path either.
+Basis: ACTUAL
+Evidence: match_route('/api/v1/assistant') returns status 404, and services/console/app.py has no such route.
+Traces: R-079
+Status: accepted
+
+## L-064 README updated for close-out
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: Added configuration, test and operational-limit sections and a setup note; corrected the make transform comment and the assistant-endpoint 404 wording.
+Why: The close-out rules require these sections at T2 and require the README to match the code.
+Basis: ACTUAL
+Evidence: git diff of README.md; make transform, test, lint-sql, triage, eval, reconcile and coverage exit 0 on a scratch copy.
+Traces: R-070, R-079, L-063
+Status: active
+
+## L-065 Close out with listed gaps
+
+Date: 2026-12-14
+Stage: close
+Type: DECISION
+What: The user closed out with R-005, R-043, R-044, R-061, R-062, R-063, R-076, R-077 and R-078 open, R-046, R-070, R-071, R-072 and R-079 verified by inspection, and R-068 partly verified.
+Why: The unbuilt items wait for a separate session, and the trim adds no behaviour.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, Requirement coverage.
+Traces: R-005, R-043, R-044, R-046, R-061, R-062, R-063, R-068, R-070, R-071, R-072, R-076, R-077, R-078, R-079
+Status: active
+
+## L-066 SPEC 1.0 closed out
+
+Date: 2026-12-14
+Stage: close
+Type: CLOSE
+What: Closed out SPEC 1.0 at T2 with 42 of 44 findings applied.
+Why: Every finding has a result and the suite is green.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; pytest 394 passed, dbt build PASS=98, ruff and sqlfluff clean.
+Traces: L-065
+Status: active
+
+## L-067 console, dagster and dev-up failed under cmd.exe
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: The console and dagster targets set their variables with make's export, and dev-up ignores a topic-create failure with make's - prefix.
+Why: With no sh on PATH make runs recipes in cmd.exe, which rejects VAR=x command, /dev/null and true. The close-out runs used Git Bash, so they did not show it.
+Basis: ACTUAL
+Evidence: The user's make console and make dagster errors, reproduced from PowerShell; make -n console dagster dev-up exits 0 there.
+Traces: R-063, R-069
+Status: active
+
+## L-068 dev-reset and fmt work under cmd.exe
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: dev-reset deletes through services/consumer/dev_reset.py in place of find and rm, and fmt ignores a sqlfluff failure with make's - prefix.
+Why: Under cmd.exe dev-reset removed the Docker volumes and then failed at find, and fmt ran a command named true that does not exist.
+Basis: ACTUAL
+Evidence: tests/test_consumer_dev_reset.py; old and new deletes left identical fake trees; pytest 396 passed; make fmt exits 0 from PowerShell on a scratch copy.
+Traces: R-069, L-067
+Status: active

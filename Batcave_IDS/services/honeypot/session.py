@@ -32,6 +32,7 @@ import uuid
 from dataclasses import dataclass
 
 COOKIE_NAME = "batcave_sid"
+EVICTION_GAP_MULTIPLE = 4.0
 
 
 @dataclass
@@ -41,9 +42,9 @@ class _SessionState:
 
 
 class SessionTracker:
-    def __init__(self, gap_seconds: float, eviction_multiple: float = 4.0) -> None:
+    def __init__(self, gap_seconds: float) -> None:
         self._gap_seconds = gap_seconds
-        self._eviction_after = gap_seconds * eviction_multiple
+        self._eviction_after = gap_seconds * EVICTION_GAP_MULTIPLE
         self._sessions: dict[str, _SessionState] = {}
 
     def session_id_for(self, cookie_token: str | None, now_epoch: float) -> str:

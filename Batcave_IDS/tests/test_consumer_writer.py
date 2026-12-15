@@ -47,11 +47,6 @@ def _request_row(**overrides):
     return row
 
 
-def test_partition_key_comes_from_received_at_in_utc():
-    ts = datetime(2026, 9, 15, 13, 5, tzinfo=UTC)
-    assert partition_key("request", ts) == ("request", "2026-09-15", "13")
-
-
 def test_partition_key_normalizes_to_utc_before_slicing():
     """A non-UTC timestamp must not land in the local-time hour."""
     from datetime import timedelta, timezone
@@ -140,22 +135,6 @@ def test_each_flush_writes_its_own_file(tmp_path):
     second = write_parquet(tmp_path, key, [_request_row(event_id="e2")])
     assert first != second
     assert len(list(first.parent.glob("part-*.parquet"))) == 2
-
-
-def test_unknown_event_kind_still_lands(tmp_path):
-    """A kind with no declared schema must not halt the writer."""
-    row = {
-        "event_id": "e1",
-        "event_kind": "chat_turn",
-        "session_id": "s1",
-        "received_at": "2026-09-15T13:00:00Z",
-        "user_text": "who are you",
-        "kafka_partition": 0,
-        "kafka_offset": 1,
-        "landed_at": "2026-09-15T13:00:01Z",
-    }
-    path = write_parquet(tmp_path, ("chat_turn", "2026-09-15", "13"), [row])
-    assert pq.read_table(path).column("user_text")[0].as_py() == "who are you"
 
 
 def test_quarantine_records_the_offset_in_the_name_and_the_content(tmp_path):

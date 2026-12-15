@@ -52,10 +52,8 @@ def test_honeypot_tokens_go_in_the_header_value():
 def test_schema_drift_only_after_armed():
     cfg = PathologyConfig.load()
     inj = PathologyInjector(cfg, Random(3))
-    assert not inj.schema_drift_active
     assert all("schema_drift" not in inj.decide().honeypot_tokens for _ in range(200))
     inj.arm_schema_drift()
-    assert inj.schema_drift_active
     # After arming, every request carries the drift token.
     assert all("schema_drift" in inj.decide().honeypot_tokens for _ in range(50))
 

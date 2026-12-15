@@ -10,17 +10,15 @@ eligibility - it refuses outright on a non-console session rather than
 silently triaging one, so nothing here can change what bare `make triage`
 selects.
 
-Reuses every piece `run_triage()` (`services/triage/__main__.py`) already
-assembles per session - `load_reference_profiles`, `technique_id_to_
-attack_id`, `villain_archetype_map`, `classify_villain`, `classify_
-techniques`, `build_session_context`, `triage_session`, `write_baseline_
-order`, `write_llm_order` - a thin wrapper, not new machinery, so the
-console's one-off case can never drift from what every other session gets.
+The per-session steps (`write_session_baseline`, `write_session_llm`) are
+here and `run_triage()` (`services/triage/__main__.py`) calls the same ones, so
+the console's one-off case cannot drift from what every other session gets.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 import duckdb
 from google import genai
@@ -32,7 +30,7 @@ from services.triage.baseline import (
     villain_archetype_map,
 )
 from services.triage.context import FEATURE_COLUMNS, build_session_context
-from services.triage.llm import resolve_villain_slug, triage_session
+from services.triage.llm import TriageResult, resolve_villain_slug, triage_session
 from services.triage.prompt import PROMPT_VERSION, build_system_prompt
 from services.triage.store import (
     CONSOLE_SNAPSHOT_ID,
@@ -53,6 +51,7 @@ class ConsoleTriagePrediction:
     suspected_villain: str | None
     confidence: float | None
     identified_attack_ids: list[str]
+    llm_error: str | None = None  # why an LLM that was asked gave no usable answer
 
 
 class NotAConsoleSessionError(ValueError):
@@ -71,18 +70,81 @@ def _feature_dict(con: duckdb.DuckDBPyConnection, session_id: str) -> dict:
     return dict(zip(FEATURE_COLUMNS, row, strict=True))
 
 
-def triage_console_session(
+class LlmInputs(NamedTuple):
+    """What every LLM order in one run shares."""
+
+    system_prompt: str
+    known_villains: set[str]
+    known_attack_ids: set[str]
+
+
+def load_llm_inputs(con: duckdb.DuckDBPyConnection) -> LlmInputs:
+    return LlmInputs(
+        system_prompt=build_system_prompt(con),
+        known_villains={
+            r[0] for r in con.execute("select villain_slug from dim_villains").fetchall()
+        },
+        known_attack_ids={
+            r[0] for r in con.execute("select attack_id from dim_techniques").fetchall()
+        },
+    )
+
+
+def write_session_baseline(
     con: duckdb.DuckDBPyConnection,
     session_id: str,
-    llm_client: genai.Client | None,
-) -> ConsoleTriagePrediction:
-    """Triages exactly one session, bypassing the threshold. Always writes
-    the baseline order; additionally calls the LLM and writes its order
-    when `llm_client` is not None (the same zero-credential contract
-    `run_triage` applies - docs/04's Configuration section). Returns the
-    prediction the finale should attribute from: the LLM's when it ran,
-    the baseline's otherwise - the same precedence docs/04 documents for
-    "without GEMINI_API_KEY, triage runs the baseline instead"."""
+    run_id: str,
+    *,
+    profiles: dict,
+    id_map: dict[str, str],
+    archetypes: dict[str, str],
+    snapshot_id: str,
+) -> tuple[str, float, list[dict]]:
+    """Classify one session by rule and write its baseline order. Returns the
+    suspect, the confidence and the technique predictions."""
+    features = _feature_dict(con, session_id)
+    predicted, alternates, confidence = classify_villain(features, profiles)
+    techniques = classify_techniques(features)
+    write_baseline_order(
+        con,
+        session_id,
+        run_id,
+        suspected_villain=predicted,
+        alternate_suspects=alternates,
+        confidence=confidence,
+        technique_predictions=techniques,
+        id_map=id_map,
+        archetype=archetypes.get(predicted),
+        snapshot_id=snapshot_id,
+    )
+    return predicted, confidence, techniques
+
+
+def write_session_llm(
+    con: duckdb.DuckDBPyConnection,
+    session_id: str,
+    run_id: str,
+    *,
+    llm_client: genai.Client,
+    inputs: LlmInputs,
+    snapshot_id: str,
+) -> TriageResult:
+    """Ask the LLM about one session and write its order."""
+    context = build_session_context(con, session_id)
+    result = triage_session(
+        llm_client,
+        inputs.system_prompt,
+        context,
+        inputs.known_villains,
+        inputs.known_attack_ids,
+        prompt_version=PROMPT_VERSION,
+    )
+    write_llm_order(con, session_id, run_id, result, snapshot_id=snapshot_id)
+    return result
+
+
+def _console_run_id(con: duckdb.DuckDBPyConnection, session_id: str) -> str:
+    """The session's run_id; refuses anything but a landed console session."""
     row = con.execute(
         "select session_source, run_id from fct_attack_runs where session_id = ?",
         [session_id],
@@ -98,25 +160,32 @@ def triage_console_session(
             "not 'console' - the threshold bypass is scoped to console "
             "sessions only and refuses everything else on purpose"
         )
+    return run_id
+
+
+def triage_console_session(
+    con: duckdb.DuckDBPyConnection,
+    session_id: str,
+    llm_client: genai.Client | None,
+) -> ConsoleTriagePrediction:
+    """Triages exactly one session, bypassing the threshold. Always writes
+    the baseline order; additionally calls the LLM and writes its order
+    when `llm_client` is not None (the same zero-credential contract
+    `run_triage` applies - docs/04's Configuration section). Returns the
+    prediction the finale should attribute from: the LLM's when it ran,
+    the baseline's otherwise - the same precedence docs/04 documents for
+    "without GEMINI_API_KEY, triage runs the baseline instead"."""
+    run_id = _console_run_id(con, session_id)
 
     ensure_table(con)
-    profiles = load_reference_profiles()
     id_map = technique_id_to_attack_id(con)
-    archetypes = villain_archetype_map(con)
-    features = _feature_dict(con, session_id)
-
-    predicted, alternates, confidence = classify_villain(features, profiles)
-    techniques = classify_techniques(features)
-    write_baseline_order(
+    predicted, confidence, techniques = write_session_baseline(
         con,
         session_id,
         run_id,
-        suspected_villain=predicted,
-        alternate_suspects=alternates,
-        confidence=confidence,
-        technique_predictions=techniques,
+        profiles=load_reference_profiles(),
         id_map=id_map,
-        archetype=archetypes.get(predicted),
+        archetypes=villain_archetype_map(con),
         snapshot_id=CONSOLE_SNAPSHOT_ID,
     )
     result = ConsoleTriagePrediction(
@@ -129,29 +198,21 @@ def triage_console_session(
     )
 
     if llm_client is not None:
-        known_villains = {
-            r[0] for r in con.execute("select villain_slug from dim_villains").fetchall()
-        }
-        known_attack_ids = {
-            r[0] for r in con.execute("select attack_id from dim_techniques").fetchall()
-        }
-        system_prompt = build_system_prompt(con)
-        context = build_session_context(con, session_id)
-        llm_result = triage_session(
-            llm_client,
-            system_prompt,
-            context,
-            known_villains,
-            known_attack_ids,
-            prompt_version=PROMPT_VERSION,
+        inputs = load_llm_inputs(con)
+        llm_result = write_session_llm(
+            con,
+            session_id,
+            run_id,
+            llm_client=llm_client,
+            inputs=inputs,
+            snapshot_id=CONSOLE_SNAPSHOT_ID,
         )
-        write_llm_order(con, session_id, run_id, llm_result, snapshot_id=CONSOLE_SNAPSHOT_ID)
         if not llm_result.parse_failed:
             parsed = llm_result.parsed or {}
             result = ConsoleTriagePrediction(
                 source="llm",
                 suspected_villain=resolve_villain_slug(
-                    parsed.get("suspected_villain"), known_villains
+                    parsed.get("suspected_villain"), inputs.known_villains
                 ),
                 confidence=parsed.get("confidence"),
                 identified_attack_ids=[
@@ -160,6 +221,8 @@ def triage_console_session(
                     if isinstance(t, dict) and t.get("attack_id")
                 ],
             )
+        else:
+            result = replace(result, llm_error=llm_result.error)
 
     con.commit()
     return result

@@ -28,22 +28,6 @@ vars:
   path_enumeration_run_min_length: 3
   sensitive_access_run_min_length: 2
 
-  # assert_probability_calibration. docs/02: "techniques with 30+ attempts".
-  calibration_min_attempts: 30
-  # Band width in binomial standard errors, not an absolute gap - see the test
-  # for why a flat band is the wrong shape. 3 sigma is ~99.7%, which does not
-  # false-positive across the 11 techniques that clear the attempt threshold
-  # (worst observed: z=2.08) while still tightening the bound as n grows.
-  calibration_sigma: 3.0
-  calibration_absolute_floor: 0.02
-
-  # assert_twoface_test_is_not_vacuous. Minimum fraction of Two-Face sessions
-  # that must have made a traffic-producing attempt, guarding the duplicate-
-  # survival test's scoping against degrading to an empty, trivially-passing
-  # set. 92% qualified on the Phase 6 seeded corpus; 0.5 is a regression
-  # floor, not a tight fit.
-  twoface_min_qualifying_fraction: 0.5
-
   # mart_threat_scores. docs/02: "Triage threshold >= 60, as a dbt variable."
   triage_threshold: 60
 

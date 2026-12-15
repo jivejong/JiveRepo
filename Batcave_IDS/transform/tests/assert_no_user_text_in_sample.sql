@@ -32,7 +32,7 @@ conversation has been played), not an ongoing guarantee the way "Two-Face is
 always in a twelve-villain corpus" is. Non-vacuousness is proven once, by
 hand, as part of the Phase 9 checkpoint: land a `user_text`-bearing row
 somewhere this test *would* catch it, confirm it does, record the run in
-docs/09-engineering-log.md.
+docs/ENGINEERING_LOG.md.
 */
 
 {% set sample_glob = var("data_root", "../data") ~ "/raw/chat_turn/**/sample-*.parquet" %}

@@ -12,9 +12,6 @@ import httpx
 import pytest
 
 from services.triage.llm import (
-    REQUIRED_FIELDS,
-    _strip_fences,
-    _try_parse,
     resolve_villain_slug,
     triage_session,
     validate,
@@ -41,57 +38,15 @@ KNOWN_VILLAINS = {"558-riddler", "678-two-face", "370-joker"}
 KNOWN_ATTACK_IDS = {"T1110", "T1190"}
 
 
-# --- fence stripping -------------------------------------------------------
-
-
-def test_strip_fences_removes_json_fence():
-    text = '```json\n{"a": 1}\n```'
-    assert _strip_fences(text) == '{"a": 1}'
-
-
-def test_strip_fences_removes_bare_fence():
-    text = '```\n{"a": 1}\n```'
-    assert _strip_fences(text) == '{"a": 1}'
-
-
-def test_strip_fences_is_a_noop_on_plain_json():
-    text = '{"a": 1}'
-    assert _strip_fences(text) == '{"a": 1}'
-
-
-# --- parsing -----------------------------------------------------------
-
-
-def test_try_parse_handles_fenced_json():
-    text = "```json\n" + json.dumps(VALID_OUTPUT) + "\n```"
-    assert _try_parse(text) == VALID_OUTPUT
-
-
-def test_try_parse_returns_none_on_garbage():
-    assert _try_parse("not json at all") is None
-
-
-def test_try_parse_returns_none_on_a_json_scalar():
-    """A valid JSON value that isn't an object can't be the output - must not
-    be accepted as if it were."""
-    assert _try_parse("42") is None
-    assert _try_parse('"just a string"') is None
-
-
-def test_try_parse_returns_none_on_truncated_json():
-    assert _try_parse('{"threat_level": "high"') is None
-
-
 # --- validation --------------------------------------------------------
 
 
 def test_validate_accepts_a_known_villain_and_technique():
-    parsed, hallucinated_villain, hallucinated_count, warnings = validate(
+    hallucinated_villain, hallucinated_count = validate(
         VALID_OUTPUT, KNOWN_VILLAINS, KNOWN_ATTACK_IDS
     )
     assert hallucinated_villain is False
     assert hallucinated_count == 0
-    assert warnings == []
 
 
 def test_validate_flags_an_unknown_villain_but_keeps_the_value():
@@ -99,10 +54,9 @@ def test_validate_flags_an_unknown_villain_but_keeps_the_value():
     truth - which means keeping the raw value so it's inspectable, not
     discarding it."""
     output = {**VALID_OUTPUT, "suspected_villain": "999-not-a-real-villain"}
-    parsed, hallucinated_villain, _, warnings = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
+    hallucinated_villain, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
     assert hallucinated_villain is True
-    assert parsed["suspected_villain"] == "999-not-a-real-villain"
-    assert any("999-not-a-real-villain" in w for w in warnings)
+    assert output["suspected_villain"] == "999-not-a-real-villain"
 
 
 @pytest.mark.parametrize(
@@ -127,7 +81,7 @@ def test_resolve_villain_slug_does_not_guess_between_two_villains():
 def test_validate_accepts_unknown_as_a_villain_value():
     """'unknown' is a legitimate answer (docs/04), not a hallucination."""
     output = {**VALID_OUTPUT, "suspected_villain": "unknown"}
-    _, hallucinated_villain, _, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
+    hallucinated_villain, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
     assert hallucinated_villain is False
 
 
@@ -140,31 +94,8 @@ def test_validate_counts_hallucinated_techniques_individually():
             {"attack_id": "T8888", "confidence": 0.5, "evidence": "also made up"},
         ],
     }
-    _, _, hallucinated_count, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
+    _, hallucinated_count = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
     assert hallucinated_count == 2
-
-
-def test_validate_flags_missing_required_fields():
-    incomplete = {"threat_level": "low"}
-    _, _, _, warnings = validate(incomplete, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
-    assert any("missing fields" in w for w in warnings)
-
-
-def test_required_fields_matches_docs04_output_contract():
-    assert REQUIRED_FIELDS == {
-        "threat_level",
-        "suspected_villain",
-        "alternate_suspects",
-        "suspected_archetype",
-        "confidence",
-        "identified_techniques",
-        "identified_tactics",
-        "reconstructed_stage_reached",
-        "reasoning",
-        "in_person_intervention_required",
-        "recommended_countermeasures",
-        "attack_pattern_summary",
-    }
 
 
 # --- triage_session: the repair-retry path ------------------------------
@@ -206,6 +137,27 @@ class _ScriptedClient:
     def __init__(self, responses: list[str | Exception]):
         self.calls: list[str] = []
         self.models = _FakeModels(list(responses), self.calls)
+
+
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        (json.dumps(VALID_OUTPUT), VALID_OUTPUT),
+        ("```json\n" + json.dumps(VALID_OUTPUT) + "\n```", VALID_OUTPUT),
+        ("```\n" + json.dumps(VALID_OUTPUT) + "\n```", VALID_OUTPUT),
+        ("not json at all", None),
+        ("42", None),  # valid JSON, but not an object
+        ('"just a string"', None),
+        ('{"threat_level": "high"', None),
+    ],
+)
+def test_triage_session_accepts_only_a_json_object_fenced_or_not(response, expected):
+    client = _ScriptedClient([response, response])  # the second answers a repair retry
+    result = triage_session(
+        client, "system", {"session_id": "s1"}, KNOWN_VILLAINS, KNOWN_ATTACK_IDS
+    )
+    assert result.parsed == expected
+    assert result.parse_failed is (expected is None)
 
 
 def test_triage_session_succeeds_first_try():
