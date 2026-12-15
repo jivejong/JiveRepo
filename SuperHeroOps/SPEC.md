@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.2" project="SuperHeroOps">
+<requirements_spec source="reconciled_truth" version="1.3" project="SuperHeroOps">
   <goal>
     <idea>A Blazor Server portfolio web application that pairs real trailing-90-day Chicago crime statistics with a seeded superhero dataset, a deterministic synthetic intervention-scoring model, and per-hero LLM narrative reports.</idea>
     <problem>Portfolio reviewers and local users browse verifiable Chicago Police Department crime statistics across all 77 community areas and explore clearly separated, fictional superhero deployment scenarios without conflating real crime data with synthetic projections.</problem>
@@ -242,7 +242,7 @@
       <evidence kind="code" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:CallModelAsync"/>
     </contract>
     <contract id="DC-04" external="false">
-      Seed file seed-data/heroes.json: indented JSON array of 566 PascalCase hero objects (Id, Name, ImagePath [null], Publisher, Alignment, 6 integer powerstats, 11 nullable biographical strings), sorted by Id ascending (IDs 1-731); checked into repo and replaced atomically only on clean ingestion runs.
+      Seed file seed-data/heroes.json: indented JSON array of 566 PascalCase hero objects (Id, Name, ImagePath [null], Publisher, Alignment, 6 integer powerstats, 11 nullable biographical strings), sorted by Id ascending (IDs 1-731); checked into repo and rewritten in place only on clean ingestion runs (R-007; the atomic swap is in later).
       <evidence kind="code" ref="src/SuperHeroOps.Ingestion.Heroes/HeroSeedRecord.cs:HeroSeedRecord"/>
       <evidence kind="code" ref="src/SuperHeroOps.Data/HeroSeedLoader.cs:LoadIfEmptyAsync"/>
     </contract>
@@ -371,7 +371,7 @@
     <decision id="DEC-1" bucket="DIRECT_CONFLICT" choice="CUSTOM" refs="R-016, FR-016, X-03">Keep auto-compute on /compare load (no separate confirm button), add SSR prerender write guard, composite UNIQUE index on (community_area_id, hero_id, crime_category), batched score lookup, and clear scores/reports on crime reload.</decision>
     <decision id="DEC-2" bucket="DIRECT_CONFLICT" choice="CUSTOM" refs="R-017, FR-017, X-01, X-04, X-09">Keep Gemini provider and Start New Analysis link; add cached HeroReport recall with composite UNIQUE index, explicit Generate/Regenerate button, max-5 heroIds cap, missing-score guard, StateHasChanged() fix, 30s timeout, sanitized ILogger logging, key short-circuit, 2xx-only malformed-JSON retry, and unit tests + browser E2E. Superseded in part on 2026-12-13 by user instruction (L-014, L-015): reports now generate automatically with no Generate/Regenerate button, and the heroIds cap is 4.</decision>
     <decision id="DEC-3" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="DC-07, DC-09, R-006, X-05, X-06, X-10">Keep PostgreSQL text for risk_assessment, nullable image_path + 11 biographical columns, C# UTC timestamps, and ASCII-hyphen disclaimer; fix stale JSONB comment in HeroReport.cs:9 and leave gitignored HANDOFF.md/SCHEMA.md frozen.</decision>
-    <decision id="DEC-4" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP-SHOULD" refs="R-007, FR-007, DC-02">Keep hero ingestion CLI as SHOULD with atomic temp-file swap, non-empty/zero-error overwrite guard, JsonException handling, no 4xx retry, and no trailing retry sleep.</decision>
+    <decision id="DEC-4" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP-SHOULD" refs="R-007, FR-007, DC-02">Keep hero ingestion CLI as SHOULD with atomic temp-file swap, non-empty/zero-error overwrite guard, JsonException handling, no 4xx retry, and no trailing retry sleep. Superseded in part on 2026-12-14 by user decision (L-016): only the overwrite guard is required; the atomic swap, JsonException handling, 4xx, and retry-sleep changes are in later.</decision>
     <decision id="DEC-5" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP-MUST" refs="R-008, FR-008, DC-01">Keep crime ingestion CLI as MUST with single DB transaction wrapping delete+reload (also clearing intervention_scores and hero_reports), JsonException handling, no 4xx retry, and no trailing retry sleep.</decision>
     <decision id="DEC-6" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP-MUST" refs="R-018, FR-018, DC-03">Keep explicit missing GEMINI_API_KEY guard on Step 3 as MUST.</decision>
     <decision id="DEC-7" bucket="MISSING_IN_CODE" choice="LATER" refs="FR-021, X-08">Defer cross-hero comparison synthesis report (and all cloud/GCP migration work) to Later / v2.0.</decision>
@@ -433,6 +433,7 @@
     <entry version="1.0" date="2026-12-12" r_ids="R-001..R-020">Initial reconciled specification from audit-only reconciliation of docs/KICKOFF/SPEC.audit.md with Tier T1 (public) and decisions DEC-1 through DEC-12.</entry>
     <entry version="1.1" date="2026-12-14" r_ids="R-007, R-013, R-014, R-017">R-007 narrowed to the write guard (no write and non-zero exit on fetch errors or zero heroes kept); its atomic swap, retry hardening, and HeroSeedRecord tests moved to later (user decision 2026-12-14). Records the in-place R-013, R-014, and R-017 statement revisions made on 2026-12-13 for the deployment cart and automatic Step 3 reports (L-014, L-015).</entry>
     <entry version="1.2" date="2026-12-14" r_ids="R-002, R-003, R-008, R-013">R-008 gains a retry criterion for the bounded Socrata retry kept by DEC-5. R-013 names the cart's per-hero remove control and Clear action (user decision 2026-12-14). DC-09, DC-10, DEC-2, and the DeployReports component now describe automatic Step 3 generation and the 4-hero cap. Evidence refs for files removed or moved by trim T-005, T-006, and the deploy-score extraction now point at their current code, and the open question on shared hero selection logic is resolved by TC-011.</entry>
+    <entry version="1.3" date="2026-12-14" r_ids="R-007">DC-04 and DEC-4 no longer describe an atomic swap of seed-data/heroes.json as current behavior, matching R-007 as narrowed in 1.1. No code or requirement changed.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-12">
     <check n="1" result="pass">All 12 decisions (DEC-1..DEC-12) were explicitly answered by the user.</check>

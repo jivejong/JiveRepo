@@ -365,3 +365,15 @@ Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; dotnet test 54 passed, 0 failed, 0 skipped at b707b59.
 Traces: L-029
 Status: active
+
+## L-031 SPEC 1.3: DC-04 and DEC-4 match the in-place heroes.json write
+
+Date: 2026-12-14
+Stage: close
+Type: PLAN_CHANGE
+What: Bumped SPEC.md to 1.3, removing the atomic-swap claim from DC-04 and marking DEC-4 as superseded in part. No code or requirement changed.
+Why: The atomic swap moved to later in SPEC 1.1, leaving a data contract that the code did not meet.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-14 ("Fix the SPEC mismatch"); src/SuperHeroOps.Ingestion.Heroes/Program.cs writes with File.WriteAllTextAsync.
+Traces: R-007, L-016, L-030
+Status: active

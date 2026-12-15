@@ -127,9 +127,8 @@ Test class names are shortened: `Categorizer` = `CrimeTypeCategorizerTests`, `Sc
   - L-028: remove the unreachable zero check on "% of area total".
 - **Verification gaps:** the R-017 live browser walkthrough; the partial results marked in the coverage table.
 - **Promotion candidates** (from the first report, still unnamed in requirements): the Start New Analysis link, the empty state for areas with no scoreable category, and upward repo-root resolution.
+- **Fixed after close-out:** DC-04 and DEC-4 described an atomic swap of `heroes.json` that the code does not do; SPEC 1.3 corrects both (L-031).
 - **SPEC doc drift:**
-  - DC-04 says `heroes.json` is replaced atomically; the code writes it in place, and the atomic swap is in `later` since 1.1.
-  - DEC-4 still describes the atomic swap and retry hardening without noting the 1.1 change.
   - `to_build` still lists R-007, R-008, R-009, R-016 and R-017, which are built.
   - A constraint says 6 projects; there are 7.
   - `CrimeStats` is missing from components.
