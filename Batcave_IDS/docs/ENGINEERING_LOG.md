@@ -2880,3 +2880,183 @@ Basis: ACTUAL
 Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), generate_coverage_chart.py +65 -57; the SVG matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98.
 Traces: R-078, L-044
 Status: active
+
+## L-049 R-079 docs corrected
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The drifted statements in docs/02, 03, 05 and 07 and the traffic.py docstring now describe the code, and a README clause pointing at a removed explanation is gone.
+Why: R-079 requires the docs to match the code; the same fixes to the gitignored CLAUDE.md stay local.
+Basis: ACTUAL
+Evidence: Commit 123a3be; R-079's search finds only the metric name in docs/04 and a phase checkpoint in docs/06; the suite then passed 394, with dbt build 98/98.
+Traces: R-079, R-070, R-003, R-030
+Status: active
+
+## L-050 U-001 separability extras kept in R-068
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: The separability diagnostics and the --villains and --consume-only options stay, and R-068 in SPEC.md now names them; the SPEC stays at version 1.0.
+Why: The user chose to keep the Phase 3 investigation tools rather than delete them.
+Basis: ACTUAL
+Evidence: Commit 1817dc8, SPEC.md +2 -1.
+Traces: R-068
+Status: active
+
+## L-051 U-002 EXTRACTION_VERSION deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The constant, the comments that cited it and two doc mentions of a versioned keyword module are gone.
+Why: No production code read it and no chat_turn row recorded it; the user chose deletion.
+Basis: ACTUAL
+Evidence: Commit 52e8cc4; the suite then passed 394, with dbt build 98/98.
+Traces: R-058
+Status: active
+
+## L-052 U-003 LLM failure made visible
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: make triage prints why the LLM gave no answer, a finale that fell back to the baseline reports it as its reason, and the message includes the transport error.
+Why: The error was kept in TriageResult.error, which nothing printed or stored.
+Basis: ACTUAL
+Evidence: Commit 43fabb6; a client that cannot connect showed the cause on both paths; 394 tests passed, dbt build 98/98.
+Traces: R-050, R-059
+Status: active
+
+## L-053 U-004 tests keep their names
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: Tests are not renamed to carry R-IDs; the evidence elements in SPEC.md are the trace.
+Why: The user chose the existing mapping over renaming the tests.
+Basis: ACTUAL
+Evidence: L-001 records the approved set; no test was renamed for this.
+Traces: none
+Status: active
+
+## L-054 U-005 test ratio accepted
+
+Date: 2026-12-14
+Stage: trim
+Type: DEVIATION
+What: Test lines are 48.1% of implementation lines (6051 of 12581), over the B12 cap of 35%.
+Why: What remains after the test findings is acceptance testing at tier T2, and the user accepted the ratio.
+Basis: ACTUAL
+Evidence: Line counts at 43fabb6; the baseline ratio was 50.8%.
+Traces: none
+Status: active
+
+## L-055 pathology-check can pass with a pathology missing
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: List all twelve pathology counts even at zero, so an absent one fails the check.
+Why: Six are listed only once counted: missing source_ip, missing path, schema drift, both clock skews and undeserializable.
+Basis: ACTUAL
+Evidence: report() returned True on the R-068 test corpus with the missing-path event removed.
+Traces: R-068
+Status: open
+
+## L-056 Three baseline hard rules have no test
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Add tests for the Poison Ivy, Scarecrow and Ra's al Ghul rules.
+Why: A change to any of them would go unnoticed.
+Basis: ACTUAL
+Evidence: With each rule switched off, on a scratch copy at 43fabb6 the full suite still passed (394).
+Traces: R-049
+Status: open
+
+## L-057 Probability clamp test never reaches a bound
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Make test_probability_clamped_to_bounds use inputs that hit 0.02 and 0.95.
+Why: Only the pinned seeded-sequence hash notices a removed clamp, and regenerating that hash would accept it.
+Basis: ACTUAL
+Evidence: With either bound removed, on a scratch copy at 43fabb6 the full suite failed only the pinned-sequence test.
+Traces: R-011
+Status: open
+
+## L-058 run_triage has no test
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Add a test that run_triage writes a baseline order, and an LLM order when a key is set, for each selected session.
+Why: TC-006 and U-003 changed it and were checked only by one-off captures.
+Basis: ACTUAL
+Evidence: git grep run_triage -- tests finds only a docstring.
+Traces: R-047
+Status: open
+
+## L-059 LLM failure reason is not in the SPEC
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: State in the SPEC that a failed LLM call is shown by make triage and in the finale reason, and test it.
+Why: U-003 added the behavior and no requirement or test covers it.
+Basis: ACTUAL
+Evidence: No requirement in docs/KICKOFF/SPEC.md mentions it.
+Traces: R-050, R-059, L-052
+Status: open
+
+## L-060 triage_session is 79 lines
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Split the repair retry out of triage_session.
+Why: It is over the CL3 length and was not among the approved findings.
+Basis: ACTUAL
+Evidence: services/triage/llm.py at 43fabb6.
+Traces: R-050
+Status: open
+
+## L-061 SPEC component list names removed code
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Drop the session.py re-exports, drive_honeypot and schema_drift_active components from SPEC.md.
+Why: The trim removed that code.
+Basis: ACTUAL
+Evidence: The component entries remain at 43fabb6; git grep finds no drive_honeypot or schema_drift_active in services or tests.
+Traces: R-013, R-018, R-020
+Status: open
+
+## L-062 R-068 lists no test evidence for the pathology report
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Add tests/test_simulator_pathology_check.py to R-068's evidence.
+Why: The test was added during the trim and U-004 makes SPEC evidence the trace.
+Basis: ACTUAL
+Evidence: R-068 in docs/KICKOFF/SPEC.md has only code evidence.
+Traces: R-068, L-039
+Status: open
+
+## L-063 README wording on the assistant endpoint
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Say that the honeypot answers /api/v1/assistant with 404, not that it 404s outside the console.
+Why: The console does not serve that path either.
+Basis: ACTUAL
+Evidence: match_route('/api/v1/assistant') returns status 404, and services/console/app.py has no such route.
+Traces: R-079
+Status: open
