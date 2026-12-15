@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.0" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.1" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -226,12 +226,14 @@
 
     <requirement id="R-024" priority="MUST" origin="code" source="FR-024">
       <title>Quarantine instead of crash</title>
-      <statement>The consumer MUST quarantine, commit with the batch, and keep consuming: (a) to data/quarantine/undeserializable/ any message whose value is null, not JSON, not a JSON object, or whose event_kind is not one of the five known kinds; (b) to data/quarantine/invalid_fields/ any row whose field value does not convert to its declared column type, or whose received_at overflows, while the other rows of the batch land. Files are named partition=P-offset=O.json and a replay overwrites the same file. landing-check counts both categories.</statement>
-      <verification>Given a batch with one non-integer path_tier, every other row lands, that row is quarantined, and offsets commit; given a tombstone, it is quarantined; replays write no duplicate files.</verification>
+      <statement>The consumer MUST quarantine, commit with the batch, and keep consuming: (a) to data/quarantine/undeserializable/ any message whose value is null, not JSON, not a JSON object, or whose event_kind is not one of the five known kinds; (b) to data/quarantine/invalid_fields/ any row whose field value does not convert to its declared column type, or whose received_at overflows, while the other rows of the batch land; (c) any polled Kafka message carrying a non-null message.error() MUST be logged as a warning and skipped without buffering, quarantining, or advancing offsets. Files are named partition=P-offset=O.json and a replay overwrites the same file. landing-check counts both categories.</statement>
+      <verification>Given a batch with one non-integer path_tier, every other row lands, that row is quarantined, and offsets commit; given a tombstone, it is quarantined; replays write no duplicate files; given a polled Kafka message with a non-null error(), nothing is buffered, nothing is quarantined, and no offset commit occurs.</verification>
       <evidence kind="code" ref="services/consumer/consumer.py:parse_event"/>
       <evidence kind="code" ref="services/consumer/consumer.py:LandingConsumer._land"/>
+      <evidence kind="code" ref="services/consumer/consumer.py:LandingConsumer.handle"/>
       <evidence kind="test" ref="tests/test_consumer_loop.py:test_undeserializable_is_quarantined_and_the_loop_continues"/>
       <evidence kind="test" ref="tests/test_consumer_writer.py:test_quarantine_is_idempotent_on_replay"/>
+      <evidence kind="test" ref="tests/test_consumer_loop.py:test_a_kafka_error_message_is_skipped_without_buffering"/>
     </requirement>
 
     <requirement id="R-025" priority="MUST" origin="code" source="FR-025">
@@ -335,10 +337,12 @@
 
     <requirement id="R-037" priority="MUST" origin="code" source="FR-037">
       <title>Ground-truth session and stage features</title>
-      <statement>int_session_features_truth (stages cleared, attempts, success rate, technique/attack/tactic sets, retry/pivot ratios, attempts_per_stage_reached, noise, detected count, abandoned flag) and int_stage_progression (per session-stage attempts, successes, pivots, retries, cleared_at, dwell) MUST be computed from attempts only.</statement>
-      <verification>No stage is entered without the previous one cleared.</verification>
+      <statement>int_session_features_truth (stages cleared, attempts, success rate, technique/attack/tactic sets, retry/pivot ratios, attempts_per_stage_reached, noise, detected count, abandoned flag) and int_stage_progression (per session-stage attempts, successes, pivots, retries, cleared_at, dwell) MUST be computed from attempts only. fct_stage_progression (tagged ground_truth) MUST publish int_stage_progression joined to dim_stages (stage_name, attack_tactic_id, attack_tactic_name) at session-stage grain.</statement>
+      <verification>Given built ground-truth attempts, when dbt build runs, then no stage is entered without the previous one cleared (assert_stage_monotonic), fct_stage_progression is materialized with one row per session-stage enriched with stage dimension columns, and no triage_input model descends from it (test_no_ground_truth_leakage).</verification>
       <evidence kind="code" ref="transform/models/intermediate/int_session_features_truth.sql"/>
+      <evidence kind="code" ref="transform/models/marts/fct_stage_progression.sql"/>
       <evidence kind="test" ref="transform/tests/assert_stage_monotonic.sql"/>
+      <evidence kind="test" ref="tests/test_no_ground_truth_leakage.py:test_no_triage_input_model_descends_from_ground_truth"/>
     </requirement>
 
     <requirement id="R-038" priority="MUST" origin="code" source="FR-038">
@@ -607,10 +611,12 @@
     <requirement id="R-068" priority="SHOULD" origin="code" source="FR-068">
       <title>Verification harnesses</title>
       <statement>`make pathology-check` SHOULD run a seeded corpus and count each pathology on the topic; `make separability` SHOULD report villain effect sizes from SQL features, then its diagnostics (request count, attempts per stage, wasted-request ratio and its correlation with error ratio), the mid-stat cluster comparison and feature ablation (full roster only) and the Riddler / Two-Face signature check; its `--villains` option runs a subset and `--consume-only` re-analyzes the topic without a new corpus; `make feature-crosscheck` SHOULD compare harness features with the dbt features in the warehouse.</statement>
-      <verification>The separability scoping helpers are unit-tested; each target runs against the live stack.</verification>
+      <verification>Given synthetic raw topic/run fixtures, test_simulator_pathology_check.py and test_simulator_separability.py verify pathology counting and separability scoping; each target runs against the live stack.</verification>
       <evidence kind="code" ref="services/simulator/pathology_check.py"/>
       <evidence kind="code" ref="services/simulator/separability.py"/>
       <evidence kind="code" ref="services/simulator/feature_crosscheck.py"/>
+      <evidence kind="test" ref="tests/test_simulator_pathology_check.py"/>
+      <evidence kind="test" ref="tests/test_simulator_separability.py"/>
     </requirement>
 
     <requirement id="R-069" priority="MUST" origin="code" source="FR-069">
@@ -801,16 +807,13 @@
     <component class="incidental" requirement="R-001" ref="services/honeypot/app.py:_NullProducer">Test seam enabled by HONEYPOT_DISABLE_KAFKA</component>
     <component class="required" requirement="R-013" ref="services/simulator/machine.py:StageMachine">Resumable stage machine shared by the autopilot and the console</component>
     <component class="required" requirement="R-014" ref="services/simulator/session.py:run_scripted_session">Headless autopilot loop plus grind</component>
-    <component class="incidental" requirement="R-013" ref="services/simulator/session.py:re-exports">Re-exports of machine.py constants and events for older importers</component>
     <component class="required" requirement="R-010" ref="services/simulator/catalog.py:gated_techniques">Seed loaders and gating</component>
     <component class="required" requirement="R-011" ref="services/simulator/probability.py:resolve_attempt">Probability, noise and detection</component>
     <component class="required" requirement="R-015" ref="services/simulator/behavior.py:BehaviorProfile">Stat-derived behavior</component>
     <component class="required" requirement="R-016" ref="services/simulator/signatures.py:signature_for">Per-villain request transforms</component>
     <component class="required" requirement="R-017" ref="services/simulator/identity.py:RunIdentity">Synthetic IP and UA identity</component>
     <component class="required" requirement="R-018" ref="services/simulator/traffic.py:send_requests">Technique → HTTP specs and sender</component>
-    <component class="incidental" requirement="R-018" ref="services/simulator/traffic.py:drive_honeypot">Convenience wrapper used only by tests</component>
     <component class="required" requirement="R-020" ref="services/simulator/pathologies.py:PathologyInjector">Per-request and per-run pathology decisions</component>
-    <component class="incidental" requirement="R-020" ref="services/simulator/pathologies.py:PathologyInjector.schema_drift_active">Read-only property used only by tests</component>
     <component class="required" requirement="R-009" ref="services/simulator/__main__.py:main">Attack CLI</component>
     <component class="required" requirement="R-068" ref="services/simulator/separability.py">Separability harness</component>
     <component class="required" requirement="R-068" ref="services/simulator/pathology_check.py">Pathology presence harness</component>
@@ -964,6 +967,7 @@
     <entry date="2026-12-12">Audit decisions recorded and implemented by PLAN.audit-decisions.md steps 0-11 (through 6ea65c0, closed in 5c78d2c).</entry>
     <entry date="2026-12-14">Reconciled against the code as of 5c78d2c in audit-only mode: tier T2, visibility public, nine new decisions.</entry>
     <entry date="2026-12-14">Trim U-001: R-068 now names the separability diagnostics and the --villains and --consume-only options the code already has.</entry>
+    <entry date="2026-12-15">Follow-up v1.1 (FU-003..FU-006): removed deleted trim components (R-013, R-018, R-020), added unit-test evidence to R-068, promoted fct_stage_progression into R-037, and promoted Kafka broker error skipping into R-024.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
