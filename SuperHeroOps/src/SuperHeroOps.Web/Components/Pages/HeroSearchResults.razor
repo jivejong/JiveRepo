@@ -189,8 +189,7 @@ else
             return;
         }
 
-        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(cartIds);
-        Nav.NavigateTo($"deploy/{AreaId}/details?{heroIdsQuery}");
+        Nav.NavigateTo(DeploymentSelection.BuildDeployStepUrl(AreaId, "details", cartIds));
     }
 
     private static bool Matches(Hero hero, string query) =>

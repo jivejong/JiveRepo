@@ -18,7 +18,7 @@ public class CrimeTypeCategorizerTests
     [InlineData("DECEPTIVE PRACTICE", CrimeCategory.DeceptivePractice)]
     [InlineData("battery", CrimeCategory.Violent)]
     [InlineData("Battery", CrimeCategory.Violent)]
-    public void Categorize_MapsKnownPrimaryTypesToExpectedCategory(string primaryType, CrimeCategory expected)
+    public void Categorize_R001_MapsKnownPrimaryTypesToExpectedCategory(string primaryType, CrimeCategory expected)
     {
         Assert.Equal(expected, CrimeTypeCategorizer.Categorize(primaryType));
     }
@@ -30,7 +30,7 @@ public class CrimeTypeCategorizerTests
     [InlineData("CRIMINAL SEXUAL ASSAULT")]
     [InlineData("SEX OFFENSE")]
     [InlineData("SOMETHING NOT IN THE DATASET")]
-    public void Categorize_ReturnsNullForUnmappedPrimaryTypes(string primaryType)
+    public void Categorize_R002_ReturnsNullForUnmappedPrimaryTypes(string primaryType)
     {
         Assert.Null(CrimeTypeCategorizer.Categorize(primaryType));
     }

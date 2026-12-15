@@ -43,6 +43,9 @@ public static class DeploymentSelection
         return heroQuery.Length == 0 ? url : $"{url}&{heroQuery}";
     }
 
+    public static string BuildDeployStepUrl(int areaId, string step, IEnumerable<int>? heroIds) =>
+        $"deploy/{areaId}/{step}?{BuildHeroIdsQuery(heroIds)}";
+
     public static async Task<(CommunityArea? Area, List<Hero> Heroes)> LoadAsync(
         SuperHeroOpsDbContext db, int areaId, int[]? heroIds)
     {

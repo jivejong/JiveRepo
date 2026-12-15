@@ -24,7 +24,7 @@ else if (selectedHeroes.Count == 0)
 }
 else
 {
-    <p><a class="btn btn-outline-secondary" href="@($"deploy/{AreaId}/compare?{HeroIdsQueryString}")">&larr; Back to impact comparison</a></p>
+    <p><a class="btn btn-outline-secondary" href="@DeploymentSelection.BuildDeployStepUrl(AreaId, "compare", HeroIds)">&larr; Back to impact comparison</a></p>
 
     <h1>Deploy to @area.Name</h1>
     <p><em>Step 3 of 3: AI-Generated Reports</em></p>
@@ -85,7 +85,6 @@ else
     [Parameter]
     public int AreaId { get; set; }
 
-    [Parameter]
     [SupplyParameterFromQuery(Name = "heroIds")]
     public int[]? HeroIds { get; set; }
 
@@ -100,7 +99,6 @@ else
     private bool autoGenerateTriggered;
     private Dictionary<int, HeroReportContent?> reportResults = [];
 
-    private string HeroIdsQueryString => DeploymentSelection.BuildHeroIdsQuery(HeroIds);
     private bool HasAnyReport => reportResults.Values.Any(r => r is not null);
 
     private string StatusMessage

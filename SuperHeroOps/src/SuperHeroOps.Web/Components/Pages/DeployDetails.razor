@@ -75,7 +75,6 @@ else
     [Parameter]
     public int AreaId { get; set; }
 
-    [Parameter]
     [SupplyParameterFromQuery(Name = "heroIds")]
     public int[]? HeroIds { get; set; }
 
@@ -97,7 +96,6 @@ else
 
     private void GoNext()
     {
-        var heroIdsQuery = DeploymentSelection.BuildHeroIdsQuery(selectedHeroes!.Select(h => h.Id));
-        Nav.NavigateTo($"deploy/{AreaId}/compare?{heroIdsQuery}");
+        Nav.NavigateTo(DeploymentSelection.BuildDeployStepUrl(AreaId, "compare", selectedHeroes!.Select(h => h.Id)));
     }
 }

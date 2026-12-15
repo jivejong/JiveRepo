@@ -43,8 +43,7 @@ public sealed class GeminiHeroReportService
     public async Task<HeroReportContent?> GenerateAsync(
         Hero hero,
         CrimeSummary crimeSummary,
-        IReadOnlyList<InterventionScore> scores,
-        CancellationToken cancellationToken = default)
+        IReadOnlyList<InterventionScore> scores)
     {
         if (!_hasApiKey)
         {
@@ -55,7 +54,7 @@ public sealed class GeminiHeroReportService
         var systemPrompt = BuildSystemPrompt();
         var userPrompt = BuildUserPrompt(hero, crimeSummary, scores);
 
-        var result = await CallModelAsync(hero.Id, systemPrompt, userPrompt, cancellationToken);
+        var result = await CallModelAsync(hero.Id, systemPrompt, userPrompt);
         if (result.RetryableInvalidJson)
         {
             var retryUserPrompt = userPrompt
@@ -64,10 +63,10 @@ public sealed class GeminiHeroReportService
                 + "Respond again with ONLY a single valid JSON object containing exactly those "
                 + "three non-empty string fields - no markdown, no extra commentary.";
 
-            result = await CallModelAsync(hero.Id, systemPrompt, retryUserPrompt, cancellationToken);
+            result = await CallModelAsync(hero.Id, systemPrompt, retryUserPrompt);
         }
 
-        if (result.Report is null || !result.Report.IsValid())
+        if (result.Report is null)
         {
             return null;
         }
@@ -79,7 +78,7 @@ public sealed class GeminiHeroReportService
     }
 
     private async Task<ModelCallResult> CallModelAsync(
-        int heroId, string systemPrompt, string userPrompt, CancellationToken cancellationToken)
+        int heroId, string systemPrompt, string userPrompt)
     {
         var request = new GeminiChatRequest
         {
@@ -89,12 +88,12 @@ public sealed class GeminiHeroReportService
                 new GeminiChatMessage { Role = "system", Content = systemPrompt },
                 new GeminiChatMessage { Role = "user", Content = userPrompt },
             ],
-            ResponseFormat = new GeminiResponseFormat { Type = "json_object" },
+            ResponseFormat = new GeminiResponseFormat(),
         };
 
         try
         {
-            using var response = await _http.PostAsJsonAsync("chat/completions", request, cancellationToken);
+            using var response = await _http.PostAsJsonAsync("chat/completions", request);
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning(
@@ -104,8 +103,7 @@ public sealed class GeminiHeroReportService
                 return new(null, false);
             }
 
-            var chatResponse = await response.Content.ReadFromJsonAsync<GeminiChatResponse>(
-                JsonOptions, cancellationToken);
+            var chatResponse = await response.Content.ReadFromJsonAsync<GeminiChatResponse>(JsonOptions);
             var content = chatResponse?.Choices?.FirstOrDefault()?.Message?.Content;
             if (string.IsNullOrWhiteSpace(content))
             {

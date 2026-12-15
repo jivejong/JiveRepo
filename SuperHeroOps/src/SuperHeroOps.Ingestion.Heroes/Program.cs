@@ -44,6 +44,19 @@ Console.WriteLine($"Fetching superhero ids {MinId}-{MaxId} from SuperheroAPI..."
 var (heroes, notFound, droppedForMissingData, fetchErrors) =
     await FetchHeroRosterAsync(http, MinId, MaxId, MaxAttemptsPerId, requestPacing);
 
+// A partial roster must never replace the committed snapshot the web app seeds from.
+if (fetchErrors > 0)
+{
+    Console.Error.WriteLine($"{fetchErrors} of {MaxId - MinId + 1} ids failed to fetch after retries. seed-data/heroes.json left untouched. Aborting.");
+    return 1;
+}
+
+if (heroes.Count == 0)
+{
+    Console.Error.WriteLine("No heroes passed validation. seed-data/heroes.json left untouched. Aborting.");
+    return 1;
+}
+
 var outputPath = await WriteSeedFileAsync(heroes);
 PrintSummary(MaxId - MinId + 1, notFound, droppedForMissingData, fetchErrors, heroes.Count, outputPath);
 return 0;

@@ -185,3 +185,63 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-13; updated R-013/R-014/R-017 integration tests and full suite passed 54/54 (38 Core + 16 Integration/bUnit, 0 failed, 0 skipped).
 Traces: R-013, R-014, R-015, R-016, R-017
 Status: active
+
+## L-016 SPEC 1.1: narrow R-007 to the write guard
+
+Date: 2026-12-14
+Stage: trim
+Type: PLAN_CHANGE
+What: Bumped SPEC.md to 1.1, narrowed R-007 to the no-write, non-zero-exit guard, and moved its atomic swap, retry hardening, and HeroSeedRecord tests to later. The change_log entry also records the in-place R-013, R-014, and R-017 revisions from L-014 and L-015.
+Why: The hero snapshot tool runs rarely and heroes.json is in git, so only the silent partial overwrite justified new code. The R-013, R-014, and R-017 edits had no version record.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-14 ("yes, do that for R-007"); SPEC.md version 1.1 change_log entry and later item.
+Traces: R-007, R-013, R-014, R-017, L-014, L-015
+Status: active
+
+## L-017 R-007 write guard in hero ingestion
+
+Date: 2026-12-14
+Stage: build
+Type: SLICE
+What: Ingestion.Heroes now names the cause and exits 1 without writing seed-data/heroes.json when any id fails to fetch or no hero passes validation.
+Why: Implements R-007 as narrowed in SPEC 1.1.
+Basis: ACTUAL
+Evidence: src/SuperHeroOps.Ingestion.Heroes/Program.cs guard after FetchHeroRosterAsync; solution build 0 errors; dotnet test 54 passed (38 Core + 16 Integration), 0 failed. Not run end to end, which would make 731 live SuperheroAPI calls.
+Traces: R-007, L-016
+Status: active
+
+## L-018 Remove unused parameters, dead check, and no-op config (T-016..T-020)
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Removed the never-supplied CancellationToken (T-016) and the unreachable IsValid re-check (T-017) from GeminiHeroReportService, the unused [Parameter] on HeroIds in the three deploy pages (T-018), appsettings.Development.json (T-019), and the duplicate json_object initializer (T-020).
+Why: Eliminated B4, B5, and B7 findings from docs/trim/TRIM-REPORT.md.
+Basis: ACTUAL
+Evidence: User approval on 2026-12-14 ("I approve all low risk findings"); solution build 0 errors; dotnet test 54 passed, 0 failed.
+Traces: R-015, R-016, R-017, R-020
+Status: active
+
+## L-019 Consolidate Core tests and name tests for their R-IDs (TT-005, TT-006)
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Merged five NormalizeRoster facts into one R-004 table test and two disclaimer tests into one R-006 theory, dropped unused ImagePath test data, and renamed remaining tests for R-001, R-002, R-005, and R-017.
+Why: B11 asks for one table-driven test per rule, named for its R-ID.
+Basis: ACTUAL
+Evidence: User approval on 2026-12-14; Core tests 38 passed (same case count); test lines 996 to 954.
+Traces: R-001, R-002, R-004, R-005, R-006, R-017
+Status: active
+
+## L-020 Build deploy-step URLs in DeploymentSelection (TC-008)
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Added DeploymentSelection.BuildDeployStepUrl and replaced six inline deploy-step URL builds in HeroRoster, HeroSearchResults, DeployDetails, DeployCompare, and DeployReports.
+Why: Resolved CL5 duplication without changing any URL.
+Basis: ACTUAL
+Evidence: User approval on 2026-12-14; R013, R014, and R015 bUnit URL assertions pass; dotnet test 54 passed, 0 failed.
+Traces: R-013, R-014, R-015, R-016, R-017
+Status: active

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.0" project="SuperHeroOps">
+<requirements_spec source="reconciled_truth" version="1.1" project="SuperHeroOps">
   <goal>
     <idea>A Blazor Server portfolio web application that pairs real trailing-90-day Chicago crime statistics with a seeded superhero dataset, a deterministic synthetic intervention-scoring model, and per-hero LLM narrative reports.</idea>
     <problem>Portfolio reviewers and local users browse verifiable Chicago Police Department crime statistics across all 77 community areas and explore clearly separated, fictional superhero deployment scenarios without conflating real crime data with synthetic projections.</problem>
@@ -80,10 +80,9 @@
     </requirement>
     <requirement id="R-007" priority="should" source="FR-007" status="active" origin="code">
       <title>Snapshot superhero roster safely from SuperheroAPI to seed-data/heroes.json</title>
-      <statement>Given SUPERHERO_API_TOKEN in the environment, the hero ingestion CLI SHOULD fetch IDs 1-731 from SuperheroAPI paced at 1.1s/request with bounded retry on transient errors only (catching JsonException, not retrying non-transient 4xx, and omitting trailing sleep after the final attempt), drop records missing integer powerstats, normalize biographical fields and leading-hyphen markers, write to a temporary file, and atomically replace seed-data/heroes.json only when fetchErrors equals 0 and at least one hero was kept (exiting non-zero if the token is unset or fetchErrors &gt; 0).</statement>
+      <statement>Given SUPERHERO_API_TOKEN in the environment, the hero ingestion CLI SHOULD fetch IDs 1-731 from SuperheroAPI paced at 1.1s/request with bounded retry, drop records missing integer powerstats, normalize biographical fields and leading-hyphen markers, and write seed-data/heroes.json only when fetchErrors equals 0 and at least one hero was kept; otherwise it names the cause, leaves seed-data/heroes.json untouched, and exits non-zero (as it also does when the token is unset).</statement>
       <verification>
         <criterion>Given an unset SUPERHERO_API_TOKEN or a failed/partial fetch run, when hero ingestion runs, then it exits non-zero and leaves the existing seed-data/heroes.json untouched.</criterion>
-        <criterion>Given mocked SuperheroAPI records including null powerstats and "- lb" missing markers, when HeroSeedRecord.TryFromApiResponse parses them in unit tests, then incomplete powerstat records are dropped and leading-hyphen bio fields normalize to null.</criterion>
       </verification>
       <evidence kind="doc" ref="README.md:52-68"/>
       <evidence kind="code" ref="src/SuperHeroOps.Ingestion.Heroes/Program.cs:17-99"/>
@@ -290,6 +289,7 @@
     <item priority="later">Map/GIS neighborhood visualization using stored CrimeIncident.Latitude and Longitude (v2.0).</item>
     <item priority="later">Real hero portrait rendering using Hero.ImagePath if a compliant non-hotlinked asset pipeline is added (v2.0).</item>
     <item priority="later">Nationwide disaster dataset as a second vertical (v2.0).</item>
+    <item priority="later">Hero ingestion hardening split out of R-007 in v1.1: temporary-file write with atomic swap of seed-data/heroes.json, JsonException handling, no retry on non-transient 4xx, no sleep after the final attempt, and HeroSeedRecord.TryFromApiResponse unit tests (null powerstats dropped, "- lb" markers normalized to null).</item>
     <item priority="could">Automated dotnet test GitHub Actions CI workflow alongside mirror.yml.</item>
   </later>
   <constraints>
@@ -425,6 +425,7 @@
   </open_questions>
   <change_log>
     <entry version="1.0" date="2026-12-12" r_ids="R-001..R-020">Initial reconciled specification from audit-only reconciliation of docs/KICKOFF/SPEC.audit.md with Tier T1 (public) and decisions DEC-1 through DEC-12.</entry>
+    <entry version="1.1" date="2026-12-14" r_ids="R-007, R-013, R-014, R-017">R-007 narrowed to the write guard (no write and non-zero exit on fetch errors or zero heroes kept); its atomic swap, retry hardening, and HeroSeedRecord tests moved to later (user decision 2026-12-14). Records the in-place R-013, R-014, and R-017 statement revisions made on 2026-12-13 for the deployment cart and automatic Step 3 reports (L-014, L-015).</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-12">
     <check n="1" result="pass">All 12 decisions (DEC-1..DEC-12) were explicitly answered by the user.</check>

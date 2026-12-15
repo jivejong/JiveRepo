@@ -94,7 +94,7 @@ Lines: 1
 
 ## 3. Promotion candidates
 
-- Deployment cart Clear button (`DeploymentCartPanel.razor:10-15`, `HeroRoster.razor:300`, `HeroSearchResults.razor:183`): deliberate UX that R-013/R-014 do not name. See U-003; if kept, add it to R-013's statement through the requirements stage.
+- Deployment cart Clear button (`DeploymentCartPanel.razor:10-15`, `HeroRoster.razor:300`, `HeroSearchResults.razor:183`): deliberate UX that R-013/R-014 do not name. The user confirmed it should stay (U-003, 2026-12-14): add it to R-013's statement through the requirements stage.
 - Cart chip "×" remove control (`DeploymentCartPanel.razor:34-37`): R-013/R-014 name "Remove" controls in the table rows; the chip control is a second remove path that the SPEC does not list. Recommend naming it in R-013 rather than deleting it.
 
 ## 4. Doc drift
@@ -170,6 +170,16 @@ Action: deduplicate (one `DeployStepGuard` component taking area, heroes, capped
 Risk: Medium: changes the render tree of three pages that bUnit tests assert on.
 Lines: 40
 
+### TC-011 Extract shared cart, matching, and hero table from the two hero pages
+
+Location: src/SuperHeroOps.Web/Components/Pages/HeroRoster.razor:111-167,202-209,241-244,290-316,318-329; HeroSearchResults.razor:56-114,139-155,173-204
+Rule: CL5 (by user decision 2026-12-14 on U-004; two copies only)
+What: Cart state setup, `AddToCart`/`RemoveFromCart`/`ClearCart`/`GoToDeploy`, `Matches`/`Contains`, and the 11-column hero table with Add/Remove buttons are written twice.
+Serves: R-013, R-014, R-019
+Action: deduplicate (move `Matches` into `DeploymentSelection`, put the cart handling in a small shared class or base component, and extract a `HeroSelectionTable` component; resolves SPEC.md open question at line 424)
+Risk: Medium: touches both selection pages that the R013/R014 bUnit tests drive through aria-label selectors, which must stay identical.
+Lines: 80
+
 ## 7. Log entries that failed TR4, SPECULATIVE decisions, and the code each produced
 
 - No entry fails TR4 outright: all 15 are active, ACTUAL, and every cited commit (ee3dea3, 6aa1585, a6e1a29, 647412f, 51dfb2f, 8d8a1cd, 70683ab, 96687b0, dbf0ab5, 44f23ae) exists in `git log`. No SPECULATIVE decisions.
@@ -181,6 +191,11 @@ Lines: 40
 - L-014/L-015 Evidence says "User instruction on 2026-12-13" without a quote or a commit hash. It passes L4 as a dated instruction; adding d0a2cbb / 5ae5271 would make it checkable.
 
 ## 8. UNKNOWN items
+
+User answers, 2026-12-14:
+- U-003: keep the Clear button. Now a promotion candidate: add it to R-013 through the requirements stage.
+- U-004: extract. Now TC-011.
+- U-005: user believes R-007 is done. Re-checked at HEAD 320cc82: the last commit to touch `Ingestion.Heroes` is 70683ab (a readability split). `Program.cs` still writes in place (line 103), returns 0 regardless of `fetchErrors` (line 49), has no `JsonException` catch (line 139), retries 4xx (lines 130-137), and always delays after an attempt (line 144). No `HeroSeedRecord` tests exist. Still open: the user to confirm whether the work lives somewhere else (another branch or an unpushed change), or to choose between building it and moving it to `later`.
 
 - U-003 Cart Clear button (`DeploymentCartPanel.razor:10-15`, `OnClear` parameter, `ClearCart` in HeroRoster.razor:300 and HeroSearchResults.razor:183, about 12 lines). No R-ID names it, L-015 does not mention it, and no test exercises it. Question: Did you ask for the Deployment Cart's "Clear" button? If yes, it should be added to R-013. If no, should it be deleted?
 - U-004 Duplicated selection logic between HeroRoster.razor and HeroSearchResults.razor: cart state, `AddToCart`/`RemoveFromCart`/`ClearCart`/`GoToDeploy`, `Matches`/`Contains`, and the 11-column hero table (about 80 lines). There are 2 copies, so CL5 is not yet breached, but SPEC.md:424 leaves this as an open question. Question: Should the shared cart/match logic and the hero table be extracted now (into `DeploymentSelection` and a shared table component), or left duplicated and the SPEC open question closed as "leave"?

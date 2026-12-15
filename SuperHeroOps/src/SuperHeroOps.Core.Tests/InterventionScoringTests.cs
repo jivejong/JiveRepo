@@ -17,7 +17,6 @@ public class InterventionScoringTests
         {
             Id = id,
             Name = $"Hero {id}",
-            ImagePath = "images/heroes/test.jpg",
             Intelligence = intelligence,
             Strength = strength,
             Speed = speed,
@@ -48,60 +47,29 @@ public class InterventionScoringTests
         Assert.Equal(expected, InterventionScoring.RawScore(hero, category));
     }
 
-    [Fact]
-    public void NormalizeRoster_IsRelativeToRosterNotTheoreticalMax()
+    // Each hero is { id, strength, combat, durability } - the Violent category's stats.
+    // Roster best is the 100 mark, not the theoretical 300 maximum.
+    public static TheoryData<int[][], double[]> RosterCases => new()
     {
-        // Neither hero comes close to the theoretical max of 300 (100+100+100),
-        // but the better of the two should still normalize to exactly 100.
-        var better = MakeHero(1, strength: 20, combat: 10, durability: 10);
-        var worse = MakeHero(2, strength: 10, combat: 5, durability: 5);
+        { [[1, 20, 10, 10], [2, 10, 5, 5]], [100.0, 50.0] },      // relative to roster best
+        { [[1, 30, 30, 30], [2, 30, 30, 30]], [100.0, 100.0] },   // ties both score 100
+        { [[1, 5, 5, 5]], [100.0] },                              // single hero scores 100
+        { [[1, 0, 0, 0], [2, 0, 0, 0]], [0.0, 0.0] },             // all-zero, no divide by zero
+        { [], [] },                                               // empty roster returns empty
+    };
 
-        var normalized = InterventionScoring.NormalizeRoster([better, worse], CrimeCategory.Violent);
-
-        Assert.Equal(100.0, normalized[1]);
-        Assert.Equal(50.0, normalized[2]);
-    }
-
-    [Fact]
-    public void NormalizeRoster_TiedHeroesBothScore100()
+    [Theory]
+    [MemberData(nameof(RosterCases))]
+    public void NormalizeRoster_R004_ScalesToRosterBest(int[][] heroes, double[] expected)
     {
-        var a = MakeHero(1, strength: 30, combat: 30, durability: 30);
-        var b = MakeHero(2, strength: 30, combat: 30, durability: 30);
+        var roster = heroes
+            .Select(h => MakeHero(h[0], strength: h[1], combat: h[2], durability: h[3]))
+            .ToList();
 
-        var normalized = InterventionScoring.NormalizeRoster([a, b], CrimeCategory.Violent);
+        var normalized = InterventionScoring.NormalizeRoster(roster, CrimeCategory.Violent);
 
-        Assert.Equal(100.0, normalized[1]);
-        Assert.Equal(100.0, normalized[2]);
-    }
-
-    [Fact]
-    public void NormalizeRoster_SingleHeroScores100()
-    {
-        var solo = MakeHero(1, strength: 5, combat: 5, durability: 5);
-
-        var normalized = InterventionScoring.NormalizeRoster([solo], CrimeCategory.Violent);
-
-        Assert.Equal(100.0, normalized[1]);
-    }
-
-    [Fact]
-    public void NormalizeRoster_AllZeroStatsAvoidsDivideByZero()
-    {
-        var a = MakeHero(1);
-        var b = MakeHero(2);
-
-        var normalized = InterventionScoring.NormalizeRoster([a, b], CrimeCategory.Violent);
-
-        Assert.Equal(0.0, normalized[1]);
-        Assert.Equal(0.0, normalized[2]);
-    }
-
-    [Fact]
-    public void NormalizeRoster_EmptyRosterReturnsEmpty()
-    {
-        var normalized = InterventionScoring.NormalizeRoster([], CrimeCategory.Violent);
-
-        Assert.Empty(normalized);
+        Assert.Equal(expected.Length, normalized.Count);
+        Assert.Equal(expected, roster.Select(h => normalized[h.Id]));
     }
 
     [Theory]
@@ -110,7 +78,7 @@ public class InterventionScoringTests
     [InlineData(50.0, 20.0)]
     [InlineData(100.0, 40.0)]
     [InlineData(150.0, 40.0)]
-    public void ProjectedEffectPercent_IsLinearUpToCeiling(double normalizedScore, double expectedEffect)
+    public void ProjectedEffectPercent_R005_IsLinearUpToCeiling(double normalizedScore, double expectedEffect)
     {
         Assert.Equal(expectedEffect, InterventionScoring.ProjectedEffectPercent(normalizedScore), precision: 6);
     }

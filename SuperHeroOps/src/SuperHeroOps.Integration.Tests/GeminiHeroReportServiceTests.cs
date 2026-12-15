@@ -81,7 +81,7 @@ public sealed class GeminiHeroReportServiceTests
     }
 
     [Fact]
-    public async Task R018_GeminiService_ShortCircuitsWhenApiKeyUnset()
+    public async Task R017_GeminiService_ShortCircuitsWhenApiKeyUnset()
     {
         var previousKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
         try
