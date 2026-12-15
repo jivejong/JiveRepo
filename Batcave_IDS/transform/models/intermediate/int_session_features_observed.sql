@@ -195,8 +195,7 @@ chat as (
            extracted_intent_flags, not engaged), so this necessarily
            duplicates the rule rather than reading it from one place; keep
            this formula in sync with extract() by hand if that rule ever
-           changes, the same way EXTRACTION_VERSION exists so a silent
-           keyword-list change doesn't go unnoticed there.
+           changes.
 
            Scoping to speaker = 'user' also fixes a real SQL trap the
            original formula had: `refused` is structurally null on every bot

@@ -130,9 +130,7 @@ class ChatTurnEvent(EventEnvelope):
 # probe-vs-reveal decision.
 # ---------------------------------------------------------------------------
 
-EXTRACTION_VERSION = "v1"
-
-# Small, explicit, versioned - enough to demonstrate the mechanism (docs/08),
+# Small and explicit - enough to demonstrate the mechanism (docs/08),
 # not an exhaustive NLP effort. Each flag fires if its pattern matches
 # anywhere in the reply, case-insensitive.
 _FLAG_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (

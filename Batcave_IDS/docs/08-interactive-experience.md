@@ -212,7 +212,7 @@ extends the window itself.
 Turns 2–4 are candidates, drawn in order, not guaranteed slots — a short conversation uses only the
 first one or two before jumping to turn 5's reveal.
 
-**One shared, deterministic, versioned module decides both what the player's reply means and whether
+**One shared, deterministic module decides both what the player's reply means and whether
 it counts as engagement — never two separate heuristics answering related questions.** Given the
 player's typed reply, it returns `extracted_intent_flags`, `refused`, and `engaged`, where
 `engaged = (not refused) and bool(extracted_intent_flags)` — a reply that neither refuses nor

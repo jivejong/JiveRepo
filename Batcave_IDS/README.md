@@ -383,7 +383,7 @@ beyond the four attack stages:
 
 - **Bat bot.** A deliberately adversarial chat that appears helpful while probing the player. It
   opens only after a blocking consent notice that discloses the simulation and that typed text is
-  retained locally. The model writes the dialogue; a small, versioned keyword extractor alone decides
+  retained locally. The model writes the dialogue; a small keyword extractor alone decides
   intent flags, refusal, and whether the conversation continues, inside a hard 3-5 turn cap. Without
   a `GEMINI_API_KEY` it falls back to a scripted bot. Raw `user_text` stays out of marts and out of
   the committed sample partition, which `assert_no_user_text_in_sample` checks directly.
