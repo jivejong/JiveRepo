@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.3" project="SuperHeroOps">
+<requirements_spec source="reconciled_truth" version="1.4" project="SuperHeroOps">
   <goal>
     <idea>A Blazor Server portfolio web application that pairs real trailing-90-day Chicago crime statistics with a seeded superhero dataset, a deterministic synthetic intervention-scoring model, and per-hero LLM narrative reports.</idea>
     <problem>Portfolio reviewers and local users browse verifiable Chicago Police Department crime statistics across all 77 community areas and explore clearly separated, fictional superhero deployment scenarios without conflating real crime data with synthetic projections.</problem>
@@ -142,9 +142,9 @@
     </requirement>
     <requirement id="R-013" priority="must" source="FR-013" status="active" origin="code">
       <title>Select heroes via autocomplete search, full checklist, and persistent deployment cart</title>
-      <statement>Given a request to /heroes/{AreaId}, the web app MUST display a Deployment Cart (capped at 4 heroes, carried via heroIds query parameters across searches and views, with a per-hero remove control on each cart entry and a Clear action that empties the cart), default to a case-insensitive substring search across Name, FullName, Aliases, and Publisher with up to 8 live autocomplete suggestions (clicking a suggestion or submitting navigates to /heroes/{AreaId}/results?q=... while preserving cart heroes), and provide a toggle to a 30-per-page paginated full roster checklist with Add to Deployment / Remove controls navigating selected cart hero IDs to /deploy/{AreaId}/details?heroIds=....</statement>
+      <statement>Given a request to /heroes/{AreaId}, the web app MUST display a Deployment Cart (capped at 4 heroes, carried via heroIds query parameters across searches and views, with a per-hero remove control on each cart entry and a Clear action that empties the cart), default to a case-insensitive substring search across Name, FullName, Aliases, and Publisher with up to 8 live autocomplete suggestions (clicking a suggestion or submitting navigates to /heroes/{AreaId}/results?q=... while preserving cart heroes), and provide a Browse Full Checklist toggle beside the Search button that shows or hides, below the always-visible search field, a 30-per-page paginated full roster checklist with Add to Deployment / Remove controls navigating selected cart hero IDs to /deploy/{AreaId}/details?heroIds=....</statement>
       <verification>
-        <criterion>Given a valid area ID on /heroes/{AreaId}, when a user types a query and clicks an autocomplete suggestion or submits, or switches to Browse Full Checklist and adds/removes heroes up to the 4-hero cap, then search preserves the cart in /heroes/{AreaId}/results?q=... and checklist deployment navigates to /deploy/{AreaId}/details?heroIds=....</criterion>
+        <criterion>Given a valid area ID on /heroes/{AreaId}, when a user types a query and clicks an autocomplete suggestion or submits, or opens Browse Full Checklist and adds/removes heroes up to the 4-hero cap, then search preserves the cart in /heroes/{AreaId}/results?q=... and checklist deployment navigates to /deploy/{AreaId}/details?heroIds=....</criterion>
       </verification>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/HeroRoster.razor:1-309"/>
       <evidence kind="git" ref="94c5be1"/>
@@ -160,9 +160,9 @@
     </requirement>
     <requirement id="R-015" priority="must" source="FR-015" status="active" origin="code">
       <title>Display Step 1 hero biographical detail cards prior to synthetic boundary</title>
-      <statement>Given a request to /deploy/{AreaId}/details?heroIds=..., the web app MUST enforce the maximum 4-hero cap, display side-by-side cards of 13 biographical fields per selected hero (rendering "—" for missing values) prior to any synthetic output, and provide navigation to /deploy/{AreaId}/compare?heroIds=....</statement>
+      <statement>Given a request to /deploy/{AreaId}/details?heroIds=..., the web app MUST enforce the maximum 4-hero cap, display side-by-side cards of 13 biographical fields per selected hero that share the page width equally (full width for 1 hero, 1/2 for 2, 1/3 for 3, 1/4 for 4, wrapping to fewer columns on narrow screens), rendering "—" for missing values, prior to any synthetic output, and provide navigation to /deploy/{AreaId}/compare?heroIds=....</statement>
       <verification>
-        <criterion>Given one or more valid heroIds on /deploy/{AreaId}/details, when rendered, then up to 4 hero cards display all 13 biographical fields with "—" for null values and Next navigates to /deploy/{AreaId}/compare with the same heroIds.</criterion>
+        <criterion>Given one or more valid heroIds on /deploy/{AreaId}/details, when rendered, then up to 4 hero cards display all 13 biographical fields with "—" for null values, in the column layout class matching the hero count, and Next navigates to /deploy/{AreaId}/compare with the same heroIds.</criterion>
       </verification>
       <evidence kind="doc" ref="docs/EngineeringLog.md:141"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployDetails.razor:1-109"/>
@@ -434,6 +434,7 @@
     <entry version="1.1" date="2026-12-14" r_ids="R-007, R-013, R-014, R-017">R-007 narrowed to the write guard (no write and non-zero exit on fetch errors or zero heroes kept); its atomic swap, retry hardening, and HeroSeedRecord tests moved to later (user decision 2026-12-14). Records the in-place R-013, R-014, and R-017 statement revisions made on 2026-12-13 for the deployment cart and automatic Step 3 reports (L-014, L-015).</entry>
     <entry version="1.2" date="2026-12-14" r_ids="R-002, R-003, R-008, R-013">R-008 gains a retry criterion for the bounded Socrata retry kept by DEC-5. R-013 names the cart's per-hero remove control and Clear action (user decision 2026-12-14). DC-09, DC-10, DEC-2, and the DeployReports component now describe automatic Step 3 generation and the 4-hero cap. Evidence refs for files removed or moved by trim T-005, T-006, and the deploy-score extraction now point at their current code, and the open question on shared hero selection logic is resolved by TC-011.</entry>
     <entry version="1.3" date="2026-12-14" r_ids="R-007">DC-04 and DEC-4 no longer describe an atomic swap of seed-data/heroes.json as current behavior, matching R-007 as narrowed in 1.1. No code or requirement changed.</entry>
+    <entry version="1.4" date="2026-12-14" r_ids="R-013, R-015">R-013 keeps the search field visible and moves Browse Full Checklist beside the Search button, replacing the two-button mode switch. R-015 cards share the page width by hero count (user instruction 2026-12-14).</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-12">
     <check n="1" result="pass">All 12 decisions (DEC-1..DEC-12) were explicitly answered by the user.</check>

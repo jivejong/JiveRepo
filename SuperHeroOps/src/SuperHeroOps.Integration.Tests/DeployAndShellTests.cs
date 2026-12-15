@@ -114,7 +114,7 @@ public sealed class DeployAndShellTests(PostgresTestFixture fixture)
                 var capped = cappedCtx.Render<DeployReports>(p => p.Add(x => x.AreaId, 56));
                 capped.WaitForAssertion(() => Assert.Contains("Hero reports generated.", capped.Markup));
                 Assert.Equal(4, capped.FindAll(".card").Count);
-                Assert.NotNull(capped.Find(".hero-reports-grid-4"));
+                Assert.NotNull(capped.Find(".hero-card-grid-4"));
                 Assert.Contains("Selection capped at 4 heroes", capped.Markup);
                 Assert.Contains(HeroReportDisclaimer.Text, capped.Markup);
                 Assert.Empty(capped.FindAll("button"));
@@ -141,7 +141,7 @@ public sealed class DeployAndShellTests(PostgresTestFixture fixture)
                 cachedCtx.Services.GetRequiredService<NavigationManager>().NavigateTo($"/deploy/56/reports?{query}");
                 var cached = cachedCtx.Render<DeployReports>(p => p.Add(x => x.AreaId, 56));
                 cached.WaitForAssertion(() => Assert.Contains("Showing cached hero reports.", cached.Markup));
-                Assert.NotNull(cached.Find($".hero-reports-grid-{count}"));
+                Assert.NotNull(cached.Find($".hero-card-grid-{count}"));
                 Assert.Empty(cached.FindAll("button"));
                 Assert.Equal(cachedCallCountBefore, handler.CallCount);
             }

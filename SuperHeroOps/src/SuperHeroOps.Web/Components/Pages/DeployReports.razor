@@ -47,10 +47,10 @@ else
 
     @if (!geminiKeyMissing || HasAnyReport)
     {
-        <div class="@($"hero-reports-grid hero-reports-grid-{selectedHeroes.Count}")">
+        <div class="@($"hero-card-grid hero-card-grid-{selectedHeroes.Count}")">
             @foreach (var hero in selectedHeroes)
             {
-                <div class="card hero-report-card">
+                <div class="card hero-grid-card">
                     <div class="card-body">
                         <h5 class="card-title">@hero.Name</h5>
                         @if (reportResults.TryGetValue(hero.Id, out var result))

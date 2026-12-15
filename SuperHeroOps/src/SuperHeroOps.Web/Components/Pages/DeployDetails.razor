@@ -37,10 +37,10 @@ else
         </div>
     }
 
-    <div style="display:flex; flex-wrap:wrap; gap:1rem;">
+    <div class="@($"hero-card-grid hero-card-grid-{selectedHeroes.Count}")">
         @foreach (var hero in selectedHeroes)
         {
-            <div class="card" style="min-width:280px; max-width:360px;">
+            <div class="card hero-grid-card">
                 <div class="card-body">
                     <h5 class="card-title">
                         <span class="hero-avatar-placeholder" title="@hero.Name">@hero.Name[0]</span>

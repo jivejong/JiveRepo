@@ -65,18 +65,12 @@ h1:focus {
 }
 
 .hero-search-page {
-    max-width: 760px;
+    max-width: 880px;
     margin: 2rem auto 0;
 }
 
 .hero-search-form {
     margin-top: 1rem;
-}
-
-.hero-selection-modes {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 1.5rem;
 }
 
 .hero-roster-browser {
@@ -229,36 +223,36 @@ h1:focus {
     font-weight: 500;
 }
 
-.hero-reports-grid {
+.hero-card-grid {
     display: grid;
     gap: 1rem;
     width: 100%;
 }
 
-.hero-reports-grid-1 {
+.hero-card-grid-1 {
     grid-template-columns: 1fr;
 }
 
-.hero-reports-grid-2 {
+.hero-card-grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.hero-reports-grid-3 {
+.hero-card-grid-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.hero-reports-grid-4 {
+.hero-card-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.hero-report-card {
+.hero-grid-card {
     min-width: 0;
     height: 100%;
 }
 
 @media (max-width: 991.98px) {
-    .hero-reports-grid-3,
-    .hero-reports-grid-4 {
+    .hero-card-grid-3,
+    .hero-card-grid-4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -280,14 +274,9 @@ h1:focus {
         margin-left: 0;
     }
 
-    .hero-selection-modes {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .hero-reports-grid-2,
-    .hero-reports-grid-3,
-    .hero-reports-grid-4 {
+    .hero-card-grid-2,
+    .hero-card-grid-3,
+    .hero-card-grid-4 {
         grid-template-columns: 1fr;
     }
 }

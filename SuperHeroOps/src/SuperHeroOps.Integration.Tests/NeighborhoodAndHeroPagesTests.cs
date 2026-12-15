@@ -90,7 +90,11 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         cut.Find("form.hero-search-form").Submit();
         Assert.EndsWith("/heroes/56/results?q=Bat", nav.Uri);
 
-        cut.FindAll(".hero-selection-modes button")[1].Click();
+        cut.Find("button[aria-pressed='false']").Click();
+        cut.Find("button[aria-pressed='true']").Click();
+        Assert.Empty(cut.FindAll(".hero-roster-browser"));
+        cut.Find("button[aria-pressed='false']").Click();
+        Assert.NotNull(cut.Find("#hero-search"));
         cut.Find("button[aria-label='Add Batman to deployment']").Click();
         cut.Find("button[aria-label='Add Hero 01 to deployment']").Click();
         cut.Find("button[aria-label='Add Hero 02 to deployment']").Click();
@@ -164,7 +168,17 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
     public async Task R015_DeployDetails_Displays13BioFieldsAndNavigatesToCompare()
     {
         var hero = PostgresTestFixture.MakeHero(70, "Batman", fullName: "Bruce Wayne");
-        await fixture.ResetDataAsync(seedAreas: true, hero);
+        var others = Enumerable.Range(1, 4).Select(i => PostgresTestFixture.MakeHero(i, $"Hero {i}"));
+        await fixture.ResetDataAsync(seedAreas: true, [hero, .. others]);
+
+        using (var cappedCtx = new BunitContext())
+        {
+            cappedCtx.Services.AddSingleton(fixture.DbFactory);
+            cappedCtx.Services.GetRequiredService<NavigationManager>()
+                .NavigateTo("/deploy/56/details?heroIds=1&heroIds=2&heroIds=3&heroIds=4&heroIds=70");
+            var capped = cappedCtx.Render<DeployDetails>(p => p.Add(x => x.AreaId, 56));
+            capped.WaitForAssertion(() => Assert.Equal(4, capped.FindAll(".hero-card-grid-4 .card").Count));
+        }
 
         using var ctx = new BunitContext();
         ctx.Services.AddSingleton(fixture.DbFactory);
@@ -173,6 +187,7 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         var cut = ctx.Render<DeployDetails>(p => p.Add(x => x.AreaId, 56));
 
         cut.WaitForAssertion(() => Assert.Equal(13, cut.FindAll("dt").Count));
+        Assert.NotNull(cut.Find(".hero-card-grid-1"));
         Assert.Contains("Bruce Wayne", cut.Markup);
         Assert.Contains("—", cut.Markup);
 

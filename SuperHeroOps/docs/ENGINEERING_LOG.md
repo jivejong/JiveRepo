@@ -377,3 +377,27 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-14 ("Fix the SPEC mismatch"); src/SuperHeroOps.Ingestion.Heroes/Program.cs writes with File.WriteAllTextAsync.
 Traces: R-007, L-016, L-030
 Status: active
+
+## L-032 SPEC 1.4: checklist toggle beside Search and equal-width hero cards
+
+Date: 2026-12-14
+Stage: build
+Type: PLAN_CHANGE
+What: Bumped SPEC.md to 1.4, revising R-013 for the single Browse Full Checklist toggle and R-015 for cards that share the page width.
+Why: The user asked for both UI changes after close-out.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-14 ("remove the \"Search Heroes\" button"; "have the superhero profile(s) autoscale to the width of the browser"); SPEC.md version 1.4 change_log entry.
+Traces: R-013, R-015
+Status: active
+
+## L-033 Simplify hero selection modes and autoscale Step 1 cards
+
+Date: 2026-12-14
+Stage: build
+Type: CHANGE
+What: Removed the Search Heroes button, moved Browse Full Checklist beside Search as a show/hide toggle that now reports aria-pressed="false" when closed, and widened the search area to 880px. Step 1 now uses the Step 3 column grid, renamed to hero-card-grid.
+Why: The search button only mattered as the way back from the checklist, and the fixed-width cards left the page mostly empty.
+Basis: ACTUAL
+Evidence: R013, R015 and R017 bUnit tests; dotnet test -c Release 54 passed, 0 failed; screenshots of Step 1 with 1, 2 and 4 heroes at 1600px.
+Traces: R-013, R-015, R-017, L-032
+Status: active
