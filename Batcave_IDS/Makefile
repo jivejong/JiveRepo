@@ -17,10 +17,7 @@ dev-down:
 
 dev-reset:
 	docker compose down -v
-	find data/raw -type f ! -name 'sample-*' -delete
-	find data/raw -type d -empty -delete
-	rm -rf data/quarantine
-	rm -f data/warehouse.duckdb
+	uv run python -m services.consumer.dev_reset
 
 # Run one villain (VILLAIN=<slug>) or all twelve against the honeypot with the
 # deliberate pathologies enabled. TIME_SCALE compresses idle gaps (recorded on
@@ -192,7 +189,7 @@ docs:
 fmt:
 	uv run ruff format .
 	uv run ruff check --fix .
-	cd transform && uv run --project .. sqlfluff fix models --dialect duckdb || true
+	-cd transform && uv run --project .. sqlfluff fix models --dialect duckdb
 
 lint-sql:
 	cd transform && uv run --project .. sqlfluff lint models --dialect duckdb

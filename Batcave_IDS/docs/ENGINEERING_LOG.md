@@ -3108,3 +3108,15 @@ Basis: ACTUAL
 Evidence: The user's make console and make dagster errors, reproduced from PowerShell; make -n console dagster dev-up exits 0 there.
 Traces: R-063, R-069
 Status: active
+
+## L-068 dev-reset and fmt work under cmd.exe
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: dev-reset deletes through services/consumer/dev_reset.py in place of find and rm, and fmt ignores a sqlfluff failure with make's - prefix.
+Why: Under cmd.exe dev-reset removed the Docker volumes and then failed at find, and fmt ran a command named true that does not exist.
+Basis: ACTUAL
+Evidence: tests/test_consumer_dev_reset.py; old and new deletes left identical fake trees; pytest 396 passed; make fmt exits 0 from PowerShell on a scratch copy.
+Traces: R-069, L-067
+Status: active
