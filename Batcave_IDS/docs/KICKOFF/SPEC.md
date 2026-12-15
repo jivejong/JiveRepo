@@ -159,7 +159,7 @@
       <statement>The simulator MUST transform each villain's request specs: Riddler adds a riddle= parameter on every request; Two-Face sends every spec twice; Joker has a 25% chance per request of an absurd method; Scarecrow adds a GET /admin/NNNN 404 per spec; Bane collapses every spec to the deepest one; Penguin rotates IP; Harley has burstiness 0.8; Mister Freeze adds a 250 ms server delay; Ra's al Ghul and Catwoman exit without the grind; Poison Ivy and Killer Croc have no signature. docs/03 and the v2 prompt notes describe exactly this.</statement>
       <verification>Given Two-Face, every request is issued twice; v2 signature notes cover all 12 villains.</verification>
       <evidence kind="code" ref="services/simulator/signatures.py:signature_for"/>
-      <evidence kind="test" ref="tests/test_simulator_signatures.py:test_two_face_issues_every_request_twice"/>
+      <evidence kind="test" ref="tests/test_simulator_signatures.py:test_each_villain_signature_has_its_quirk"/>
       <evidence kind="code" ref="services/triage/prompts/v2/signature_notes.json"/>
     </requirement>
 
@@ -452,7 +452,7 @@
       <statement>The baseline MUST predict a technique only when its mapped evidence feature is &gt; 0: active_scan and account_discovery → path_enumeration_runs; brute_force → repeated_auth_failure_runs; exploit_public_app → traversal; exploit_remote_svc → injection; data_local_system → sensitive_data_access_runs.</statement>
       <verification>The technique rules match the enforced evidence mapping.</verification>
       <evidence kind="code" ref="services/triage/baseline.py:classify_techniques"/>
-      <evidence kind="test" ref="tests/test_triage_baseline.py:test_technique_evidence_rules_match_the_enforced_mapping"/>
+      <evidence kind="test" ref="tests/test_triage_baseline.py:test_a_technique_is_predicted_only_from_its_own_evidence"/>
     </requirement>
 
     <requirement id="R-051" priority="MUST" origin="code" source="FR-051">

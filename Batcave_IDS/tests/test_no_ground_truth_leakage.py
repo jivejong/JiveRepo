@@ -163,73 +163,64 @@ def _synthetic(*models: tuple[str, list[str], list[str]]) -> dict:
     }
 
 
-def test_checker_rejects_a_direct_leak():
-    manifest = _synthetic(
-        ("stg_attack_runs", [TRUTH_TAG], []),
-        ("mart_threat_scores", [TRIAGE_TAG], ["stg_attack_runs"]),
-    )
-    assert find_leaks(manifest), "a direct ground_truth parent must be caught"
+RUNS = ("stg_attack_runs", [TRUTH_TAG], [])
+LEAK = f"mart_threat_scores [{TRIAGE_TAG}] -> "
 
 
-def test_checker_rejects_a_leak_three_levels_up():
-    """The realistic shape: nobody joins villain_slug directly into a triage
-    model. It arrives through two innocuous-looking intermediates."""
-    manifest = _synthetic(
-        ("stg_attack_runs", [TRUTH_TAG], []),
-        ("int_run_summary", [], ["stg_attack_runs"]),
-        ("int_session_enriched", [], ["int_run_summary"]),
-        ("mart_threat_scores", [TRIAGE_TAG], ["int_session_enriched"]),
-    )
-    leaks = find_leaks(manifest)
-    assert leaks, "a transitive ground_truth ancestor must be caught"
-    assert "stg_attack_runs" in leaks[0]
+def _scores(parent: str) -> tuple[str, list[str], list[str]]:
+    return ("mart_threat_scores", [TRIAGE_TAG], [parent])
 
 
-def test_checker_rejects_a_forbidden_model_even_when_its_tag_was_removed():
-    """Belt and braces: the named-model list must still bite if someone drops
-    the tag, which is the easiest way to accidentally open the boundary."""
-    manifest = _synthetic(
-        ("int_session_features_truth", [], []),
-        ("mart_threat_scores", [TRIAGE_TAG], ["int_session_features_truth"]),
-    )
-    assert find_leaks(manifest), "forbidden model must be caught without its tag"
-
-
-def test_checker_accepts_a_clean_lineage():
-    """It must not fire on everything — a checker that always fails gets
-    disabled, and then protects nothing."""
-    manifest = _synthetic(
-        ("stg_attack_events", [TRIAGE_TAG], []),
-        ("stg_villains", [], []),
-        ("int_session_features_observed", [TRIAGE_TAG], ["stg_attack_events", "stg_villains"]),
-        ("mart_threat_scores", [TRIAGE_TAG], ["int_session_features_observed"]),
-        ("stg_attack_runs", [TRUTH_TAG], []),
-        ("int_session_features_truth", [TRUTH_TAG], ["stg_attack_runs"]),
-    )
-    assert find_leaks(manifest) == []
-
-
-def test_checker_allows_ground_truth_models_to_use_shared_dimensions():
-    """The boundary is one-directional. A ground_truth model reading a shared
-    dimension is normal and must not be reported."""
-    manifest = _synthetic(
-        ("stg_villains", [], []),
-        ("int_session_features_truth", [TRUTH_TAG], ["stg_villains"]),
-    )
-    assert find_leaks(manifest) == []
-
-
-def test_checker_survives_a_dependency_cycle():
-    """A malformed manifest must fail loudly, not hang."""
-    manifest = _synthetic(
-        ("a", [TRIAGE_TAG], ["b"]),
-        ("b", [], ["a"]),
-    )
-    assert find_leaks(manifest) == []
-
-
-@pytest.mark.parametrize("missing_parent", ["model.test.does_not_exist"])
-def test_checker_tolerates_a_dangling_reference(missing_parent):
-    manifest = _synthetic(("solo", [TRIAGE_TAG], []))
-    manifest["nodes"]["model.test.solo"]["depends_on"]["nodes"] = [missing_parent]
-    assert find_leaks(manifest) == []
+@pytest.mark.parametrize(
+    ("models", "leaks"),
+    [
+        pytest.param(
+            [RUNS, _scores("stg_attack_runs")],
+            [LEAK + f"stg_attack_runs [{TRUTH_TAG}]"],
+            id="direct_parent",
+        ),
+        # The realistic shape: villain_slug arrives through innocuous intermediates.
+        pytest.param(
+            [
+                RUNS,
+                ("int_run_summary", [], ["stg_attack_runs"]),
+                ("int_session_enriched", [], ["int_run_summary"]),
+                _scores("int_session_enriched"),
+            ],
+            [LEAK + f"stg_attack_runs [{TRUTH_TAG}]"],
+            id="three_levels_up",
+        ),
+        # Dropping the tag is the easiest way to open the boundary by accident.
+        pytest.param(
+            [("int_session_features_truth", [], []), _scores("int_session_features_truth")],
+            [LEAK + "int_session_features_truth (forbidden model)"],
+            id="forbidden_model_without_its_tag",
+        ),
+        # A checker that always fails gets disabled, and then protects nothing.
+        pytest.param(
+            [
+                ("stg_attack_events", [TRIAGE_TAG], []),
+                ("stg_villains", [], []),
+                ("int_observed", [TRIAGE_TAG], ["stg_attack_events", "stg_villains"]),
+                _scores("int_observed"),
+                RUNS,
+                ("int_session_features_truth", [TRUTH_TAG], ["stg_attack_runs"]),
+            ],
+            [],
+            id="clean_lineage",
+        ),
+        # The boundary is one-directional.
+        pytest.param(
+            [
+                ("stg_villains", [], []),
+                ("int_session_features_truth", [TRUTH_TAG], ["stg_villains"]),
+            ],
+            [],
+            id="ground_truth_reads_a_shared_dimension",
+        ),
+        pytest.param([("a", [TRIAGE_TAG], ["b"]), ("b", [], ["a"])], [], id="cycle"),
+        pytest.param([("solo", [TRIAGE_TAG], ["does_not_exist"])], [], id="dangling_parent"),
+    ],
+)
+def test_checker_reports_exactly_the_leaks_in_a_lineage(models, leaks):
+    assert find_leaks(_synthetic(*models)) == leaks

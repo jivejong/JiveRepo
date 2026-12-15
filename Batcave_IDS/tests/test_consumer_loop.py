@@ -201,55 +201,53 @@ def test_the_message_threshold_counts_across_event_kinds(tmp_path):
 # -- undeserializable: the consumer must continue --------------------------
 
 
-def test_undeserializable_is_quarantined_and_the_loop_continues(tmp_path):
-    """docs/03 row 6. The messages AFTER the bad one must still land - that's
-    what 'continues rather than halting' means."""
-    messages = [
-        _FakeMessage(_event("e1"), offset=0),
-        _FakeMessage(b"\x00\x01not-json\xff", offset=1),
-        _FakeMessage(_event("e2"), offset=2),
-    ]
-    fake = _FakeConsumer(messages)
-    landing = LandingConsumer(fake, tmp_path)
-    _drain(landing)
-
-    quarantine_dir = tmp_path / "quarantine" / "undeserializable"
-    assert (quarantine_dir / "partition=0-offset=1.json").exists()
-    assert landing.rows_landed == 2
-    assert landing.rows_quarantined == 1
-    assert fake.commits == 1, "the bad message must not hold back the offset"
-
-
-def test_a_json_scalar_is_treated_as_undeserializable(tmp_path):
-    """Valid JSON that isn't an object can't be a row; quarantine rather than
-    crash on the first attribute access."""
-    fake = _FakeConsumer([_FakeMessage(b'"just a string"', offset=5)])
-    landing = LandingConsumer(fake, tmp_path)
-    _drain(landing)
-
-    assert (tmp_path / "quarantine" / "undeserializable" / "partition=0-offset=5.json").exists()
-    assert landing.rows_quarantined == 1
-
-
-@pytest.mark.parametrize("kind", ["../../escaped", "some_future_kind", None, ["request"]])
-def test_an_unknown_event_kind_is_quarantined_not_used_as_a_path(tmp_path, kind):
-    """event_kind names the landing directory, so an unchecked value could
-    write outside data/raw. The good message after it must still land."""
+@pytest.mark.parametrize(
+    ("value", "reason"),
+    [
+        (b"\x00\x01not-json\xff", ""),
+        (b'"just a string"', ""),
+        (None, "null message value"),
+        (b"[" * 100_000, "recursion"),
+        (_event("bad", event_kind="../../escaped"), "unknown event_kind"),
+        (_event("bad", event_kind="some_future_kind"), "unknown event_kind"),
+        (_event("bad", event_kind=None), "unknown event_kind"),
+        (_event("bad", event_kind=["request"]), "unknown event_kind"),
+    ],
+    ids=[
+        "not_json",
+        "json_scalar",
+        "tombstone",
+        "deeply_nested",
+        "path_traversal_kind",
+        "unknown_kind",
+        "null_kind",
+        "list_kind",
+    ],
+)
+def test_undeserializable_is_quarantined_and_the_loop_continues(tmp_path, value, reason):
+    """docs/03 row 6: the messages around the bad one still land. event_kind
+    names the landing directory, so an unchecked one could write outside
+    data/raw."""
     data_root = tmp_path / "a" / "data"
     fake = _FakeConsumer(
         [
-            _FakeMessage(_event("e1", event_kind=kind), offset=7),
-            _FakeMessage(_event("e2"), offset=8),
+            _FakeMessage(_event("e1"), offset=0),
+            _FakeMessage(value, offset=1),
+            _FakeMessage(_event("e2"), offset=2),
         ]
     )
     landing = LandingConsumer(fake, data_root)
     _drain(landing)
 
-    quarantined = data_root / "quarantine" / "undeserializable" / "partition=0-offset=7.json"
-    assert "unknown event_kind" in json.loads(quarantined.read_text())["error"]
-    landed = list(tmp_path.rglob("*.parquet"))
-    assert [p.relative_to(data_root).parts[:2] for p in landed] == [("raw", "request")]
-    assert fake.commits == 1
+    assert _quarantined(data_root, "undeserializable") == ["partition=0-offset=1.json"]
+    path = data_root / "quarantine" / "undeserializable" / "partition=0-offset=1.json"
+    error = json.loads(path.read_text(encoding="utf-8"))["error"]
+    assert error and reason in error
+    assert _landed_ids(data_root) == ["e1", "e2"]
+    landed = {p.relative_to(data_root).parts[:2] for p in tmp_path.rglob("*.parquet")}
+    assert landed == {("raw", "request")}
+    assert (landing.rows_landed, landing.rows_quarantined) == (2, 1)
+    assert fake.commits == 1, "the bad message must not hold back the offset"
 
 
 def test_a_kafka_error_message_is_skipped_without_buffering(tmp_path):
@@ -457,22 +455,6 @@ def test_a_write_error_that_no_row_explains_is_not_swallowed(tmp_path, monkeypat
 
 
 # -- messages with nothing to parse ----------------------------------------
-
-
-@pytest.mark.parametrize(
-    "value,reason",
-    [(None, "null message value"), (b"[" * 100_000, "recursion")],
-    ids=["tombstone", "deeply_nested"],
-)
-def test_an_unparseable_message_is_quarantined_and_the_loop_continues(tmp_path, value, reason):
-    messages = [_FakeMessage(value, offset=0), _FakeMessage(_event("e1"), offset=1)]
-    fake = _FakeConsumer(messages)
-    _drain(LandingConsumer(fake, tmp_path))
-
-    assert _landed_ids(tmp_path) == ["e1"]
-    assert fake.commits == 1
-    path = tmp_path / "quarantine" / "undeserializable" / "partition=0-offset=0.json"
-    assert reason in json.loads(path.read_text(encoding="utf-8"))["error"]
 
 
 def test_replaying_quarantined_messages_adds_no_files(tmp_path):
