@@ -52,10 +52,10 @@ def test_gap_boundary_just_over_starts_new_session():
 
 
 def test_stale_sessions_are_evicted():
-    tracker = SessionTracker(gap_seconds=10, eviction_multiple=2.0)
+    tracker = SessionTracker(gap_seconds=10)
     sid = tracker.session_id_for(None, now_epoch=0.0)
     assert len(tracker) == 1
-    # Far past eviction_after (10 * 2 = 20s): a request under a different
+    # Far past eviction_after (10 * 4 = 40s): a request under a different
     # (new) cookie triggers a sweep that drops the first session.
     tracker.session_id_for(None, now_epoch=100.0)
     assert len(tracker) == 1
