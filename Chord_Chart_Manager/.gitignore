@@ -38,4 +38,5 @@ enrich_cache.json
 HANDOFF.md
 INFRA_HANDOFF.md
 infra/
-docs/
+docs/v1/
+pipeline/docs/
