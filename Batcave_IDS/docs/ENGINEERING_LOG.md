@@ -2544,3 +2544,219 @@ Basis: ACTUAL
 Evidence: Commit db781bc; the suite then passed 400, with dbt build 98/98.
 Traces: R-074
 Status: active
+
+## L-021 TT-005 parse helper tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Seven tests of the private fence and parse helpers became one table through triage_session.
+Why: They tested internals.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, test_triage_llm.py net -22 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-052
+Status: active
+
+## L-022 TT-006 attempt id asserted on the event
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: attempt_id is now asserted on the published event, and SPEC.md's R-006 evidence drops the removed header-parser test.
+Why: The old tests called a private function.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, test_honeypot_routing.py net -8 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-006
+Status: active
+
+## L-023 TT-007 extraction version test dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped the test that EXTRACTION_VERSION exists.
+Why: It asserted an internal constant.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, -8 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-058
+Status: active
+
+## L-024 TT-008 debug delay default test dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped the test that the debug pre-commit delay defaults to zero.
+Why: It asserted an attribute's default.
+Basis: ACTUAL
+Evidence: Commit 6546cc2, -7 lines; the suite then passed 396, with dbt build 98/98.
+Traces: R-022
+Status: active
+
+## L-025 TT-009 constant-subset test dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped the check that CENTROID_FEATURES is a subset of FEATURE_COLUMNS.
+Why: load_reference_profiles already raises on a feature mismatch.
+Basis: ACTUAL
+Evidence: Commit bba7538, -7 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-049
+Status: active
+
+## L-026 TT-011 session tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The honeypot session tests are three tables, which now pin the exact gap and 4x eviction boundaries.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit bba7538, net -27 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-003
+Status: active
+
+## L-027 TT-012 probability tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The probability and detection tests are one test or table per rule.
+Why: They were variations of two rules.
+Basis: ACTUAL
+Evidence: Commit bba7538, net -31 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-011, R-012
+Status: active
+
+## L-028 TT-013 matcher tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The matcher tests are one payload table and the catalog sweep.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit bba7538, net -63 lines; the suite then passed 387, with dbt build 98/98.
+Traces: R-035
+Status: active
+
+## L-029 TT-014 baseline rule tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The hard discriminator and technique rule tests are one table each.
+Why: They were variations of two rules.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -23 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-049, R-050
+Status: active
+
+## L-030 TT-015 lineage checker tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The synthetic manifest cases are one table of lineage to expected leaks.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -9 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-039
+Status: active
+
+## L-031 TT-016 quarantine tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The undeserializable message tests are one table, including the repeated unparseable-message test.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -18 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-024
+Status: active
+
+## L-032 TT-017 signature tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The villain signature tests are one table.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 23f1c8f, net -32 lines; the suite then passed 397, with dbt build 98/98.
+Traces: R-016
+Status: active
+
+## L-033 TT-018 counterstrike tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The readout script tests are one table plus the degraded-script test.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -35 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-061
+Status: active
+
+## L-034 TT-019 behavior profile tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The behavior profile tests are one stat-to-property table.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -23 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-015
+Status: active
+
+## L-035 TT-020 identity tests table-driven
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The identity rotation tests are one table.
+Why: They were variations of one rule.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -2 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-017
+Status: active
+
+## L-036 TT-021 repeated Croc stall tests dropped
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Dropped two of the three Killer Croc stall tests, keeping the exact gated-technique case.
+Why: They asserted one fact three times; the seeded-sequence test still pins the run's stall.
+Basis: ACTUAL
+Evidence: Commit 8e9b002, net -24 lines; the suite then passed 394, with dbt build 98/98.
+Traces: R-010
+Status: active
+
+## L-037 TT-022 repeated writer test removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: test_an_already_string_value_is_not_double_encoded is gone.
+Why: Another writer test already covers it.
+Basis: ACTUAL
+Evidence: Commit 538424d, test_consumer_writer.py -21 lines together with TT-023; the suite then passed 392, with dbt build 98/98.
+Traces: R-023
+Status: active
+
+## L-038 TT-023 per-kind landing test removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: test_attack_run_events_land_the_same_way is gone, although the report's stated cover (a landed chat_turn row) is wrong: the named test writes an attack_run row.
+Why: The writer has no branch per event kind, and the schema parity tests cover chat_turn.
+Basis: ACTUAL
+Evidence: Commit 538424d, same file; the suite then passed 392, with dbt build 98/98.
+Traces: R-024, R-026
+Status: active
