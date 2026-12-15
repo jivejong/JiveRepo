@@ -45,7 +45,7 @@
       <statement>Given a request without the batcave_sid cookie, with an unknown cookie, or idle for at least SESSION_GAP_SECONDS (default 120), the honeypot MUST mint a new UUID session_id and set it as an httponly, samesite=strict cookie. Given a known, fresh cookie it MUST continue that session regardless of source IP or user agent. State is in memory and evicted after 4x the gap.</statement>
       <verification>Given a request just over the gap, a new session starts; given a fresh cookie with a rotated IP and UA, the same session continues.</verification>
       <evidence kind="code" ref="services/honeypot/session.py:SessionTracker.session_id_for"/>
-      <evidence kind="test" ref="tests/test_honeypot_session.py:test_gap_boundary_just_over_starts_new_session"/>
+      <evidence kind="test" ref="tests/test_honeypot_session.py:test_a_known_cookie_continues_its_session_only_within_the_gap"/>
       <evidence kind="test" ref="tests/test_honeypot_routing.py:test_cookie_carries_session_across_rotated_identity"/>
     </requirement>
 
@@ -124,7 +124,7 @@
       <statement>For each attempt, noise_generated MUST equal noise_level × technique_attempt_seq, and detection probability MUST equal min(0.85, 0.05 × noise × (1 − 0.7 × intelligence/100)). A detection roll below it MUST give outcome `detected`, ahead of the success roll.</statement>
       <verification>Given two villains differing only in intelligence, the higher one has the lower detection probability.</verification>
       <evidence kind="code" ref="services/simulator/probability.py:compute_detection_probability"/>
-      <evidence kind="test" ref="tests/test_simulator_probability.py:test_evasion_suppresses_detection"/>
+      <evidence kind="test" ref="tests/test_simulator_probability.py:test_detection_rises_with_noise_and_falls_with_evasion"/>
       <evidence kind="doc" ref="docs/07-attack-chain.md:What makes an attempt detected"/>
     </requirement>
 
@@ -321,7 +321,7 @@
       <statement>traversal_pattern_count and injection_pattern_count MUST count requests whose lowercased path + query + body match the traversal set (../ and its encodings) or the injection set (; or %3b followed by a command, |, backtick, $(, union select, ' or 1=1, &lt;script). The sets MUST NOT overlap on catalog payloads.</statement>
       <verification>No catalog payload matches both sets; benign catalog paths match neither.</verification>
       <evidence kind="code" ref="transform/macros/attack_patterns.sql"/>
-      <evidence kind="test" ref="tests/test_dbt_attack_patterns.py:test_traversal_and_injection_do_not_overlap"/>
+      <evidence kind="test" ref="tests/test_dbt_attack_patterns.py:test_a_payload_matches_only_its_own_matcher"/>
     </requirement>
 
     <requirement id="R-036" priority="MUST" origin="code" source="FR-036">

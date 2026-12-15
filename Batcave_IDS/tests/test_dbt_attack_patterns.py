@@ -72,87 +72,30 @@ def _split(spec_path: str) -> tuple[str, str | None]:
     return parts.path, parts.query or None
 
 
-# --- the payloads the simulator really sends ----------------------------
-
-
-@pytest.mark.parametrize("technique_id", sorted(TRAVERSAL_TECHNIQUES))
-def test_traversal_matcher_catches_the_simulators_payload(con, technique_id):
-    specs = _REQUEST_SPECS[technique_id]
-    assert specs, f"{technique_id} emits no requests — the mapping is stale"
-    path, query = _split(specs[0][1])
-    assert _matches(con, "is_traversal_pattern", path, query, None), (
-        f"traversal matcher does not match {technique_id}'s payload "
-        f"(path={path!r} query={query!r}) — the feature would compute zero forever"
-    )
-
-
-@pytest.mark.parametrize("technique_id", sorted(INJECTION_TECHNIQUES))
-def test_injection_matcher_catches_the_simulators_payload(con, technique_id):
-    specs = _REQUEST_SPECS[technique_id]
-    assert specs, f"{technique_id} emits no requests — the mapping is stale"
-    path, query = _split(specs[0][1])
-    assert _matches(con, "is_injection_pattern", path, query, None), (
-        f"injection matcher does not match {technique_id}'s payload "
-        f"(path={path!r} query={query!r}) — the feature would compute zero forever"
-    )
-
-
-def test_the_mapped_techniques_still_exist_in_the_catalog():
-    """If a technique is renamed or dropped, this mapping is stale and the
-    tests above would vacuously pass on an empty parametrize."""
-    for technique_id in TRAVERSAL_TECHNIQUES | INJECTION_TECHNIQUES:
-        assert technique_id in _REQUEST_SPECS, f"{technique_id} gone from traffic.py"
-
-
-def test_percent_encoding_is_handled(con):
-    """The injection payload arrives as `cmd=;cat%20/etc/shadow` — query_string
-    is stored raw from request.url.query, so %20 not a space. A matcher written
-    against the decoded form would miss every real one."""
-    assert _matches(
-        con, "is_injection_pattern", "/cave/vehicle-bay/status", "cmd=;cat%20/etc/shadow", None
-    )
-
-
-def test_traversal_and_injection_do_not_overlap(con):
-    """The two features map to two different techniques, so a payload that is
-    one must not register as the other — otherwise Phase 6 sees injection
-    evidence for a session that only performed traversal."""
-    traversal_only = ("/cave/archives/case-0001", "file=../../etc/passwd", None)
-    injection_only = ("/cave/vehicle-bay/status", "cmd=;cat%20/etc/shadow", None)
-
-    assert _matches(con, "is_traversal_pattern", *traversal_only)
-    assert not _matches(con, "is_injection_pattern", *traversal_only)
-
-    assert _matches(con, "is_injection_pattern", *injection_only)
-    assert not _matches(con, "is_traversal_pattern", *injection_only)
-
-
-# --- it must not match everything ---------------------------------------
-
-
 @pytest.mark.parametrize(
-    ("path", "query", "body"),
+    ("path", "query", "body", "expected"),
     [
-        ("/", None, None),
-        ("/api/v1/status", None, None),
-        ("/login", None, "x" * 200),
-        ("/admin", None, None),
-        ("/api/v1/users", None, None),
-        ("/cave/archives/case-0001", None, None),
-        ("/cave/vehicle-bay/status", None, None),
+        ("/cave/archives/case-0001", "file=../../etc/passwd", None, "traversal"),
+        # query_string is stored raw from request.url.query, so %20 and not a space.
+        ("/cave/vehicle-bay/status", "cmd=;cat%20/etc/shadow", None, "injection"),
+        ("/upload", None, '{"f": "../../etc/passwd"}', "traversal"),
+        ("/upload", None, '{"c": "; cat /etc/shadow"}', "injection"),
+        ("/login", None, "x" * 200, None),
         # Riddler's signature adds a riddle= param to ordinary paths.
-        ("/api/v1/status", "riddle=what-walks-on-four-legs", None),
+        ("/api/v1/status", "riddle=what-walks-on-four-legs", None, None),
     ],
 )
-def test_benign_traffic_matches_neither(con, path, query, body):
-    """A matcher that fires on everything is as useless as one that fires on
-    nothing — it would make every villain look like an exploit attempt."""
-    assert not _matches(con, "is_traversal_pattern", path, query, body)
-    assert not _matches(con, "is_injection_pattern", path, query, body)
+def test_a_payload_matches_only_its_own_matcher(con, path, query, body, expected):
+    """Traversal and injection map to two different techniques, so a payload
+    that is one must not register as the other."""
+    assert _matches(con, "is_traversal_pattern", path, query, body) == (expected == "traversal")
+    assert _matches(con, "is_injection_pattern", path, query, body) == (expected == "injection")
 
 
 def test_every_benign_catalog_path_is_clean(con):
     """Sweep the whole catalog: only the two exploit techniques should match."""
+    exploits = TRAVERSAL_TECHNIQUES | INJECTION_TECHNIQUES
+    assert all(_REQUEST_SPECS.get(t) for t in exploits), "a mapped technique sends nothing"
     for technique_id, specs in _REQUEST_SPECS.items():
         expected_traversal = technique_id in TRAVERSAL_TECHNIQUES
         expected_injection = technique_id in INJECTION_TECHNIQUES
@@ -164,9 +107,3 @@ def test_every_benign_catalog_path_is_clean(con):
             assert _matches(con, "is_injection_pattern", path, query, None) == expected_injection, (
                 f"injection matcher disagrees on {technique_id} ({spec_path})"
             )
-
-
-def test_matcher_finds_payloads_in_the_body_too(con):
-    """Evidence can arrive in any of path, query, or body."""
-    assert _matches(con, "is_traversal_pattern", "/upload", None, '{"f": "../../etc/passwd"}')
-    assert _matches(con, "is_injection_pattern", "/upload", None, '{"c": "; cat /etc/shadow"}')
