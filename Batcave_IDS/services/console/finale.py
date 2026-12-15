@@ -172,6 +172,60 @@ def _villain_display_name(con: duckdb.DuckDBPyConnection, villain_slug: str | No
     return row[0] if row else villain_slug
 
 
+def _wait_for_landing(session_id: str) -> None:
+    """Poll the raw Parquet until the session has landed; raises TimeoutError
+    after INGEST_TIMEOUT_S."""
+    deadline = time.monotonic() + INGEST_TIMEOUT_S
+    while time.monotonic() < deadline:
+        # In-memory, not the warehouse: this only reads raw Parquet, and
+        # opening the warehouse here would collide with another finale's dbt
+        # run that holds its single-writer lock.
+        con = duckdb.connect()
+        try:
+            if _session_landed(con, session_id):
+                return
+        finally:
+            con.close()
+        time.sleep(INGEST_POLL_INTERVAL_S)
+    raise TimeoutError(f"session {session_id!r} never landed within {INGEST_TIMEOUT_S:.0f}s")
+
+
+def _score_and_attribute(
+    session_id: str,
+    llm_client: genai.Client | None,
+    on_state_change: Callable[[FinaleResult], None],
+) -> tuple[ConsoleTriagePrediction, str]:
+    """The warehouse phases (dbt run, scoring check, attribution) under the
+    process-wide lock. Returns the prediction and the suspect's display name."""
+    if not _warehouse_lock.acquire(timeout=WAREHOUSE_LOCK_TIMEOUT_S):
+        raise TimeoutError(
+            f"warehouse busy: another finale held it for over {WAREHOUSE_LOCK_TIMEOUT_S:.0f}s"
+        )
+    try:
+        _run_dbt_build()
+
+        on_state_change(FinaleResult(state="scoring"))
+        con = duckdb.connect(str(WAREHOUSE_PATH))
+        try:
+            if not _session_scored(con, session_id):
+                raise RuntimeError(
+                    f"session {session_id!r} landed but produced no mart_threat_scores row "
+                    "after dbt build"
+                )
+        finally:
+            con.close()
+
+        on_state_change(FinaleResult(state="attributing"))
+        con = duckdb.connect(str(WAREHOUSE_PATH))
+        try:
+            prediction = triage_console_session(con, session_id, llm_client)
+            return prediction, _villain_display_name(con, prediction.suspected_villain)
+        finally:
+            con.close()
+    finally:
+        _warehouse_lock.release()
+
+
 def run_finale_pipeline(
     *,
     session_id: str,
@@ -190,60 +244,12 @@ def run_finale_pipeline(
     for this single-operator, single-writer-per-session use - no lock
     needed, the same simplification `services/console/state.py`'s own
     docstring already makes for session state generally)."""
-    result = FinaleResult(state="ingesting")
-    on_state_change(result)
+    on_state_change(FinaleResult(state="ingesting"))
 
-    deadline = time.monotonic() + INGEST_TIMEOUT_S
     try:
-        landed = False
-        while time.monotonic() < deadline:
-            # In-memory, not the warehouse: this only reads raw Parquet, and
-            # opening the warehouse here would collide with another
-            # finale's dbt run that holds its single-writer lock.
-            con = duckdb.connect()
-            try:
-                landed = _session_landed(con, session_id)
-            finally:
-                con.close()
-            if landed:
-                break
-            time.sleep(INGEST_POLL_INTERVAL_S)
-        if not landed:
-            raise TimeoutError(
-                f"session {session_id!r} never landed within {INGEST_TIMEOUT_S:.0f}s"
-            )
-
-        result = FinaleResult(state="transforming")
-        on_state_change(result)
-        if not _warehouse_lock.acquire(timeout=WAREHOUSE_LOCK_TIMEOUT_S):
-            raise TimeoutError(
-                f"warehouse busy: another finale held it for over {WAREHOUSE_LOCK_TIMEOUT_S:.0f}s"
-            )
-        try:
-            _run_dbt_build()
-
-            result = FinaleResult(state="scoring")
-            on_state_change(result)
-            con = duckdb.connect(str(WAREHOUSE_PATH))
-            try:
-                if not _session_scored(con, session_id):
-                    raise RuntimeError(
-                        f"session {session_id!r} landed but produced no mart_threat_scores row "
-                        "after dbt build"
-                    )
-            finally:
-                con.close()
-
-            result = FinaleResult(state="attributing")
-            on_state_change(result)
-            con = duckdb.connect(str(WAREHOUSE_PATH))
-            try:
-                prediction = triage_console_session(con, session_id, llm_client)
-                villain_name = _villain_display_name(con, prediction.suspected_villain)
-            finally:
-                con.close()
-        finally:
-            _warehouse_lock.release()
+        _wait_for_landing(session_id)
+        on_state_change(FinaleResult(state="transforming"))
+        prediction, villain_name = _score_and_attribute(session_id, llm_client, on_state_change)
 
         confidence = prediction.confidence if prediction.confidence is not None else 0.0
         lines = build_script(
@@ -259,13 +265,13 @@ def run_finale_pipeline(
             kafka_topic=kafka_topic,
             line_dicts=lines,
         )
-        result = FinaleResult(state="ready", prediction=prediction, lines=lines)
-        on_state_change(result)
+        on_state_change(FinaleResult(state="ready", prediction=prediction, lines=lines))
 
     except Exception as exc:  # noqa: BLE001 - a failure at ANY stage must
         # degrade, never propagate to an unhandled background-thread crash
         # (docs/08: "not an infinite poll" applies just as much to a thread
         # that dies silently as to one that hangs).
         log.exception("finale failed for session %s", session_id)
-        result = FinaleResult(state="failed", reason=str(exc), lines=build_degraded_script())
-        on_state_change(result)
+        on_state_change(
+            FinaleResult(state="failed", reason=str(exc), lines=build_degraded_script())
+        )

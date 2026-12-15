@@ -405,39 +405,7 @@ class StageMachine:
             rng=self.rng,
         )
         if technique.produces_traffic:
-            if self.schema_drift_at is not None and self.attempt_seq >= self.schema_drift_at:
-                self.injector.arm_schema_drift()
-            growth = 1.0 + self.profile.body_growth * (self.attempt_seq / 20.0)
-            size = int(self.profile.mean_body_bytes * self.profile.body_repetition * growth)
-            body = (b"x" * size) if size > 0 else None
-            base_headers = {"X-Run-Id": self.run_id, **self.identity.headers()}
-            if self.signature.response_delay_ms > 0:
-                # Mister Freeze holds connections open - the honeypot honors
-                # X-Sim-Delay-Ms as a real server-side response delay,
-                # lifting response_time_ms and duration.
-                base_headers["X-Sim-Delay-Ms"] = str(self.signature.response_delay_ms)
-            specs = self.signature.transform(request_specs_for(technique.technique_id), self.rng)
-            # Per-request pathology injection (Phase 3 Part 2). Decided per
-            # request so rates match the spec; corrupts the observed stream
-            # only. Simulator-direct pathologies change what we send
-            # (malformed body, client_ts); honeypot-executed ones ride the
-            # X-Sim-Pathology header.
-            for spec in specs:
-                req_headers = dict(base_headers)
-                req_body = body
-                if self.injector is not None:
-                    p = self.injector.decide()
-                    if p.header_value():
-                        req_headers["X-Sim-Pathology"] = p.header_value()
-                    if p.malformed_body:
-                        req_body = b'{"truncated": '  # unbalanced JSON
-                    if p.client_ts_offset_s is not None:
-                        skewed = attempt_at + timedelta(seconds=p.client_ts_offset_s)
-                        req_headers["X-Client-Ts"] = skewed.isoformat()
-                send_requests(
-                    self.http_client, [spec], attempt_id, extra_headers=req_headers, body=req_body
-                )
-                self.requests_sent += 1
+            self._drive_traffic(technique, attempt_id, attempt_at)
         event = AttemptEvent(
             session_id=self.session_id,
             run_id=self.run_id,
@@ -473,6 +441,43 @@ class StageMachine:
         else:
             self.sleep_fn(_inter_request_delay(self.profile, self.signature.burstiness, self.rng))
         return event
+
+    def _drive_traffic(self, technique: Technique, attempt_id: str, attempt_at: datetime) -> None:
+        """Send one attempt's HTTP traffic, shaped by the villain's signature
+        and any armed pathologies."""
+        if self.schema_drift_at is not None and self.attempt_seq >= self.schema_drift_at:
+            self.injector.arm_schema_drift()
+        growth = 1.0 + self.profile.body_growth * (self.attempt_seq / 20.0)
+        size = int(self.profile.mean_body_bytes * self.profile.body_repetition * growth)
+        body = (b"x" * size) if size > 0 else None
+        base_headers = {"X-Run-Id": self.run_id, **self.identity.headers()}
+        if self.signature.response_delay_ms > 0:
+            # Mister Freeze holds connections open - the honeypot honors
+            # X-Sim-Delay-Ms as a real server-side response delay,
+            # lifting response_time_ms and duration.
+            base_headers["X-Sim-Delay-Ms"] = str(self.signature.response_delay_ms)
+        specs = self.signature.transform(request_specs_for(technique.technique_id), self.rng)
+        # Per-request pathology injection (Phase 3 Part 2). Decided per
+        # request so rates match the spec; corrupts the observed stream
+        # only. Simulator-direct pathologies change what we send
+        # (malformed body, client_ts); honeypot-executed ones ride the
+        # X-Sim-Pathology header.
+        for spec in specs:
+            req_headers = dict(base_headers)
+            req_body = body
+            if self.injector is not None:
+                p = self.injector.decide()
+                if p.header_value():
+                    req_headers["X-Sim-Pathology"] = p.header_value()
+                if p.malformed_body:
+                    req_body = b'{"truncated": '  # unbalanced JSON
+                if p.client_ts_offset_s is not None:
+                    skewed = attempt_at + timedelta(seconds=p.client_ts_offset_s)
+                    req_headers["X-Client-Ts"] = skewed.isoformat()
+            send_requests(
+                self.http_client, [spec], attempt_id, extra_headers=req_headers, body=req_body
+            )
+            self.requests_sent += 1
 
     def attempt(
         self,
