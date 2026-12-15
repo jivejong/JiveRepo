@@ -213,7 +213,7 @@ User answers, 2026-12-14:
   <summary>Final check at HEAD 320cc82 (T1, SPEC 1.0). All 7 to_delete items are confirmed gone. 41 units are REQUIRED and 3 are EVIDENCED by L-014/L-015/L-012. 5 small SUSPECT items remain (about 15 lines): a no-op appsettings.Development.json, redundant [Parameter] attributes, an unused CancellationToken, a duplicate json_object default, and an unreachable IsValid re-check. Tests: 25.3% ratio, two B11 consolidations and one R-008 retry test that goes beyond T1 depth (about 60 lines). The UX changes pushed deploy-URL building, crime aggregation and deploy-step guards past the third occurrence (TC-008..TC-010). The main doc drift is SPEC.md, which still describes the max-5 cap and the Generate/Regenerate button, with no version bump for the R-013/R-014/R-017 edits; R-007 remains unbuilt in to_build. Left UNKNOWN: Clear button origin, whether to extract the HeroRoster/HeroSearchResults duplication, and where R-007 belongs.</summary>
 </gate_report>
 
-## 10. Execution status (2026-12-14, HEAD 1b90361)
+## 10. Execution status (2026-12-14, HEAD eed4ba1)
 
 Added after the review so a fresh 05b-trim-execute session can resume from the files. Sections 1-9 are the review as written; this section records what happened next.
 
@@ -230,7 +230,7 @@ Added after the review so a fresh 05b-trim-execute session can resume from the f
 | TT-005 | applied | cd95dfc | L-019 |
 | TT-006 | applied | cd95dfc | L-019 |
 | TC-011 | applied (user confirmed 2026-12-14) | 1b90361 | L-021 |
-| TT-007 | applied as "keep and add an R-008 criterion", pending retroactive approval | 1b90361 | L-022 |
+| TT-007 | applied as "keep and add an R-008 criterion", approved 2026-12-14 | 1b90361 | L-022, L-027 |
 
 Out-of-stage work done on user instruction in the same commits: SPEC 1.1 and the R-007 write guard (cd95dfc; L-016, L-017), and SPEC 1.2 (1b90361; L-022). SPEC 1.1 and 1.2 resolved most of the section 4 doc drift and both promotion candidates in section 3.
 
@@ -238,23 +238,29 @@ Out-of-stage work done on user instruction in the same commits: SPEC 1.1 and the
 
 1. TE3: findings were bundled into two commits (cd95dfc, 1b90361) instead of one `trim: ID` commit each; the user asked for the single commit. History is not rewritten.
 2. Role and TE2: the R-007 guard adds behavior, and SPEC 1.1/1.2 change requirements; both belong to the build and requirements stages and were done on user instruction.
-3. TE1: TT-007 was applied before approval. Pending: approve retroactively, or decline and revert the test rename in IngestionAndConfigTests.cs.
-4. TE6: tests outside any finding were renamed (`Categorize_R001_*`, `Categorize_R002_*`, `R017_GeminiService_ShortCircuitsWhenApiKeyUnset`). They came from the naming note in section 1. Pending: keep as Noticed, or revert.
-5. Phase 2.1: no characterization test was written before TC-011, whose Serves list includes R-019 (a should item with no test). This conflicts with the T1 rule that tests for should items are a finding. Pending: add the test, or accept the gap.
+3. TE1: TT-007 was applied before approval. Resolved: approved 2026-12-14 (L-027).
+4. TE6: tests outside any finding were renamed (`Categorize_R001_*`, `Categorize_R002_*`, `R017_GeminiService_ShortCircuitsWhenApiKeyUnset`). They came from the naming note in section 1. Resolved: the user chose to keep them (L-027).
+5. Phase 2.1: no characterization test was written before TC-011, whose Serves list includes R-019 (a should item with no test). This conflicts with the T1 rule that tests for should items are a finding. Resolved: the user accepted the gap (L-027).
 6. Phase 2.6: L-018 to L-021 were written before their commits existed, so they cite no hash. L1 forbids editing them; the table above maps each to its commit.
 7. Phase 0: work was done on `main`, not a `trim/` branch.
 8. Phase 3: no batch report was sent for the applied set.
 
-### Remaining findings, not yet approved
+### Applied through the execute prompt (on `main`, by the user's choice)
 
-| ID | Action | Risk / Class |
+| Finding | Result | Commit | Log |
+|---|---|---|---|
+| TC-009 | applied | eed4ba1 | L-026 |
+
+### Not applied
+
+| ID | Result | Reason |
 |---|---|---|
-| TC-009 | deduplicate the crime breakdown query and the arrest-rate formula | Medium |
-| TC-010 | deduplicate the deploy-step state messages (reviewer suggests declining: repeated markup, not logic) | Medium |
+| TC-010 | declined (not approved, 2026-12-14; L-027) | Repeated markup rather than logic, and extracting it changes the render tree of three tested pages. |
 
 ### Noticed (not findings; the first three are logged as PROPOSAL entries L-023 to L-025)
 
 - L-023: `.env.example:12` still says "(Phase 5+)".
 - L-024: SPEC evidence refs cite line numbers that drift (for example `HeroRoster.razor:72,146`); `File:Symbol` refs would not.
 - L-025: build warning NU1903 for Microsoft.Extensions.Validation 10.0.13, pulled in by the floating `Microsoft.AspNetCore.Mvc.Testing 10.0.*` (and `bunit 2.*`) in the integration test project.
+- L-028: the zero check on "% of area total" in `NeighborhoodDetail.razor` cannot trigger.
 - No entry (no action proposed): L-008 (port 5433) and L-010/L-014 (Generate/Regenerate button) are only partly superseded by L-011 and L-015, so their Status lines stay `active`; the later entries carry the change.

@@ -305,3 +305,39 @@ Basis: ACTUAL
 Evidence: dotnet build SuperHeroOps.slnx at 1b90361 reports NU1903 GHSA-rqwp-67g9-2w53 from SuperHeroOps.Integration.Tests.csproj.
 Traces: L-008
 Status: open
+
+## L-026 Share crime-type totals and arrest-rate formula (TC-009)
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Moved the per-area crime-type query and the arrest-rate formula, each written three times, into CrimeStats. The shared query sorts by count for all callers, including DeploymentScores, which did not sort before.
+Why: Resolved CL5 duplication without changing any displayed figure.
+Basis: ACTUAL
+Evidence: commit eed4ba1, +30/-21 lines (net +9); dotnet test 54 passed, 0 failed, 0 skipped.
+Traces: R-011, R-012, R-016, R-017
+Status: active
+
+## L-027 Settle the open trim approvals
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: Approved TT-007 as applied, kept the R-ID test renames made outside a finding, and accepted that R-019 has no characterization test. TC-010 was not approved.
+Why: These were the pending items in docs/trim/TRIM-REPORT.md section 10; R-019 is a should item and T1 asks for tests on must items.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-14 ("Approve: TC-009. TT-007: approve. Test renames: keep. R-019: accept gap. Branch: main").
+Traces: R-008, R-019, L-021, L-022
+Status: active
+
+## L-028 Drop the unreachable zero check on percent of area total
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Remove the totalIncidents == 0 check inside the breakdown projection in NeighborhoodDetail.razor.
+Why: The projection only runs when a crime-type group exists, so the total is never zero there (B4).
+Basis: ACTUAL
+Evidence: src/SuperHeroOps.Web/Components/Pages/NeighborhoodDetail.razor at eed4ba1, in OnParametersSetAsync.
+Traces: R-012
+Status: open
