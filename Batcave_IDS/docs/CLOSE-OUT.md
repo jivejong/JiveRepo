@@ -221,7 +221,9 @@ Open proposals in docs/ENGINEERING_LOG.md:
 | L-060 | triage_session is 79 lines |
 | L-061 | SPEC's component list names removed code |
 | L-062 | R-068 lists no test evidence for the pathology report |
-| L-063 | README wording on the assistant endpoint. The close-out README update made this change; the entry stays open until the user sets its status. |
+
+L-063 (README wording on the assistant endpoint) was accepted on 2026-12-14. The close-out
+README update made the change.
 
 Promotion candidates: `fct_stage_progression` (R-037 or R-044), and the consumer's skip of Kafka
 error messages. The third one in the report, the separability options, is now in R-068.
@@ -246,7 +248,7 @@ Not verified: nothing ran against the live stack, so `make dev-up`, `attack`, `c
   <check n="3" result="pass">Same steps and same line-count method as BASELINE.md.</check>
   <check n="4" result="pass">All 44 findings have a result; all 42 applied ones appear in a CHANGE entry.</check>
   <check n="5" result="pass">TT-024 and TC-002 are listed under Not touched.</check>
-  <check n="6" result="pass">git log shows no deleted line in ENGINEERING_LOG.md since 2a0a25e.</check>
+  <check n="6" result="pass">The only past-entry line changed in ENGINEERING_LOG.md since 2a0a25e is L-063's Status.</check>
   <check n="7" result="fixed">README updated. Left as written: the two missing images (R-078) and the Track C mentions, which say it is not built.</check>
   <summary>SPEC 1.0 closed out at T2. 42 of 44 findings applied, 2 declined, all five questions decided. 64 requirements pass by test and 5 by inspection. Open: R-005, R-043, R-044, R-061, R-062, R-063, R-076, R-077, R-078; R-068 is partly verified. Source lines 12520 to 12581, test lines 6362 to 6051, ratio 50.8% to 48.1%. The live stack was not run.</summary>
 </gate_report>

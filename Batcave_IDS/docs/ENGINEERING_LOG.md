@@ -3059,7 +3059,7 @@ Why: The console does not serve that path either.
 Basis: ACTUAL
 Evidence: match_route('/api/v1/assistant') returns status 404, and services/console/app.py has no such route.
 Traces: R-079
-Status: open
+Status: accepted
 
 ## L-064 README updated for close-out
 
