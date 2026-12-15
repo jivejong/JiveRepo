@@ -65,7 +65,7 @@ spent, unless it is a clean operator.
 **Rewritten 2026-12-13 to match the code.** The earlier table also described behavior that was never
 built, among it Joker abandoning paths and sending nonsense payloads, Two-Face's coin flip and
 Catwoman's single tier-4 touch. The corpus was not changed. Measurements:
-`docs/09-engineering-log.md`, "Prompt v2".
+`docs/ENGINEERING_LOG.md`, "Prompt v2".
 
 **The disambiguating features** added in `docs/02-data-model.md` map directly to signatures:
 `riddle_param_count` (Riddler), `exact_duplicate_path_pairs` (Two-Face),

@@ -21,7 +21,7 @@ below - but a single flat SELECT list makes that position load-bearing in a
 way that isn't obvious from reading it: any later column added ahead of it
 that also needs to reference `session_source` would define the alias before
 it's available in that same list, a real DuckDB binder error ("column
-referenced before it is defined"), not a hypothetical one - docs/09 has the
+referenced before it is defined"), not a hypothetical one - docs/ENGINEERING_LOG.md has the
 CI run that hit exactly this. Splitting `session_source`'s definition into
 its own CTE (`typed`) means the outer SELECT consumes it as an ordinary
 passthrough column, not a same-list forward reference, so any future column

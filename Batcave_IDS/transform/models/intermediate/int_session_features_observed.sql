@@ -186,7 +186,7 @@ chat as (
            "turns" ("3-5 turns") - a real Phase 9 conversation of 4 rounds
            landed as 7 rows (the reveal has no user reply), and count(*)
            reported 7, not 4. Found live, against the first real chat_turn
-           data this dormant model ever saw - docs/09 has the full account. */
+           data this dormant model ever saw - docs/ENGINEERING_LOG.md has the account. */
         count(distinct turn_number) as chat_turns_completed,
         /* Mirrors extract()'s `engaged` rule in services/console/batbot.py
            exactly - (not refused) and a non-empty extracted_intent_flags -

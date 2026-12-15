@@ -19,7 +19,7 @@ scored is not among them, so they are FIXED: built once by
 `services/triage/reference.py` from sessions that are never evaluated, committed
 as `reference_profiles.json`, and loaded here. Until 2026-12-12 they were
 recomputed from every labeled session on each run, the scored one and
-human-paced console ones included (docs/09).
+human-paced console ones included (docs/ENGINEERING_LOG.md).
 
 **Signature features are hard discriminators**, not just inputs to the
 distance: five of docs/02's own disambiguating-feature list

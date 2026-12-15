@@ -83,7 +83,7 @@ pydantic             # event schema validation at the producer boundary
 pyyaml               # reads services/simulator/pathologies.yml
 google-genai         # triage LLM client (Gemini); originally groq, swapped post-Phase-7 for an
                      # operational reason (Groq's VPN incompatibility), not a quality one — docs/04,
-                     # docs/09
+                     # docs/ENGINEERING_LOG.md
 ```
 
 Dev: `ruff`, `pytest`, `sqlfluff` with the DuckDB dialect, `sqlfluff-templater-dbt`, `pre-commit`.

@@ -66,8 +66,8 @@ DBT_BUILD_TIMEOUT_S = 60.0
 
 # Every finished session starts its own finale, on its own thread. Two of them
 # running `dbt` at once against the single-writer warehouse made the second
-# fail (docs/09, 2026-10-08), so the warehouse phases - dbt run, scoring
-# check, triage write - are serialized across every finale in this process.
+# fail (docs/ENGINEERING_LOG.md, 2026-10-08), so the warehouse phases - dbt run,
+# scoring check, triage write - are serialized across every finale in this process.
 # A queued finale waits at most this long before failing as busy, so a wait
 # is still bounded, never an infinite poll.
 WAREHOUSE_LOCK_TIMEOUT_S = 120.0

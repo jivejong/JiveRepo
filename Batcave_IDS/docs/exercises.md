@@ -204,4 +204,4 @@ high-tier baseline recall from the reported 89.7% to 87.3% — caught by regener
 `docs/images/detection-coverage.svg` and noticing it disagreed with the already-committed docs/04
 figures, not by any error or failed test; both runs completed successfully. Fixed by deleting the 4
 extra sessions and rebuilding the four evaluation marts, confirmed to reproduce the original numbers
-exactly. Full account: `docs/09-engineering-log.md`.
+exactly. Full account: `docs/ENGINEERING_LOG.md`.

@@ -414,7 +414,7 @@ make dashboard     # Batanalytics on :8501: needs make transform first
 | [`docs/06-implementation-plan.md`](docs/06-implementation-plan.md)       | Phases and checkpoints across all three tracks                                     | All   |
 | [`docs/07-attack-chain.md`](docs/07-attack-chain.md)                     | Stage machine, technique catalog, gating, probability model                        | A     |
 | [`docs/08-interactive-experience.md`](docs/08-interactive-experience.md) | Console, bat bot, finale, dashboard                                                | B     |
-| [`docs/09-engineering-log.md`](docs/09-engineering-log.md)               | Bugs, diagnoses, and tuning decisions: what broke, how it was caught, what changed | All   |
+| [`docs/ENGINEERING_LOG.md`](docs/ENGINEERING_LOG.md)                     | Bugs, diagnoses, and tuning decisions: what broke, how it was caught, what changed | All   |
 | [`docs/exercises.md`](docs/exercises.md)                                 | One-off demonstrations against the live stack, with real output                    | A     |
 
 **Tracks.** A is the headless pipeline and the shippable milestone. B adds the interactive console,
@@ -433,7 +433,7 @@ baseline model: before either was traced to the same underlying ambiguity. A ver
 this very phase silently shifted a reported number by 2.4 points before the mismatch against an
 already-published figure caught it. A JSON-body-validity check flagged 43 of 59 requests as invalid
 in a corpus with zero malformed bodies, because it was answering the wrong question, not the wrong
-answer. `docs/09-engineering-log.md` has the rest, organized by what broke and how it was actually
+answer. `docs/ENGINEERING_LOG.md` has the rest, organized by what broke and how it was actually
 caught: most of them by a number that didn't add up, not by a test.
 
 ---

@@ -548,7 +548,7 @@ fall below threshold, that is a real detector failure mode worth writing up, not
   directly (not `information_schema`) and fails on any non-null `user_text` row. Phase 8 built this
   as a schema-only check because no `chat_turn` data existed yet to test against; Phase 9 upgraded it
   in place once real data made the real check possible, and a hand grep against a real bat bot
-  conversation's landed sample is recorded in docs/09 as the one-time proof the automated check
+  conversation's landed sample is recorded in docs/ENGINEERING_LOG.md as the one-time proof the automated check
   agrees with
 - `assert_twelve_villains_seeded.sql`, `assert_no_future_timestamps.sql`,
   `assert_no_negative_durations.sql`, `assert_threat_score_bounds.sql`,

@@ -272,7 +272,7 @@ headless path did not, and that divergence should be resolved in favor of the he
   real reason (confirmed non-vacuous the way `assert_twoface_test_is_not_vacuous` already is: land a
   test row with `user_text` somewhere *outside* the sample first, confirm the check would have
   caught it). Separately, a one-time hand grep against the real committed sample file, recorded in
-  `docs/09-engineering-log.md` — the dbt test is the durable guard, the hand grep is the proof the
+  `docs/ENGINEERING_LOG.md` — the dbt test is the durable guard, the hand grep is the proof the
   guard is checking the right thing.
 - **`bot_text` read by eye, every time the sample is regenerated — not covered by the `user_text`
   check above, and not something a test can cover.** `user_text` redaction says nothing about
@@ -296,7 +296,7 @@ headless path did not, and that divergence should be resolved in favor of the he
   marts by `session_source`, with before/after row counts printed at that boundary
 - `sample_partition.py`'s `EVENT_KINDS` gains `counterstrike`, with the identical session-coverage
   preference chat_turn already needed (Phase 9) — a session merely existing that used a technique
-  says nothing about which one, if any, actually has the new kind's data attached (docs/09)
+  says nothing about which one, if any, actually has the new kind's data attached (docs/ENGINEERING_LOG.md)
 - Batanalytics dashboard: Streamlit, port 8501, reading the warehouse read-only — kill chain
   funnel, technique efficacy, retry/pivot by archetype (labelled ground truth in the UI), detection
   coverage, suspect ranking, reconstruction comparison, ATT&CK-mapped remediation scoped to the 23
@@ -379,7 +379,7 @@ sequence and not gated behind any track; pick up whenever it's next convenient.
 ## Phase 12 — `raw_triage_predictions` snapshot identity
 
 **Done, 2026-12-12.** Each row now carries a `snapshot_id`, one per triage run, and evaluation reads
-exactly one snapshot. Account: `docs/09-engineering-log.md`, "Every triage run now has its own
+exactly one snapshot. Account: `docs/ENGINEERING_LOG.md`, "Every triage run now has its own
 snapshot". The rest of this section is the problem as it stood.
 
 **Priority note, added at Phase 10:** this was scheduled below under "worth doing if this bites a
@@ -400,15 +400,15 @@ what should have been one evaluation) rather than by any check the system provid
 fourth time was caught by deliberately checking, not by any count mismatch surfacing on its own.
 
 Evidence, not restated here — read these in order:
-- `docs/09-engineering-log.md`, "`raw_triage_predictions` has no snapshot identity, and it's bitten
+- `docs/ENGINEERING_LOG.md`, "`raw_triage_predictions` has no snapshot identity, and it's bitten
   the same evaluation twice" — the first two instances (a Dagster zero-credential check, then a
   Gemini-provider-swap re-verification), both silently extending a pinned 36-session snapshot.
-- `docs/09-engineering-log.md`, "Swapping to `gemini-3.1-flash-lite`..." — the third instance, during
+- `docs/ENGINEERING_LOG.md`, "Swapping to `gemini-3.1-flash-lite`..." — the third instance, during
   this model swap's own re-verification, where a fresh stratified selection against a grown corpus
   picked 34 of the same 36 sessions plus 2 different ones, leaving stale rows from a superseded
   selection sitting alongside the new ones until caught by a mismatched `n` between `baseline` and
   `llm`.
-- `docs/09-engineering-log.md`, "`raw_triage_predictions`'s snapshot-identity gap bit a fourth time,
+- `docs/ENGINEERING_LOG.md`, "`raw_triage_predictions`'s snapshot-identity gap bit a fourth time,
   and this time it made a published table unreproducible" — a Phase 9 sample-partition regeneration
   (unrelated to triage entirely) removed 8 sessions' raw data from the corpus, orphaning their
   prediction rows and silently shrinking `make eval`'s reported `n` from 36 to 28 against the

@@ -255,7 +255,7 @@ def _check_eval_boundary(
     session_source='headless', so a console session's prediction never shifts
     these numbers - a deliberate exclusion. Their inner join to fct_attack_runs
     also drops any order whose run_id has no matching row at all, which is an
-    accidental lineage gap (docs/09, "raw_triage_predictions's snapshot-identity
+    accidental lineage gap (docs/ENGINEERING_LOG.md, "raw_triage_predictions's snapshot-identity
     gap bit a fourth time"). The two are counted separately, and the second one
     stops the evaluation: it once turned n=36 into n=28 without a word."""
     total, excluded_console, orphaned = con.execute(

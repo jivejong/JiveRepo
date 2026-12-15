@@ -7,7 +7,7 @@ not an exhaustive mitigation catalog — enough to demonstrate the mechanism
 (docs/08), the same scoping the bat bot's flag-word list already used.
 Verified by hand against live attack.mitre.org technique pages, one primary
 mitigation per technique where MITRE lists more than one — never guessed
-from memory (docs/09's own precedent: verify ATT&CK data against the live
+from memory (docs/ENGINEERING_LOG.md's precedent: verify ATT&CK data against the live
 source, the same discipline Phase 2 applied to the 23 attack_ids themselves).
 
 Four techniques genuinely have no listed mitigation on their real ATT&CK

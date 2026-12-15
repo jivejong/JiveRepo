@@ -66,7 +66,7 @@ def test_a_session_that_never_lands_fails_rather_than_polling_forever(monkeypatc
 
 
 def test_concurrent_finales_never_run_the_warehouse_phases_at_once(monkeypatch, tmp_path):
-    """The 2026-10-08 collision (docs/09): two sessions finishing seconds
+    """The 2026-10-08 collision (docs/ENGINEERING_LOG.md): two sessions finishing seconds
     apart each started a finale, and their dbt runs overlapped on the
     single-writer warehouse, so the second failed. Two finales started
     together must take the warehouse phases one at a time."""

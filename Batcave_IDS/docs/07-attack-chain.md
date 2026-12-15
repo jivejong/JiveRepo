@@ -293,7 +293,7 @@ two. Detection evidence is instead carried by `noise_generated`, which is alread
 **Intelligence-aware since Phase 3.** The Phase 2 formula used noise alone and detected roughly 48%
 of all attempts, at near-identical rates for villains with very different stats. Now each unit of
 noise is worth 5%, a villain's intelligence suppresses up to 70% of it (`BehaviorProfile.evasion`),
-and the 0.85 cap keeps detection from ever being certain. Account: `docs/09-engineering-log.md`, "The
+and the 0.85 cap keeps detection from ever being certain. Account: `docs/ENGINEERING_LOG.md`, "The
 Layer 2 detection formula made noise level irrelevant to whether an attempt got caught".
 
 ### Does a failed attempt still generate HTTP traffic?

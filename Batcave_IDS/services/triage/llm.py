@@ -15,7 +15,7 @@ enforces the shape server-side rather than only promising valid JSON syntax.
 The defensive parse + repair retry stay regardless: a schema-constrained
 response can still fail transport-side or come back empty on a safety
 block, and this project doesn't trust a new guarantee until it's been
-measured against real output (docs/09).
+measured against real output (docs/ENGINEERING_LOG.md).
 
 No `thinking_config` is set. This project already lost one model
 (`openai/gpt-oss-20b`, Phase 6) to reasoning-token overhead blowing a token
@@ -37,7 +37,7 @@ on `gemini-3.1-flash-lite` too (306 and 120 respectively) - closer to the
 3.5-era numbers (132, 67) than the field's *rejection* behavior was, which
 was the one part of this that didn't carry over. If the model changes
 again, re-verify: this is a real, tested API quirk, not documented behavior
-taken on faith - docs/09's engineering log has the full before/after.
+taken on faith - docs/ENGINEERING_LOG.md has the full before/after.
 """
 
 from __future__ import annotations

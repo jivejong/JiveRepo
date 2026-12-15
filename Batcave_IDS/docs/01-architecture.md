@@ -88,7 +88,7 @@ is the observed / truth boundary — see `docs/02-data-model.md`.
 
 ### Triage (`services/triage/`) — Track A
 Reads observed session features, calls Gemini for schema-constrained structured JSON (originally Groq;
-swapped for operational reasons, see docs/04's Configuration section and docs/09), writes intervention
+swapped for operational reasons, see docs/04's Configuration section and docs/ENGINEERING_LOG.md), writes intervention
 orders and two sets of evaluation rows: villain attribution and technique reconstruction.
 Specification: `docs/04-llm-triage.md`.
 
