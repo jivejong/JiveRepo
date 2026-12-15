@@ -54,9 +54,7 @@ public class PipelineService {
         if (!candidates.existsById(candidateId)) {
             throw new NoSuchElementException("No candidate " + candidateId);
         }
-        Requisition requisition = requisitions
-                .findById(requisitionId)
-                .orElseThrow(() -> new NoSuchElementException("No requisition " + requisitionId));
+        Requisition requisition = RequisitionRepository.requireById(requisitions, requisitionId);
         if (requisition.getStatus() != RequisitionStatus.OPEN) {
             throw new IllegalArgumentException(
                     "Requisition %s is %s and not accepting applications"
@@ -196,9 +194,7 @@ public class PipelineService {
     /** Everyone who has applied to a requisition, newest first; an unknown requisition is a 404. */
     @Transactional(readOnly = true)
     public List<Applicant> applicants(UUID requisitionId) {
-        if (!requisitions.existsById(requisitionId)) {
-            throw new NoSuchElementException("No requisition " + requisitionId);
-        }
+        RequisitionRepository.requireExists(requisitions, requisitionId);
         List<JobApplication> found =
                 applications.findByRequisitionIdOrderByCreatedAtDesc(requisitionId);
         Map<UUID, String> names = candidateNames(found);

@@ -1,6 +1,7 @@
 package com.jivejong.springfieldtalentpipeline.candidate;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -17,6 +18,13 @@ public interface CandidateRepository extends JpaRepository<Candidate, UUID> {
      */
     @EntityGraph(attributePaths = "phrases")
     Optional<Candidate> findWithPhrasesById(UUID id);
+
+    /** The candidate with catchphrases loaded; an unknown id throws, which the API reports as 404. */
+    static Candidate requireWithPhrasesById(CandidateRepository candidates, UUID id) {
+        return candidates
+                .findWithPhrasesById(id)
+                .orElseThrow(() -> new NoSuchElementException("No candidate " + id));
+    }
 
     /** Whole pool, alphabetical - what {@code GET /api/candidates} returns with no query. */
     List<Candidate> findAllByOrderByNameAsc();

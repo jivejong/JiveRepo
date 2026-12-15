@@ -3,7 +3,6 @@ package com.jivejong.springfieldtalentpipeline.requisition;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,9 +46,7 @@ public class RequisitionService {
 
     @Transactional(readOnly = true)
     public Requisition get(UUID id) {
-        return requisitions
-                .findById(id)
-                .orElseThrow(() -> new NoSuchElementException("No requisition " + id));
+        return RequisitionRepository.requireById(requisitions, id);
     }
 
     @Transactional(readOnly = true)

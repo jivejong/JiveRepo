@@ -55,8 +55,12 @@ public class MockInterviewService {
 
     public InterviewResult generate(UUID applicationId) {
         JobApplication application = JobApplicationRepository.requireById(applications, applicationId);
-        Candidate candidate = loadCandidate(application);
-        Requisition requisition = loadRequisition(application);
+        // Fetches the phrase collection in the same query: the prompt needs it, and there is no
+        // transaction open around the Gemini call to load it lazily later.
+        Candidate candidate = CandidateRepository.requireWithPhrasesById(
+                candidates, application.getCandidateId());
+        Requisition requisition =
+                RequisitionRepository.requireById(requisitions, application.getRequisitionId());
 
         GeminiClient.StructuredResult<MockInterviewGenerator.InterviewGeneration> result;
         try {
@@ -83,22 +87,6 @@ public class MockInterviewService {
                 Instant.now(),
                 turns);
         return new InterviewResult(session, result.usage());
-    }
-
-    private Candidate loadCandidate(JobApplication application) {
-        // Fetches the phrase collection in the same query: the prompt needs it, and there is no
-        // transaction open around the Gemini call to load it lazily later.
-        return candidates
-                .findWithPhrasesById(application.getCandidateId())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No candidate " + application.getCandidateId()));
-    }
-
-    private Requisition loadRequisition(JobApplication application) {
-        return requisitions
-                .findById(application.getRequisitionId())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No requisition " + application.getRequisitionId()));
     }
 
     public List<MockInterviewSession> listForApplication(UUID applicationId) {

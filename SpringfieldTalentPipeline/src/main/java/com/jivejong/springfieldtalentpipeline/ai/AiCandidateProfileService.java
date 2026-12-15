@@ -7,7 +7,6 @@ import com.jivejong.springfieldtalentpipeline.pipeline.JobApplicationRepository;
 import com.jivejong.springfieldtalentpipeline.requisition.Requisition;
 import com.jivejong.springfieldtalentpipeline.requisition.RequisitionRepository;
 import java.time.Instant;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -73,10 +72,8 @@ public class AiCandidateProfileService {
      */
     public ProfileResult generateOrGet(UUID applicationId, boolean refresh) {
         JobApplication application = JobApplicationRepository.requireById(applications, applicationId);
-        Requisition requisition = requisitions
-                .findById(application.getRequisitionId())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No requisition " + application.getRequisitionId()));
+        Requisition requisition =
+                RequisitionRepository.requireById(requisitions, application.getRequisitionId());
 
         Optional<AiCandidateProfile> existing = profiles.find(applicationId);
         if (existing.isPresent()
@@ -101,10 +98,8 @@ public class AiCandidateProfileService {
         // Fetches the phrase collection in the same query. The prompt reads it, and with no
         // transaction open around the Gemini call there is no session left to load it lazily - the
         // same reason MockInterviewService uses this method rather than findById.
-        Candidate candidate = candidates
-                .findWithPhrasesById(application.getCandidateId())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No candidate " + application.getCandidateId()));
+        Candidate candidate =
+                CandidateRepository.requireWithPhrasesById(candidates, application.getCandidateId());
 
         GeminiClient.StructuredResult<CandidateProfileGenerator.ProfileGeneration> result =
                 generator.generate(candidate, requisition);

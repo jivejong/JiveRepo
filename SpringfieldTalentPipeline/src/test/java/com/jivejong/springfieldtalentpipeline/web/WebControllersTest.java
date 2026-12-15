@@ -126,9 +126,7 @@ class WebControllersTest {
                 .andExpect(jsonPath("$.error").value("The Simpsons API is unreachable"));
     }
 
-    @Test
-    void requisitionEndpointsMapCreatedPatchMatchesAnd404() throws Exception {
-        UUID reqId = UUID.randomUUID();
+    private static Requisition sampleRequisition(UUID reqId) {
         Requisition req = new Requisition(
                 "Bartender",
                 "Food & Beverage",
@@ -137,8 +135,14 @@ class WebControllersTest {
                 LocalDate.of(2026, 9, 9),
                 Instant.now());
         ReflectionTestUtils.setField(req, "id", reqId);
+        return req;
+    }
 
+    @Test
+    void createRequisitionReturnsCreatedWithOpenStatus() throws Exception {
+        Requisition req = sampleRequisition(UUID.randomUUID());
         when(requisitionService.create(any(), any(), any(), any(), any())).thenReturn(req);
+
         mockMvc.perform(post("/api/requisitions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -146,16 +150,26 @@ class WebControllersTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("OPEN"));
+    }
 
-        when(requisitionService.update(eq(reqId), any(), any(), any(), any(), eq(RequisitionStatus.FILLED)))
-                .thenReturn(req);
+    @Test
+    void patchRequisitionReturnsOk() throws Exception {
+        UUID reqId = UUID.randomUUID();
+        when(requisitionService.update(
+                        eq(reqId), any(), any(), any(), any(), eq(RequisitionStatus.FILLED)))
+                .thenReturn(sampleRequisition(reqId));
+
         mockMvc.perform(patch("/api/requisitions/{id}", reqId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"FILLED"}
                                 """))
                 .andExpect(status().isOk());
+    }
 
+    @Test
+    void requisitionMatchesReturnRankedCandidates() throws Exception {
+        UUID reqId = UUID.randomUUID();
         CandidateMatch match = new CandidateMatch() {
             @Override public UUID getId() { return UUID.randomUUID(); }
             @Override public Integer getExternalId() { return 16; }
@@ -165,12 +179,18 @@ class WebControllersTest {
             @Override public Double getRank() { return 0.013; }
         };
         when(matchingService.findMatches(reqId, 10)).thenReturn(List.of(match));
+
         mockMvc.perform(get("/api/requisitions/{id}/matches", reqId).param("limit", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].externalId").value(16))
                 .andExpect(jsonPath("$[0].rank").value(0.013));
+    }
 
+    @Test
+    void unknownRequisitionReturnsNotFound() throws Exception {
+        UUID reqId = UUID.randomUUID();
         when(requisitionService.get(reqId)).thenThrow(new NoSuchElementException("No requisition"));
+
         mockMvc.perform(get("/api/requisitions/{id}", reqId)).andExpect(status().isNotFound());
     }
 

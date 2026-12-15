@@ -1,7 +1,6 @@
 package com.jivejong.springfieldtalentpipeline.requisition;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,9 +21,7 @@ public class RequisitionMatchingService {
 
     @Transactional(readOnly = true)
     public List<CandidateMatch> findMatches(UUID requisitionId, int maxResults) {
-        Requisition requisition = requisitions
-                .findById(requisitionId)
-                .orElseThrow(() -> new NoSuchElementException("No requisition " + requisitionId));
+        Requisition requisition = RequisitionRepository.requireById(requisitions, requisitionId);
         int clampedLimit = Math.min(MAX_RESULTS_CAP, Math.max(1, maxResults));
         return matches.findMatches(requisition.getTargetKeywords(), clampedLimit);
     }

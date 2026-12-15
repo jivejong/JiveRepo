@@ -201,6 +201,26 @@ class DatabaseBehaviourTest {
                 .containsExactly("first", "second");
     }
 
+    @Test
+    void applicantsAreListedNewestFirstAndOnlyForTheirRequisition() {
+        UUID requisitionId = requisition("zzq", LocalDate.now()).getId();
+        Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        // Written out of order, so insertion order cannot pass this by accident.
+        UUID newer = applications
+                .saveAndFlush(new JobApplication(
+                        UUID.randomUUID(), requisitionId, start.plusSeconds(60)))
+                .getId();
+        UUID older = applications
+                .saveAndFlush(new JobApplication(UUID.randomUUID(), requisitionId, start))
+                .getId();
+        applications.saveAndFlush(new JobApplication(
+                UUID.randomUUID(), UUID.randomUUID(), start.plusSeconds(120)));
+
+        assertThat(pipeline.applicants(requisitionId))
+                .extracting(applicant -> applicant.application().getId())
+                .containsExactly(newer, older);
+    }
+
     /** Both startup scripts, on this test's connection, so the rollback covers them. */
     private void runStartupScripts() {
         new ResourceDatabasePopulator(

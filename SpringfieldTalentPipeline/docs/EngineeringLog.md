@@ -1054,3 +1054,89 @@ Basis: ACTUAL
 Evidence: user instruction "yes, I accept your recommendations" on 2026-12-14, accepting L-043; commit "docs: record resume and the version fix, drop stale references".
 Traces: L-043
 Status: active
+
+
+## L-061 T-020: unused CSS counter-reset and class removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Removed `counter-reset: rank` from `ol.matches` in `index.css` and the unstyled `requisition-summary` class from `App.jsx` (keeping `data-testid="requisition-summary"`).
+Why: B7. Neither had any CSS rule, counter reference, or test selector.
+Basis: ACTUAL
+Evidence: commit e9c40e1; `npm run build` passed (208ms) and `gradlew test` 143 passed, 0 failed.
+Traces: none
+Status: active
+
+## L-062 T-018: OpeningPage callback props collapsed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Collapsed `OpeningPage`'s `onCreated` and `onFill` props into a single `onSelect` callback.
+Why: B5. Its sole caller (`App.jsx`) passed `setRequisition` to both.
+Basis: ACTUAL
+Evidence: commit e9c40e1, 1 net line removed; `npm run build` passed (208ms) and `gradlew test` 143 passed, 0 failed.
+Traces: R-033, L-046
+Status: active
+
+## L-063 T-019: redundant characterStatus null fallback removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Removed `?? 'Not on record'` from `candidate.characterStatus` in `CandidateProfile.jsx`.
+Why: B4. `Candidate.character_status` is non-null in the schema and `CharacterStatus.fromApiValue` defaults unknowns to `UNKNOWN`.
+Basis: ACTUAL
+Evidence: commit e9c40e1; `npm run build` passed (208ms) and `gradlew test` 143 passed, 0 failed.
+Traces: R-034, L-046
+Status: active
+
+
+## L-064 TT-015: duplicate initial-transition test removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Folded the initial `stage_transition` assertions into `createsApplicationOnOpenRequisitionAndSeedsInitialTransition` and deleted duplicate `theFirstAuditRowHasNoFromStage` in `PipelineServiceTest`.
+Why: B11. Both methods tested the exact same `createApplication` call.
+Basis: ACTUAL
+Evidence: commit 6a6be06, 7 test lines removed; `gradlew test --rerun-tasks` 142 passed, 0 failed.
+Traces: R-009, L-052
+Status: active
+
+## L-065 TT-016: profile clamping and blank-field tests parameterized
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Collapsed four separate fit-score clamping and blank-field rejection tests in `AiCandidateProfileServiceTest` into two `@ParameterizedTest` methods.
+Why: B11. Variations of one rule belong in a single table-driven test.
+Basis: ACTUAL
+Evidence: commit 6a6be06, 21 test lines removed; `gradlew test --rerun-tasks` 142 passed, 0 failed.
+Traces: R-014, R-028, L-052
+Status: active
+
+## L-066 TT-017: interview rating-clamping tests parameterized
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Collapsed three rating-clamping tests in `MockInterviewServiceTest` into one `@ParameterizedTest` asserting `session().getOverallRating()` directly and dropped the `ArgumentCaptor` mock assertion.
+Why: B11 and B10. Consolidates rule variations and removes coupling to mocked store calls.
+Basis: ACTUAL
+Evidence: commit 6a6be06, 14 test lines removed; `gradlew test --rerun-tasks` 142 passed, 0 failed.
+Traces: R-028, L-052
+Status: active
+
+## L-067 TT-018: stale 409 console-error filter removed from verify-offer.mjs
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Removed the `!/status of 409/` exemption from `verify-offer.mjs`'s browser console error listener.
+Why: B7 and B11. `verify-offer.mjs` triggers no deliberate 409, so the leftover filter masked real 409 failures.
+Basis: ACTUAL
+Evidence: commit 6a6be06; `node --check frontend/scripts/verify-offer.mjs` passed.
+Traces: R-021, R-024
+Status: active
