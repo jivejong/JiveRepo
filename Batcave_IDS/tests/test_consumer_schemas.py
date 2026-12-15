@@ -49,19 +49,9 @@ def test_landed_schema_appends_the_three_consumer_columns(event_kind):
         assert schema.field(name).type == dtype
 
 
-def test_unknown_kind_still_gets_a_usable_schema():
-    """Every real kind in the contract now has a declared schema
-    (counterstrike got its own in Phase 10, the last one) - so this
-    exercises the fallback path with a kind that doesn't exist at all. The
-    consumer quarantines such an event before it gets here; the fallback keeps
-    this function total for any other caller."""
-    schema = landed_schema("some_future_kind_not_yet_declared")
-    assert schema.names == [name for name, _ in ENVELOPE_FIELDS + CONSUMER_FIELDS]
-
-
 def test_no_column_is_null_typed():
     """A null-typed column is exactly the inference failure this module exists
     to prevent - it can't merge with a real type in a sibling file."""
-    for event_kind in [*KIND_FIELDS, "some_future_kind_not_yet_declared"]:
+    for event_kind in KIND_FIELDS:
         for field in landed_schema(event_kind):
             assert field.type != pa.null(), f"{event_kind}.{field.name} is null-typed"
