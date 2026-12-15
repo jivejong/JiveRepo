@@ -215,6 +215,17 @@ Lines: 100
 
 None.
 
+## User decisions (2026-12-14)
+
+**Approved (11 findings + 5 doc drift fixes):**
+
+- Code: T-018, T-019, T-020
+- Tests: TT-015, TT-016, TT-017, TT-018
+- Clarity: TC-018, TC-019, TC-020, TC-021
+- Doc drift: D-12, D-13, D-14, D-15, D-16
+
+**Declined:** TC-022 (markup-only churn), TC-023 (Medium risk). Carried-over 2026-12-13 declines remain untouched.
+
 ## 9. Gate report
 
 <gate_report stage="trim_review" date="2026-12-14">
