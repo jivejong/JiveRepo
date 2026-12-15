@@ -151,7 +151,7 @@
       <statement>Pacing, jitter, duration, failure tolerance (1 + int((durability/100)^2 × 30)), body size, repetition, growth, tier aggression, evasion, precision and UA rotation (intelligence ≥ 80) MUST be derived from a villain's six powerstats, never set per villain.</statement>
       <verification>Given higher durability, session duration and tolerance increase.</verification>
       <evidence kind="code" ref="services/simulator/behavior.py:BehaviorProfile.from_villain"/>
-      <evidence kind="test" ref="tests/test_simulator_behavior.py:test_durability_drives_session_duration_and_tolerance"/>
+      <evidence kind="test" ref="tests/test_simulator_behavior.py:test_a_higher_stat_gives_a_higher_property"/>
     </requirement>
 
     <requirement id="R-016" priority="MUST" origin="code" source="FR-016">
@@ -551,7 +551,7 @@
       <statement>Every readout line MUST start with "[BATCOMPUTER → LUTHOR-RELAY-07]". Only the SUSPECT line carries attributed_villain_slug and confidence, from the triage prediction. attack_id MUST appear only on the disk-structure wiper line (T1561.002) and on a system-shutdown line (T1529); line 9 MUST be that shutdown line, and the readout stays 11 lines. An empty technique list renders "NONE".</statement>
       <verification>attack_id is populated only on the wiper and shutdown lines, and the T1529 line's text describes a shutdown (to build: reword line 9).</verification>
       <evidence kind="code" ref="services/console/counterstrike.py:build_script"/>
-      <evidence kind="test" ref="tests/test_console_counterstrike.py:test_build_script_populates_attack_id_only_on_wiper_and_shutdown_lines"/>
+      <evidence kind="test" ref="tests/test_console_counterstrike.py:test_build_script_reads_out_the_prediction"/>
     </requirement>
 
     <requirement id="R-062" priority="MUST" origin="code" source="FR-062">

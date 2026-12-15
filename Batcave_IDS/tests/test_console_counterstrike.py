@@ -4,6 +4,8 @@ is pure text rendering over a prediction, the way `services.console.
 batbot`'s `extract_signals` is pure over user text.
 """
 
+import pytest
+
 from services.console.counterstrike import (
     CounterstrikeEvent,
     build_degraded_script,
@@ -23,68 +25,31 @@ class _FakeProducer:
         pass
 
 
-def test_build_script_populates_attribution_only_on_the_suspect_line():
-    """Phase 9's chat_turn convention: a fact decided once is populated
-    once, everywhere else null - never denormalized across every row."""
+@pytest.mark.parametrize(
+    ("attack_ids", "listed"),
+    [
+        (["T1595"], "T1595"),
+        (["T1595", "T1110", "T1087"], "T1595, T1110, T1087"),
+        ([], "NONE"),
+    ],
+)
+def test_build_script_reads_out_the_prediction(attack_ids, listed):
+    """A fact decided once is populated once, everywhere else null: the suspect
+    on one line, attack_id on the wiper and shutdown lines only."""
     lines = build_script(
         villain_slug="522-poison-ivy",
         villain_display_name="Poison Ivy",
         confidence=0.83,
-        attack_ids=["T1595", "T1110"],
+        attack_ids=attack_ids,
     )
-    suspect_lines = [line for line in lines if line["attributed_villain_slug"] is not None]
-    assert len(suspect_lines) == 1
-    assert suspect_lines[0]["attributed_villain_slug"] == "522-poison-ivy"
-    assert suspect_lines[0]["attributed_confidence"] == 0.83
-    assert "SUSPECT: Poison Ivy" in suspect_lines[0]["readout_line"]
-
-
-def test_build_script_populates_attack_id_only_on_wiper_and_shutdown_lines():
-    lines = build_script(
-        villain_slug="522-poison-ivy",
-        villain_display_name="Poison Ivy",
-        confidence=0.83,
-        attack_ids=["T1595"],
-    )
-    attack_id_lines = [line for line in lines if line["attack_id"] is not None]
-    assert len(attack_id_lines) == 2
-
-
-def test_build_script_lists_the_real_predicted_technique_ids():
-    lines = build_script(
-        villain_slug="522-poison-ivy",
-        villain_display_name="Poison Ivy",
-        confidence=0.83,
-        attack_ids=["T1595", "T1110", "T1087"],
-    )
-    techniques_line = next(
-        line for line in lines if "TECHNIQUES RECONSTRUCTED" in line["readout_line"]
-    )
-    assert techniques_line["readout_line"].endswith("T1595, T1110, T1087")
-
-
-def test_build_script_handles_no_reconstructed_techniques():
-    lines = build_script(
-        villain_slug="522-poison-ivy",
-        villain_display_name="Poison Ivy",
-        confidence=0.4,
-        attack_ids=[],
-    )
-    techniques_line = next(
-        line for line in lines if "TECHNIQUES RECONSTRUCTED" in line["readout_line"]
-    )
-    assert "NONE" in techniques_line["readout_line"]
-
-
-def test_every_line_carries_the_batcomputer_prefix():
-    lines = build_script(
-        villain_slug="522-poison-ivy",
-        villain_display_name="Poison Ivy",
-        confidence=0.83,
-        attack_ids=["T1595"],
-    )
-    for line in lines:
-        assert line["readout_line"].startswith("[BATCOMPUTER")
+    assert all(line["readout_line"].startswith("[BATCOMPUTER") for line in lines)
+    (suspect,) = [line for line in lines if line["attributed_villain_slug"] is not None]
+    assert suspect["attributed_villain_slug"] == "522-poison-ivy"
+    assert suspect["attributed_confidence"] == 0.83
+    assert "SUSPECT: Poison Ivy" in suspect["readout_line"]
+    assert sum(line["attack_id"] is not None for line in lines) == 2
+    (techniques,) = [line for line in lines if "TECHNIQUES RECONSTRUCTED" in line["readout_line"]]
+    assert techniques["readout_line"].endswith(listed)
 
 
 def test_degraded_script_names_no_suspect_and_carries_no_attribution():
