@@ -1189,3 +1189,16 @@ Basis: ACTUAL
 Evidence: commit 950f73b; `gradlew cleanTest test` 145 passed, 0 failed across 21 classes.
 Traces: R-006, R-007, R-008
 Status: active
+
+
+## L-072 Final re-review trim closed out
+
+Date: 2026-12-14
+Stage: close
+Type: CLOSE
+What: Closed out SPEC 1.6 after the final re-review trim: 11 of 13 new findings applied (44 of 61 across both trim reports) and doc drift items D-12 through D-16 resolved.
+Why: Requested by the user (`CLOSE OUT`).
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`, `docs/trim/TRIM-REPORT.md`, and at `6176be5` `gradlew test --rerun-tasks` 145 passed, 0 failed, 0 skipped across 21 classes (31s) plus `npm run build` passed (217ms).
+Traces: L-071
+Status: active

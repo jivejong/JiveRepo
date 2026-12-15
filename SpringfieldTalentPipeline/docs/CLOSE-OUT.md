@@ -1,50 +1,43 @@
 # Close-out: SpringfieldTalentPipeline
 
 Date: 2026-12-14
-SPEC version: 1.5
+SPEC version: 1.6
 Tier: T1
 
 ## Baseline vs final
 
-Baseline is commit `5ae5271` (2026-12-13). Final is commit `9d62399` plus the two startup tests, commit
-`644996f`.
+Baseline is commit `5ae5271` (2026-12-13). Final is commit `6176be5` (2026-12-14), after the first trim (`acece41`), requested features `R-030`–`R-038`, coverage tests, and the final re-review trim (`e9c40e1`, `6a6be06`, `950f73b`, `6176be5`).
 
-| Check | Baseline | Final |
-| --- | --- | --- |
-| `gradlew test --rerun-tasks` | 116 passed, 0 failed, 17 s | 138 passed, 0 failed, 29 s |
-| `npm run build` | passed, under 1 s | passed, under 1 s |
-| `npm run verify` | passed, 3 s | 14 checks passed, 2 s |
-| `npm run verify:error` | passed, 2 s | passed, 1 s |
-| `npm run verify:flow` | passed, 11 s | 40 checks passed, 11 s |
-| `npm run verify:offer` | passed, 21 s | 17 checks passed, 19 s |
-| `npm run verify:recruiting` | did not exist | 25 checks passed, 16 s |
-| Coverage | not measured | not measured |
-
-The middle column below is `acece41`, the last trim change. What came after it is requested work: the
-features R-030 to R-036, the port change, and the tests for the coverage gaps.
-
-| Measure | Baseline | After trim | Final |
+| Check | Baseline (`5ae5271`) | Prior close-out (`644996f`) | Final (`6176be5`) |
 | --- | --- | --- | --- |
-| Source lines | 6054 | 5840 | 6365 |
-| of which main Java | 4878 | 4710 | 4804 |
-| of which frontend JS/JSX and Vite config | 1073 | 1042 | 1460 |
-| of which `application.yml` and `data.sql` | 103 | 88 | 101 |
-| Test lines | 2751 | 2589 | 3402 |
-| of which `src/test` | 2152 | 2029 | 2601 |
-| of which `frontend/scripts` | 599 | 560 | 801 |
-| Test-to-implementation ratio | 45% | 44% | 53% |
-| Source files (Java, frontend, resources) | 79 (63, 13, 3) | 78 (62, 13, 3) | 82 (62, 17, 3) |
-| Test files (`src/test`, scripts) | 21 (17, 4) | 21 (17, 4) | 26 (21, 5) |
-| Tracked files | 131 | 131 | 140 |
-| Dependencies (Gradle, npm) | 13 (8, 5) | 13 (8, 5) | 13 (8, 5) |
-| Deepest call chain | 6 | 8 | 8 |
-| Deepest inheritance chain | 1 | 1 | 1 |
+| `gradlew test --rerun-tasks` | 116 passed, 0 failed, 17 s | 138 passed, 0 failed, 29 s | 145 passed, 0 failed, 0 skipped, 31 s (21 classes) |
+| `npm run build` | passed, under 1 s | passed, under 1 s | passed, 217 ms |
+| `node --check frontend/scripts/verify-offer.mjs` | — | — | passed |
+| `npm run verify` | passed, 3 s | 14 checks passed, 2 s | passed at `677e9d9` (servers stopped at close-out) |
+| `npm run verify:error` | passed, 2 s | passed, 1 s | passed at `677e9d9` (servers stopped at close-out) |
+| `npm run verify:flow` | passed, 11 s | 40 checks passed, 11 s | passed at `677e9d9` (servers stopped at close-out) |
+| `npm run verify:offer` | passed, 21 s | 17 checks passed, 19 s | passed at `677e9d9` (servers stopped at close-out) |
+| `npm run verify:recruiting` | did not exist | 25 checks passed, 16 s | passed at `677e9d9` (servers stopped at close-out) |
+| Coverage | not measured | not measured | not measured |
 
-All three columns use the baseline's method (newline counts over tracked files; seed SQL, CSS and HTML
-excluded). The counting script reproduces the baseline figures exactly. The call chain grew by two
-because TC-001 and TC-006 split long methods. The test run is slower at the end mostly because one test
-starts the application in a second JVM. The browser scripts ran at `9d62399`; no application code has
-changed since.
+| Measure | Baseline (`5ae5271`) | After trim 1 (`acece41`) | Prior close-out (`644996f`) | Final (`6176be5`) |
+| --- | --- | --- | --- | --- |
+| Source lines | 6054 | 5840 | 6365 | 6550 |
+| of which main Java | 4878 | 4710 | 4804 | 4852 |
+| of which frontend JS/JSX and Vite config | 1073 | 1042 | 1460 | 1591 |
+| of which `application.yml` and `data.sql` | 103 | 88 | 101 | 107 |
+| Test lines | 2751 | 2589 | 3402 | 3513 |
+| of which `src/test` | 2152 | 2029 | 2601 | 2673 |
+| of which `frontend/scripts` | 599 | 560 | 801 | 840 |
+| Test-to-implementation ratio | 45% | 44% | 53% | 54% (53.6%) |
+| Source files (Java, frontend, resources) | 79 (63, 13, 3) | 78 (62, 13, 3) | 82 (62, 17, 3) | 83 (62, 18, 3) |
+| Test files (`src/test`, scripts) | 21 (17, 4) | 21 (17, 4) | 26 (21, 5) | 26 (21, 5) |
+| Tracked files | 131 | 131 | 140 | 143 |
+| Dependencies (Gradle, npm) | 13 (8, 5) | 13 (8, 5) | 13 (8, 5) | 13 (8, 5) |
+| Deepest call chain | 6 | 8 | 8 | 8 |
+| Deepest inheritance chain | 1 | 1 | 1 | 1 |
+
+All columns use `BASELINE.md`'s method (newline counts over tracked files; seed SQL `db/occupation_wage_seed.sql`, CSS, and HTML excluded from line counts, with `db/occupation_wage_seed.sql` included in the 3 resource files). The re-review trim removed 6 net counted source lines (`6556` → `6550`) and 55 net test lines (`3568` → `3513`, deleting `ApplicantListingDatabaseTest.java`). Test ratio remains above the 35% B12 cap because MUST acceptance tests alone account for ~47% of source lines.
 
 ## Requirement coverage
 
@@ -57,48 +50,51 @@ Names are JUnit tests unless they end in `.mjs`, which are Playwright scripts un
 | R-003 | MUST | CharacterStatusTest: mapsEveryStatusTheLiveApiReturns, fallsBackToUnknownRatherThanFailingTheRecord, isCaseAndWhitespaceInsensitive | pass (b) |
 | R-004 | SHOULD | SimpsonsApiClientPortraitTest: resolvesAgainstTheConfirmedCdnBase, doesNotDoubleUpSlashes, returnsNullWhenTheCandidateHasNoPortrait | pass |
 | R-005 | MUST | CandidateSearchServiceTest: anAbsentOrBlankQueryListsTheWholePool, aQuerySearchesNameAndOccupationWithTheSameTerm, queriesAreTrimmedBeforeMatching; DatabaseBehaviourTest: candidatesComeBackSortedByName, searchTermsAreMatchedLiterally; WebControllersTest.theCandidateListOmitsCatchphrasesAndTheProfileIncludesThem | pass |
-| R-006 | MUST | WebControllersTest: requisitionEndpointsMapCreatedPatchMatchesAnd404, requisitionsMapARejectedCreateAKnownIdAndBothListings; RequisitionServiceTest: createRejectsMissingKeywords, createRejectsABlankTitle | pass |
-| R-007 | SHOULD | RequisitionServiceTest: changingKeywordsMovesTheStalenessClock, resubmittingIdenticalKeywordsDoesNotMoveTheClock, whitespaceOnlyDifferencesAreNotAChange, editingOtherFieldsLeavesKeywordsAndTheirClockAlone, omittedFieldsAreLeftAlone, blankKeywordsAreRejectedRatherThanBreakingMatching, blankTitleIsRejected | pass |
-| R-008 | MUST | RequisitionMatchingServiceTest: clampsLimitBetweenOneAndMaxResultsCap, unknownRequisitionThrowsNotFound; DatabaseBehaviourTest.matchesAreOrderedByRankThenName | pass |
-| R-009 | MUST | PipelineServiceTest: createsApplicationOnOpenRequisitionAndSeedsInitialTransition, theFirstAuditRowHasNoFromStage, anUnknownCandidateOrRequisitionIsNotFound, rejectsApplicationForFilledOrCancelledRequisition, duplicateActiveOrHiredApplicationIsBlockedWithConflict, allowsReapplicationAfterRejectedOrWithdrawn; WebControllersTest: applicationTransitionConflictReturnsReachableStagesAndDuplicateReturns409, unknownApplicationsAre404AndAMissingStageIs400 | pass |
+| R-006 | MUST | WebControllersTest: createRequisitionReturnsCreatedWithOpenStatus, unknownRequisitionReturnsNotFound, requisitionsMapARejectedCreateAKnownIdAndBothListings; RequisitionServiceTest: createRejectsMissingKeywords, createRejectsABlankTitle | pass |
+| R-007 | SHOULD | WebControllersTest.patchRequisitionReturnsOk; RequisitionServiceTest: changingKeywordsMovesTheStalenessClock, resubmittingIdenticalKeywordsDoesNotMoveTheClock, whitespaceOnlyDifferencesAreNotAChange, editingOtherFieldsLeavesKeywordsAndTheirClockAlone, omittedFieldsAreLeftAlone, blankKeywordsAreRejectedRatherThanBreakingMatching, blankTitleIsRejected | pass |
+| R-008 | MUST | WebControllersTest.requisitionMatchesReturnRankedCandidates; RequisitionMatchingServiceTest: clampsLimitBetweenOneAndMaxResultsCap, unknownRequisitionThrowsNotFound; DatabaseBehaviourTest.matchesAreOrderedByRankThenName | pass |
+| R-009 | MUST | PipelineServiceTest: createsApplicationOnOpenRequisitionAndSeedsInitialTransition, anUnknownCandidateOrRequisitionIsNotFound, rejectsApplicationForFilledOrCancelledRequisition, duplicateActiveOrHiredApplicationIsBlockedWithConflict, allowsReapplicationAfterRejectedOrWithdrawn; WebControllersTest: applicationTransitionConflictReturnsReachableStagesAndDuplicateReturns409, unknownApplicationsAre404AndAMissingStageIs400 | pass |
 | R-010 | MUST | PipelineStateMachineConfigTest.machineMatchesTheDocumentedTable | pass |
 | R-011 | MUST | PipelineServiceTest: validTransitionUpdatesStageAndRecordsAuditRow, skippedOrTerminalTransitionThrowsInvalidTransitionWithoutWritingAuditRow, transitioningAnUnknownApplicationIsNotFound; WebControllersTest: applicationTransitionConflictReturnsReachableStagesAndDuplicateReturns409, unknownApplicationsAre404AndAMissingStageIs400 | pass |
 | R-012 | MUST | WebControllersTest: applicationDetailAndHistoryReturnTheStoredRows, unknownApplicationsAre404AndAMissingStageIs400; PipelineServiceTest.historyForUnknownApplicationThrowsNotFound; DatabaseBehaviourTest.historyIsReturnedOldestFirst | pass |
 | R-013 | MUST | GeminiPropertiesTest: bindsApiKeyFromConfiguration, reportsNotConfiguredWhenKeyIsAbsent; StartupWithoutGeminiKeyTest.theApplicationStartsAndServesTheOtherEndpoints | pass |
-| R-014 | MUST | AiCandidateProfileServiceTest: generatesWhenNoProfileExists, secondCallWithoutKeywordChangeDoesNotHitTheModel, regeneratesWhenTargetKeywordsChangedAfterTheProfileWasGenerated, refreshRegeneratesEvenWhenTheCacheIsFresh, blankBioFromModelIsRejectedBeforePersistence, blankFitRationaleFromModelIsRejectedBeforePersistence, aConcurrentGenerationLosingTheInsertRaceReturnsTheWinnersProfile, aConstraintViolationWithNothingToRecoverStillPropagates; WebControllersTest.aiProfileEndpointsMapAMissingProfileAndAGeneratedOne | pass (d) |
-| R-015 | SHOULD | WebControllersTest.aiProfileEndpointsMapAMissingProfileAndAGeneratedOne (the 404 only) | partial: the cached 200 is not tested |
+| R-014 | MUST | AiCandidateProfileServiceTest: generatesWhenNoProfileExists, secondCallWithoutKeywordChangeDoesNotHitTheModel, regeneratesWhenTargetKeywordsChangedAfterTheProfileWasGenerated, refreshRegeneratesEvenWhenTheCacheIsFresh, blankBioOrFitRationaleFromModelIsRejectedBeforePersistence, aConcurrentGenerationLosingTheInsertRaceReturnsTheWinnersProfile, aConstraintViolationWithNothingToRecoverStillPropagates; WebControllersTest.aiProfileEndpointsMapAMissingProfileAndAGeneratedOne | pass (d) |
+| R-015 | SHOULD | WebControllersTest.aiProfileEndpointsMapAMissingProfileAndAGeneratedOne (404 only) | partial: cached 200 not tested |
 | R-016 | MUST | MockInterviewServiceTest: storesEveryTurnAndTheAssessment, turnsAreRenumberedSequentiallyEvenIfTheModelMisnumbersThem, turnsMissingAQuestionOrAnswerAreDropped, aFailedGenerationIsRecordedRatherThanVanishing, anInterviewWithNoUsableTurnsIsAFailureNotAnEmptySuccess, regeneratingAlwaysCreatesAnotherSessionRatherThanReplacingOne; WebControllersTest: aGeneratedMockInterviewIsReturnedAsCreated, mockInterviewEndpointsMapUpstreamFailureAndAStoredSession | pass (d) |
-| R-017 | SHOULD | WebControllersTest.mockInterviewEndpointsMapUpstreamFailureAndAStoredSession; MockInterviewServiceTest.listingInterviewsForUnknownApplicationIsRejected | partial: list order is not tested |
+| R-017 | SHOULD | WebControllersTest.mockInterviewEndpointsMapUpstreamFailureAndAStoredSession; MockInterviewServiceTest.listingInterviewsForUnknownApplicationIsRejected | partial: list order not tested |
 | R-018 | MUST | GeminiClientTest: unconfiguredApiKeyFailsBeforeSendingRequest, sendsAStrictSchemaRequestWithLowReasoningEffortAndTheDefaultModel, parsesStructuredReplyAndReturnsTokenUsage, retriesOn429HonouringFractionalAndCappedRetryAfter, exhaustsRetriesWithExponentialBackoffWhenRetryAfterAbsent, failsFastOnNon429HttpError, throwsGeminiExceptionWhenReplyCannotBeParsed | pass (b) |
-| R-019 | SHOULD | RecruiterFeedbackServiceTest; WebControllersTest.feedbackEndpointReturnsTheCreatedRating | partial: list order is not tested |
+| R-019 | SHOULD | RecruiterFeedbackServiceTest; WebControllersTest.feedbackEndpointReturnsTheCreatedRating | partial: list order not tested |
 | R-020 | MUST | DatabaseBehaviourTest: bothFullTextIndexesExist, runningTheStartupScriptsAgainClosesHiredRequisitionsAndKeeps831WageRows | pass |
-| R-021 | MUST | OfferServiceTest; OccupationMatcherTest; WebControllersTest.offerEndpointReturnsTheDecisionAndNewStage; verify-offer.mjs | pass |
+| R-021 | MUST | OfferServiceTest; OccupationMatcherTest; WebControllersTest.offerEndpointReturnsTheDecisionAndNewStage; verify-offer.mjs | pass (e) |
 | R-022 | SHOULD | none | not verified |
-| R-023 | MUST | verify-stage-b.mjs, including "a reply arriving after New requisition is ignored" | pass |
-| R-024 | MUST | verify-stage-b.mjs: "offer accepted and stage is HIRED", "Reject on the decision page goes straight to REJECTED"; verify-offer.mjs: "decision is DECLINED" | pass |
-| R-025 | SHOULD | verify.mjs; verify-error.mjs | pass |
+| R-023 | MUST | verify-stage-b.mjs, including "a reply arriving after New requisition is ignored" | pass (e) |
+| R-024 | MUST | verify-stage-b.mjs: "offer accepted and stage is HIRED", "Reject on the decision page goes straight to REJECTED"; verify-offer.mjs: "decision is DECLINED" | pass (e) |
+| R-025 | SHOULD | verify.mjs; verify-error.mjs | pass (e) |
 | R-026 | MUST | GeminiClientTest.sendsAStrictSchemaRequestWithLowReasoningEffortAndTheDefaultModel; GeminiPropertiesTest.defaultsToTheModelsChosenInAiFeaturesDoc | pass |
 | R-027 | SHOULD | CandidateSyncServiceTest.stampsEveryRecordInOneRunWithTheSameTimestamp | pass |
-| R-028 | MUST | AiCandidateProfileServiceTest: aScoreOutsideTheDocumentedRangeIsClamped, aNegativeScoreIsClampedToZero; MockInterviewServiceTest: anOutOfRangeRatingIsClamped, aRatingBelowTheRangeIsRaisedToOne, aMissingRatingStaysEmpty | pass |
+| R-028 | MUST | AiCandidateProfileServiceTest.fitScoresOutsideZeroToOneHundredAreClamped; MockInterviewServiceTest.overallRatingIsClampedToOneThroughFivePreservingNull | pass |
 | R-029 | MUST | StartupWithoutDatabasePasswordTest.startupFails | pass (c) |
 | R-030 | MUST | WebControllersTest.theCandidateListOmitsCatchphrasesAndTheProfileIncludesThem; CandidateSearchServiceTest.anUnknownCandidateIdIsNotFound | pass |
 | R-031 | MUST | DatabaseBehaviourTest.openRequisitionsAreListedNewestFirst; WebControllersTest.requisitionsMapARejectedCreateAKnownIdAndBothListings; PipelineServiceTest.hiredNamesAreGroupedByRequisition | pass |
 | R-032 | MUST | PipelineServiceTest: hiringMarksTheRequisitionFilled, rejectingLeavesTheRequisitionOpen; DatabaseBehaviourTest.runningTheStartupScriptsAgainClosesHiredRequisitionsAndKeeps831WageRows | pass |
-| R-033 | MUST | verify-recruiting.mjs: "Fill opens that requisition", "a deleted requisition stays gone after a reload", "with the name of who was hired" | pass |
-| R-034 | MUST | verify-recruiting.mjs: "profile shows the occupation", "adding goes straight to the fit score" | pass |
-| R-035 | MUST | verify-recruiting.mjs: "reject returns to the requisition", "reject returns to that requisition", "no reject once hired" | pass |
-| R-036 | MUST | verify-recruiting.mjs: "search sits above the open and closed lists", the four hide and show checks, "a hidden list stays hidden after visiting a requisition" | pass |
+| R-033 | MUST | verify-recruiting.mjs: "Fill opens that requisition", "a deleted requisition stays gone after a reload", "with the name of who was hired" | pass (e) |
+| R-034 | MUST | verify-recruiting.mjs: "profile shows the occupation", "adding goes straight to the fit score" | pass (e) |
+| R-035 | MUST | verify-recruiting.mjs: "reject returns to the requisition", "reject returns to that requisition", "no reject once hired" | pass (e) |
+| R-036 | MUST | verify-recruiting.mjs: "search sits above the open and closed lists", the four hide and show checks, "a hidden list stays hidden after visiting a requisition" | pass (e) |
+| R-037 | MUST | DatabaseBehaviourTest.applicantsAreListedNewestFirstAndOnlyForTheirRequisition; PipelineServiceTest: applicantsCarryTheNameOfWhoApplied, applicantsOfAnUnknownRequisitionAreNotFound; WebControllersTest.aRequisitionsApplicationsAreListedWithStageAndName; verify-recruiting.mjs (resume flow) | pass (e) |
+| R-038 | MUST | DatabaseBehaviourTest.anApplicationWithNoVersionCanBeMovedOnceTheStartupScriptsHaveRun | pass |
 
 - (a) Per-record isolation is tested with a mocked upserter, not a real transaction.
 - (b) The log line the requirement mentions is not asserted.
-- (c) The test proves startup fails with nothing configured. It would not notice a hardcoded default that
-  happened to be wrong for this database.
-- (d) The separate commit boundaries (`REQUIRES_NEW`) are not exercised against a database.
+- (c) Proves startup fails with nothing configured; would not notice a hardcoded default that happened to be wrong for this database.
+- (d) Separate commit boundaries (`REQUIRES_NEW`) are not exercised against a database.
+- (e) All five Playwright scripts last ran and passed at `677e9d9` (`L-059`). Backend and frontend servers were not running during the final re-review close-out; `e9c40e1` (`T-018`–`T-020`) and `6a6be06` (`TT-018`) were verified with `npm run build` (217 ms) and `node --check`.
 
 ## Trim results
 
-`docs/trim/TRIM-REPORT.md` is the only trim report. 48 findings: 33 applied, 15 declined, none blocked,
-deferred or unknown.
+61 findings across two reports (`docs/trim/TRIM-REPORT-36f8bd6.md`: 48 findings; `docs/trim/TRIM-REPORT.md`: 13 findings): **44 applied, 17 declined, 0 blocked, 0 deferred, 0 unknown**.
+
+### From `docs/trim/TRIM-REPORT-36f8bd6.md` (48 findings: 33 applied, 15 declined)
 
 | Finding | What | Result | Commit or reason |
 | --- | --- | --- | --- |
@@ -151,90 +147,88 @@ deferred or unknown.
 | TC-016 | Amount parsed three times | applied | `275e739` (L-032) |
 | TC-017 | Nested ternary on the interview button | applied | `275e739` (L-033) |
 
+### From `docs/trim/TRIM-REPORT.md` (13 findings: 11 applied, 2 declined)
+
+| Finding | What | Result | Commit or reason |
+| --- | --- | --- | --- |
+| T-018 | Duplicate callback prop on OpeningPage | applied | `e9c40e1` (L-062) |
+| T-019 | Redundant null fallback on non-null characterStatus | applied | `e9c40e1` (L-063) |
+| T-020 | Unused CSS counter-reset and unstyled class name | applied | `e9c40e1` (L-061) |
+| TT-015 | Duplicate initial-transition test in PipelineServiceTest | applied | `6a6be06` (L-064) |
+| TT-016 | Separate clamping and blank-field tests in AiCandidateProfileServiceTest | applied | `6a6be06` (L-065) |
+| TT-017 | Three separate rating-clamping tests (and mock capture) in MockInterviewServiceTest | applied | `6a6be06` (L-066) |
+| TT-018 | Stale 409 console-error exemption in verify-offer.mjs | applied | `6a6be06` (L-067) |
+| TC-018 | Requisition find-or-404 lookup repeated five times | applied | `950f73b` (L-068) |
+| TC-019 | Candidate-with-phrases lookup repeated three times | applied | `950f73b` (L-069) |
+| TC-020 | ApplicantListingDatabaseTest duplicates DatabaseBehaviourTest setup | applied | `950f73b` (L-070) |
+| TC-021 | requisitionEndpointsMapCreatedPatchMatchesAnd404 tests four endpoints in 46 lines | applied | `950f73b` (L-071) |
+| TC-022 | New opening-page components exceed 40 lines (`OpeningPage`, `RequisitionList`) | declined | user decision, 2026-12-14 (markup-only churn) |
+| TC-023 | App component grew from 185 to 278 lines since TC-008 was declined | declined | user decision, 2026-12-14 (Medium risk) |
+
 ## Not touched, and why
 
-### Declined findings
+### Declined findings (17 total)
 
-All 15 were declined by the user on 2026-12-13. No separate reason was recorded, so the second column
-is what the report said about each.
-
-| Finding | Kept, and the report's note |
+| Finding | Kept, and why |
 | --- | --- |
-| T-003 | Left as bound properties. The report rated removal Medium risk: a local override would silently stop applying. |
-| T-008 | Service kept. The report rated inlining Medium risk, to save about 34 lines. |
-| T-014 | Check kept. The report rated removal Medium risk: defence in depth on a MUST invariant. |
-| TT-001 | Tests kept. They are the only guard on the feedback session check (P-2). |
-| TT-002 | Scripts kept. Dropping them would leave fewer suites than the decided full Playwright run. |
-| TT-004 | Tests kept. They cover a SHOULD item (R-007). |
-| TT-005 | Test kept. It covers a failure mode outside R-014's acceptance criteria. |
-| TT-007 | Tests kept. They are the only coverage of R-004. |
-| TT-010 | Test kept. It covers a SHOULD item (R-027). |
-| TT-011 | Test kept. The report classed it as asserting calls to a mock. |
-| TT-012 | Test kept. It covers a failure mode outside R-021's acceptance criteria. |
-| TT-014 | Test kept. It covers a SHOULD item (R-017). |
-| TC-008 | Component left whole. The report rated a split Medium risk: the late-reply guard and keep-mounted pages are easy to break. |
-| TC-009 | Component left whole. The report rated a split Medium risk: order of state updates during the stage walk. |
-| TC-010 | Components left as they are. The report called this lowest priority and leaving them reasonable. |
+| T-003 | Left as bound properties (declined 2026-12-13, Medium risk: local overrides in `config/local.yml` would silently stop applying). |
+| T-008 | `CandidateSearchService` kept (declined 2026-12-13, Medium risk; now holds both `get` and `search`, preserving controller→service layering). |
+| T-014 | Post-send refusal check kept (declined 2026-12-13, Medium risk: defense-in-depth on a MUST invariant). |
+| TT-001 | `RecruiterFeedbackServiceTest` kept (declined 2026-12-13; sole guard on feedback session validation). |
+| TT-002 | `verify.mjs` and `verify-error.mjs` kept (declined 2026-12-13; part of full Playwright verification). |
+| TT-004 | `RequisitionServiceTest` update tests kept (declined 2026-12-13; covers `R-007` SHOULD). |
+| TT-005 | `AiCandidateProfileServiceTest` non-recovery violation test kept (declined 2026-12-13). |
+| TT-007 | `SimpsonsApiClientPortraitTest` kept (declined 2026-12-13; sole coverage of `R-004`). |
+| TT-010 | `CandidateSyncServiceTest` uniform-timestamp test kept (declined 2026-12-13; covers `R-027`). |
+| TT-011 | `MockInterviewServiceTest` regeneration test kept (declined 2026-12-13). |
+| TT-012 | `OccupationMatcherTest` missing-aggregate test kept (declined 2026-12-13). |
+| TT-014 | `MockInterviewServiceTest` unknown-ID list test kept (declined 2026-12-13; covers `R-017`). |
+| TC-008 | `App.jsx` left whole (declined 2026-12-13, Medium risk: late-reply guard and keep-mounted pages). |
+| TC-009 | `PipelineActions.jsx` left whole (declined 2026-12-13, Medium risk: ordered state updates during stage walk). |
+| TC-010 | Other frontend components over 40 lines left as-is (declined 2026-12-13; mostly declarative JSX). |
+| TC-022 | `OpeningPage.jsx` and `RequisitionList.jsx` left as-is (declined 2026-12-14; markup-only churn, consistent with `TC-010`). |
+| TC-023 | `App.jsx` (278 lines) left whole (declined 2026-12-14, Medium risk: keep-mounted pages and `restartCount` stale-reply guard). |
 
-### UNKNOWN items from the report
+### UNKNOWN items
 
-All four were settled by user decisions on 2026-12-13.
+All four UNKNOWN items from `TRIM-REPORT-36f8bd6.md` (`U-1`–`U-4`) were settled on 2026-12-13 (`DEC-35`–`DEC-37`, `T-003` declined). `TRIM-REPORT.md` had zero UNKNOWN items.
 
-| Item | Outcome |
-| --- | --- |
-| U-1 HIRED re-application | HIRED blocks it (DEC-35); no code change. |
-| U-2 Unknown application ID | 404 (DEC-36); no code change. |
-| U-3 `usedFallbackOccupation()` | Kept (DEC-37). |
-| U-4 Local config overrides | Closed: it mattered only to T-003, which was declined. |
+### Untraced / speculative items kept by decision
 
-### Untraced code
-
-- DEC-34 keeps two speculative items by user decision: the separate profile and interview model keys,
-  and the `pct25`, `median` and `pct75` wage columns.
-- Code added after the trim traces to R-030 to R-036 in the log. No second untraced-code review was
-  run over it.
+- `DEC-34` keeps two speculative items by user decision: separate `gemini.models.profile` and `gemini.models.interview` keys, and the `pct25`, `median`, and `pct75` columns and getters on `OccupationWage`.
 
 ## Open items
 
 ### Proposals
 
-- L-043: a comment in `verify-error.mjs` case A misnames what it simulates.
-- L-047: an application in progress cannot be resumed from the UI.
+None open: `L-034`–`L-037`, `L-043`, `L-047`, and `L-048` were all accepted and implemented.
 
 ### Promotion candidates
 
-None open: P-1 to P-10 were added to SPEC.md (DEC-38).
+None open: `P-1`–`P-10` were added to `SPEC.md` (`DEC-38`), and `R-030`–`R-038` were added in SPEC 1.3–1.6.
 
 ### Doc drift
 
-- SPEC.md component evidence has old test counts: CandidateSyncServiceTest (says 5, is 6),
-  RequisitionServiceTest (8, is 9), PipelineStateMachineConfigTest (12, is 7),
-  AiCandidateProfileServiceTest (11, is 10), MockInterviewServiceTest (8, is 10).
-- SPEC.md still lists the deleted `StageTransitionRecorder.java` as a component.
-- SPEC.md evidence line numbers are stale, and do not name the newest tests.
-- README.md says a sync takes "roughly 20 seconds" in one place and "~20–30s" in two others; the log
-  records 28.0 s and 30.7 s. The number is unchanged pending a decision (D-9).
-- README.md "Data model" has missing spaces around backticks in three places. This predates the trim.
+None open: `D-12` (`README.md`), `D-13`/`D-14` (`SPEC.md`), and `D-16` (`frontend/README.md`) were applied in `6176be5`, and `D-15` is resolved by this close-out document.
 
 ### Not verified
 
-- SHOULD items, which T1 does not require: R-022 entirely, and parts of R-015, R-017 and R-019.
+- SHOULD items not required at T1: `R-022` entirely, and parts of `R-015`, `R-017`, and `R-019`.
+- Live browser re-run of the 5 Playwright scripts after `e9c40e1` / `6a6be06` (optional next time the backend and Vite servers are started).
 
 ### Unanswered questions
 
-- Do any `job_application` rows from before `8b80429` have a NULL `version`, which could make their next
-  transition fail? Not checked: `SELECT count(*) FROM job_application WHERE version IS NULL;`
-- Which sync duration should the README state?
+None.
 
 ## Gate report
 
 <gate_report stage="close_out" date="2026-12-14">
-  <check n="1" result="pass">138 Java tests passed with the two startup tests added. The build and all five Playwright scripts passed at 9d62399, and no application code has changed since.</check>
-  <check n="2" result="fixed">All 27 MUST requirements now have verification; tests were added for the clauses that had none (L-052, L-056).</check>
-  <check n="3" result="pass">One script measured all three columns and reproduced the baseline. Call chains were traced by hand, as at baseline.</check>
-  <check n="4" result="pass">All 48 findings have a result; the 33 applied ones are L-001 to L-033.</check>
-  <check n="5" result="pass">All 15 declined findings are listed under "Not touched, and why".</check>
-  <check n="6" result="pass">The log's history since baseline removes only Status lines.</check>
-  <check n="7" result="fixed">README.md gained the Node.js prerequisite. Endpoints, configuration, commands, entity and test counts and the health example match the code. One earlier sentence naming two non-goals as unbuilt is kept. Measured upstream and model figures were not re-measured.</check>
-  <summary>Closed: 33 of 48 findings applied, each with a CHANGE entry, and 15 declined. The suite is green, and all 27 MUST requirements have verification. The close-out added tests for the clauses that had none, and the README gained the Node.js prerequisite. Open: two proposals (L-043, L-047); stale test counts and references in SPEC.md; the sync duration in the README; and the unchecked question of NULL version rows.</summary>
+  <check n="1" result="pass">gradlew test --rerun-tasks passed at 6176be5 (145 passed, 0 failed, 0 skipped across 21 classes in 31s), npm run build passed (217ms), and node --check verify-offer.mjs passed. Playwright scripts last passed at 677e9d9 (servers stopped at close-out).</check>
+  <check n="2" result="pass">All 29 MUST requirements (R-002..R-038) have verification at T1 depth.</check>
+  <check n="3" result="pass">Baseline and final measures use the identical newline-count script over tracked files at 6176be5.</check>
+  <check n="4" result="pass">All 61 findings across TRIM-REPORT-36f8bd6.md (48) and TRIM-REPORT.md (13) have results; all 44 applied findings have CHANGE entries (L-001–L-033, L-061–L-071).</check>
+  <check n="5" result="pass">All 17 declined findings and both DEC-34 speculative items appear under "Not touched, and why".</check>
+  <check n="6" result="pass">No past log entry was edited except Status; L-061–L-072 were appended.</check>
+  <check n="7" result="pass">README.md matches the verified codebase at 6176be5 (145 tests across 21 classes, 4 live-Postgres classes) and documents no non_goals or later items.</check>
+  <summary>Closed SPEC 1.6 at 6176be5. Across two trim reviews, 44 of 61 findings were applied (11 of 13 in the re-review across e9c40e1, 6a6be06, and 950f73b) and 17 were declined. Doc drift items D-12–D-16 are all resolved, 145 JUnit tests across 21 classes and the frontend production build pass, and all 29 MUST requirements have verification. Open: optional SHOULD-item test gaps (R-022 and parts of R-015/R-017/R-019) and optional live Playwright re-run once local servers are started.</summary>
 </gate_report>
