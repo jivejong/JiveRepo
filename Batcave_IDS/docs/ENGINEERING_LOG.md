@@ -3129,3 +3129,15 @@ Basis: ACTUAL
 Evidence: git diff of this file; a scan of the tracked Batcave_IDS files finds no local path, private address, email or key shape.
 Traces: L-003
 Status: active
+
+## L-070 FU-001 README Track C and Airflow drift note closed
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Closed FU-001 without editing README.md, leaving the Track C and Airflow mentions as written.
+Why: The user confirmed Track C and Airflow remain planned and not built, matching README.md and SPEC.md's non-goal wording.
+Basis: ACTUAL
+Evidence: User instruction of 2026-12-15; README.md:69-70,480-488; docs/KICKOFF/SPEC.md:756; docs/followup/FOLLOWUP-PLAN.md (FU-001).
+Traces: R-079, L-064
+Status: active
