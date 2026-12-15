@@ -11,8 +11,8 @@ of it."
 
 So this class *is* the stage machine, unchanged from what Track A built and
 verified. `session.py`'s `run_scripted_session` becomes a thin loop over it
-that takes its choices from `StageMachine.autopilot_choice` /
-`StageMachine.decide_next_action` (the same policy `_decide_next_action`
+that opens a stage with the first shuffled candidate and takes retry-or-pivot
+from `StageMachine.decide_next_action` (the same policy `_decide_next_action`
 always was); the console backend (Phase 8) calls the same methods and takes
 its choices from the player instead. One implementation, two drivers.
 
@@ -321,10 +321,10 @@ class StageMachine:
         `None` if the villain has no viable technique at this stage at all -
         the immediate-stall case - and sets `self.stalled`.
 
-        The shuffled order is preserved exactly as before: `autopilot_choice`
-        still means "first after the shuffle," so a console showing the same
-        candidates in a different arrangement (or all of them, since a human
-        picks explicitly) doesn't change what the autopilot draws."""
+        The shuffled order is preserved exactly as before: the autopilot takes
+        the first one, so a console showing the same candidates in a different
+        arrangement (or all of them, since a human picks explicitly) doesn't
+        change what the autopilot draws."""
         self._current_stage_num = stage_num
         self._current_stage = self.stages[stage_num]
         self._stage_entered_at = datetime.now(UTC)
@@ -336,12 +336,6 @@ class StageMachine:
         self.rng.shuffle(candidates)
         self._tried = {}
         return candidates
-
-    @staticmethod
-    def autopilot_choice(candidates: list[Technique]) -> Technique:
-        """The Phase 2/3 policy for which technique opens a stage: the first
-        of the (already shuffled) gated candidates."""
-        return candidates[0]
 
     @property
     def tried_in_current_stage(self) -> dict[str, int]:

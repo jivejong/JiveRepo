@@ -39,7 +39,8 @@ with_band as (
         sqrt(expected_rate * (1 - expected_rate) / scoreable_attempts) as standard_error,
         abs(observed_rate - expected_rate) as calibration_gap
     from by_technique
-    where scoreable_attempts >= {{ var('calibration_min_attempts') }}
+    /* docs/02: "techniques with 30+ attempts". */
+    where scoreable_attempts >= 30
 )
 
 select
@@ -52,6 +53,9 @@ select
 from with_band
 where
     /* Beyond k standard errors AND beyond a small absolute floor, so a huge
-       sample cannot make a numerically trivial difference look significant. */
-    calibration_gap > {{ var('calibration_sigma') }} * standard_error
-    and calibration_gap > {{ var('calibration_absolute_floor') }}
+       sample cannot make a numerically trivial difference look significant.
+       k = 3 is ~99.7%: no false positive across the 11 techniques that clear
+       the attempt threshold (worst observed z=2.08), and the bound still
+       tightens as n grows. */
+    calibration_gap > 3.0 * standard_error
+    and calibration_gap > 0.02

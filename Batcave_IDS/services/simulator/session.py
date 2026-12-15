@@ -5,9 +5,9 @@ made both interactive decisions - which technique opens a stage, retry-vs-
 pivot - inline in one blocking loop. Phase 8 (docs/06 Track B, docs/08) pulled
 that resumable core out into `StageMachine` so the console can pause at those
 same two points instead of reimplementing them. This module is now a thin
-loop over it that always takes the autopilot's choices
-(`StageMachine.autopilot_choice`, `StageMachine.decide_next_action` - the same
-`_decide_next_action` policy this file always ran) plus the one behavior that
+loop over it that opens a stage with the first shuffled candidate and takes
+retry-or-pivot from `StageMachine.decide_next_action` (the same
+`_decide_next_action` policy this file always ran), plus the one behavior that
 is autopilot-only: the post-stage grind continuation that fills a non-clean-
 operator's request budget (docs/03 - Croc grinds his stall point, Mister
 Freeze holds at the objective). `services/simulator/machine.py`'s module
@@ -81,7 +81,8 @@ def run_scripted_session(
             if candidates is None:
                 break
 
-            current_technique = machine.autopilot_choice(candidates)
+            # enter_stage shuffled them, so the first is a random pick.
+            current_technique = candidates[0]
             decision = "initial"
 
             while True:

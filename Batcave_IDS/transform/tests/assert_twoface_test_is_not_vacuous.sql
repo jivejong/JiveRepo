@@ -44,4 +44,4 @@ select
 from counted
 where
     total_sessions = 0
-    or qualifying_sessions * 1.0 / total_sessions < {{ var('twoface_min_qualifying_fraction') }}
+    or qualifying_sessions * 1.0 / total_sessions < 0.5
