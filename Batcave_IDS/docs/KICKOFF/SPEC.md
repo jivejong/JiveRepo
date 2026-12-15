@@ -606,7 +606,7 @@
 
     <requirement id="R-068" priority="SHOULD" origin="code" source="FR-068">
       <title>Verification harnesses</title>
-      <statement>`make pathology-check` SHOULD run a seeded corpus and count each pathology on the topic; `make separability` SHOULD report villain effect sizes from SQL features; `make feature-crosscheck` SHOULD compare harness features with the dbt features in the warehouse.</statement>
+      <statement>`make pathology-check` SHOULD run a seeded corpus and count each pathology on the topic; `make separability` SHOULD report villain effect sizes from SQL features, then its diagnostics (request count, attempts per stage, wasted-request ratio and its correlation with error ratio), the mid-stat cluster comparison and feature ablation (full roster only) and the Riddler / Two-Face signature check; its `--villains` option runs a subset and `--consume-only` re-analyzes the topic without a new corpus; `make feature-crosscheck` SHOULD compare harness features with the dbt features in the warehouse.</statement>
       <verification>The separability scoping helpers are unit-tested; each target runs against the live stack.</verification>
       <evidence kind="code" ref="services/simulator/pathology_check.py"/>
       <evidence kind="code" ref="services/simulator/separability.py"/>
@@ -963,6 +963,7 @@
     <entry date="2026-12-08">Codebase audit (docs/KICKOFF/SPEC.audit.md): 75 requirements, 81 components, 27 discrepancies, 18 open questions.</entry>
     <entry date="2026-12-12">Audit decisions recorded and implemented by PLAN.audit-decisions.md steps 0-11 (through 6ea65c0, closed in 5c78d2c).</entry>
     <entry date="2026-12-14">Reconciled against the code as of 5c78d2c in audit-only mode: tier T2, visibility public, nine new decisions.</entry>
+    <entry date="2026-12-14">Trim U-001: R-068 now names the separability diagnostics and the --villains and --consume-only options the code already has.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
