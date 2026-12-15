@@ -2400,3 +2400,147 @@ Basis: ACTUAL
 Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-061.
 Traces: R-061
 Status: open
+
+## L-009 T-001 unread triage fields removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Removed REQUIRED_FIELDS, TriageResult.warnings and raw_response, and the parsed value validate() returned; TT-002 and TT-003 went with them.
+Why: Nothing stored, printed or read them.
+Basis: ACTUAL
+Evidence: Commit d0a4720, llm.py net -31 lines; the suite then passed 401, with dbt build 98/98.
+Traces: R-052, R-053
+Status: active
+
+## L-010 T-002 session.py re-exports removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The four importers of machine.py names through session.py now import from machine.
+Why: The re-export layer only forwarded names.
+Basis: ACTUAL
+Evidence: Commit d0a4720, net -12 source lines; the suite then passed 401, with dbt build 98/98.
+Traces: R-013
+Status: active
+
+## L-011 T-003 drive_honeypot deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the wrapper; its test (TT-001) now calls send_requests, and SPEC.md's R-018 evidence names the renamed test.
+Why: Only a test used it.
+Basis: ACTUAL
+Evidence: Commit d0a4720, traffic.py -12 lines; the suite then passed 401, with dbt build 98/98.
+Traces: R-018
+Status: active
+
+## L-012 T-005 one-value dbt vars inlined
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The calibration and Two-Face thresholds moved from dbt_project.yml into the two singular tests, with the same values.
+Why: Each var had one value and one reader.
+Basis: ACTUAL
+Evidence: Commit da3eeca; both tests compile to the same SQL as before, and the suite then passed 401, with dbt build 98/98.
+Traces: R-041
+Status: active
+
+## L-013 T-006 autopilot_choice inlined
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: run_scripted_session takes candidates[0] itself, and StageMachine.autopilot_choice is gone.
+Why: It had one caller.
+Basis: ACTUAL
+Evidence: Commit da3eeca, net -5 source lines with T-005; the suite then passed 401, with dbt build 98/98.
+Traces: R-013
+Status: active
+
+## L-014 One unlisted test line edited for T-004
+
+Date: 2026-12-14
+Stage: trim
+Type: DECISION
+What: test_no_column_is_null_typed loops over KIND_FIELDS alone, without the made-up kind.
+Why: The made-up kind only exercised the fallback T-004 removes, and the report did not list that test.
+Basis: ACTUAL
+Evidence: With T-004 applied that test failed with KeyError; user instruction of 2026-12-14.
+Traces: R-026, L-001
+Status: active
+
+## L-015 T-004 unknown-kind schema fallback removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: landed_schema and known_field_names index KIND_FIELDS directly; TT-004 went with the fallback.
+Why: The consumer quarantines an undeclared kind before either function is called.
+Basis: ACTUAL
+Evidence: Commit 7a7ab58, schemas.py net -7 lines; the suite then passed 400, with dbt build 98/98.
+Traces: R-024, R-026, L-014
+Status: active
+
+## L-016 T-007 schema_drift_active deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the PathologyInjector property; TT-010 dropped the two asserts that read it.
+Why: Only a test read it.
+Basis: ACTUAL
+Evidence: Commit 0207335, pathologies.py -4 lines; the suite then passed 400, with dbt build 98/98.
+Traces: R-020
+Status: active
+
+## L-017 T-008 SIMULATOR_TOKENS deleted
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the constant and its comment.
+Why: Nothing referenced it.
+Basis: ACTUAL
+Evidence: Commit 0207335, pathologies.py -2 lines; the suite then passed 400, with dbt build 98/98.
+Traces: R-020
+Status: active
+
+## L-018 T-009 eviction multiple made a constant
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: SessionTracker no longer takes eviction_multiple; EVICTION_GAP_MULTIPLE = 4.0 replaces it.
+Why: Production never passed the parameter.
+Basis: ACTUAL
+Evidence: Commit 0207335, honeypot/session.py net +1 line; the suite then passed 400, with dbt build 98/98.
+Traces: R-003
+Status: active
+
+## L-019 T-010 unused connection parameter removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: landing_check._read no longer takes a DuckDB connection.
+Why: It never used the argument.
+Basis: ACTUAL
+Evidence: Commit db781bc; the suite then passed 400, with dbt build 98/98.
+Traces: R-067
+Status: active
+
+## L-020 T-011 six placeholders removed
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Deleted the .gitkeep files under orchestration/ and five transform/ directories.
+Why: Each directory already holds tracked files; data/villains/.gitkeep stays for R-074.
+Basis: ACTUAL
+Evidence: Commit db781bc; the suite then passed 400, with dbt build 98/98.
+Traces: R-074
+Status: active
