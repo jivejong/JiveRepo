@@ -43,7 +43,7 @@ def _glob(data_root: Path, event_kind: str) -> str:
     return str(data_root / "raw" / event_kind / "**" / "*.parquet").replace("\\", "/")
 
 
-def _read(con: duckdb.DuckDBPyConnection, data_root: Path, event_kind: str) -> str | None:
+def _read(data_root: Path, event_kind: str) -> str | None:
     """A DuckDB relation over one event_kind's landed files, or None if the
     kind hasn't landed anything."""
     pattern = _glob(data_root, event_kind)
@@ -125,14 +125,14 @@ def report(data_root: Path, check_topic: bool = True) -> bool:
     print("\n=== rows per event_kind (DuckDB over the Hive layout) ===")
     landed: dict[str, int] = {}
     for event_kind in EVENT_KINDS:
-        relation = _read(con, data_root, event_kind)
+        relation = _read(data_root, event_kind)
         if relation is None:
             continue
         landed[event_kind] = con.sql(f"SELECT count(*) FROM {relation}").fetchone()[0]
         print(f"  {event_kind:11} {landed[event_kind]:6} rows")
 
     # -- reconciliation against ground truth -----------------------------
-    run_relation = _read(con, data_root, "attack_run")
+    run_relation = _read(data_root, "attack_run")
     print("\n=== reconciliation vs attack_runs (ground truth) ===")
     if run_relation is None:
         print("  no attack_run rows landed - cannot reconcile")
@@ -152,7 +152,7 @@ def report(data_root: Path, check_topic: bool = True) -> bool:
             print("        from a replay, which is expected only after a restart exercise.")
 
     # -- partition values come from received_at --------------------------
-    request_relation = _read(con, data_root, "request")
+    request_relation = _read(data_root, "request")
     if request_relation is not None:
         mismatched = con.sql(
             f"""
@@ -223,7 +223,7 @@ def report(data_root: Path, check_topic: bool = True) -> bool:
             partition, offset = document["kafka_partition"], document["kafka_offset"]
             survived = 0
             for event_kind in EVENT_KINDS:
-                relation = _read(con, data_root, event_kind)
+                relation = _read(data_root, event_kind)
                 if relation is None:
                     continue
                 survived += con.sql(
