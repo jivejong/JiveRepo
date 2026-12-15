@@ -3,6 +3,7 @@
 @using Microsoft.EntityFrameworkCore
 @using SuperHeroOps.Core
 @using SuperHeroOps.Data
+@using SuperHeroOps.Web.Services
 @inject IDbContextFactory<SuperHeroOpsDbContext> DbFactory
 
 <PageTitle>@(area?.Name ?? "Neighborhood") - SuperHeroOps</PageTitle>
@@ -70,7 +71,7 @@ else
     private int totalArrests;
     private List<CrimeTypeBreakdownRow> breakdown = [];
 
-    private double ArrestRate => totalIncidents == 0 ? 0 : 100.0 * totalArrests / totalIncidents;
+    private double ArrestRate => CrimeStats.ArrestRatePercent(totalArrests, totalIncidents);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -88,12 +89,7 @@ else
 
         found = true;
 
-        var grouped = await db.CrimeIncidents
-            .Where(c => c.CommunityAreaId == Id)
-            .GroupBy(c => c.PrimaryType)
-            .Select(g => new { PrimaryType = g.Key, Count = g.Count(), Arrests = g.Count(c => c.Arrest) })
-            .OrderByDescending(g => g.Count)
-            .ToListAsync();
+        var grouped = await CrimeStats.LoadTypeTotalsAsync(db, Id);
 
         totalIncidents = grouped.Sum(g => g.Count);
         totalArrests = grouped.Sum(g => g.Arrests);

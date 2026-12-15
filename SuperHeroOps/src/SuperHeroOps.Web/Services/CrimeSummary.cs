@@ -7,5 +7,5 @@ public sealed record CrimeSummary(
     int TotalArrests,
     IReadOnlyList<(string PrimaryType, int Count)> TopTypes)
 {
-    public double ArrestRatePercent => TotalIncidents == 0 ? 0 : 100.0 * TotalArrests / TotalIncidents;
+    public double ArrestRatePercent => CrimeStats.ArrestRatePercent(TotalArrests, TotalIncidents);
 }

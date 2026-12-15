@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @using Microsoft.EntityFrameworkCore
 @using SuperHeroOps.Data
+@using SuperHeroOps.Web.Services
 @inject IDbContextFactory<SuperHeroOpsDbContext> DbFactory
 
 <PageTitle>Neighborhoods - SuperHeroOps</PageTitle>
@@ -107,6 +108,6 @@ else
 
     private sealed record NeighborhoodSummary(int Id, string Name, int TotalIncidents, int Arrests)
     {
-        public double ArrestRate => TotalIncidents == 0 ? 0 : 100.0 * Arrests / TotalIncidents;
+        public double ArrestRate => CrimeStats.ArrestRatePercent(Arrests, TotalIncidents);
     }
 }

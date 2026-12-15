@@ -15,13 +15,9 @@ public static class DeploymentScores
     public static async Task<ComputedDeploymentScores> ComputeAsync(
         SuperHeroOpsDbContext db, int areaId, IReadOnlyList<Hero> selectedHeroes)
     {
-        var rawTypeCounts = await db.CrimeIncidents
-            .Where(c => c.CommunityAreaId == areaId)
-            .GroupBy(c => c.PrimaryType)
-            .Select(g => new { PrimaryType = g.Key, Count = g.Count() })
-            .ToListAsync();
+        var typeTotals = await CrimeStats.LoadTypeTotalsAsync(db, areaId);
 
-        var categoriesPresent = rawTypeCounts
+        var categoriesPresent = typeTotals
             .Select(t => (Category: CrimeTypeCategorizer.Categorize(t.PrimaryType), t.Count))
             .Where(t => t.Category is not null)
             .GroupBy(t => t.Category!.Value)

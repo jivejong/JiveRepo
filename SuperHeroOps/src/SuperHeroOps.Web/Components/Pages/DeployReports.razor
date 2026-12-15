@@ -246,12 +246,7 @@ else
 
     private async Task<CrimeSummary> BuildCrimeSummaryAsync(SuperHeroOpsDbContext db)
     {
-        var grouped = await db.CrimeIncidents
-            .Where(c => c.CommunityAreaId == AreaId)
-            .GroupBy(c => c.PrimaryType)
-            .Select(g => new { PrimaryType = g.Key, Count = g.Count(), Arrests = g.Count(c => c.Arrest) })
-            .OrderByDescending(g => g.Count)
-            .ToListAsync();
+        var grouped = await CrimeStats.LoadTypeTotalsAsync(db, AreaId);
 
         var total = grouped.Sum(g => g.Count);
         var arrests = grouped.Sum(g => g.Arrests);
