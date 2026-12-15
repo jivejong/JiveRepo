@@ -341,3 +341,27 @@ Basis: ACTUAL
 Evidence: src/SuperHeroOps.Web/Components/Pages/NeighborhoodDetail.razor at eed4ba1, in OnParametersSetAsync.
 Traces: R-012
 Status: open
+
+## L-029 Keep the R-008 retry test and name it for its criterion (TT-007)
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Kept the crime-ingestion retry test and renamed it R008_FetchWithRetryAsync_RetriesTransientAndMalformedJsonButNot4xx.
+Why: SPEC 1.2 gave R-008 a retry criterion (L-022), so the test now verifies a must criterion.
+Basis: ACTUAL
+Evidence: commit 1b90361; src/SuperHeroOps.Integration.Tests/IngestionAndConfigTests.cs; dotnet test 54 passed, 0 failed.
+Traces: R-008, L-022, L-027
+Status: active
+
+## L-030 Close out SPEC v1.2
+
+Date: 2026-12-14
+Stage: close
+Type: CLOSE
+What: Closed out SPEC.md v1.2 (Tier T1) with 37 of 38 findings from the two trim reports applied; TC-010 was declined.
+Why: The suite is green and every must requirement has a passing test.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; dotnet test 54 passed, 0 failed, 0 skipped at b707b59.
+Traces: L-029
+Status: active

@@ -161,6 +161,8 @@ Regenerating `heroes.json` yourself (optional, requires `SUPERHERO_API_TOKEN`):
 ```
 dotnet run --project src/SuperHeroOps.Ingestion.Heroes
 ```
+If any ID fails to fetch, or no hero passes validation, it names the cause, leaves the
+existing `seed-data/heroes.json` untouched, and exits with code 1.
 
 Running the test suite:
 ```

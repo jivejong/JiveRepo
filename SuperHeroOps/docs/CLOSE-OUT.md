@@ -1,111 +1,150 @@
 # Close-out: SuperHeroOps
 
-Date: 2026-12-13
-SPEC version: 1.0
+Date: 2026-12-14
+SPEC version: 1.2
 Tier: T1
+
+This replaces the SPEC 1.0 close-out of 2026-12-13, which stays in git history.
 
 ## Baseline vs final
 
-| Measure | Baseline (`6551b40`) | Final (`44f23ae`) |
+| Measure | Baseline (`6551b40`) | Final (`b707b59`) |
 | --- | --- | --- |
-| Tests passed | 38 | 54 (`38` Core + `16` Integration/bUnit) |
+| Tests passed | 38 | 54 (38 Core + 16 Integration/bUnit) |
 | Tests failed | 0 | 0 |
 | Tests skipped | 0 | 0 |
-| Test runtime | 0.65s (`dotnet test` VSTest execution; 24.77s wall incl. compile) | ~1.05s combined VSTest execution (`45 ms` Core + `1 s` Integration) |
-| Solution build | Green (6 projects, 0 warnings, 0 errors, 8.38s) | Green (7 projects, 0 errors; 0 warnings in shipped/Core projects; 1 transitive `NU1903` warning on `Microsoft.Extensions.Validation 10.0.13` in `SuperHeroOps.Integration.Tests`) |
-| Coverage | N/A (not collected; no coverage workflow configured at T1) | N/A (`coverlet.collector` removed in `T-014`; not configured at T1) |
-| Source lines | 3589 (`.cs`/`.razor`/`.css`/`.js` under `src/`, excl. generated `Migrations/`, vendored `wwwroot/lib/bootstrap/`, `bin/`, `obj/`; `.cs`/`.razor` only: 2871) | 3670 (`.cs`/`.razor`/`.css`/`.js`; `.cs`/`.razor` only: 3039; trim removed net `-127` lines to `3462`, then Slices 1–2 added `+208` lines for `R-008`/`R-009`/`R-016`/`R-017`) |
-| Test lines | 232 (`.cs` under `src/SuperHeroOps.Core.Tests/`) | 983 (`181` Core + `802` Integration/bUnit) |
-| Test-to-implementation ratio | 6.5% (8.1% on `.cs`/`.razor` only; cap 35%) | 26.8% (32.3% on `.cs`/`.razor` only; cap 35%) |
-| File count | 49 measured files (46 source + 3 test); 121 git-tracked files in `SuperHeroOps/` | 55 measured files (47 source + 8 test); 133 git-tracked files in `SuperHeroOps/` |
-| Dependency count | 8 NuGet `PackageReference` entries across 6 `.csproj` files (7 unique packages) | 11 NuGet `PackageReference` entries across 7 `.csproj` files (8 unique packages; removed duplicate `Npgsql` in `T-011` and `coverlet.collector` in `T-014`; added `SuperHeroOps.Integration.Tests` with `bunit`, `Microsoft.AspNetCore.Mvc.Testing`, and `xunit` per `L-008`) |
-| Deepest call chain (in-project) | 5 (`DeployCompare.OnParametersSetAsync` -> `ComputeAndPersistScoresAsync` -> `InterventionScoring.NormalizeRoster` -> `InterventionScoring.RawScore` -> `CrimeCategoryWeights.ByCategory`) | 5 (`DeployReports.GenerateReportsAsync` -> `DeploymentScores.EnsurePersistedAsync` -> `DeploymentScores.ComputeAsync` -> `InterventionScoring.NormalizeRoster` -> `InterventionScoring.RawScore`; `DeployCompare` chain reduced to 4 after `T-006`) |
-| Deepest inheritance chain (in-project) | 2 (`MainLayout` -> `LayoutComponentBase` -> `ComponentBase`) | 2 (`MainLayout` -> `LayoutComponentBase` -> `ComponentBase`) |
+| Test runtime (VSTest execution) | 0.65 s (Core only) | about 1 s (47 ms Core + 1 s Integration) |
+| Solution build | Green: 6 projects, 0 warnings, 0 errors | Green: 7 projects, 0 errors, 1 warning (`NU1903` in the integration test project) |
+| Coverage | N/A (not collected) | N/A (not collected) |
+| Source lines | 3589 (`.cs`/`.razor` only: 2871) | 3889 (`.cs`/`.razor` only: 3166) |
+| Test lines | 232 | 954 |
+| Test-to-implementation ratio (cap 35%) | 6.5% (8.1% on `.cs`/`.razor`) | 24.5% (30.1% on `.cs`/`.razor`) |
+| File count | 49 measured (46 source + 3 test); 121 git-tracked | 59 measured (51 source + 8 test); 138 git-tracked |
+| Dependency count | 8 `PackageReference` entries, 7 unique, 6 `.csproj` | 11 entries, 8 unique, 7 `.csproj` |
+| Deepest call chain | 5 | 7 (`DeployReports.OnAfterRenderAsync` -> `GenerateUncachedReportsAsync` -> `GenerateSelectedReportsAsync` -> `DeploymentScores.EnsurePersistedAsync` -> `ComputeAsync` -> `InterventionScoring.NormalizeRoster` -> `RawScore`) |
+| Deepest inheritance chain | 2 | 2 |
+
+Source basis: git-tracked `.cs`, `.razor`, `.css` and `.js` under `src/`, excluding test projects, `Migrations/`, `wwwroot/lib/bootstrap/`, `bin/` and `obj/`. The growth since the baseline comes mostly from work done after it, including the integration tests and the deployment cart.
 
 ## Requirement coverage
 
+Test class names are shortened: `Categorizer` = `CrimeTypeCategorizerTests`, `Scoring` = `InterventionScoringTests`, `Disclaimer` = `HeroReportDisclaimerTests`, `Ingestion` = `IngestionAndConfigTests`, `Pages` = `NeighborhoodAndHeroPagesTests`, `Deploy` = `DeployAndShellTests`, `Gemini` = `GeminiHeroReportServiceTests`.
+
 | R-ID | Priority | Verified by | Result |
 | --- | --- | --- | --- |
-| R-001 | must | `CrimeTypeCategorizerTests.Categorize_MapsKnownPrimaryTypesToExpectedCategory` | PASS |
-| R-002 | must | `CrimeTypeCategorizerTests.Categorize_ReturnsNullForUnmappedPrimaryTypes` | PASS |
-| R-003 | must | `InterventionScoringTests.RawScore_R003_SumsConfiguredPowerstatsPerCategory` | PASS |
-| R-004 | must | `InterventionScoringTests.NormalizeRoster_IsRelativeToRosterNotTheoreticalMax`, `NormalizeRoster_TiedHeroesBothScore100`, `NormalizeRoster_SingleHeroScores100`, `NormalizeRoster_AllZeroStatsAvoidsDivideByZero`, `NormalizeRoster_EmptyRosterReturnsEmpty` | PASS |
-| R-005 | must | `InterventionScoringTests.ProjectedEffectPercent_IsLinearUpToCeiling` | PASS |
-| R-006 | must | `HeroReportDisclaimerTests.AppendTo_AppendsDisclaimerAfterNarrative`, `AppendTo_HandlesEmptyNarrative` | PASS |
-| R-007 | should | Not required at T1 depth (`should` item; hero ingestion CLI hardening remains in `SPEC.md <to_build>`) | N/A (T1) |
-| R-008 | must | `IngestionAndConfigTests.R008_CrimeIngestion_ReloadsAtomicallyAndClearsStaleSyntheticRows`, `R008_CrimeIngestion_RollsBackTransactionOnBatchWriteFailure`, `R008_FetchWithRetryAsync_HandlesTransientJsonAnd4xxWithoutTrailingSleep` | PASS |
-| R-009 | must | `IngestionAndConfigTests.R009_EnvFileLoader_PreservesShellEnvAndEnvExampleDocumentsAllVars` | PASS |
-| R-010 | must | `IngestionAndConfigTests.R010_HeroSeedLoader_Seeds566HeroesIdempotently` | PASS |
-| R-011 | must | `NeighborhoodAndHeroPagesTests.R011_Home_DisplaysAll77AreasAndTogglesSortOrder` | PASS |
-| R-012 | must | `NeighborhoodAndHeroPagesTests.R012_NeighborhoodDetail_DisplaysBreakdownLinkAndNotFound` | PASS |
-| R-013 | must | `NeighborhoodAndHeroPagesTests.R013_HeroRoster_SupportsAutocompleteSearchAndCrossPageChecklist` | PASS |
-| R-014 | must | `NeighborhoodAndHeroPagesTests.R014_HeroSearchResults_HandlesBlankNoMatchAndDeploy` | PASS |
-| R-015 | must | `NeighborhoodAndHeroPagesTests.R015_DeployDetails_Displays13BioFieldsAndNavigatesToCompare` | PASS |
-| R-016 | must | `DeployAndShellTests.R016_DeployCompare_RendersBannerPersistsScoresOnceAndEnforcesUniqueIndex` | PASS |
-| R-017 | must | `GeminiHeroReportServiceTests.R017_GeminiService_EnforcesTimeoutDisclaimerSanitizedLoggingAnd2xxJsonRetry`, `DeployAndShellTests.R017_DeployReports_CapsAt5RecallsCacheEnsuresScoresAndGeneratesOnClick` | PASS |
-| R-018 | must | `GeminiHeroReportServiceTests.R018_GeminiService_ShortCircuitsWhenApiKeyUnset`, `DeployAndShellTests.R018_DeployReports_DisplaysMissingKeyErrorWithZeroGeminiCalls` | PASS |
-| R-019 | should | Not required at T1 depth (`should` item; unreachable `<img>` branches removed in `T-004` leaving `.hero-avatar-placeholder` only) | N/A (T1) |
-| R-020 | must | `DeployAndShellTests.R020_WebShell_RendersBannerDisclaimerNavWithoutAboutAndRoutesNotFound` | PASS |
+| R-001 | must | `Categorizer.Categorize_R001_MapsKnownPrimaryTypesToExpectedCategory` | PASS |
+| R-002 | must | `Categorizer.Categorize_R002_ReturnsNullForUnmappedPrimaryTypes` | PASS |
+| R-003 | must | `Scoring.RawScore_R003_SumsConfiguredPowerstatsPerCategory` | PASS |
+| R-004 | must | `Scoring.NormalizeRoster_R004_ScalesToRosterBest` | PASS |
+| R-005 | must | `Scoring.ProjectedEffectPercent_R005_IsLinearUpToCeiling` | PASS |
+| R-006 | must | `Disclaimer.AppendTo_R006_EndsEveryNarrativeWithDisclaimer` | PASS |
+| R-007 | should | No test (outside T1 depth). The write guard is in `Ingestion.Heroes/Program.cs` and has not been run end to end. | N/A |
+| R-008 | must | `Ingestion.R008_CrimeIngestion_ReloadsAtomicallyAndClearsStaleSyntheticRows`, `R008_CrimeIngestion_RollsBackTransactionOnBatchWriteFailure`, `R008_FetchWithRetryAsync_RetriesTransientAndMalformedJsonButNot4xx` | PASS |
+| R-009 | must | `Ingestion.R009_EnvFileLoader_PreservesShellEnvAndEnvExampleDocumentsAllVars` | PASS |
+| R-010 | must | `Ingestion.R010_HeroSeedLoader_Seeds566HeroesIdempotently` | PASS |
+| R-011 | must | `Pages.R011_Home_DisplaysAll77AreasAndTogglesSortOrder` | PASS (partial: the Total Incidents header is not clicked, and ascending order is checked for Name only) |
+| R-012 | must | `Pages.R012_NeighborhoodDetail_DisplaysBreakdownLinkAndNotFound` | PASS (partial: totals and arrest rate are not asserted) |
+| R-013 | must | `Pages.R013_HeroRoster_SupportsAutocompleteSearchAndCrossPageChecklist` | PASS (partial: the cart's Clear action is not exercised) |
+| R-014 | must | `Pages.R014_HeroSearchResults_HandlesBlankNoMatchAndDeploy` | PASS |
+| R-015 | must | `Pages.R015_DeployDetails_Displays13BioFieldsAndNavigatesToCompare` | PASS (partial: one hero only; the 4-hero cap is not asserted on Step 1) |
+| R-016 | must | `Deploy.R016_DeployCompare_RendersBannerPersistsScoresOnceAndEnforcesUniqueIndex` | PASS |
+| R-017 | must | `Deploy.R017_DeployReports_CapsAt4DynamicGridAutoGeneratesAndRecallsCache`, `Gemini.R017_GeminiService_EnforcesTimeoutDisclaimerSanitizedLoggingAnd2xxJsonRetry`, `R017_GeminiService_ShortCircuitsWhenApiKeyUnset` | PASS (criteria 1 and 2; criterion 3, the live browser walkthrough, was not performed) |
+| R-018 | must | `Deploy.R018_DeployReports_DisplaysMissingKeyErrorWithZeroGeminiCalls` | PASS |
+| R-019 | should | No test (outside T1 depth; gap accepted by the user, L-027) | N/A |
+| R-020 | must | `Deploy.R020_WebShell_RendersBannerDisclaimerNavWithoutAboutAndRoutesNotFound` | PASS |
 
 ## Trim results
 
-| Finding | Outcome | Commit / Reason |
+| Finding | Outcome | Commit and note |
 | --- | --- | --- |
-| TT-001 | applied | `ee3dea3` (consolidated six `RawScore` `[Fact]` tests into one `[Theory]`) |
-| TT-002 | applied | `ee3dea3` (dropped duplicate `NormalizeRoster_BestHeroInRosterScores100`) |
-| TT-003 | applied | `ee3dea3` (folded `ProjectedEffectPercent_ClampsOutOfRangeInputs` into `IsLinearUpToCeiling`) |
-| TT-004 | applied | `ee3dea3` (folded `Categorize_IsCaseInsensitive` into `MapsKnownPrimaryTypesToExpectedCategory`) |
-| T-001 | applied | `6aa1585` (removed template About link and `.top-row` / `.top-row.auth` CSS) |
-| T-002 | applied | `a6e1a29` (removed unused template CSS rules in `app.css`) |
-| T-003 | applied | `a6e1a29` (removed leftover Phase 1b ad-hoc summary queries in `Ingestion.Crime/Program.cs`) |
-| T-004 | applied | `8d8a1cd` (removed 3 unreachable `Hero.ImagePath` `<img>` branches) |
-| T-005 | applied | `8d8a1cd` (inlined single-caller `ServiceCollectionExtensions` into `Web/Program.cs`) |
-| T-006 | applied | `8d8a1cd` (inlined single-caller `CrimeCategoryWeights` into `InterventionScoring`) |
-| T-007 | applied | `a6e1a29` (removed default ASP.NET template Development Mode prose in `Error.razor`) |
-| T-008 | applied | `647412f` (removed dead template icon CSS in `NavMenu.razor.css`) |
-| T-009 | applied | `647412f` (removed 5 unused `@using` directives in `_Imports.razor`) |
-| T-010 | applied | `8d8a1cd` (fixed inaccurate JSONB/`ImagePath` comments and removed template restatements) |
-| T-011 | applied | `647412f` (removed redundant direct `Npgsql` reference in `SuperHeroOps.Ingestion.Crime.csproj`) |
-| T-012 | applied | `8d8a1cd` (removed single-value optional parameters in `HeroSeedLoader` and `SuperHeroOpsDbContextOptionsFactory`) |
-| T-013 | applied | `51dfb2f` (removed dead `.sln` fallback checks in `EnvFileLoader` and `Ingestion.Heroes`) |
-| T-014 | applied | `51dfb2f` (removed unused `coverlet.collector` package reference) |
-| T-015 | applied | `51dfb2f` (removed unused `Error` property on `SuperheroApiResponse`) |
-| TC-001 | applied | `70683ab` (split monolithic top-level script in `SuperHeroOps.Ingestion.Crime/Program.cs`) |
-| TC-002 | applied | `dbf0ab5` (deferred from trim batch; resolved in Slice 2 via `DeploymentScores.ComputeAsync`/`UpsertAsync` extraction) |
-| TC-003 | applied | `dbf0ab5` (deferred from trim batch; resolved in Slice 2 via `DeployReports.GenerateReportsAsync` and helper extraction) |
-| TC-004 | applied | `70683ab` (split top-level script in `SuperHeroOps.Ingestion.Heroes/Program.cs`) |
-| TC-005 | applied | `70683ab` (flattened nested ternary in `Home.razor` `SortIndicator`) |
-| TC-006 | applied | `70683ab` (deduplicated `heroIds=` query-string builder into `DeploymentSelection.BuildHeroQuery`) |
-| TC-007 | applied | `70683ab` (deduplicated `(CommunityArea, selectedHeroes)` loading into `DeploymentSelection.LoadAsync`) |
+| TT-001 | applied | `ee3dea3` |
+| TT-002 | applied | `ee3dea3` |
+| TT-003 | applied | `ee3dea3` |
+| TT-004 | applied | `ee3dea3` |
+| T-001 | applied | `6aa1585` |
+| T-002 | applied | `a6e1a29` |
+| T-003 | applied | `a6e1a29` |
+| T-004 | applied | `8d8a1cd` |
+| T-005 | applied | `8d8a1cd` |
+| T-006 | applied | `8d8a1cd` |
+| T-007 | applied | `a6e1a29` |
+| T-008 | applied | `647412f` |
+| T-009 | applied | `647412f` |
+| T-010 | applied | `8d8a1cd` |
+| T-011 | applied | `647412f` |
+| T-012 | applied | `8d8a1cd` |
+| T-013 | applied | `51dfb2f` |
+| T-014 | applied | `51dfb2f` |
+| T-015 | applied | `51dfb2f` |
+| TC-001 | applied | `70683ab` |
+| TC-002 | applied | `dbf0ab5` (in build Slice 2) |
+| TC-003 | applied | `dbf0ab5` (in build Slice 2) |
+| TC-004 | applied | `70683ab` |
+| TC-005 | applied | `70683ab` |
+| TC-006 | applied | `70683ab` |
+| TC-007 | applied | `70683ab` |
+| T-016 | applied | `cd95dfc` |
+| T-017 | applied | `cd95dfc` |
+| T-018 | applied | `cd95dfc` |
+| T-019 | applied | `cd95dfc` |
+| T-020 | applied | `cd95dfc` |
+| TT-005 | applied | `cd95dfc` |
+| TT-006 | applied | `cd95dfc` |
+| TT-007 | applied | `1b90361` (test kept and R-008 given a retry criterion) |
+| TC-008 | applied | `cd95dfc` |
+| TC-009 | applied | `eed4ba1` |
+| TC-010 | declined | Repeated markup rather than logic; extracting it changes the render tree of three tested pages |
+| TC-011 | applied | `1b90361` |
+
+### Deviations from the execute prompt (second round)
+
+- Findings were bundled into `cd95dfc` and `1b90361` instead of one commit each, on user request.
+- Behavior and requirements changed in the same commits on user instruction: the R-007 write guard, SPEC 1.1 and SPEC 1.2.
+- TT-007 was applied before it was approved; approved afterwards (L-027).
+- Core tests outside any finding were renamed; kept by the user (L-027).
+- No characterization test preceded TC-011 for R-019; gap accepted (L-027).
+- L-018 to L-021 cite no commit hash; `docs/trim/TRIM-REPORT.md` section 10 maps them.
+- The work was done on `main`, and the first set of findings got no batch report until TC-009 was reported.
+- TC-009's commit message says the R-011, R-012, R-016 and R-017 tests cover its behavior. They do not assert the neighborhood page's totals and arrest rate or the crime summary sent to Gemini; a temporary test run at close-out confirmed both and was then removed.
 
 ## Not touched, and why
 
-- **Applied findings:** All 26 findings in `docs/trim/TRIM-REPORT.md` (`T-001`–`T-015`, `TT-001`–`TT-004`, `TC-001`–`TC-007`) were applied (0 unapplied code/test/clarity findings).
-- **`U-001` (`CrimeIncident.Latitude` / `CrimeIncident.Longitude`):** Kept in schema and Socrata parsing for v2.0 per `SPEC.md` `DEC-8` and `DC-06` (`<invariants_to_preserve>`).
-- **`U-002` (`Hero.ImagePath` DB column and `HeroSeedRecord.ImagePath`):** Kept as nullable column/field for v2.0 per `SPEC.md` `DEC-8` and `DC-07` (`<invariants_to_preserve>`).
-- **`R-007` (`SuperHeroOps.Ingestion.Heroes` atomic temp-file swap & retry hardening):** `should` priority requirement outside T1 verification depth and omitted under the user's "Build the musts" instruction.
-- **`docs/EngineeringLog.md` and historical drafts (`docs/HANDOFF.md`, `docs/SCHEMA.md`):** Frozen historical records per `SPEC.md` `DEC-3`.
+- **Code findings:** all applied.
+- **TC-010:** declined by the user (L-027).
+- **U-001 (`CrimeIncident.Latitude`/`Longitude`) and U-002 (`Hero.ImagePath`):** kept for v2.0 per DEC-8, DC-06 and DC-07.
+- **U-003 (cart Clear button):** kept; now named in R-013 (SPEC 1.2).
+- **U-004 (shared selection logic):** extracted as TC-011.
+- **U-005 (R-007):** narrowed to the write guard in SPEC 1.1; the atomic swap, retry hardening and `HeroSeedRecord` tests are in `later`.
+- **Untraced code:** none found. `CrimeStats.cs` traces to R-011, R-012, R-016 and R-017 (L-026) but is not yet listed in SPEC components.
+- **`docs/EngineeringLog.md`, `docs/HANDOFF.md`, `docs/SCHEMA.md`:** frozen historical records per DEC-3.
 
 ## Open items
 
-- **Open `PROPOSAL` entries:** None (`0` open `PROPOSAL` entries in `docs/ENGINEERING_LOG.md`).
-- **Promotion candidates (from `TRIM-REPORT.md` Section 3):**
-  - `Start New Analysis` terminal link (`DeployReports.razor`, kept per `SPEC.md` `DEC-2`, not explicitly named in `R-017`).
-  - Zero-scoreable-categories empty state (`DeployCompare.razor`, deliberate UX edge case for `R-002`/`R-016`).
-  - Upward repo-root resolution (`EnvFileLoader.cs`, `HeroSeedLoader.cs`, `Ingestion.Heroes/Program.cs`, worth documenting in `R-009`/`R-010`).
-- **Remaining doc drift / `<to_build>` item:** `R-007` (`should` — atomic swap on `seed-data/heroes.json`, `JsonException`/4xx retry hardening, and `HeroSeedRecord` tests). All `must` doc-drift items (`R-008`, `R-009`, `R-016`, `R-017`, `README.md`) are resolved.
-- **Unanswered `UNKNOWN` items:** `U-001` and `U-002` remain retained under `SPEC.md` `DEC-8`/`DC-06`/`DC-07` unless explicitly dropped in a future slice.
-- **Transitive test-only NuGet warning:** `NU1903` on `Microsoft.Extensions.Validation 10.0.13` via `Microsoft.AspNetCore.Mvc.Testing` inside `SuperHeroOps.Integration.Tests` (0 warnings in all shipped and Core projects).
+- **Open proposals:**
+  - L-023: remove "(Phase 5+)" from `.env.example`.
+  - L-024: replace line-number evidence refs in SPEC.md with `File:Symbol` refs.
+  - L-025: pin the integration test packages to clear `NU1903`.
+  - L-028: remove the unreachable zero check on "% of area total".
+- **Verification gaps:** the R-017 live browser walkthrough; the partial results marked in the coverage table.
+- **Promotion candidates** (from the first report, still unnamed in requirements): the Start New Analysis link, the empty state for areas with no scoreable category, and upward repo-root resolution.
+- **SPEC doc drift:**
+  - DC-04 says `heroes.json` is replaced atomically; the code writes it in place, and the atomic swap is in `later` since 1.1.
+  - DEC-4 still describes the atomic swap and retry hardening without noting the 1.1 change.
+  - `to_build` still lists R-007, R-008, R-009, R-016 and R-017, which are built.
+  - A constraint says 6 projects; there are 7.
+  - `CrimeStats` is missing from components.
+- **Unanswered questions:** none.
 
 ## Gate report
 
-<gate_report stage="close_out" date="2026-12-13">
-  <check n="1" result="pass">Full suite verified green at HEAD 44f23ae (38/38 Core tests + 16/16 Integration/bUnit tests = 54 passed, 0 failed, 0 skipped).</check>
-  <check n="2" result="pass">All 18 active must R-IDs (R-001..R-006, R-008..R-018, R-020) are verified by passing observable-behavior tests matching T1 depth.</check>
-  <check n="3" result="pass">Baseline (6551b40) and final (44f23ae) metrics measured identically, preserving exclusion rules for Migrations, bootstrap, bin, and obj.</check>
-  <check n="4" result="pass">All 26 findings (T-001..T-015, TT-001..TT-004, TC-001..TC-007) have applied status, commit hashes, and CHANGE/SLICE entries L-001..L-010.</check>
-  <check n="5" result="pass">All untouched items (U-001, U-002, R-007, historical docs) are recorded under Not touched, and why.</check>
-  <check n="6" result="pass">Past log entries L-001..L-011 in docs/ENGINEERING_LOG.md remain unaltered; L-012 (SLICE) and L-013 (CLOSE) appended cleanly.</check>
-  <check n="7" result="pass">README.md updated from verified HEAD 44f23ae (port 5434, transactional crime reload, Step 1-3 workflow, Integration tests) with non_goals/later sections removed.</check>
-  <summary>Closed out SuperHeroOps SPEC.md v1.0 at Tier T1 on branch trim/2026-12-13 (HEAD 44f23ae). All 26 trim findings were applied (24 in trim commits, TC-002 and TC-003 in Slice 2), and Slices 1-3 implemented and tested all remaining active must requirements. Final suite passes 54/54 tests across Core and Integration/bUnit with a 26.8% overall test-to-implementation ratio (under B12's 35% cap). Retained U-001/U-002 schema columns for v2.0 per DEC-8 and left should item R-007 unhardened as approved.</summary>
+<gate_report stage="close_out" date="2026-12-14">
+  <check n="1" result="pass">54 passed, 0 failed, 0 skipped at HEAD b707b59.</check>
+  <check n="2" result="pass">All 18 must R-IDs have passing tests; partial criteria and the unperformed R-017 walkthrough are listed above. R-007 and R-019 are should items, outside T1 depth.</check>
+  <check n="3" result="pass">Same source basis as BASELINE.md; all test projects are counted as test lines.</check>
+  <check n="4" result="fixed">All 38 findings have a result. TT-007 had only a PLAN_CHANGE entry, so CHANGE entry L-029 was added; TC-002 and TC-003 are logged by SLICE entry L-010.</check>
+  <check n="5" result="pass">No code finding is unapplied; TC-010 is listed under Not touched.</check>
+  <check n="6" result="pass">git log -p on docs/ENGINEERING_LOG.md shows no removed line.</check>
+  <check n="7" result="pass">README.md gained one sentence on the hero ingestion guard. It documents no later items; one existing sentence cites the excluded mental health data as design rationale and was kept.</check>
+
+  <summary>Closed out SPEC 1.2 at Tier T1. 37 of 38 findings from two trim reports are applied and TC-010 was declined. The suite passes 54 of 54, and the test ratio is 24.5% against a 35% cap. Open: four proposals, a live Step 3 walkthrough, a few partly tested acceptance criteria, three promotion candidates and some SPEC drift.</summary>
 </gate_report>
