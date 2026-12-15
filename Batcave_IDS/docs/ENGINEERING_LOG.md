@@ -3096,3 +3096,15 @@ Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; pytest 394 passed, dbt build PASS=98, ruff and sqlfluff clean.
 Traces: L-065
 Status: active
+
+## L-067 console, dagster and dev-up failed under cmd.exe
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: The console and dagster targets set their variables with make's export, and dev-up ignores a topic-create failure with make's - prefix.
+Why: With no sh on PATH make runs recipes in cmd.exe, which rejects VAR=x command, /dev/null and true. The close-out runs used Git Bash, so they did not show it.
+Basis: ACTUAL
+Evidence: The user's make console and make dagster errors, reproduced from PowerShell; make -n console dagster dev-up exits 0 there.
+Traces: R-063, R-069
+Status: active

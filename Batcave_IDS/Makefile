@@ -8,7 +8,7 @@ TOPIC := attack.events
 
 dev-up:
 	docker compose up -d --wait --build
-	docker compose exec redpanda rpk topic create $(TOPIC) --partitions 3 --replicas 1 2>/dev/null || true
+	-docker compose exec redpanda rpk topic create $(TOPIC) --partitions 3 --replicas 1
 	docker compose exec redpanda rpk topic alter-config $(TOPIC) --set retention.ms=86400000
 	@echo "Redpanda up: broker on localhost:9092, console on http://localhost:8080"
 
@@ -57,9 +57,14 @@ attack-all:
 # this only writes extra small files while someone is actually playing. Run
 # `make dev-up` to put the consumer back on the 30s default before a headless
 # corpus run.
+#
+# The two values are set with `export`, not `VAR=x command`: with no sh on PATH,
+# as on a stock Windows machine, make runs recipes in cmd.exe.
+console: export SESSION_GAP_SECONDS = 900
+console: export CONSUMER_FLUSH_INTERVAL_S = 3
 console:
-	SESSION_GAP_SECONDS=900 docker compose up -d --no-deps --force-recreate honeypot
-	CONSUMER_FLUSH_INTERVAL_S=3 docker compose up -d --no-deps --force-recreate consumer
+	docker compose up -d --no-deps --force-recreate honeypot
+	docker compose up -d --no-deps --force-recreate consumer
 	uv run python -m services.console
 
 # The static SPA (console/) needs a server only because `fetch` from a
@@ -173,8 +178,9 @@ dashboard:
 
 # DAGSTER_HOME must be set or dagster.yaml (concurrency limits, run
 # coordinator) is silently ignored. UI on :3000; screenshot the asset graph.
+dagster: export DAGSTER_HOME = $(CURDIR)/orchestration/dagster_home
 dagster:
-	DAGSTER_HOME=$(CURDIR)/orchestration/dagster_home uv run dagster dev -m orchestration.definitions -p 3000
+	uv run dagster dev -m orchestration.definitions -p 3000
 
 docs:
 	cd transform && uv run --project .. dbt docs generate --profiles-dir .
