@@ -2760,3 +2760,123 @@ Basis: ACTUAL
 Evidence: Commit 538424d, same file; the suite then passed 392, with dbt build 98/98.
 Traces: R-024, R-026
 Status: active
+
+## L-039 R-068 characterization test
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: tests/test_simulator_pathology_check.py pins every pathology count and the pass or fail result of pathology_check.report.
+Why: No test covered the function TC-004 splits.
+Basis: ACTUAL
+Evidence: Commit 2637554, +62 test lines; passed on the unchanged code; the suite then passed 393, with dbt build 98/98.
+Traces: R-068
+Status: active
+
+## L-040 TC-001 emit traffic loop split out
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: StageMachine._emit hands its traffic driving to _drive_traffic.
+Why: One function resolved, shaped, sent, published and paced (CL2, CL3).
+Basis: ACTUAL
+Evidence: Commit 96de4de, machine.py +38 -33; the pinned sequence digest passes and request output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-018, R-020
+Status: active
+
+## L-041 TC-003 landing report split by check
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: landing_check.report is one function per printed section.
+Why: One function printed five independent checks (CL2, CL3).
+Basis: ACTUAL
+Evidence: Commit f3c267d, landing_check.py +138 -102; report output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-067
+Status: active
+
+## L-042 TC-004 pathology report split
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: pathology_check.report has separate counting and printing functions.
+Why: One function counted and printed everything (CL3).
+Basis: ACTUAL
+Evidence: Commit 6956de6, pathology_check.py +121 -87; report output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-068, L-039
+Status: active
+
+## L-043 TC-005 finale pipeline flattened
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: run_finale_pipeline calls _wait_for_landing and _score_and_attribute.
+Why: Ingest polling, the lock and scoring sat in nested try blocks (CL3).
+Basis: ACTUAL
+Evidence: Commit 96de4de, finale.py +62 -56; finale states, failure reasons and lock release output matched a capture taken before the edit; the suite then passed 393, with dbt build 98/98.
+Traces: R-059
+Status: active
+
+## L-044 R-078 characterization test
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: tests/test_coverage_chart.py pins render_svg's output for a fixed input.
+Why: No test covered the generator TC-009 splits.
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), +23 test lines; passed on the unchanged code; the suite then passed 394, with dbt build 98/98.
+Traces: R-078
+Status: active
+
+## L-045 TC-006 per-session triage steps shared
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: run_triage and triage_console_session call the baseline and LLM order steps in console_triage.py, where an existing test's mocks still apply.
+Why: Both functions inlined the same steps (CL3).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), __main__.py +22 -56 and console_triage.py +106 -46; stored rows, prompts and results matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98.
+Traces: R-047, R-059
+Status: active
+
+## L-046 TC-007 attempt endpoint split
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: The attempt handler calls _offered_technique and _advance_run.
+Why: One handler validated, attempted, advanced and finished the run (CL3).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), app.py +69 -57 including TC-008; every attempt branch matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98.
+Traces: R-057
+Status: active
+
+## L-047 TC-008 producer settings and delivery report shared
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: services/common/producer.py holds the producer settings and the failed-delivery message used by four services.
+Why: The settings were repeated three times and the callback four times (CL5).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), producer.py +16; settings and messages matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98; the honeypot image was not built.
+Traces: R-001, R-018, R-058, R-061, DC-01
+Status: active
+
+## L-048 TC-009 render_svg split
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: render_svg is assembled from header, gridline, bar, tier label and legend functions.
+Why: One function built the whole chart (CL3).
+Basis: ACTUAL
+Evidence: Commit 5d3520a (one commit for TC-006 to TC-009, chosen by the user), generate_coverage_chart.py +65 -57; the SVG matched a capture taken before the edit; the suite then passed 394, with dbt build 98/98.
+Traces: R-078, L-044
+Status: active
