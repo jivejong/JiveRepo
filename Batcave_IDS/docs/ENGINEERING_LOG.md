@@ -6,12 +6,12 @@ Lock: tier T2; situation existing; style unset
 Standard: engineering-log-standard 2
 
 This file replaces `docs/09-engineering-log.md` and `docs/Master_Engineering_Log.md`. Their text is
-kept as written in the two history sections below, so an older reference to "docs/09" or to the
+kept in the two history sections below (private details were removed on 2026-12-15), so an older reference to "docs/09" or to the
 Master log means this file. Entries in the log standard's format start at L-001, after the history.
 
 ## History: phases and decisions (from Master_Engineering_Log.md)
 
-Sep 27, 2026 · @Jong
+Sep 27, 2026
 
 ### About this log
 
@@ -55,23 +55,21 @@ The project became a fully local data-engineering pipeline whose LLM infers the 
 
 #### Concept
 
-- **Idea (Jong):** pick a Batman villain, run a simulated attack against a honeypot, and have an LLM decide whether Batman intervenes.
+- **Idea (the user):** pick a Batman villain, run a simulated attack against a honeypot, and have an LLM decide whether Batman intervenes.
 - **Architecture correction:** the honeypot absorbs the attack and emits telemetry; the warehouse is an analytics sink, not a router.
 - **Core evaluation idea:** never tell the LLM which villain attacked. Villain stats shape behavior; the model's guess is scored against ground truth. This became the evaluation harness.
 - **Villain data:** akabab/superhero-api (static CDN JSON, MIT). superhero-api.com rejected as slow and unreliable.
 
 #### Positioning
 
-- **Goal:** a repo AI sourcing tools (SeekOut, Eightfold) index well. They read repo metadata, so tool names go in the description, topics and the first README paragraphs; commit steadily.
-- **Real gap:** data engineering, Jong's specialty, had no portfolio project. Audience includes internal Booz Allen recruiters and leads.
+- **Real gap:** there was no data engineering portfolio project.
 - **Consequences:** add dbt (staging → intermediate → marts), dbt tests as the quality layer, an orchestrator, and deliberate mess in the generator. The LLM is a downstream consumer, not the headline.
-- Existing repos reframed: the chord chart app is a document-to-warehouse ETL pipeline; the SQL art repo shows advanced SQL.
 
 #### Stack decisions
 
 | Decision | Rationale |
 | --- | --- |
-| Build locally first; no AWS account yet | Trial clocks start at signup; personal account avoids IP questions |
+| Build locally first; no AWS account yet | Trial clocks start at signup |
 | Snowflake dropped; DuckDB | Must keep running after any trial expires; Databricks covers the warehouse story elsewhere |
 | Redpanda (Kafka API) instead of Firehose | Real sub-second streaming, at-least-once semantics, no account |
 | Dagster instead of Airflow | Native dbt asset lineage; Airflow moves to the Kubernetes repo |
@@ -98,7 +96,7 @@ Phases 0–5 built the headless pipeline end to end, finishing with a dbt layer 
 - Seven spec conflicts (A–G) resolved. The important one: the JiveRepo root `.gitignore` had an unanchored `data/` rule that silently ignored `Batcave_IDS/data/`. Fixed with a local override, verified with `git check-ignore -v`; the shared root file was left alone.
 - Sample data uses a `sample-*` filename at a real `dt=`/`hour=` path (a `sample/` directory would break Hive partition inference). A placeholder is committed so the `.gitignore` negation is proven continuously.
 - Running `dev-reset` showed it would delete the committed sample; fixed.
-- CI path-scoped to `Batcave_IDS/**`. `pre-commit` added. Rule set by Jong: no push until the local version works.
+- CI path-scoped to `Batcave_IDS/**`. `pre-commit` added. Rule set by the user: no push until the local version works.
 
 #### Phase 1 — Honeypot and event contract
 
@@ -172,7 +170,7 @@ Phase 6 delivered threat scoring, a rule-based baseline and LLM triage; the base
 
 - qwen on 36 sessions: exact 16.7%, top-3 36.1%, parse failures 27.8% (4 rate-limit, 6 genuine). Full comparison in [Reference](#reference).
 - **Strongest finding:** qwen was right on Killer Croc in both sessions that got a real response, and answered `unknown` at 0.45 confidence on Ra's al Ghul, naming the missing signatures. The baseline was 0/3 on both.
-- Write-up committed unedited with Jong's framing (`0f9f031`, `d0ce845`, `7a3031b`). One commit swept in more than its message described; left as is.
+- Write-up committed unedited with the user's framing (`0f9f031`, `d0ce845`, `7a3031b`). One commit swept in more than its message described; left as is.
 
 ### Part 4 — Phase 7: orchestration, presentation and CI (09-17 → 09-21)
 
@@ -188,8 +186,8 @@ Phase 7 wired Dagster end to end with zero credentials, rewrote the README aroun
 | Question | Decision |
 | --- | --- |
 | Where findings live | New `docs/09-engineering-log.md`, by finding; README points to it |
-| Charts | Coverage chart as hand-written SVG; Jong captures Dagster and Redpanda screenshots |
-| CI | Push a temporary `ci-verify` branch, fix until green, delete it (Jong overruled “verify locally”) |
+| Charts | Coverage chart as hand-written SVG; the user captures Dagster and Redpanda screenshots |
+| CI | Push a temporary `ci-verify` branch, fix until green, delete it (the user overruled “verify locally”) |
 | Asset names | Keep dbt model names; explain in docs/01 |
 
 #### Dagster layer (`4d63f9f`)
@@ -203,7 +201,7 @@ Phase 7 wired Dagster end to end with zero credentials, rewrote the README aroun
 #### Presentation (`4b0fa0a`)
 
 - Decision log and honest limitations placed before results; `generate_coverage_chart.py` + SVG; `docs/09` started with 11 findings; a second exercise in `docs/exercises.md`.
-- Jong's draft said two techniques were structurally unmeasurable; only `deploy_batbot` could be substantiated, and Jong confirmed one.
+- The user's draft said two techniques were structurally unmeasurable; only `deploy_batbot` could be substantiated, and the user confirmed one.
 
 #### CI — the one authorized push
 
@@ -225,12 +223,12 @@ Phase 7 wired Dagster end to end with zero credentials, rewrote the README aroun
 
 ### Part 5 — Groq → Gemini swap and close-out (09-21)
 
-Groq was removed entirely for `gemini-3.5-flash-lite`; schema-constrained output cut parse failures from 27.8% to 0%, but the model stopped saying `unknown` (0 of 36). Recorded as a trade, not a win. Sources: \[CC1\] §3.11–3.12, \[A\] #25–#26. Committed by Jong as `b0ce0e4`.
+Groq was removed entirely for `gemini-3.5-flash-lite`; schema-constrained output cut parse failures from 27.8% to 0%, but the model stopped saying `unknown` (0 of 36). Recorded as a trade, not a win. Sources: \[CC1\] §3.11–3.12, \[A\] #25–#26. Committed by the user as `b0ce0e4`.
 
 #### Why and how
 
-- **Trigger (Jong):** Groq fails behind his VPN, and its free-tier limits caused the earlier infra parse failures.
-- **Decisions (Jong):** remove Groq; re-run the same 36 sessions; keep qwen as labeled history; show numbers before any doc changes.
+- **Trigger (the user):** Groq fails behind a VPN, and its free-tier limits caused the earlier infra parse failures.
+- **Decisions (the user):** remove Groq; re-run the same 36 sessions; keep qwen as labeled history; show numbers before any doc changes.
 - Doc summaries described `client.interactions.create()`; the installed `google-genai` 2.24.0 has no such attribute. Real call is `client.models.generate_content(...)`. Caught by inspecting the package before writing code.
 - `http_options.timeout` is milliseconds. Retries catch both `APIError` and raw `httpx` errors, since a VPN drop has no HTTP response.
 - `TriageOutput` Pydantic schema passed as `response_schema`. Villain slug and `attack_id` left unconstrained so hallucination stays measurable.
@@ -373,7 +371,7 @@ Phase 10 closed Track B: a finale that accuses whoever the triage model names (v
 | Finale data path | Async pre-warm with an in-fiction “analyzing” beat; bounded stages and a real failed state. In-process feature computation rejected as two sources of truth |
 | Console predictions | Stored normally; `session_source = 'headless'` filter at the eval boundary, with printed total / excluded / dropped counts |
 | Threshold | Console sessions (max score 50.16, threshold 60) get a single-session triage path; `triage_console_session` refuses headless sessions |
-| Event grain | One counterstrike event per readout line; attribution on the SUSPECT line only (Jong overrode the agent) |
+| Event grain | One counterstrike event per readout line; attribution on the SUSPECT line only (the user overrode the agent) |
 | Remediation | `mitigations.csv` seed, 23 techniques only |
 | Ground-truth panels | `retry_ratio` / `pivot_ratio` labeled “(ground truth)” in the UI itself |
 
@@ -388,7 +386,7 @@ Phase 10 closed Track B: a finale that accuses whoever the triage model names (v
 #### DuckDB concurrency — an assumption disproved
 
 - The docs said a read-only dashboard connection “briefly blocks” behind a writer. A cross-process test on Windows showed an immediate `IOException` instead.
-- Decision (Jong): bounded retry on that exception only (5 attempts, 0.5 s backoff), then “warehouse busy”. A lock file was rejected as disproportionate. Docs 01, 05 and 08 corrected.
+- Decision (the user): bounded retry on that exception only (5 attempts, 0.5 s backoff), then “warehouse busy”. A lock file was rejected as disproportionate. Docs 01, 05 and 08 corrected.
 - Verified both orderings: reads recovered in 1.27 s and 1.25 s; a 10 s writer produced a clean failure at 2.59 s.
 
 #### Non-deterministic CI binder error
@@ -397,7 +395,7 @@ Phase 10 closed Track B: a finale that accuses whoever the triage model names (v
 - Identical SQL passed in a later run with identical versions (`dbt=1.12.4`, `duckdb=1.11.0`), so version drift is ruled out. The ST06 reorder had created the fragile forward-alias pattern.
 - Structural fix: `session_source` computed in a `typed` CTE, passed through by the outer SELECT. dbt 82/82; distribution unchanged (console 13, headless 397); sqlfluff clean. Exact binder mechanism not pinned down.
 
-#### Verification (re-run at Jong's request, with fresh evidence)
+#### Verification (re-run at the user's request, with fresh evidence)
 
 - Real wrong accusation: Poison Ivy played, Ra's al Ghul accused at 0.9.
 - Bare `make triage` selected exactly the 17 sessions above threshold, 0 console.
@@ -410,7 +408,7 @@ Phase 10 closed Track B: a finale that accuses whoever the triage model names (v
 
 - Finale latency cut from about 40–50 s to 10.1 s. Measured first: the 30 s consumer flush dominated. `make console` now sets `CONSUMER_FLUSH_INTERVAL_S=3`; `finale.py` runs `dbt run` on a 17-model slice; polls cut to 1 s.
 - `make dashboard` target added (port 8501).
-- Jong's manual pass: ports 8090 and 8501 were held by earlier verification instances (identified with `Get-CimInstance`), and the SPA is on 8091. A stage-4 clear without the bat bot is expected; only `deploy_batbot` delivers it.
+- The user's manual pass: ports 8090 and 8501 were held by earlier verification instances (identified with `Get-CimInstance`), and the SPA is on 8091. A stage-4 clear without the bat bot is expected; only `deploy_batbot` delivers it.
 - The frontend was verified through the HTTP API, not in a browser; the commit message says so.
 - Commit hit `ruff-format` (8 files), reviewed and re-staged. A `git add -A` during that fix swept in changes from another project in the monorepo (see open items).
 
@@ -466,7 +464,7 @@ Clearing stage 4 by any technique now delivers the bat bot, instead of ending on
 
 #### Why
 
-- **Jong's request:** the bat bot should be the payload for a successful attack. “Cleared” on its own is a weak reward for clearing the kill chain.
+- **The user's request:** the bat bot should be the payload for a successful attack. “Cleared” on its own is a weak reward for clearing the kill chain.
 - Until now, only a `deploy_batbot` success at stage 4 delivered it (Phase 9 decision 3; Part 8's manual pass noted this as expected). That limited it to villains whose intelligence clears the technique's gate (`min_intelligence` 40), and only when the player happened to pick it.
 
 #### Decisions
@@ -474,8 +472,8 @@ Clearing stage 4 by any technique now delivers the bat bot, instead of ending on
 | Topic | Decision |
 | --- | --- |
 | Trigger | Any stage-4 success sets `batbot_pending`. Consent, conversation, reveal and finale unchanged. A stalled run gets no payload. |
-| `deploy_batbot` technique | Kept unchanged, as an ordinary stage-4 technique (T1071). Jong first chose to remove it, then reversed once its reach was measured. |
-| Workflow | Plan stated before any code change, at Jong's request. |
+| `deploy_batbot` technique | Kept unchanged, as an ordinary stage-4 technique (T1071). The user first chose to remove it, then reversed once its reach was measured. |
+| Workflow | Plan stated before any code change, at the user's request. |
 
 **Why removal was rejected:** it's one of the 23 catalog techniques. The corpus holds 426 attempts of it across 67 runs (76 successes, 19 rows in the committed sample), and `stg_attack_attempts`' `relationships` test to `stg_techniques` would fail on every one. Removing it would also mean regenerating the corpus, invalidating the published docs/04 numbers, and changing every “23” in the docs.
 
@@ -497,7 +495,7 @@ Clearing stage 4 by any technique now delivers the bat bot, instead of ending on
 - **Diagnosis:** every finished session starts its own finale, stalled ones included. In both failing runs, a stalled session finished seconds earlier. Its finale reached **ready**; the cleared session's finale, started while the first was still in its dbt run, **failed**. With finales serialized, the cleared session's finale succeeded. Two `dbt` processes on the single-writer DuckDB file (and, likely, the same `dbt.log` on Windows) can't run at once.
 - **Not caused by the payload change.** It's latent in Phase 10's design: finale pipelines aren't serialized across sessions. Phase 10's verification ran sessions minutes apart, so it never overlapped. A human who stalls and immediately plays again within about 10 s would hit it.
 - **Second gap:** `finale.py` keeps only stderr in the failure reason, but dbt writes its errors to stdout, so the reason was empty and the real error was lost.
-#### Fix (10-08, at Jong's go-ahead)
+#### Fix (10-08, at the user's go-ahead)
 
 - **Lock:** a process-wide `threading.Lock` in `finale.py` around the warehouse phases (dbt run, scoring, triage write). Finales are threads in one console process, so an in-process lock is enough. A queued finale shows TRANSFORMING... while it waits; the wait is bounded at 120 s, then it fails as “warehouse busy”.
 - **Landing check off the warehouse:** it uses an in-memory DuckDB connection. It only reads raw Parquet, and opening the warehouse read-write every second was a second collision path.
@@ -687,12 +685,11 @@ Eight places where the four sources disagree, with how this log treats each.
 
 ### Open items as of 2026-10-08
 
-The most urgent items are the possible cross-project commit, key rotation, and Phase 12; everything else is scheduled or watch-only.
+The most urgent items are the possible cross-project commit and Phase 12; everything else is scheduled or watch-only.
 
 #### Do soon
 
 - [ ] **Cross-project commit:** a `git add -A` during the Phase 10 ruff-format fix swept another project's changes into the commit. Check `git show --stat 5fc91b1`; if unpushed, `git reset --mixed HEAD~1` and re-stage only `Batcave_IDS/`; if pushed, `git revert`.
-- [ ] **Rotate keys:** the Gemini key appeared in plaintext in a session transcript; revoke the unused Groq key.
 - [x] **Phase 12 — `raw_triage_predictions` snapshot identity:** done 12-12, step 1 of `docs/KICKOFF/PLAN.audit-decisions.md`.
 - [ ] **Browser check of the finale:** watch the SIMULATION frame hold and the readout render in a real browser; not yet confirmed.
 - [x] **Serialize finale pipelines (10-08):** fixed the same day with a process-wide lock, an in-memory landing check, and dbt stdout in the failure reason; verified live with four overlapping finales.
@@ -3119,4 +3116,16 @@ Why: Under cmd.exe dev-reset removed the Docker volumes and then failed at find,
 Basis: ACTUAL
 Evidence: tests/test_consumer_dev_reset.py; old and new deletes left identical fake trees; pytest 396 passed; make fmt exits 0 from PowerShell on a scratch copy.
 Traces: R-069, L-067
+Status: active
+
+## L-069 Private details removed from the log history
+
+Date: 2026-12-15
+Stage: close
+Type: CHANGE
+What: Removed private details from the two history sections; no log entry changed.
+Why: The repository is public and the user asked for the docs to be scrubbed.
+Basis: ACTUAL
+Evidence: git diff of this file; a scan of the tracked Batcave_IDS files finds no local path, private address, email or key shape.
+Traces: L-003
 Status: active
