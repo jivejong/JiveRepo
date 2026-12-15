@@ -106,7 +106,8 @@ claim before seeing what they say.
   theoretically possible from session context.
 - **`deploy_batbot`'s evidence is structurally unmeasurable in Track A specifically**, independent of
   sample size or model quality: its detection signature is `chat_turns_completed`, and Track A's
-  headless simulator never produces a chat turn: the endpoint it targets 404s outside the console.
+  headless simulator never produces a chat turn: the honeypot answers the endpoint it targets
+  (`/api/v1/assistant`) with a 404.
   Track B's bat bot now exists and does produce chat turns, but only for a human playing through the
   console, so the headless corpus that the evaluation runs on still cannot show recall on this
   technique, and the exclusion stands (`docs/07`).
@@ -357,10 +358,13 @@ than falls permanently behind._
 
 ## Quickstart
 
+There is no separate install step: `make dev-up` builds the service images, and `uv run`, which the
+Python targets use, creates the environment on first use.
+
 ```bash
 make dev-up                        # Redpanda + honeypot + consumer
 make attack VILLAIN=558-riddler    # run one villain against the honeypot
-make transform                     # dbt run + dbt test
+make transform                     # dbt build: seeds, models, tests
 make triage                        # LLM triage (or baseline without a key)
 make eval                          # accuracy report, latest triage run (SNAPSHOT=<id> for another)
 make reconcile                     # data quality reconciliation
@@ -399,6 +403,62 @@ make console       # backend on :8090: needs make dev-up first
 make console-web   # static frontend, in a second terminal; open http://127.0.0.1:8091
 make dashboard     # Batanalytics on :8501: needs make transform first
 ```
+
+---
+
+## Configuration
+
+All settings are environment variables. The CLI, console and dashboard processes do not load `.env`,
+so export them in your shell; `docker compose` does read `.env` for the container settings.
+`.env.example` lists the common ones.
+
+| Variable                       | Default                                            | Used by                                   |
+| ------------------------------ | -------------------------------------------------- | ----------------------------------------- |
+| `GEMINI_API_KEY`               | empty                                              | LLM triage and the bat bot                |
+| `TRIAGE_MODEL`                 | `gemini-3.1-flash-lite`                            | LLM triage and the bat bot                |
+| `TRIAGE_TIMEOUT_S`             | `30`                                               | LLM triage and the bat bot                |
+| `KAFKA_BOOTSTRAP_SERVERS`      | `127.0.0.1:9092`                                   | host processes; compose sets containers   |
+| `KAFKA_TOPIC`                  | `attack.events`                                    | host processes; compose sets containers   |
+| `HONEYPOT_BASE_URL`            | `http://127.0.0.1:8000`                            | simulator and console                     |
+| `HONEYPOT_TRUST_FORWARDED_FOR` | off; `docker-compose.yml` turns it on              | honeypot                                  |
+| `SESSION_GAP_SECONDS`          | `120`; `make console` uses `900`                   | honeypot container                        |
+| `CONSUMER_FLUSH_MAX_MESSAGES`  | `5000`                                             | consumer container                        |
+| `CONSUMER_FLUSH_INTERVAL_S`    | `30`; `make console` uses `3`                      | consumer container                        |
+| `LOG_LEVEL`                    | `INFO`                                             | triage CLI and consumer                   |
+
+---
+
+## Running the tests
+
+```bash
+make transform                     # builds the warehouse the dbt tests run against
+make test                          # pytest, then dbt test
+make lint-sql                      # sqlfluff
+uv run ruff check .
+uv run ruff format --check .
+```
+
+None of these needs Docker or a `GEMINI_API_KEY`. `.github/workflows/batcave-ids.yml` runs lint,
+tests and a dbt build in CI.
+
+---
+
+## Operational limits
+
+- Every port is bound to `127.0.0.1`.
+- `attack.events` has 3 partitions, replication factor 1 and 24-hour retention.
+- The honeypot keeps the first 65,536 bytes of a request body and caps `X-Sim-Delay-Ms` at 5,000 ms.
+  The simulator's HTTP client times out after 10 s.
+- A run stops at 400 attempts.
+- The consumer flushes at 5,000 messages or 30 s.
+- `make triage` handles up to 60 sessions per call (`LIMIT=` changes it).
+- The LLM sees at most 40 request paths and 5 request bodies of 200 characters per session. A call
+  times out after 30 s and is retried once.
+- The console holds 20 live sessions. Past that it frees a finished one, or, if none has finished,
+  drops the oldest and does not record its run. A chat message is limited to 2,000 characters.
+- The finale waits 45 s for the session to land, gives dbt 60 s and waits 120 s for the warehouse
+  lock.
+- The dashboard tries a locked warehouse 5 times, 0.5 s apart.
 
 ---
 

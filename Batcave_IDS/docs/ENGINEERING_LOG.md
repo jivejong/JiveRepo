@@ -3060,3 +3060,39 @@ Basis: ACTUAL
 Evidence: match_route('/api/v1/assistant') returns status 404, and services/console/app.py has no such route.
 Traces: R-079
 Status: open
+
+## L-064 README updated for close-out
+
+Date: 2026-12-14
+Stage: close
+Type: CHANGE
+What: Added configuration, test and operational-limit sections and a setup note; corrected the make transform comment and the assistant-endpoint 404 wording.
+Why: The close-out rules require these sections at T2 and require the README to match the code.
+Basis: ACTUAL
+Evidence: git diff of README.md; make transform, test, lint-sql, triage, eval, reconcile and coverage exit 0 on a scratch copy.
+Traces: R-070, R-079, L-063
+Status: active
+
+## L-065 Close out with listed gaps
+
+Date: 2026-12-14
+Stage: close
+Type: DECISION
+What: The user closed out with R-005, R-043, R-044, R-061, R-062, R-063, R-076, R-077 and R-078 open, R-046, R-070, R-071, R-072 and R-079 verified by inspection, and R-068 partly verified.
+Why: The unbuilt items wait for a separate session, and the trim adds no behaviour.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, Requirement coverage.
+Traces: R-005, R-043, R-044, R-046, R-061, R-062, R-063, R-068, R-070, R-071, R-072, R-076, R-077, R-078, R-079
+Status: active
+
+## L-066 SPEC 1.0 closed out
+
+Date: 2026-12-14
+Stage: close
+Type: CLOSE
+What: Closed out SPEC 1.0 at T2 with 42 of 44 findings applied.
+Why: Every finding has a result and the suite is green.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; pytest 394 passed, dbt build PASS=98, ruff and sqlfluff clean.
+Traces: L-065
+Status: active
