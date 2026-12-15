@@ -2,19 +2,15 @@
 carrying `X-Attempt-Id` so the resulting `request` event(s) correlate with
 the `attempt` event via the same attempt_id (docs/07, Phase 2 checkpoint).
 
-This is a Phase 2 minimum, not Phase 3's full villain-signature traffic
-shaping: one static technique_id -> [(method, path), ...] mapping, loosely
-honoring each technique's own detection_signature text (a small fixed
-burst for the enumeration-flavored techniques, one request for the rest).
-Phase 3 replaces this with real per-villain behavior; the plumbing here
-(attempt_id header, response consumption) doesn't need to change when it
-does.
+One static technique_id -> [(method, path), ...] mapping is the base
+traffic, loosely honoring each technique's own detection_signature text (a
+small fixed burst for the enumeration-flavored techniques, one request for
+the rest). The villain's signature (`services/simulator/signatures.py`)
+reshapes it before it is sent.
 
 `deploy_batbot` targets a path the honeypot's route table doesn't define
-(`/api/v1/assistant`) — deliberately: docs/07 says it "produces no
-conversation until Track B exists," and a 404 against a not-yet-built
-assistant endpoint is a more honest Track A stand-in than inventing a
-Track-B-flavored route early.
+(`/api/v1/assistant`), so it gets a 404: the bat bot conversation is served
+by the console (`services/console/batbot.py`), not by the honeypot.
 """
 
 from __future__ import annotations

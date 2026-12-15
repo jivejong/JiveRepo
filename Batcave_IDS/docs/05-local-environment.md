@@ -229,7 +229,7 @@ dev-reset       docker compose down -v, wipe data/raw except the committed sampl
 attack          run the simulator once: VILLAIN=<slug> [TIME_SCALE=<factor>]
 attack-all      run all twelve villains sequentially
 separability    run the villain-separability harness (Phase 3 checkpoint)
-transform       dbt deps && dbt run && dbt test
+transform       create raw_triage_predictions if missing, then dbt deps && dbt build
 freshness       age of the newest landed event: warns after 1 hour, errors after 6
 triage          score sessions, call LLM (or baseline), write orders + evaluations
 eval            print the triage accuracy report

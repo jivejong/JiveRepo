@@ -448,7 +448,7 @@ Evaluation marts — **all Phase 6**, since each consumes triage predictions:
 - **`fct_tactic_evaluations`** — per order per catalog tactic: predicted, actual. Built on
   `fct_technique_evaluations` plus the order's `identified_tactics`
 - **`mart_detection_coverage`** — technique recall grouped by observability tier. The headline
-  result of the whole project. Recall is measured over **reachable** techniques (19 of 23) — see
+  result of the whole project. Recall is measured over **reachable** techniques (all 23) — see
   `docs/04-llm-triage.md`.
 
 `assert_threat_score_bounds` is likewise Phase 6: it tests a model that does not exist yet.
@@ -571,5 +571,6 @@ left out, so a skewed row can't make old data look current.
 ## Portability note
 
 Standard SQL throughout. DuckDB-specific constructs confined to `transform/macros/`:
-`parse_json_safe()`, `entropy()`, and the source location macro. State the migration path in the
-README rather than performing it.
+`is_valid_json`, `raw_events`, `attack_patterns` and `empty_event_relation`. Entropy is computed
+inline in `int_session_features_observed`. State the migration path in the README rather than
+performing it.

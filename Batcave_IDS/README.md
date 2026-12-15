@@ -109,7 +109,7 @@ claim before seeing what they say.
   headless simulator never produces a chat turn: the endpoint it targets 404s outside the console.
   Track B's bat bot now exists and does produce chat turns, but only for a human playing through the
   console, so the headless corpus that the evaluation runs on still cannot show recall on this
-  technique, and the exclusion stands (`docs/07` explains why the headless run never attempts it).
+  technique, and the exclusion stands (`docs/07`).
 - **Three models across two providers have been run through this pipeline, and none of the three
   results should stand in for "what LLM triage does" in general.** The first chapter ran on Groq's
   free tier against `qwen/qwen3.8-27b` (a substitute for the originally planned model, which Groq
