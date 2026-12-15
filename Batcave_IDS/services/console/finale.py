@@ -96,7 +96,8 @@ class FinaleResult:
     """What `services/console/app.py`'s status endpoint reports. `lines` is
     always populated once `state` reaches a terminal value - the real
     script on `ready`, the degraded one on `failed` - so the frontend never
-    has to separately ask "what do I render now."""
+    has to separately ask "what do I render now." `reason` is set on
+    `failed`, and on `ready` when the baseline stood in for a failed LLM."""
 
     state: FinaleState = "pending"
     reason: str | None = None
@@ -265,7 +266,12 @@ def run_finale_pipeline(
             kafka_topic=kafka_topic,
             line_dicts=lines,
         )
-        on_state_change(FinaleResult(state="ready", prediction=prediction, lines=lines))
+        reason = None
+        if prediction.llm_error:
+            reason = f"LLM triage failed, baseline used: {prediction.llm_error}"
+        on_state_change(
+            FinaleResult(state="ready", reason=reason, prediction=prediction, lines=lines)
+        )
 
     except Exception as exc:  # noqa: BLE001 - a failure at ANY stage must
         # degrade, never propagate to an unhandled background-thread crash

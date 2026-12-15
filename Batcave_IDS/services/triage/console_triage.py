@@ -17,7 +17,7 @@ the console's one-off case cannot drift from what every other session gets.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 import duckdb
@@ -51,6 +51,7 @@ class ConsoleTriagePrediction:
     suspected_villain: str | None
     confidence: float | None
     identified_attack_ids: list[str]
+    llm_error: str | None = None  # why an LLM that was asked gave no usable answer
 
 
 class NotAConsoleSessionError(ValueError):
@@ -220,6 +221,8 @@ def triage_console_session(
                     if isinstance(t, dict) and t.get("attack_id")
                 ],
             )
+        else:
+            result = replace(result, llm_error=llm_result.error)
 
     con.commit()
     return result

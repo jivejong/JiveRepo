@@ -165,6 +165,8 @@ def run_triage(
                 else (result.parsed or {}).get("suspected_villain")
             )
             status += f" llm={llm_guess} ({result.latency_ms:.0f}ms)"
+            if result.error:
+                status += f" error={result.error}"
 
         print(status)
 

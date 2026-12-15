@@ -166,7 +166,9 @@ def _call(
             if attempt < TRANSPORT_RETRIES:
                 log.warning("Gemini call failed (%s), retrying in %.0fs", exc, TRANSPORT_BACKOFF_S)
                 time.sleep(TRANSPORT_BACKOFF_S)
-    raise RuntimeError(f"Gemini call failed after {TRANSPORT_RETRIES + 1} attempts") from last_error
+    raise RuntimeError(
+        f"Gemini call failed after {TRANSPORT_RETRIES + 1} attempts: {last_error}"
+    ) from last_error
 
 
 def _try_parse(text: str) -> dict[str, Any] | None:
