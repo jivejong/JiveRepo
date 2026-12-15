@@ -269,3 +269,39 @@ Basis: ACTUAL
 Evidence: User instruction on 2026-12-14 ("Change the SPEC as needed"; U-003 "The clear button is good"); SPEC.md version 1.2 change_log entry; test renamed R008_FetchWithRetryAsync_RetriesTransientAndMalformedJsonButNot4xx.
 Traces: R-002, R-003, R-008, R-013, L-014, L-015, L-021
 Status: active
+
+## L-023 Remove the stale phase reference in .env.example
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Delete "(Phase 5+)" from the GEMINI_API_KEY comment in .env.example.
+Why: The phase numbering has no meaning in SPEC.md or README.md, so the phrase misleads a new reader.
+Basis: ACTUAL
+Evidence: .env.example:12 at 1b90361; docs/trim/TRIM-REPORT.md section 10 (Noticed).
+Traces: R-009
+Status: open
+
+## L-024 Replace line-number evidence refs in SPEC.md with File:Symbol refs
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Rewrite SPEC.md evidence refs that cite line numbers (for example HeroRoster.razor:72,146) as File:Symbol refs.
+Why: Line numbers drift with every code change, while symbol refs stay valid.
+Basis: ACTUAL
+Evidence: SPEC.md R-019 evidence cites HeroRoster.razor:72,146, which no longer hold the placeholder after TC-011 (1b90361).
+Traces: R-019, L-022
+Status: open
+
+## L-025 Pin integration test packages to versions without NU1903
+
+Date: 2026-12-14
+Stage: trim
+Type: PROPOSAL
+What: Pin Microsoft.AspNetCore.Mvc.Testing (now 10.0.*) and bunit (now 2.*) to exact versions whose dependencies clear the NU1903 warning.
+Why: Floating versions pull Microsoft.Extensions.Validation 10.0.13, which has a known high severity advisory, and make test builds unreproducible.
+Basis: ACTUAL
+Evidence: dotnet build SuperHeroOps.slnx at 1b90361 reports NU1903 GHSA-rqwp-67g9-2w53 from SuperHeroOps.Integration.Tests.csproj.
+Traces: L-008
+Status: open
