@@ -156,7 +156,7 @@
       <evidence kind="code" ref="app/server/tagDefinitionNames.js:56-59"/>
       <evidence kind="code" ref="app/server/db_ext.js:55-62"/>
       <evidence kind="code" ref="app/src/lib/cache.js:832-835,865-871"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-016"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-016"/>
       <evidence kind="test" ref="app/test/e2e/tag-editing.spec.js:655"/>
     </requirement>
     <requirement id="R-018" priority="MUST" origin="code" source="codebase_audit:FR-018">
@@ -173,7 +173,7 @@
       <verification>Given a saved Genre list with no entry marked primary, the first entry becomes primary, on the client and on the server.</verification>
       <evidence kind="code" ref="app/server/db_ext.js:159-162,230-233"/>
       <evidence kind="code" ref="app/src/tagMutations.js:19 normalizeSongTags"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-018"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-018"/>
       <evidence kind="test" ref="app/test/unit/tagMutations.test.js:11"/>
     </requirement>
     <requirement id="R-020" priority="SHOULD" origin="code" source="codebase_audit:FR-020">
@@ -277,7 +277,7 @@
       <statement>A chord offset inside a surrogate pair or combining grapheme SHOULD display at the grapheme's leading edge with a warning, leaving stored data unchanged.</statement>
       <verification>Given a stored chord offset inside a surrogate pair or combining grapheme, the chord displays at the grapheme's leading edge with a warning tooltip and the stored value is unchanged.</verification>
       <evidence kind="code" ref="app/src/lib/chartRenderer.jsx"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-031"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-031"/>
       <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:251"/>
     </requirement>
     <requirement id="R-033" priority="MUST" origin="code" source="codebase_audit:FR-033">
@@ -287,7 +287,7 @@
       <evidence kind="code" ref="app/server/chartParser.js:20-23 UMD"/>
       <evidence kind="code" ref="app/vite.config.js:7-37 sharedChartParser"/>
       <evidence kind="code" ref="pipeline/chart_parser.py:1654 parse_ordinary_chart_source"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.3, NFR-012"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.3, NFR-012"/>
       <evidence kind="test" ref="app/test/unit/chartParser.test.js:123"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_ordinary_chord_columns_use_utf16_code_units"/>
     </requirement>
@@ -565,7 +565,7 @@
       <evidence kind="code" ref="app/server/db_ext.js:23-53,227,342"/>
       <evidence kind="code" ref="app/server/setlistMutations.js:7,23-33"/>
       <evidence kind="code" ref="app/db/migrations/0002_monotonic_song_version.sql:4-6"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-063, FR-111"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-063, FR-111"/>
       <evidence kind="test" ref="app/test/integration/t11-api.test.cjs:202"/>
     </requirement>
     <requirement id="R-066" priority="MUST" origin="code" source="codebase_audit:FR-066">
@@ -575,7 +575,7 @@
       <evidence kind="code" ref="app/server/db_ext.js:167-181,239-256"/>
       <evidence kind="code" ref="app/server/setlistMutations.js:94-120"/>
       <evidence kind="code" ref="app/server/server.js:99,104-112"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-064"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-064"/>
       <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:642"/>
     </requirement>
     <requirement id="R-067" priority="SHOULD" origin="code" source="codebase_audit:FR-067">
@@ -583,7 +583,7 @@
       <statement>Deleting an already-deleted song with a valid token SHOULD return ok.</statement>
       <verification>Given DELETE /api/songs/:id with a valid token for a song that no longer exists, the server returns {ok:true}.</verification>
       <evidence kind="code" ref="app/server/db_ext.js:352-359"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.2 DELETE /api/songs/:id"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.2 DELETE /api/songs/:id"/>
     </requirement>
     <requirement id="R-068" priority="MUST" origin="code" source="codebase_audit:FR-068">
       <title>Cache-first display</title>
@@ -591,7 +591,7 @@
       <verification>Given a cached library, the Songs list and charts display from cache before any network response, then reconcile with the server copy.</verification>
       <evidence kind="code" ref="app/src/lib/songLoading.js loadChartSong"/>
       <evidence kind="code" ref="app/src/hooks.js:56-135"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-066"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-066"/>
       <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:109"/>
     </requirement>
     <requirement id="R-069" priority="SHOULD" origin="code" source="codebase_audit:FR-069">
@@ -599,7 +599,7 @@
       <statement>Where Web Locks exist, only one tab SHOULD sync at a time.</statement>
       <verification>Where the browser has Web Locks, only one tab syncs at a time; without them sync runs unlocked.</verification>
       <evidence kind="code" ref="app/src/lib/cache.js:1047-1052 withSyncLock"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-067"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-067"/>
     </requirement>
     <requirement id="R-070" priority="MUST" origin="code" source="codebase_audit:FR-070">
       <title>Settings sync panel</title>
@@ -710,7 +710,7 @@
       <statement>API errors MUST be JSON {error, code?, category?}, with 500 messages hidden.</statement>
       <verification>API errors are JSON {error, code?, category?}; a 500 returns "Internal error" and hides the message.</verification>
       <evidence kind="code" ref="app/server/server.js:135-143"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.2"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.2"/>
       <evidence kind="test" ref="app/test/integration/t11-api.test.cjs"/>
     </requirement>
     <requirement id="R-084" priority="SHOULD" origin="code" source="codebase_audit:FR-084">
@@ -718,7 +718,7 @@
       <statement>Non-API GETs SHOULD return the app shell.</statement>
       <verification>Any non-/api GET that is not a static file returns the app shell index.html.</verification>
       <evidence kind="code" ref="app/server/server.js:130-132"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.2"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.2"/>
     </requirement>
     <requirement id="R-085" priority="MUST" origin="code" source="codebase_audit:FR-085">
       <title>Batch parse outputs</title>
@@ -741,7 +741,7 @@
       <statement>A heading key D (E) MUST mean written D, alternate E, capo 2; an underivable pair MUST block.</statement>
       <verification>A heading key written D (E) means written in D, alternate key E, capo 2; an underivable pair is a blocking diagnostic.</verification>
       <evidence kind="code" ref="pipeline/chart_parser.py:443-458 _capo_for_keys"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-081"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-081"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_parenthesized_heading_key_sets_capo_without_becoming_artist"/>
     </requirement>
     <requirement id="R-088" priority="MUST" origin="code" source="codebase_audit:FR-088">
@@ -749,7 +749,7 @@
       <statement>Opening Capo, key-BPM and orig key fields MUST fill capo, original key and BPM; conflicts MUST block.</statement>
       <verification>Opening Capo N, key-BPM and orig key fields before the chart body fill capo, original key and BPM; conflicting values are a blocking diagnostic.</verification>
       <evidence kind="code" ref="pipeline/chart_parser.py:636-664,795 extract_opening_metadata"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-082"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-082"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_conflicting_opening_metadata_stays_visible_and_blocks_loader"/>
     </requirement>
     <requirement id="R-089" priority="MUST" origin="code" source="codebase_audit:FR-089">
@@ -930,7 +930,7 @@
       <statement>Gemini requests MUST respect the 16,384-byte, 1,024-token, 1 MiB and 20 s bounds.</statement>
       <verification>A request body over 16,384 bytes is not sent; output is capped at 1,024 tokens; responses over 1 MiB are rejected; the timeout is 20 s.</verification>
       <evidence kind="code" ref="pipeline/enrich_songs.py:46-49,85,178-182,362"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md NFR-011"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md NFR-011"/>
       <evidence kind="test" ref="pipeline/tests/test_enrichment.py test_gemini_requests_use_the_twenty_second_timeout_and_bounds"/>
     </requirement>
     <requirement id="R-112" priority="MUST" origin="code" source="codebase_audit:FR-112">
@@ -986,7 +986,7 @@
       <title>Full corpus imported</title>
       <statement>The import pipeline MUST pass four end-to-end import cases with scripts/import-documents: one document, an updated version of that document, two documents in the folder, and four documents in the folder.</statement>
       <verification>For each case the import completes without error; the dry run shows the expected inserts, updates and unchanged songs; an immediate rerun changes nothing (no duplicates); songs loaded by earlier cases are unchanged unless their document changed; every chart from each loaded document is hand-checked and renders correctly; any incorrect chart is recorded and fixed before the case passes.</verification>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-099 (TASKS T14)"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-099 (TASKS T14)"/>
       <evidence kind="doc" ref="README.md:1094"/>
       <evidence kind="doc" ref="docs/EngineeringLog.md 2026-12-12 entry (122 songs, Lite.docx only)"/>
     </requirement>
@@ -1249,7 +1249,7 @@
     <decision id="DEC-13" bucket="UNDOCUMENTED_IN_CODE" choice="CONFIRM" refs="R-006">Delete manifest.json, the Settings Server panel and api.js comment, useSong refresh, legacy filter params, TagPanel Tempo/Vibe keys; keep VITE_API_URL override, song_enrichment_runs, ENRICH settings, docker-compose.prod.yml, infra/. Owner answer written as a second DEC-11; read as DEC-13.</decision>
     <decision id="DEC-14" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="R-091, FR-091">Resolved by Q35: loader rejects per-song failures before connecting (code changes to match README).</decision>
     <decision id="DEC-15" bucket="UNDOCUMENTED_IN_CODE" choice="KEEP (prior owner decisions)" refs="R-120, R-121, R-122, R-123, R-124, R-125, R-126">OPEN_QUESTIONS Q31-Q49 and the three standing constraints (2026-12-14) applied as new or changed requirements.</decision>
-    <decision id="DEC-16" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="R-033, FR-033">Audit X-01 to X-06, X-14, X-15: docs/REQUIREMENTS.md describes removed routes, CCM text, the chord shape {chord,pos} (code uses {sym,pos}), deleted modules and stale env vars; this SPEC supersedes it.</decision>
+    <decision id="DEC-16" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="R-033, FR-033">Audit X-01 to X-06, X-14, X-15: docs/v1/REQUIREMENTS.md describes removed routes, CCM text, the chord shape {chord,pos} (code uses {sym,pos}), deleted modules and stale env vars; this SPEC supersedes it.</decision>
     <decision id="DEC-17" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="R-095, R-089, FR-095, FR-089">Audit X-07, X-09, X-18: README says no update mode, batch_parse.py docstring says cover-page Genre only, README says the image installs requirements.txt; code behavior kept, docs to be corrected under R-125.</decision>
     <decision id="DEC-18" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="R-125, R-126">Audit X-10 to X-13, X-16, X-17: LAN-IP advice removed (DEC-13), stale handoff and duplicate READMEs (R-125), REFACTOR_REPORT open-bug list, prod compose label (R-126).</decision>
     <decision id="DEC-19" bucket="MISSING_IN_CODE" choice="Every chart from a document" refs="R-118">Accuracy check for the four import cases: every chart from each loaded document is hand-checked.</decision>
@@ -1267,7 +1267,7 @@
     <invariants_to_preserve><ref id="R-001"/><ref id="R-002"/><ref id="R-003"/><ref id="R-004"/><ref id="R-005"/><ref id="R-006"/><ref id="R-007"/><ref id="R-008"/><ref id="R-009"/><ref id="R-010"/><ref id="R-011"/><ref id="R-012"/><ref id="R-013"/><ref id="R-014"/><ref id="R-015"/><ref id="R-016"/><ref id="R-017"/><ref id="R-018"/><ref id="R-019"/><ref id="R-020"/><ref id="R-021"/><ref id="R-022"/><ref id="R-023"/><ref id="R-025"/><ref id="R-026"/><ref id="R-027"/><ref id="R-028"/><ref id="R-029"/><ref id="R-030"/><ref id="R-031"/><ref id="R-032"/><ref id="R-033"/><ref id="R-034"/><ref id="R-035"/><ref id="R-036"/><ref id="R-037"/><ref id="R-038"/><ref id="R-039"/><ref id="R-040"/><ref id="R-041"/><ref id="R-042"/><ref id="R-043"/><ref id="R-044"/><ref id="R-045"/><ref id="R-046"/><ref id="R-047"/><ref id="R-048"/><ref id="R-050"/><ref id="R-051"/><ref id="R-052"/><ref id="R-053"/><ref id="R-054"/><ref id="R-055"/><ref id="R-056"/><ref id="R-057"/><ref id="R-058"/><ref id="R-059"/><ref id="R-060"/><ref id="R-061"/><ref id="R-062"/><ref id="R-064"/><ref id="R-065"/><ref id="R-066"/><ref id="R-067"/><ref id="R-068"/><ref id="R-069"/><ref id="R-070"/><ref id="R-072"/><ref id="R-073"/><ref id="R-074"/><ref id="R-075"/><ref id="R-076"/><ref id="R-078"/><ref id="R-079"/><ref id="R-080"/><ref id="R-081"/><ref id="R-082"/><ref id="R-083"/><ref id="R-084"/><ref id="R-085"/><ref id="R-086"/><ref id="R-087"/><ref id="R-088"/><ref id="R-089"/><ref id="R-090"/><ref id="R-092"/><ref id="R-093"/><ref id="R-094"/><ref id="R-095"/><ref id="R-096"/><ref id="R-097"/><ref id="R-098"/><ref id="R-099"/><ref id="R-100"/><ref id="R-101"/><ref id="R-102"/><ref id="R-103"/><ref id="R-104"/><ref id="R-105"/><ref id="R-106"/><ref id="R-108"/><ref id="R-109"/><ref id="R-111"/><ref id="R-112"/><ref id="R-113"/><ref id="R-114"/><ref id="R-115"/><ref id="R-116"/><ref id="R-117"/><ref id="R-122"/><ref id="R-123"/><ref id="DC-01"/><ref id="DC-02"/><ref id="DC-03"/><ref id="DC-04"/><ref id="DC-05"/><ref id="DC-06"/><ref id="DC-07"/><ref id="DC-08"/><ref id="DC-09"/><ref id="DC-10"/><ref id="DC-11"/><ref id="DC-12"/><ref id="DC-13"/></invariants_to_preserve>
   </execution_directives>
   <change_log>
-    <entry date="2026-12-14" version="1.0">Reconciled from docs/KICKOFF/SPEC.audit.md (no chat spec), owner decisions DEC-1 to DEC-13, and OPEN_QUESTIONS Q31-Q49. Supersedes docs/REQUIREMENTS.md.</entry>
+    <entry date="2026-12-14" version="1.0">Reconciled from docs/KICKOFF/SPEC.audit.md (no chat spec), owner decisions DEC-1 to DEC-13, and OPEN_QUESTIONS Q31-Q49. Supersedes docs/v1/REQUIREMENTS.md.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

@@ -1,8 +1,8 @@
 # Chord Chart Manager — Open questions
 
-Companion to `docs/REQUIREMENTS.md` (same date, same commit `826ce37`). Each question
+Companion to `docs/v1/REQUIREMENTS.md` (same date, same commit `826ce37`). Each question
 needs an owner decision. The options are the ones visible in the sources; none has been
-chosen. References such as FR-058 and D5 point into `REQUIREMENTS.md`.
+chosen. References such as FR-058 and D5 point into `docs/v1/REQUIREMENTS.md`.
 
 Questions are ordered by how much of the cleanup they unblock.
 

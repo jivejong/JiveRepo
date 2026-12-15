@@ -1,8 +1,8 @@
 <requirements_spec source="codebase_audit" version="0.1" project="Chord_Chart_Manager">
   <goal>
     <idea>An offline-capable PWA chord-chart library with transposition, auto-scroll and setlists, fed by a Word-document import pipeline.</idea>
-    <problem>Docs state one performing musician (the owner), mostly on one Android tablet, at most 4 devices, uses it at rehearsals and gigs to replace a binder of about 30 Word documents (about 2,000 charts) with a searchable, transposable library that works with no network. Evidence: docs/REQUIREMENTS.md §1; docs/AGENTS.md Recorded decisions; README.md:3-7. Code agrees on single-origin PWA, offline cache and queue, no auth.</problem>
-    <success>Documented, not yet met: full library (about 2,000 charts, about 30 documents) loaded with no duplicates after a second load and at least 95% of 50 hand-checked songs rendering correctly (docs/TASKS.md T14 via docs/REQUIREMENTS.md FR-099); physical-tablet checklist passes (docs/ANDROID_SETUP.md §Real-device acceptance checklist). README.md:1094 lists both as not yet verified.</success>
+    <problem>Docs state one performing musician (the owner), mostly on one Android tablet, at most 4 devices, uses it at rehearsals and gigs to replace a binder of about 30 Word documents (about 2,000 charts) with a searchable, transposable library that works with no network. Evidence: docs/v1/REQUIREMENTS.md §1; docs/AGENTS.md Recorded decisions; README.md:3-7. Code agrees on single-origin PWA, offline cache and queue, no auth.</problem>
+    <success>Documented, not yet met: full library (about 2,000 charts, about 30 documents) loaded with no duplicates after a second load and at least 95% of 50 hand-checked songs rendering correctly (docs/TASKS.md T14 via docs/v1/REQUIREMENTS.md FR-099); physical-tablet checklist passes (docs/ANDROID_SETUP.md §Real-device acceptance checklist). README.md:1094 lists both as not yet verified.</success>
     <actors>
       <actor>Owner/performer using the PWA on an Android tablet (Chrome, installed) and desktop browsers; up to 4 devices</actor>
       <actor>Owner as operator running scripts/import-documents, backup and restore</actor>
@@ -140,7 +140,7 @@
       <evidence kind="code" ref="app/server/tagDefinitionNames.js:56-59"/>
       <evidence kind="code" ref="app/server/db_ext.js:55-62"/>
       <evidence kind="code" ref="app/src/lib/cache.js:832-835,865-871"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-016"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-016"/>
       <evidence kind="test" ref="app/test/e2e/tag-editing.spec.js:655"/>
     </requirement>
     <requirement id="FR-018" priority="unset" source="codebase" confidence="confirmed">
@@ -155,7 +155,7 @@
       <statement>Given a saved Genre list with no entry marked primary, the first entry becomes primary, on the client and on the server.</statement>
       <evidence kind="code" ref="app/server/db_ext.js:159-162,230-233"/>
       <evidence kind="code" ref="app/src/tagMutations.js:19 normalizeSongTags"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-018"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-018"/>
       <evidence kind="test" ref="app/test/unit/tagMutations.test.js:11"/>
     </requirement>
     <requirement id="FR-020" priority="unset" source="codebase" confidence="confirmed">
@@ -247,7 +247,7 @@
       <title>Malformed chord anchors</title>
       <statement>Given a stored chord offset inside a surrogate pair or combining grapheme, the chord displays at the grapheme's leading edge with a warning tooltip and the stored value is unchanged.</statement>
       <evidence kind="code" ref="app/src/lib/chartRenderer.jsx"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-031"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-031"/>
       <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:251"/>
     </requirement>
     <requirement id="FR-033" priority="unset" source="codebase" confidence="confirmed">
@@ -256,7 +256,7 @@
       <evidence kind="code" ref="app/server/chartParser.js:20-23 UMD"/>
       <evidence kind="code" ref="app/vite.config.js:7-37 sharedChartParser"/>
       <evidence kind="code" ref="pipeline/chart_parser.py:1654 parse_ordinary_chart_source"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.3, NFR-012"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.3, NFR-012"/>
       <evidence kind="test" ref="app/test/unit/chartParser.test.js:123"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_ordinary_chord_columns_use_utf16_code_units"/>
     </requirement>
@@ -507,7 +507,7 @@
       <evidence kind="code" ref="app/server/db_ext.js:23-53,227,342"/>
       <evidence kind="code" ref="app/server/setlistMutations.js:7,23-33"/>
       <evidence kind="code" ref="app/db/migrations/0002_monotonic_song_version.sql:4-6"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-063, FR-111"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-063, FR-111"/>
       <evidence kind="test" ref="app/test/integration/t11-api.test.cjs:202"/>
     </requirement>
     <requirement id="FR-066" priority="unset" source="codebase" confidence="confirmed">
@@ -516,28 +516,28 @@
       <evidence kind="code" ref="app/server/db_ext.js:167-181,239-256"/>
       <evidence kind="code" ref="app/server/setlistMutations.js:94-120"/>
       <evidence kind="code" ref="app/server/server.js:99,104-112"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-064"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-064"/>
       <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:642"/>
     </requirement>
     <requirement id="FR-067" priority="unset" source="codebase" confidence="code_only">
       <title>Delete of a missing song</title>
       <statement>Given DELETE /api/songs/:id with a valid token for a song that no longer exists, the server returns {ok:true}.</statement>
       <evidence kind="code" ref="app/server/db_ext.js:352-359"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.2 DELETE /api/songs/:id"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.2 DELETE /api/songs/:id"/>
     </requirement>
     <requirement id="FR-068" priority="unset" source="codebase" confidence="confirmed">
       <title>Cache-first display</title>
       <statement>Given a cached library, the Songs list and charts display from cache before any network response, then reconcile with the server copy.</statement>
       <evidence kind="code" ref="app/src/lib/songLoading.js loadChartSong"/>
       <evidence kind="code" ref="app/src/hooks.js:56-135"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-066"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-066"/>
       <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:109"/>
     </requirement>
     <requirement id="FR-069" priority="unset" source="codebase" confidence="code_only">
       <title>One sync at a time across tabs</title>
       <statement>Where the browser has Web Locks, only one tab syncs at a time; without them sync runs unlocked.</statement>
       <evidence kind="code" ref="app/src/lib/cache.js:1047-1052 withSyncLock"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-067"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-067"/>
     </requirement>
     <requirement id="FR-070" priority="unset" source="codebase" confidence="confirmed">
       <title>Settings sync panel</title>
@@ -636,14 +636,14 @@
       <title>API error shape</title>
       <statement>API errors are JSON {error, code?, category?}; a 500 returns "Internal error" and hides the message.</statement>
       <evidence kind="code" ref="app/server/server.js:135-143"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.2"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.2"/>
       <evidence kind="test" ref="app/test/integration/t11-api.test.cjs"/>
     </requirement>
     <requirement id="FR-084" priority="unset" source="codebase" confidence="code_only">
       <title>SPA fallback</title>
       <statement>Any non-/api GET that is not a static file returns the app shell index.html.</statement>
       <evidence kind="code" ref="app/server/server.js:130-132"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md §2.2"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.2"/>
     </requirement>
     <!-- Pipeline: parse -->
     <requirement id="FR-085" priority="unset" source="codebase" confidence="confirmed">
@@ -664,14 +664,14 @@
       <title>Alternate-key headings</title>
       <statement>A heading key written D (E) means written in D, alternate key E, capo 2; an underivable pair is a blocking diagnostic.</statement>
       <evidence kind="code" ref="pipeline/chart_parser.py:443-458 _capo_for_keys"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-081"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-081"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_parenthesized_heading_key_sets_capo_without_becoming_artist"/>
     </requirement>
     <requirement id="FR-088" priority="unset" source="codebase" confidence="confirmed">
       <title>Opening metadata</title>
       <statement>Opening Capo N, key-BPM and orig key fields before the chart body fill capo, original key and BPM; conflicting values are a blocking diagnostic.</statement>
       <evidence kind="code" ref="pipeline/chart_parser.py:636-664,795 extract_opening_metadata"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-082"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-082"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_conflicting_opening_metadata_stays_visible_and_blocks_loader"/>
     </requirement>
     <requirement id="FR-089" priority="unset" source="codebase" confidence="confirmed">
@@ -831,7 +831,7 @@
       <title>Provider bounds</title>
       <statement>A request body over 16,384 bytes is not sent; output is capped at 1,024 tokens; responses over 1 MiB are rejected; the timeout is 20 s.</statement>
       <evidence kind="code" ref="pipeline/enrich_songs.py:46-49,85,178-182,362"/>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md NFR-011"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md NFR-011"/>
       <evidence kind="test" ref="pipeline/tests/test_enrichment.py test_gemini_requests_use_the_twenty_second_timeout_and_bounds"/>
     </requirement>
     <requirement id="FR-112" priority="unset" source="codebase" confidence="confirmed">
@@ -882,7 +882,7 @@
     <requirement id="FR-118" priority="unset" source="codebase" confidence="doc_only">
       <title>Full corpus imported</title>
       <statement>The full library (about 2,000 charts in about 30 documents) is loaded with no duplicates after a second load, and at least 95% of 50 hand-checked songs render correctly.</statement>
-      <evidence kind="doc" ref="docs/REQUIREMENTS.md FR-099 (TASKS T14)"/>
+      <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-099 (TASKS T14)"/>
       <evidence kind="doc" ref="README.md:1094"/>
       <evidence kind="doc" ref="docs/EngineeringLog.md 2026-12-12 entry (122 songs, Lite.docx only)"/>
     </requirement>
@@ -1066,27 +1066,27 @@
   </assumptions_and_debt>
   <discrepancies>
     <discrepancy id="X-01">
-      <doc ref="docs/REQUIREMENTS.md:166">chart_content chords are {chord, pos}; 0001_baseline.sql comment shows {lyric, chords}.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:166">chart_content chords are {chord, pos}; 0001_baseline.sql comment shows {lyric, chords}.</doc>
       <code ref="app/server/chartParser.js:16,217,230; pipeline/chart_parser.py:888">Chords are {sym, pos}; lines are typed (lyric, progression, raw, repeat, spacer).</code>
     </discrepancy>
     <discrepancy id="X-02">
-      <doc ref="docs/REQUIREMENTS.md:143,168">GET /api/songs/:id returns generated [[CCM-CHART:2]] text for NULL chart_source; that format is readable and emitted.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:143,168">GET /api/songs/:id returns generated [[CCM-CHART:2]] text for NULL chart_source; that format is readable and emitted.</doc>
       <code ref="app/server/db_ext.js:375-398; app/server/chartParser.js">getSongFull returns chart_source as stored (null stays null); no CCM code exists. (REQUIREMENTS.md:93-94 also says it is gone.)</code>
     </discrepancy>
     <discrepancy id="X-03">
-      <doc ref="docs/REQUIREMENTS.md:140-157">Routes GET /api/health, GET /api/facets, POST/DELETE /api/songs/:id/tags, legacy setlist REST routes, and GET /api/songs query filters exist.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:140-157">Routes GET /api/health, GET /api/facets, POST/DELETE /api/songs/:id/tags, legacy setlist REST routes, and GET /api/songs query filters exist.</doc>
       <code ref="app/server/server.js:29-132">None of these routes or parameters exist. (REQUIREMENTS.md:88-90 also says they were removed.)</code>
     </discrepancy>
     <discrepancy id="X-04">
-      <doc ref="docs/REQUIREMENTS.md:172-173">Meta key dirty_songs is read for migration; localStorage keys are ccm-theme-preference, ccm-chart-size, ccm-song-sort.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:172-173">Meta key dirty_songs is read for migration; localStorage keys are ccm-theme-preference, ccm-chart-size, ccm-song-sort.</doc>
       <code ref="app/src/lib/cache.js; app/src/lib/songLoading.js:2">dirty_songs is never read; an additional localStorage key family ccm-invalidated-song:{id} is written.</code>
     </discrepancy>
     <discrepancy id="X-05">
-      <doc ref="docs/REQUIREMENTS.md §2.6, §5.1-5.2; docs/HANDOFF.md">Enrichment lives in server modules and app/scripts (geminiSpendLedger.js, cohort runner, operator CLIs), baselineValidation.js and migrationSql.js exist, tagDefinitionNames.js holds advisory name locks, cache.js has mergeExistingOfflineEdit.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md §2.6, §5.1-5.2; docs/HANDOFF.md">Enrichment lives in server modules and app/scripts (geminiSpendLedger.js, cohort runner, operator CLIs), baselineValidation.js and migrationSql.js exist, tagDefinitionNames.js holds advisory name locks, cache.js has mergeExistingOfflineEdit.</doc>
       <code ref="app/server/ (6 files); pipeline/enrich_songs.py; app/server/tagDefinitionNames.js">None of those files or functions exist; enrichment is pipeline/enrich_songs.py; tagDefinitionNames.js uses FOR SHARE row locks only.</code>
     </discrepancy>
     <discrepancy id="X-06">
-      <doc ref="docs/REQUIREMENTS.md:192">Env vars include MUSICBRAINZ_CONTACT and GETSONGBPM_API_KEY; ENRICH_* not listed.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:192">Env vars include MUSICBRAINZ_CONTACT and GETSONGBPM_API_KEY; ENRICH_* not listed.</doc>
       <code ref="app/.env.example; app/docker-compose.yml:56-58; pipeline/enrich_songs.py:94-109">Neither MUSICBRAINZ_CONTACT nor GETSONGBPM_API_KEY is referenced; ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES, ENRICH_MAX_VIBES are read.</code>
     </discrepancy>
     <discrepancy id="X-07">
@@ -1114,15 +1114,15 @@
       <code ref="docs/HANDOFF.md">Its newest content is dated 2026-10-27 and describes removed code (advisory locks, two-editor merge, CCM compatibility, legacy MusicBrainz/GetSongBPM enricher, Stage B planning).</code>
     </discrepancy>
     <discrepancy id="X-13">
-      <doc ref="docs/REQUIREMENTS.md:33-34">app/README.md and pipeline/README.md were merged into the root README on 2026-10-29; citations are historical.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:33-34">app/README.md and pipeline/README.md were merged into the root README on 2026-10-29; citations are historical.</doc>
       <code ref="app/README.md; pipeline/README.md">Both are still tracked and were edited in eab6c93 (2026-12-01).</code>
     </discrepancy>
     <discrepancy id="X-14">
-      <doc ref="docs/REQUIREMENTS.md:307 FR-068">Settings shows connectivity/server status.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:307 FR-068">Settings shows connectivity/server status.</doc>
       <code ref="app/src/views/SettingsView.jsx:89-94; app/src/hooks.js:13-23">Status is navigator.onLine only; no server reachability check; library totals appear only when online.</code>
     </discrepancy>
     <discrepancy id="X-15">
-      <doc ref="docs/REQUIREMENTS.md:45 and tallies">Vitest: 450 passed, 6 failed, 34 files.</doc>
+      <doc ref="docs/v1/REQUIREMENTS.md:45 and tallies">Vitest: 450 passed, 6 failed, 34 files.</doc>
       <code ref="app/test/unit (observed run 2026-12-14)">21 files, 159 passed, 0 failed (README.md:1086 also says 159).</code>
     </discrepancy>
     <discrepancy id="X-16">
@@ -1151,7 +1151,7 @@
     <question blocks="">The song_enrichment_runs table (migration 0004) has no reader or writer. What happens to it and its rows?<option>Keep as provenance</option><option>Drop it in a new migration after archiving its rows</option></question>
     <question blocks="">public/manifest.json is unused (VitePWA generates the manifest). Delete it?<option>Delete</option><option>Keep</option></question>
     <question blocks="">The Settings Server panel and the api.js comment tell users to set VITE_API_URL to a LAN IP. Remove or rewrite?<option>Remove the panel and comment</option><option>Rewrite them to point at the Tailscale HTTPS setup</option><option>Keep</option></question>
-    <question blocks="">Which documents are authoritative going forward: README.md, app/README.md, pipeline/README.md, docs/HANDOFF.md, docs/REQUIREMENTS.md?<option>Root README plus the new SPEC; archive the rest</option><option>Keep all and update them</option></question>
+    <question blocks="">Which documents are authoritative going forward: README.md, app/README.md, pipeline/README.md, docs/HANDOFF.md, docs/v1/REQUIREMENTS.md?<option>Root README plus the new SPEC; archive the rest</option><option>Keep all and update them</option></question>
     <question blocks="">Dead code candidates: useSong refresh, the legacy tags and query filter params, TagPanel Tempo and Vibe sort keys, test-only window events in product code. Remove?<option>Remove all</option><option>Remove some (name which)</option><option>Keep</option></question>
     <question blocks="">Should the client add request timeouts and the server add pool error handling and query timeouts? If so, what bounds?<option>Yes, with given bounds</option><option>No</option></question>
     <question blocks="FR-118">Do the T14 thresholds (no duplicates after a second load, at least 95% of 50 hand-checked charts) still define success for the full import?<option>Yes</option><option>Change them</option></question>
@@ -1165,6 +1165,6 @@
     <check n="3" result="pass">doc_only FR-118 and FR-119 are in open_questions; conflict FR-091 is in X-08 and open_questions.</check>
     <check n="4" result="pass">No secret values appear; no .env or credential file was read; the Compose default password is described, not quoted.</check>
     <check n="5" result="na">docs/ is gitignored, so git status cannot list the output; git status shows no change under Chord_Chart_Manager/.</check>
-    <summary>The code implements a single-origin PWA with an offline IndexedDB queue, push-then-pull sync and server-wins conflicts, setlists with per-entry overrides, managed Genre/Vibe definitions, and a Python pipeline that parses Word documents, three-way updates re-imported songs and fills gaps with Gemini. Most behavior has doc, code and test agreement. Main risks: invalid capo or BPM (500) and invalid setlist overrides (400) can block the sync queue permanently; online creates are not queued. docs/REQUIREMENTS.md §2 and §5 still describe removed routes, CCM text, the {chord,pos} shape and deleted enrichment modules. Verified by running: Vitest unit tests (159 passed). Not run: pytest (psycopg is not installed on the host, and installing it would mutate state), the T11 API and E2E suites (they create a scratch database). Owner intent on the 19 open questions is unknown.</summary>
+    <summary>The code implements a single-origin PWA with an offline IndexedDB queue, push-then-pull sync and server-wins conflicts, setlists with per-entry overrides, managed Genre/Vibe definitions, and a Python pipeline that parses Word documents, three-way updates re-imported songs and fills gaps with Gemini. Most behavior has doc, code and test agreement. Main risks: invalid capo or BPM (500) and invalid setlist overrides (400) can block the sync queue permanently; online creates are not queued. docs/v1/REQUIREMENTS.md §2 and §5 still describe removed routes, CCM text, the {chord,pos} shape and deleted enrichment modules. Verified by running: Vitest unit tests (159 passed). Not run: pytest (psycopg is not installed on the host, and installing it would mutate state), the T11 API and E2E suites (they create a scratch database). Owner intent on the 19 open questions is unknown.</summary>
   </gate_report>
 </requirements_spec>
