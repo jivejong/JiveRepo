@@ -18,7 +18,7 @@ from services.consumer.schemas import (
     landed_schema,
 )
 from services.honeypot.models import RequestEvent
-from services.simulator.session import AttackRunEvent, AttemptEvent
+from services.simulator.machine import AttackRunEvent, AttemptEvent
 
 MODELS = {
     "request": RequestEvent,

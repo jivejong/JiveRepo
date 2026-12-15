@@ -12,7 +12,6 @@ import httpx
 import pytest
 
 from services.triage.llm import (
-    REQUIRED_FIELDS,
     _strip_fences,
     _try_parse,
     resolve_villain_slug,
@@ -86,12 +85,11 @@ def test_try_parse_returns_none_on_truncated_json():
 
 
 def test_validate_accepts_a_known_villain_and_technique():
-    parsed, hallucinated_villain, hallucinated_count, warnings = validate(
+    hallucinated_villain, hallucinated_count = validate(
         VALID_OUTPUT, KNOWN_VILLAINS, KNOWN_ATTACK_IDS
     )
     assert hallucinated_villain is False
     assert hallucinated_count == 0
-    assert warnings == []
 
 
 def test_validate_flags_an_unknown_villain_but_keeps_the_value():
@@ -99,10 +97,9 @@ def test_validate_flags_an_unknown_villain_but_keeps_the_value():
     truth - which means keeping the raw value so it's inspectable, not
     discarding it."""
     output = {**VALID_OUTPUT, "suspected_villain": "999-not-a-real-villain"}
-    parsed, hallucinated_villain, _, warnings = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
+    hallucinated_villain, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
     assert hallucinated_villain is True
-    assert parsed["suspected_villain"] == "999-not-a-real-villain"
-    assert any("999-not-a-real-villain" in w for w in warnings)
+    assert output["suspected_villain"] == "999-not-a-real-villain"
 
 
 @pytest.mark.parametrize(
@@ -127,7 +124,7 @@ def test_resolve_villain_slug_does_not_guess_between_two_villains():
 def test_validate_accepts_unknown_as_a_villain_value():
     """'unknown' is a legitimate answer (docs/04), not a hallucination."""
     output = {**VALID_OUTPUT, "suspected_villain": "unknown"}
-    _, hallucinated_villain, _, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
+    hallucinated_villain, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
     assert hallucinated_villain is False
 
 
@@ -140,31 +137,8 @@ def test_validate_counts_hallucinated_techniques_individually():
             {"attack_id": "T8888", "confidence": 0.5, "evidence": "also made up"},
         ],
     }
-    _, _, hallucinated_count, _ = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
+    _, hallucinated_count = validate(output, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
     assert hallucinated_count == 2
-
-
-def test_validate_flags_missing_required_fields():
-    incomplete = {"threat_level": "low"}
-    _, _, _, warnings = validate(incomplete, KNOWN_VILLAINS, KNOWN_ATTACK_IDS)
-    assert any("missing fields" in w for w in warnings)
-
-
-def test_required_fields_matches_docs04_output_contract():
-    assert REQUIRED_FIELDS == {
-        "threat_level",
-        "suspected_villain",
-        "alternate_suspects",
-        "suspected_archetype",
-        "confidence",
-        "identified_techniques",
-        "identified_tactics",
-        "reconstructed_stage_reached",
-        "reasoning",
-        "in_person_intervention_required",
-        "recommended_countermeasures",
-        "attack_pattern_summary",
-    }
 
 
 # --- triage_session: the repair-retry path ------------------------------

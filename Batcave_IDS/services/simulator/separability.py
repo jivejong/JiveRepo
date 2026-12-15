@@ -28,7 +28,8 @@ import duckdb
 from confluent_kafka import Consumer, TopicPartition
 
 from services.simulator.catalog import load_villains
-from services.simulator.session import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC, run_scripted_session
+from services.simulator.machine import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
+from services.simulator.session import run_scripted_session
 
 # The discriminating subset (docs/06 Phase 3 plan) — not all of docs/02's
 # features, just the ones that do the separability work plus the five

@@ -34,7 +34,7 @@ from confluent_kafka import Consumer, TopicPartition
 
 from services.consumer.consumer import UNPARSEABLE, parse_event
 from services.consumer.writer import INVALID_FIELDS, UNDESERIALIZABLE
-from services.simulator.session import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
+from services.simulator.machine import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
 
 EVENT_KINDS = ("request", "attempt", "attack_run")
 

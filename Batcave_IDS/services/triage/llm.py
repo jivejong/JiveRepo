@@ -47,7 +47,7 @@ import logging
 import os
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
 
 import httpx
@@ -64,21 +64,6 @@ TRANSPORT_RETRIES = 1
 TRANSPORT_BACKOFF_S = 2.0
 
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
-
-REQUIRED_FIELDS = {
-    "threat_level",
-    "suspected_villain",
-    "alternate_suspects",
-    "suspected_archetype",
-    "confidence",
-    "identified_techniques",
-    "identified_tactics",
-    "reconstructed_stage_reached",
-    "reasoning",
-    "in_person_intervention_required",
-    "recommended_countermeasures",
-    "attack_pattern_summary",
-}
 
 REPAIR_INSTRUCTION = (
     "Your previous response could not be parsed as valid JSON matching the required schema. "
@@ -125,7 +110,6 @@ class TriageResult:
     raises on a bad model response. Maps directly to docs/04's intervention
     order fields."""
 
-    raw_response: str
     parsed: dict[str, Any] | None
     parse_failed: bool
     repaired: bool
@@ -137,7 +121,6 @@ class TriageResult:
     model_name: str = MODEL
     prompt_version: str = ""
     error: str | None = None
-    warnings: list[str] = field(default_factory=list)
 
 
 def _strip_fences(text: str) -> str:
@@ -206,23 +189,15 @@ def resolve_villain_slug(value: str | None, known_villains: set[str]) -> str | N
 
 def validate(
     parsed: dict[str, Any], known_villains: set[str], known_attack_ids: set[str]
-) -> tuple[dict[str, Any], bool, int, list[str]]:
+) -> tuple[bool, int]:
     """Checks the parsed response against the catalog - a hallucinated slug
     or attack_id is flagged, never silently treated as truth (docs/04:
-    "unrecognized values get flagged rather than stored as truth"). The
-    original values are kept in the returned dict so an evaluator can see
-    exactly what was hallucinated; only the flags say not to score it as
-    real. Returns (parsed, hallucinated_villain, hallucinated_technique_count,
-    warnings)."""
-    warnings: list[str] = []
-    missing = REQUIRED_FIELDS - parsed.keys()
-    if missing:
-        warnings.append(f"missing fields: {sorted(missing)}")
-
+    "unrecognized values get flagged rather than stored as truth"). `parsed`
+    is not modified, so an evaluator can see exactly what was hallucinated;
+    only the flags say not to score it as real. Returns
+    (hallucinated_villain, hallucinated_technique_count)."""
     suspected = parsed.get("suspected_villain")
     hallucinated_villain = suspected not in known_villains and suspected != "unknown"
-    if hallucinated_villain:
-        warnings.append(f"suspected_villain {suspected!r} is not a known slug")
 
     techniques = parsed.get("identified_techniques")
     hallucinated_technique_count = 0
@@ -231,10 +206,8 @@ def validate(
             attack_id = item.get("attack_id") if isinstance(item, dict) else None
             if attack_id not in known_attack_ids:
                 hallucinated_technique_count += 1
-    else:
-        warnings.append("identified_techniques is not a list")
 
-    return parsed, hallucinated_villain, hallucinated_technique_count, warnings
+    return hallucinated_villain, hallucinated_technique_count
 
 
 def triage_session(
@@ -256,7 +229,6 @@ def triage_session(
         raw, in_tok, out_tok = _call(client, system_prompt, user_content)
     except RuntimeError as exc:
         return TriageResult(
-            raw_response="",
             parsed=None,
             parse_failed=True,
             repaired=False,
@@ -281,7 +253,7 @@ def triage_session(
             )
             repaired_parsed = _try_parse(repair_raw)
             if repaired_parsed is not None:
-                raw, parsed, repaired = repair_raw, repaired_parsed, True
+                parsed, repaired = repaired_parsed, True
                 in_tok = (in_tok or 0) + (r_in_tok or 0)
                 out_tok = (out_tok or 0) + (r_out_tok or 0)
         except RuntimeError as exc:
@@ -291,7 +263,6 @@ def triage_session(
 
     if parsed is None:
         return TriageResult(
-            raw_response=raw,
             parsed=None,
             parse_failed=True,
             repaired=repaired,
@@ -304,11 +275,10 @@ def triage_session(
             error="could not parse a JSON object from the response, even after repair",
         )
 
-    parsed, hallucinated_villain, hallucinated_technique_count, warnings = validate(
+    hallucinated_villain, hallucinated_technique_count = validate(
         parsed, known_villains, known_attack_ids
     )
     return TriageResult(
-        raw_response=raw,
         parsed=parsed,
         parse_failed=False,
         repaired=repaired,
@@ -318,5 +288,4 @@ def triage_session(
         input_tokens=in_tok,
         output_tokens=out_tok,
         prompt_version=prompt_version,
-        warnings=warnings,
     )

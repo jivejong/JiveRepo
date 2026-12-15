@@ -71,15 +71,3 @@ def send_requests(
         content = body if (body and method in ("POST", "PUT", "PATCH")) else None
         responses.append(client.request(method, path, headers=headers, content=content))
     return responses
-
-
-def drive_honeypot(
-    client: httpx.Client,
-    technique_id: str,
-    attempt_id: str,
-    extra_headers: dict[str, str] | None = None,
-    body: bytes | None = None,
-) -> list[httpx.Response]:
-    """Convenience: send a technique's own request specs unmodified. Used by
-    tests and any caller that doesn't apply a signature."""
-    return send_requests(client, request_specs_for(technique_id), attempt_id, extra_headers, body)

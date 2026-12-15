@@ -13,12 +13,6 @@ operator's request budget (docs/03 - Croc grinds his stall point, Mister
 Freeze holds at the objective). `services/simulator/machine.py`'s module
 docstring covers the extraction itself and the RNG-purity requirement it had
 to preserve; `tests/test_simulator_machine.py` proves it.
-
-`AttemptEvent`, `AttackRunEvent`, and the `KAFKA_*`/`HONEYPOT_BASE_URL`/
-`MAX_ATTEMPTS` constants now live in `machine.py` and are re-exported here so
-every existing importer (`services/consumer/landing_check.py`,
-`services/simulator/pathology_check.py`, `services/simulator/separability.py`,
-`tests/test_consumer_schemas.py`) keeps working unchanged.
 """
 
 from __future__ import annotations
@@ -30,15 +24,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from services.simulator.machine import (
-    HONEYPOT_BASE_URL,  # noqa: F401 - re-exported for existing importers
-    KAFKA_BOOTSTRAP_SERVERS,  # noqa: F401 - re-exported for existing importers
-    KAFKA_TOPIC,  # noqa: F401 - re-exported for existing importers
-    MAX_ATTEMPTS,
-    AttackRunEvent,  # noqa: F401 - re-exported for tests/test_consumer_schemas.py
-    AttemptEvent,  # noqa: F401 - re-exported for tests/test_consumer_schemas.py
-    StageMachine,
-)
+from services.simulator.machine import MAX_ATTEMPTS, AttemptEvent, StageMachine
 from services.simulator.pathologies import PathologyInjector
 
 

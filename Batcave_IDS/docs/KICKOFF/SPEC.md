@@ -178,7 +178,7 @@
       <verification>Given a run, every attempt is published with a matching key, and every request for it carries its attempt_id.</verification>
       <evidence kind="code" ref="services/simulator/machine.py:StageMachine._emit"/>
       <evidence kind="test" ref="tests/test_simulator_session.py:test_every_attempt_is_published_to_kafka_with_matching_key"/>
-      <evidence kind="test" ref="tests/test_simulator_traffic.py:test_drive_honeypot_tags_every_request_with_attempt_id"/>
+      <evidence kind="test" ref="tests/test_simulator_traffic.py:test_every_driven_request_carries_the_attempt_id"/>
     </requirement>
 
     <requirement id="R-019" priority="MUST" origin="code" source="FR-019">

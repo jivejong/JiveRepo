@@ -23,8 +23,9 @@ from datetime import UTC, datetime, timedelta
 from confluent_kafka import Consumer, TopicPartition
 
 from services.simulator.catalog import load_villains
+from services.simulator.machine import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC
 from services.simulator.pathologies import PathologyConfig, PathologyInjector
-from services.simulator.session import KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC, run_scripted_session
+from services.simulator.session import run_scripted_session
 
 
 def run_corpus(runs: int, time_scale: float, seed: int) -> dict[str, str]:
