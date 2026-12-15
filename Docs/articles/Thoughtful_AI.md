@@ -55,3 +55,5 @@ Thoughtful AI is an engineering discipline first. The ethics follow from the eng
 _Ethical AI is what you call it after something goes wrong._
 
 _Thoughtful AI is what you practice so it doesn't._
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

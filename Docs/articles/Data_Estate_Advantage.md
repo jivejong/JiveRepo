@@ -26,3 +26,5 @@ Agents infer from examples. Give them the right examples, consistently, with eno
 This is the shift that leadership has not yet fully absorbed. The data estate is no longer a storage layer, a compliance artifact, or a reporting source. It is your training corpus. It is your cultural imprint. It is the onboarding program for every agent you deploy. And if the onboarding program is broken — if it's teaching bureaucracy instead of excellence, fragmentation instead of coherence, history instead of advantage — your agents will be broken in exactly the same ways, at exactly the scale you deploy them.
 
 The data estate is now a strategic asset. Treat it like one.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

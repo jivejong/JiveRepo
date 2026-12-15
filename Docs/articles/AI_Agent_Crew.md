@@ -155,3 +155,5 @@ The agents that scream and crash are easy. You catch them, you patch them, you s
 So go back to the three questions at the top. What can it touch? Who signs off before the payload leaves the room? How long before you'd notice the envelope was light? Stop obsessing over the workers that broke yesterday. Ask them about the one that has never failed.
 
 Go audit it.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/)

@@ -82,3 +82,5 @@ That is why **Human-in-the-Loop (HITL) is the ultimate superpower**.
 If you wire two models together in an automated loop without a human at the helm, Chuck will steamroll Jeff, or Jeff will trap Chuck in an endless spiral of theoretical edge cases until nothing ever ships. The magic happens because *you* sit in the director's chair. You choose the starting line, you set the style through your instructions, you filter Jeff's genuine catches from his imaginary ones, and you decide when Chuck's confidence is a feature versus a bug.
 
 By treating AI temperaments as specialized roles under your direction rather than one-size-fits-all oracles, you stop fighting your models' personality quirks and start putting them on the payroll.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

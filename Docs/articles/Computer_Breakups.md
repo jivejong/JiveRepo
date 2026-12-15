@@ -31,3 +31,5 @@ I became a network engineer. And because I could write batch files and hand-code
 The love came and went the whole time. Some seasons I was obsessed; some seasons it was just a job. But here's what I finally understood, looking back at the kid cursing his machine-language game: the love was never the constant. The love was unreliable, the same way inspiration is unreliable. The learning was the constant. I kept showing up to the thing I claimed I'd quit, and showing up was what made me an engineer.
 
 Computers didn't suck. I just kept meeting them before I was ready to recognize what they were. Turns out I’d been inside the system the whole time. It only took me forty years and multiple breakups to finally unpack my bags.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

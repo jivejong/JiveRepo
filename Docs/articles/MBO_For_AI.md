@@ -43,3 +43,5 @@ GBO for AI Systems gives leadership something that most current AI deployments c
 Drucker created MBO because he saw organizations substitute activity for results and lose sight of purpose in the process. Seventy years later, we are doing it again — at scale, at speed, with systems that will execute against a bad objective indefinitely without complaint.
 
 The framework to fix it is not new. It's timeless.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

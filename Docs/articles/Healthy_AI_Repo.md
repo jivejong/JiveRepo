@@ -53,3 +53,5 @@ Healthy AI use is an architectural decision. You have to build it in deliberatel
 The repo is linked below. Everything is a system prompt you can drop into a Claude Project, a Gem, a Custom GPT, or wherever you work. Read the top-level README first — it has the organizing test that ties everything together.
 
 GitHub link to repo
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

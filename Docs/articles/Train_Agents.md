@@ -25,3 +25,5 @@ The agent is not a person. It does not have feelings. It will not be demoralized
 You can run the same training sequence a thousand times without the agent resenting you for it. You can be stricter than any human environment would tolerate. You can be as explicit as a five-year-old needs you to be. Not because the agent deserves less respect — but because precision is the respect. Vague instructions aren't kind. They're just vague. And vague instructions produce vague agents that your customers and colleagues will eventually stop trusting.
 
 Train your agents on your values. Train them on what good looks like in your specific context. Train them with the bluntness and repetition and clarity that the medium actually supports. And then, when the training is solid, hand them an objective and get out of the way.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

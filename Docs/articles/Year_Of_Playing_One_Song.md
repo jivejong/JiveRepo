@@ -49,3 +49,5 @@ So here's the invitation: pick something, anything, and practice it daily for th
 Build your own Hagwon. Build your own shelves. Build your own velocity.
 
 I think you'll be surprised by who's standing there in December.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

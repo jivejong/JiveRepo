@@ -91,3 +91,5 @@ Still, Ellison’s willingness to swing for the fences, and figure out the finan
 Viewing AI CEOs as salespeople does not require cynicism. It does not mean assuming their warnings are fake, their breakthroughs are illusions, or their visions are impossible. It simply restores a healthy sense of proportion.
 
 In a trillion-dollar race, a CEO’s public worldview and their company’s revenue engine almost always point in the exact same direction. The next time an AI leader steps up to a microphone to tell you what the future holds, listen closely: not to the prophecy, but to the pitch.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

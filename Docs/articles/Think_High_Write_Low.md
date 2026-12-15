@@ -56,3 +56,5 @@ If a document is hard to follow, a more powerful writer is almost never the fix.
 The mainframe shops understood this. Capacity was finite, so the job got sized to the box. That constraint taught the discipline, and it applies to token budgets the same way.
 
 Across all three domains the rule is the same: spend the reasoning where the decision is, and where a mistake would be expensive. Everywhere else, write low.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

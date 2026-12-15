@@ -57,3 +57,5 @@ If you have seen an AI produce something truly minimal, or you have a before and
 - Zhu, Tsantalis and Rigby, [AI-Generated Smells: An Analysis of Code and Architecture in LLM- and Agent-Driven Development](https://arxiv.org/html/2605.02741v1), arXiv:2605.02741, May 2026
 - Maxim Saplin, [Debloating The AI-Grown Codebase](https://dev.to/maximsaplin/debloating-the-ai-grown-codebase-2om), DEV Community, June 2026
 - Antoine de Saint-Exupéry, Terre des hommes (1939), published in English as Wind, Sand and Stars
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

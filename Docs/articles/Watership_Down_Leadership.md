@@ -80,3 +80,5 @@ Mastery is knowing when to shift from driver to steward, and then from steward t
 And peace comes from knowing it wasn't about you. Hazel was never addicted to the title of Chief Rabbit. Because his ego wasn't tied to the seat, letting go wasn't a tragedy. It was the natural, fulfilling conclusion of a purpose faithfully served.
 
 We won't be at our desks forever. The projects will finish, the titles will pass to someone else, and the offices will fill with voices that don't know our names. The ultimate satisfaction isn't having your name carved in stone. It's sitting on the hill in the evening sun, looking back at a team that is happy, strong, and entirely self-sufficient, and knowing, with a full heart, that you can finally rest.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).

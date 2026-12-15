@@ -68,3 +68,5 @@ The mainframe generation built the bedrock. We built the internet. Now, a new wa
 To the generation behind us: we see you, we are standing on your shoulders, and we hope we made you proud.
 To the generation ahead of us: go build something we cannot imagine. That is the job.
 And to everyone in between: welcome back.
+
+Feel free to check out my repo on [github](https://github.com/jivejong/JiveRepo/).
