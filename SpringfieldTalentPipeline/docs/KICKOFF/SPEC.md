@@ -358,7 +358,7 @@
       <evidence kind="code" ref="frontend/src/App.jsx"/>
       <evidence kind="test" ref="src/test/java/com/jivejong/springfieldtalentpipeline/pipeline/PipelineServiceTest.java"/>
       <evidence kind="test" ref="src/test/java/com/jivejong/springfieldtalentpipeline/web/WebControllersTest.java"/>
-      <evidence kind="test" ref="src/test/java/com/jivejong/springfieldtalentpipeline/ApplicantListingDatabaseTest.java"/>
+      <evidence kind="test" ref="src/test/java/com/jivejong/springfieldtalentpipeline/DatabaseBehaviourTest.java"/>
       <evidence kind="test" ref="frontend/scripts/verify-recruiting.mjs"/>
     </requirement>
     <requirement id="R-038" priority="MUST" source="DEC-43" origin="chat">
@@ -474,12 +474,12 @@
   </change_log>
   <components>
     <component class="required" requirement="R-001" ref="src/main/java/com/jivejong/springfieldtalentpipeline/SpringfieldTalentPipelineApplication.java">Spring Boot entry point enabling GeminiProperties and SimpsonsApiProperties.<evidence>Entry point loaded by SpringfieldTalentPipelineApplicationTests.java.</evidence></component>
-    <component class="required" requirement="R-002" ref="src/main/java/com/jivejong/springfieldtalentpipeline/web/CandidateController.java">REST controller exposing GET /api/candidates and POST /api/candidates/sync.<evidence>Mapped at /api/candidates; called by frontend/src/lib/api.js and README.md.</evidence></component>
+    <component class="required" requirement="R-002" ref="src/main/java/com/jivejong/springfieldtalentpipeline/web/CandidateController.java">REST controller exposing GET /api/candidates, GET /api/candidates/{id}, and POST /api/candidates/sync.<evidence>Mapped at /api/candidates; called by frontend/src/lib/api.js and README.md.</evidence></component>
     <component class="required" requirement="R-002" ref="src/main/java/com/jivejong/springfieldtalentpipeline/candidate/CandidateSyncService.java">Paginated serial candidate sync orchestrator with failure isolation.<evidence>Injected into CandidateController.java; verified by CandidateSyncServiceTest.java.</evidence></component>
     <component class="required" requirement="R-002" ref="src/main/java/com/jivejong/springfieldtalentpipeline/candidate/CandidateUpserter.java">Per-record REQUIRES_NEW transactional candidate upserter bean.<evidence>Injected into CandidateSyncService.java; mocked in CandidateSyncServiceTest.java.</evidence></component>
     <component class="required" requirement="R-002" ref="src/main/java/com/jivejong/springfieldtalentpipeline/candidate/SimpsonsApiClient.java">HTTP client for The Simpsons API pagination and portrait URL assembly, configured by SimpsonsApiProperties.<evidence>Injected into CandidateSyncService.java and CandidateController.java; portrait logic tested by SimpsonsApiClientPortraitTest.java.</evidence></component>
     <component class="required" requirement="R-003" ref="src/main/java/com/jivejong/springfieldtalentpipeline/candidate/Candidate.java">Candidate JPA entity, CandidateRepository, and CharacterStatus enum.<evidence>Used across candidate/, pipeline/, ai/, offer/, requisition/; CharacterStatus tested by CharacterStatusTest.java.</evidence></component>
-    <component class="required" requirement="R-006" ref="src/main/java/com/jivejong/springfieldtalentpipeline/requisition/RequisitionService.java">Requisition lifecycle service with RequisitionController, Requisition entity, RequisitionRepository, and RequisitionStatus.<evidence>Injected into RequisitionController.java; verified by RequisitionServiceTest.java.</evidence></component>
+    <component class="required" requirement="R-006" ref="src/main/java/com/jivejong/springfieldtalentpipeline/requisition/RequisitionService.java">Requisition lifecycle and status-listing service with RequisitionController (including GET /api/requisitions?status= and GET /api/requisitions/{id}/applications), Requisition entity, RequisitionRepository, and RequisitionStatus.<evidence>Injected into RequisitionController.java; verified by RequisitionServiceTest.java and WebControllersTest.java.</evidence></component>
     <component class="required" requirement="R-008" ref="src/main/java/com/jivejong/springfieldtalentpipeline/requisition/RequisitionMatchingService.java">PostgreSQL FTS candidate matching service with CandidateMatchRepository and CandidateMatch projection.<evidence>Injected into RequisitionController.java; called by frontend/src/lib/api.js.</evidence></component>
     <component class="required" requirement="R-009" ref="src/main/java/com/jivejong/springfieldtalentpipeline/web/JobApplicationController.java">REST controller for applications, transitions, history, AI profiles, mock interviews, feedback, and offers.<evidence>Mapped at /api/applications; called by frontend/src/lib/api.js.</evidence></component>
     <component class="required" requirement="R-009" ref="src/main/java/com/jivejong/springfieldtalentpipeline/pipeline/PipelineService.java">Application creation, state-machine transition execution, and history service with JobApplication and StageTransition entities/repositories.<evidence>Injected into JobApplicationController.java and OfferService.java.</evidence></component>
@@ -581,6 +581,15 @@
       <ref id="R-027"/>
       <ref id="R-028"/>
       <ref id="R-029"/>
+      <ref id="R-030"/>
+      <ref id="R-031"/>
+      <ref id="R-032"/>
+      <ref id="R-033"/>
+      <ref id="R-034"/>
+      <ref id="R-035"/>
+      <ref id="R-036"/>
+      <ref id="R-037"/>
+      <ref id="R-038"/>
       <ref id="DC-01"/>
       <ref id="DC-02"/>
       <ref id="DC-03"/>
@@ -593,6 +602,7 @@
       <ref id="DC-10"/>
       <ref id="DC-11"/>
       <ref id="DC-12"/>
+      <ref id="DC-13"/>
     </invariants_to_preserve>
   </execution_directives>
   <gate_report stage="reconciler" date="2026-12-13">

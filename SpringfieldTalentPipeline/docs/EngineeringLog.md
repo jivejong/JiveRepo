@@ -1140,3 +1140,52 @@ Basis: ACTUAL
 Evidence: commit 6a6be06; `node --check frontend/scripts/verify-offer.mjs` passed.
 Traces: R-021, R-024
 Status: active
+
+
+## L-068 TC-018: requisition lookups centralized in RequisitionRepository
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Added static `RequisitionRepository.requireById` and `requireExists` and replaced five repeated find/exists-or-404 lookups across `RequisitionService`, `RequisitionMatchingService`, `PipelineService`, `AiCandidateProfileService`, and `MockInterviewService`.
+Why: CL5. Matches the `JobApplicationRepository` pattern already used in the codebase.
+Basis: ACTUAL
+Evidence: commit 950f73b; `gradlew cleanTest test` 145 passed, 0 failed across 21 classes.
+Traces: R-006, R-008, R-009, R-014, R-016, R-037
+Status: active
+
+## L-069 TC-019: candidate-with-phrases lookup centralized in CandidateRepository
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Added static `CandidateRepository.requireWithPhrasesById` and replaced three repeated lookups across `CandidateSearchService`, `AiCandidateProfileService`, and `MockInterviewService`, dropping single-line wrappers `loadCandidate` and `loadRequisition`.
+Why: CL5. Reached a third copy when R-030 added `CandidateSearchService.get`.
+Basis: ACTUAL
+Evidence: commit 950f73b, 5 net source lines removed across TC-018 and TC-019; `gradlew cleanTest test` 145 passed, 0 failed across 21 classes.
+Traces: R-014, R-016, R-030
+Status: active
+
+## L-070 TC-020: ApplicantListingDatabaseTest merged into DatabaseBehaviourTest
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Moved `applicantsAreListedNewestFirstAndOnlyForTheirRequisition` into `DatabaseBehaviourTest` and deleted `ApplicantListingDatabaseTest.java`.
+Why: CL4 and CL5. Eliminated 33 net lines of duplicated `@SpringBootTest @Transactional` setup and aligned the live-Postgres test class list with `README.md`.
+Basis: ACTUAL
+Evidence: commit 950f73b, 33 net test lines removed; `gradlew cleanTest test` 145 passed, 0 failed across 21 classes.
+Traces: R-037, L-059
+Status: active
+
+## L-071 TC-021: requisition controller test split per endpoint
+
+Date: 2026-12-14
+Stage: trim
+Type: CHANGE
+What: Split `requisitionEndpointsMapCreatedPatchMatchesAnd404` in `WebControllersTest` into four focused tests (`createRequisitionReturnsCreatedWithOpenStatus`, `patchRequisitionReturnsOk`, `requisitionMatchesReturnRankedCandidates`, `unknownRequisitionReturnsNotFound`).
+Why: CL2 and CL3. Matches `TC-011` so a failure names the broken endpoint directly.
+Basis: ACTUAL
+Evidence: commit 950f73b; `gradlew cleanTest test` 145 passed, 0 failed across 21 classes.
+Traces: R-006, R-007, R-008
+Status: active

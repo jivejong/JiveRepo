@@ -35,10 +35,11 @@ npm run dev          # http://localhost:5173 or http://127.0.0.1:5173
 ## Verifying
 
 ```bash
-npm run verify         # Stage A: candidate search
-npm run verify:flow    # Stage B: the full paged flow, including live Gemini calls
-npm run verify:offer   # Offer stage: accepted, declined and fallback cases, live Gemini calls
-npm run verify:recruiting  # Opening page, profiles and reject, live Gemini calls
+npm run verify             # Stage A: candidate search
+npm run verify:error       # Error paths: connection refused, 500 and recovery
+npm run verify:flow        # Stage B: the full paged flow, including live Gemini calls
+npm run verify:offer       # Offer stage: accepted, declined and fallback cases, live Gemini calls
+npm run verify:recruiting  # Opening page, hideable lists, profiles, resume and reject, live Gemini calls
 ```
 
 This is the point of the stage: `vite build` succeeding proves nothing about whether the app renders

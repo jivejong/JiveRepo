@@ -448,7 +448,7 @@ It is verified by driving real Chromium with Playwright rather than by trusting 
 ./gradlew test
 ```
 
-143 tests across 22 classes (131 offline unit and `@WebMvcTest` controller tests across 17 classes, plus 12 live-Postgres tests across 5 classes). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
+145 tests across 21 classes (133 offline unit and `@WebMvcTest` controller tests across 17 classes, plus 12 live-Postgres tests across 4 classes). All offline tests run with mocked collaborators and no network: including the AI ones, which never call Gemini.
 
 The exceptions are `SpringfieldTalentPipelineApplicationTests`, `DatabaseBehaviourTest` and the two `StartupWithout…` tests, which start the real application context and therefore **need Postgres running**. That is deliberate: "starts and
 connects to Postgres" is the thing worth asserting, and an in-memory stand-in would assert nothing.
