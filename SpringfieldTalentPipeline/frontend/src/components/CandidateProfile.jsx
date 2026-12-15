@@ -60,7 +60,7 @@ function ProfileDetails({ candidate, catchphrases }) {
         <dt>Gender</dt>
         <dd>{candidate.gender ?? 'Not on record'}</dd>
         <dt>Status</dt>
-        <dd>{candidate.characterStatus ?? 'Not on record'}</dd>
+        <dd>{candidate.characterStatus}</dd>
       </dl>
       {catchphrases.length > 0 && (
         <ul className="catchphrases">

@@ -213,8 +213,7 @@ export default function App() {
       <div hidden={page !== 'applications'} data-testid="page-applications">
         {!requisition && (
           <OpeningPage
-            onCreated={setRequisition}
-            onFill={setRequisition}
+            onSelect={setRequisition}
             onAdd={addFromSearch}
             collapsed={collapsed}
             onToggleList={(name) => setCollapsed((now) => ({ ...now, [name]: !now[name] }))}
@@ -222,7 +221,7 @@ export default function App() {
         )}
 
         {requisition && (
-          <section className="panel requisition-summary" data-testid="requisition-summary">
+          <section className="panel" data-testid="requisition-summary">
             <h2>1 · Requisition</h2>
             <p>
               <strong data-testid="requisition-title">{requisition.title}</strong>

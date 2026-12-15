@@ -53,7 +53,7 @@ function useRequisitions(status) {
  * The page shown before a requisition is chosen: open a new one, pick up an open one, look back at
  * closed ones, or search the pool and add someone straight to an open or new one.
  */
-export default function OpeningPage({ onCreated, onFill, onAdd, collapsed, onToggleList }) {
+export default function OpeningPage({ onSelect, onAdd, collapsed, onToggleList }) {
   const [draft, setDraft] = useState(DEFAULT_DRAFT);
   const [showSearch, setShowSearch] = useState(false);
   const open = useRequisitions('OPEN');
@@ -66,7 +66,7 @@ export default function OpeningPage({ onCreated, onFill, onAdd, collapsed, onTog
 
   return (
     <>
-      <RequisitionForm values={draft} onChange={setDraft} onCreated={onCreated} />
+      <RequisitionForm values={draft} onChange={setDraft} onCreated={onSelect} />
       <section className="panel secondary">
         <button
           type="button"
@@ -93,7 +93,7 @@ export default function OpeningPage({ onCreated, onFill, onAdd, collapsed, onTog
         error={open.error}
         actions={(requisition) => (
           <>
-            <button type="button" onClick={() => onFill(requisition)} data-testid="fill-requisition">
+            <button type="button" onClick={() => onSelect(requisition)} data-testid="fill-requisition">
               Fill
             </button>
             <button

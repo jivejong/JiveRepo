@@ -136,7 +136,7 @@ header { text-align: center; }
 .title { margin: 0 0 0.75rem; }
 .title img { display: block; margin: 0 auto; max-width: 100%; height: auto; border-radius: 8px; }
 
-ol.matches { list-style: none; padding: 0; margin: 0; counter-reset: rank; }
+ol.matches { list-style: none; padding: 0; margin: 0; }
 ol.matches li {
   display: flex; align-items: center; gap: 0.75rem;
   padding: 0.5rem 0; border-top: 1px solid rgba(128, 128, 128, 0.25);
