@@ -138,3 +138,15 @@ Basis: ACTUAL
 Evidence: Commit "trim: check song version tokens by format only (T-021)"; `npm run test:t11` exit 0 (159 unit, 9 API, 52 E2E); the three-digit-token test at t11-api.test.cjs:202 still passes; main counts unchanged at 122/86/0.
 Traces: L-001, R-065, R-063
 Status: active
+
+## L-012 Enrichment outage threshold and timeout became constants (T-013)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: The Settings fields outage_failures and timeout_seconds, which from_env never set, are now the module constants GEMINI_OUTAGE_FAILURES (3) and GEMINI_TIMEOUT_SECONDS (20) in enrich_songs.py; the unreachable outage_failures validation is gone. Three test lines changed with the owner's approval: two calls stopped passing the default outage_failures=3, and one defaults assertion no longer lists the two removed fields.
+Why: Nothing varies either value (B5), and R-110 and R-111 fix them at 3 and 20 s. The owner approved the three test-line edits on 2026-12-16 (answer "yes"), which resolves the hold recorded in L-009.
+Basis: ACTUAL
+Evidence: Commit "trim: make the Gemini outage threshold and timeout constants (T-013)"; pytest 177 passed on a scratch database that was dropped afterward; test_gemini_requests_use_the_twenty_second_timeout_and_bounds and test_consecutive_gemini_failures_stop_calls_and_report_the_rest still pass; main counts unchanged at 122/86/0.
+Traces: L-009, R-110, R-111
+Status: active

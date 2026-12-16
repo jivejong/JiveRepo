@@ -47,6 +47,9 @@ GEMINI_MODEL = "gemini-3.1-flash-lite"
 GEMINI_MAX_INPUT_BYTES = 16_384
 GEMINI_MAX_OUTPUT_TOKENS = 1024
 MAX_RESPONSE_BYTES = 1 << 20
+GEMINI_TIMEOUT_SECONDS = 20
+# R-110: stop requesting after this many consecutive failed Gemini calls.
+GEMINI_OUTAGE_FAILURES = 3
 
 SCALARS = ("release_year", "original_key", "bpm")
 KEY_NAMES = frozenset(["C", "B#", "C#", "Db", "D", "D#", "Eb", "E", "Fb", "E#", "F", "F#", "Gb",
@@ -82,14 +85,10 @@ class Settings:
     gemini_cap: int = 1000
     max_genres: int = 3
     max_vibes: int = 3
-    outage_failures: int = 3
-    timeout_seconds: int = 20
 
     def __post_init__(self) -> None:
         if self.gemini_cap < 0 or self.max_genres < 0 or self.max_vibes < 0:
             raise ValueError("enrichment limits must not be negative")
-        if self.outage_failures < 1:
-            raise ValueError("the provider outage threshold must be at least 1")
 
     @classmethod
     def from_env(cls, environ) -> "Settings":
@@ -366,14 +365,14 @@ class Enricher:
             self.notes.append(f"Gemini call cap of {self.settings.gemini_cap} reached.")
         headers = {"Content-Type": "application/json", "x-goog-api-key": self.settings.gemini_api_key}
         try:
-            status, data = self.http("POST", GEMINI_URL, headers, body, self.settings.timeout_seconds)
+            status, data = self.http("POST", GEMINI_URL, headers, body, GEMINI_TIMEOUT_SECONDS)
         except ProviderError:
             status, data = None, None
         if status == 200:
             self._failures = 0
             return gemini_answer(data), None
         self._failures += 1
-        if self._failures >= self.settings.outage_failures:
+        if self._failures >= GEMINI_OUTAGE_FAILURES:
             self._stopped = True
             self.notes.append(f"Gemini stopped after {self._failures} consecutive failed requests; "
                               "later songs were not enriched. Rerun to fill them.")

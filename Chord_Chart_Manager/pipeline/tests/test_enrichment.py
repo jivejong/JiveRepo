@@ -333,7 +333,7 @@ def test_without_a_gemini_key_gaps_are_reported_and_nothing_is_sent() -> None:
 def test_consecutive_gemini_failures_stop_calls_and_report_the_rest() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: (503, {"error": "busy"}))
-    run = enricher(http, clock, outage_failures=3)
+    run = enricher(http, clock)
     outcomes = [run.lookup(complete(song_id=n, release_year=None)) for n in range(1, 6)]
 
     assert len(http.calls) == 3
@@ -348,7 +348,7 @@ def test_a_single_gemini_failure_does_not_stop_the_run() -> None:
     clock = FakeClock()
     replies = iter([(503, {}), gemini_reply(release_year=1980), (503, {}), (503, {}), gemini_reply(release_year=1981)])
     http = FakeHttp(clock, gemini=lambda call: next(replies))
-    run = enricher(http, clock, outage_failures=3)
+    run = enricher(http, clock)
     outcomes = [run.lookup(complete(song_id=n, release_year=None)) for n in range(1, 6)]
     assert len(http.calls) == 5
     assert [bool(item.filled) for item in outcomes] == [False, True, False, False, True]
@@ -425,8 +425,7 @@ def test_urllib_adapter_bounds_responses_and_maps_errors(monkeypatch) -> None:
 # FR-112 NFR-011
 def test_settings_defaults_and_environment() -> None:
     defaults = enrich_songs.Settings.from_env({})
-    assert (defaults.gemini_cap, defaults.max_genres, defaults.max_vibes,
-            defaults.outage_failures, defaults.timeout_seconds) == (1000, 3, 3, 3, 20)
+    assert (defaults.gemini_cap, defaults.max_genres, defaults.max_vibes) == (1000, 3, 3)
     configured = enrich_songs.Settings.from_env({
         "GEMINI_API_KEY": f" {FAKE_KEY} ", "ENRICH_GEMINI_CAP": "5",
         "ENRICH_MAX_GENRES": "2", "ENRICH_MAX_VIBES": "1", "MUSICBRAINZ_CONTACT": "ignored@example.com"})
