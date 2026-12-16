@@ -54,3 +54,18 @@ def test_env_example_has_no_real_secret():
         if line.startswith("GEMINI_API_KEY="):
             value = line.split("=", 1)[1].strip()
             assert value == "", "GEMINI_API_KEY in .env.example must stay empty, not a real key"
+
+
+def test_readme_images_exist():
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    paths = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", readme)
+    relative = [p for p in paths if not p.startswith(("http://", "https://"))]
+    assert {
+        "docs/images/detection-coverage.svg",
+        "docs/images/dagster-lineage.png",
+        "docs/images/redpanda-lag.png",
+    } <= set(relative)
+    for rel_path in relative:
+        target = REPO_ROOT / rel_path
+        assert target.is_file(), f"README image missing: {rel_path}"
+        assert target.stat().st_size > 0, f"README image is empty: {rel_path}"

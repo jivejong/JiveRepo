@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.8" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.9" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -703,8 +703,9 @@
     <requirement id="R-078" priority="MUST" origin="code" source="reconciliation:DEC-9">
       <title>README images exist</title>
       <statement>Every image the README embeds MUST exist in the repository. docs/images/dagster-lineage.png and docs/images/redpanda-lag.png MUST be captured from a live run (the R-077 run).</statement>
-      <verification>A pytest asserts every image path in README.md resolves to a committed file.</verification>
+      <verification>Given README.md, when the image-existence pytest scans all markdown image links, then every referenced relative path (including docs/images/detection-coverage.svg, docs/images/dagster-lineage.png, and docs/images/redpanda-lag.png) exists as a non-empty committed file.</verification>
       <evidence kind="doc" ref="README.md:331,342"/>
+      <evidence kind="test" ref="tests/test_scaffolding.py:test_readme_images_exist"/>
     </requirement>
 
     <requirement id="R-079" priority="MUST" origin="code" source="reconciliation:DEC-1,DEC-7,DEC-8">
@@ -934,7 +935,6 @@
     <to_build>
       <ref id="R-076"/>
       <ref id="R-077"/>
-      <ref id="R-078"/>
       <ref id="R-079"/>
     </to_build>
     <to_delete>
@@ -980,6 +980,7 @@
     <entry date="2026-12-15">Follow-up v1.6 (FU-014): tightened R-047 verification and added observable tests for run_triage (baseline-only and keyed LLM paths).</entry>
     <entry date="2026-12-15">Follow-up v1.7 (FU-015): specified and tested visible LLM failure reasons in R-047 (run_triage status line) and R-059 (finale ready fallback reason).</entry>
     <entry date="2026-12-15">Follow-up v1.8 (FU-017): added T2 acceptance tests for R-005, R-043, R-044, and R-063 and removed them from to_build.</entry>
+    <entry date="2026-12-15">Follow-up v1.9 (FU-018): committed captured README screenshots (dagster-lineage.png, redpanda-lag.png), added README image-existence test in tests/test_scaffolding.py, and removed R-078 from to_build.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
