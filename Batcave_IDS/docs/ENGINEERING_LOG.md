@@ -2360,7 +2360,7 @@ Why: It adds behavior or tests, which a trim run does not do; it is built in a s
 Basis: ACTUAL
 Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-077.
 Traces: R-077
-Status: open
+Status: accepted
 
 ## L-006 README images
 
@@ -3092,7 +3092,7 @@ Why: Every finding has a result and the suite is green.
 Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; pytest 394 passed, dbt build PASS=98, ruff and sqlfluff clean.
 Traces: L-065
-Status: active
+Status: superseded by L-099
 
 ## L-067 console, dagster and dev-up failed under cmd.exe
 
@@ -3404,7 +3404,7 @@ Why: Both screenshots are now committed, so inline capture instructions read as 
 Basis: ACTUAL
 Evidence: README.md:334-339,345-355 still carry _Capture instructions:_ after commit 789fb4b landed both PNGs.
 Traces: R-078, L-090
-Status: open
+Status: accepted
 
 ## L-093 FU-016 SPEC v1.10 resolves R-076 evicted console session handling
 
@@ -3428,4 +3428,64 @@ Why: Prevents the 20-session console cap from silently dropping unfinished runs 
 Basis: ACTUAL
 Evidence: Commit d589dda, +19/-15 source, +62/-9 tests; pytest 429 passed, dbt test 71/71, ruff clean; user approval of 2026-12-15.
 Traces: R-076, L-004, L-093
+Status: active
+
+## L-095 FU-019 SPEC v1.11 anchors make e2e and browser checklist (R-077, R-062)
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.10 to 1.11, added docs/exercises.md and tests/test_e2e.py evidence to R-062 and R-077, added services/e2e.py to components, and removed R-077 from to_build.
+Why: Anchors the FU-019 smoke runner and manual browser checklist in SPEC.md after the user chose to build R-077 rather than defer it to 2a.
+Basis: ACTUAL
+Evidence: Commit 7ea7799; user override and approval of 2026-12-15.
+Traces: R-077, R-062, L-005
+Status: active
+
+## L-096 FU-019 make e2e smoke runner, browser checklist, and tests added
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Added services/e2e.py and Makefile target e2e driving the zero-key headless pipeline and full console API run to terminal finale ready, appended the manual browser checklist to docs/exercises.md, and added observable tests in tests/test_e2e.py.
+Why: Closes R-077 and R-062 verification in the repository under T2 rules.
+Basis: ACTUAL
+Evidence: Commit 7ea7799, +195 source, +102 tests; pytest 433 passed, CI sample dbt build PASS=110, ruff clean; user override and approval of 2026-12-15.
+Traces: R-077, R-062, L-005, L-095
+Status: active
+
+## L-097 R-068 live harness targets verified
+
+Date: 2026-12-15
+Stage: close
+Type: CHANGE
+What: Recorded live-stack verification of R-068 harness targets (`make pathology-check`, `make separability`, `make feature-crosscheck`, `make transform`).
+Why: Closes the remaining partial verification gap on R-068 before Stage 6 close-out.
+Basis: ACTUAL
+Evidence: User execution of 2026-12-15 (all three harness targets succeeded; local make transform hit assert_probability_calibration on audio_capture due to 2.62x repeated fixed-seed draws in local data/raw/, while clean sample dbt build passed 110/110).
+Traces: R-068, R-041
+Status: active
+
+## L-098 L-092 obsolete screenshot capture instructions removed from README.md
+
+Date: 2026-12-15
+Stage: close
+Type: CHANGE
+What: Removed the two italicized _Capture instructions:_ paragraphs beneath docs/images/dagster-lineage.png and docs/images/redpanda-lag.png at README.md:334-339,345-355.
+Why: Both live screenshots are committed (789fb4b), so leftover capture instructions cluttered the public README.
+Basis: ACTUAL
+Evidence: Stage 6 close-out diff of README.md; tests/test_scaffolding.py:test_readme_images_exist; user approval of 2026-12-15.
+Traces: R-078, L-092
+Status: active
+
+## L-099 Stage 6 follow-up closed out (SPEC 1.11)
+
+Date: 2026-12-15
+Stage: close
+Type: CLOSE
+What: Stage 6 follow-up closed out (19 applied, 0 rejected, 0 routed to 2a, 0 deferred of 19 in FOLLOWUP-PLAN.md, plus L-092 applied) at SPEC version 1.11.
+Why: All 19 follow-up items and 79 active requirements are verified and closed with the suite green.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, docs/followup/FOLLOWUP-PLAN.md; pytest 433 passed, CI committed-sample dbt build PASS=110 (4 seeds, 35 models, 71 tests), ruff check/format and sqlfluff clean.
+Traces: L-066, L-098
 Status: active
