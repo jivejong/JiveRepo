@@ -36,10 +36,18 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         cut.WaitForAssertion(() => Assert.Contains("Woodlawn", cut.FindAll("tbody tr")[0].TextContent));
         await cut.InvokeAsync(() => cut.FindAll("thead th")[0].Click());
         cut.WaitForAssertion(() => Assert.Contains("Albany Park", cut.FindAll("tbody tr")[0].TextContent));
+        await cut.InvokeAsync(() => cut.FindAll("thead th")[1].Click());
+        cut.WaitForAssertion(() => Assert.Contains("Austin", cut.FindAll("tbody tr")[0].TextContent));
+        await cut.InvokeAsync(() => cut.FindAll("thead th")[1].Click());
+        cut.WaitForAssertion(() => Assert.Equal("0", cut.FindAll("tbody tr")[0].QuerySelectorAll("td")[1].TextContent));
         await cut.InvokeAsync(() => cut.FindAll("thead th")[2].Click());
         cut.WaitForAssertion(() => Assert.Equal("1", cut.FindAll("tbody tr")[0].QuerySelectorAll("td")[2].TextContent));
+        await cut.InvokeAsync(() => cut.FindAll("thead th")[2].Click());
+        cut.WaitForAssertion(() => Assert.Equal("0", cut.FindAll("tbody tr")[0].QuerySelectorAll("td")[2].TextContent));
         await cut.InvokeAsync(() => cut.FindAll("thead th")[3].Click());
         cut.WaitForAssertion(() => Assert.Contains("100.0%", cut.FindAll("tbody tr")[0].TextContent));
+        await cut.InvokeAsync(() => cut.FindAll("thead th")[3].Click());
+        cut.WaitForAssertion(() => Assert.Contains("0.0%", cut.FindAll("tbody tr")[0].TextContent));
     }
 
     [Fact]
@@ -60,10 +68,15 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
 
         var valid = ctx.Render<NeighborhoodDetail>(p => p.Add(x => x.Id, 56));
         valid.WaitForAssertion(() => Assert.Contains("Garfield Ridge", valid.Markup));
+        Assert.Contains("<strong>3</strong> incidents, <strong>1</strong> arrests", valid.Markup);
+        Assert.Contains("33.3% arrest rate", valid.Markup);
         Assert.Contains("href=\"heroes/56\"", valid.Markup);
         var rows = valid.FindAll("tbody tr");
         Assert.Equal(2, rows.Count);
         Assert.Contains("THEFT", rows[0].TextContent);
+        Assert.Equal("2", rows[0].QuerySelectorAll("td")[1].TextContent);
+        Assert.Contains("BATTERY", rows[1].TextContent);
+        Assert.Equal("1", rows[1].QuerySelectorAll("td")[1].TextContent);
 
         var missing = ctx.Render<NeighborhoodDetail>(p => p.Add(x => x.Id, 999));
         missing.WaitForAssertion(() => Assert.Contains("No community area found for id 999", missing.Markup));
@@ -110,6 +123,10 @@ public sealed class NeighborhoodAndHeroPagesTests(PostgresTestFixture fixture)
         cut.Find("button[aria-label='Add Hero 31 to deployment']").Click();
         cut.Find(".deployment-cart-actions button.btn-success").Click();
         Assert.EndsWith("/deploy/56/details?heroIds=2&heroIds=30&heroIds=31&heroIds=70", nav.Uri);
+
+        await cut.InvokeAsync(() => cut.Find(".deployment-cart-actions button.btn-outline-secondary").Click());
+        cut.WaitForAssertion(() => Assert.Contains("Deployment Cart (0 / 4)", cut.Markup));
+        Assert.True(cut.Find(".deployment-cart-actions button.btn-success").HasAttribute("disabled"));
 
         using var suggestionCtx = new BunitContext();
         suggestionCtx.Services.AddSingleton(fixture.DbFactory);

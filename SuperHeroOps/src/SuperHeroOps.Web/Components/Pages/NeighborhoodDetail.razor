@@ -99,7 +99,7 @@ else
                 g.PrimaryType,
                 g.Count,
                 g.Arrests,
-                totalIncidents == 0 ? 0 : 100.0 * g.Count / totalIncidents))
+                100.0 * g.Count / totalIncidents))
             .ToList();
     }
 

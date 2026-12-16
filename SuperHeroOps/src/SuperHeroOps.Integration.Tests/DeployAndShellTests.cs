@@ -80,6 +80,25 @@ public sealed class DeployAndShellTests(PostgresTestFixture fixture)
             CommunityAreaId = 56, HeroId = 70, CrimeCategory = "Property", NormalizedScore = 100, ProjectedEffectPercent = 40, ComputedAt = DateTime.UtcNow,
         });
         await Assert.ThrowsAsync<DbUpdateException>(() => verifyDb.SaveChangesAsync());
+
+        await using (var unscoredDb = await fixture.DbFactory.CreateDbContextAsync())
+        {
+            unscoredDb.CrimeIncidents.Add(new CrimeIncident
+            {
+                CaseNumber = "U1", OccurredAt = PostgresTestFixture.SampleOccurredAt, PrimaryType = "OTHER OFFENSE", CommunityAreaId = 1,
+            });
+            await unscoredDb.SaveChangesAsync();
+        }
+
+        using var unscoredCtx = new BunitContext();
+        unscoredCtx.Services.AddSingleton(fixture.DbFactory);
+        unscoredCtx.Services.GetRequiredService<NavigationManager>().NavigateTo("/deploy/1/compare?heroIds=70");
+        var unscored = unscoredCtx.Render<DeployCompare>(p => p.Add(x => x.AreaId, 1));
+        unscored.WaitForAssertion(() => Assert.Contains("No scoreable crime categories", unscored.Markup));
+        Assert.Contains("Simulated Intervention Model", unscored.Markup);
+        Assert.Empty(unscored.FindAll("table"));
+        await using var unscoredVerifyDb = await fixture.DbFactory.CreateDbContextAsync();
+        Assert.Equal(0, await unscoredVerifyDb.InterventionScores.CountAsync(s => s.CommunityAreaId == 1));
     }
 
     [Fact]
@@ -118,6 +137,9 @@ public sealed class DeployAndShellTests(PostgresTestFixture fixture)
                 Assert.Contains("Selection capped at 4 heroes", capped.Markup);
                 Assert.Contains(HeroReportDisclaimer.Text, capped.Markup);
                 Assert.Empty(capped.FindAll("button"));
+                var startNewLink = capped.Find("a.btn.btn-primary");
+                Assert.Equal("/", startNewLink.GetAttribute("href"));
+                Assert.Contains("Start New Analysis", startNewLink.TextContent);
                 Assert.Equal(4, handler.CallCount);
             }
 

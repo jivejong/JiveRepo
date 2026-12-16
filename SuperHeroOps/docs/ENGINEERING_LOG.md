@@ -280,7 +280,7 @@ Why: The phase numbering has no meaning in SPEC.md or README.md, so the phrase m
 Basis: ACTUAL
 Evidence: .env.example:12 at 1b90361; docs/trim/TRIM-REPORT.md section 10 (Noticed).
 Traces: R-009
-Status: open
+Status: accepted
 
 ## L-024 Replace line-number evidence refs in SPEC.md with File:Symbol refs
 
@@ -304,7 +304,7 @@ Why: Floating versions pull Microsoft.Extensions.Validation 10.0.13, which has a
 Basis: ACTUAL
 Evidence: dotnet build SuperHeroOps.slnx at 1b90361 reports NU1903 GHSA-rqwp-67g9-2w53 from SuperHeroOps.Integration.Tests.csproj.
 Traces: L-008
-Status: open
+Status: accepted
 
 ## L-026 Share crime-type totals and arrest-rate formula (TC-009)
 
@@ -340,7 +340,7 @@ Why: The projection only runs when a crime-type group exists, so the total is ne
 Basis: ACTUAL
 Evidence: src/SuperHeroOps.Web/Components/Pages/NeighborhoodDetail.razor at eed4ba1, in OnParametersSetAsync.
 Traces: R-012
-Status: open
+Status: accepted
 
 ## L-029 Keep the R-008 retry test and name it for its criterion (TT-007)
 
@@ -437,3 +437,39 @@ Basis: ACTUAL
 Evidence: Live browser walkthrough on http://localhost:5246/deploy/25/reports?heroIds=84&heroIds=114 (Development environment); user direction on 2026-12-15.
 Traces: R-017, L-015
 Status: active
+
+## L-037 Approve Microsoft.Extensions.Validation pin and lock integration test packages (FU-016)
+
+Date: 2026-12-15
+Stage: build
+Type: DECISION
+What: Pinned bunit to 2.15.2 and Microsoft.AspNetCore.Mvc.Testing to 10.0.16, and added an explicit PackageReference for Microsoft.Extensions.Validation 10.0.16 in SuperHeroOps.Integration.Tests.csproj.
+Why: Clears the transitive NU1903 advisory (GHSA-rqwp-67g9-2w53 on 10.0.13) and eliminates floating test package versions.
+Basis: ACTUAL
+Evidence: User approval on 2026-12-15 ("2. add explicit patched packagereference"); dotnet build SuperHeroOps.slnx --no-incremental 0 warnings, 0 errors; dotnet list package --vulnerable reports no vulnerable packages.
+Traces: L-008, L-025
+Status: active
+
+## L-038 Apply bundled cleanup items and promoted T1 assertions (FU-011..FU-016)
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Removed stale "(Phase 5+)" from .env.example (FU-011) and unreachable totalIncidents == 0 guard in NeighborhoodDetail.razor (FU-012), pinned integration packages (FU-016), completed R-011/R-012/R-013 assertions (FU-013..FU-015), and added T1 assertions for promoted R-016 zero-scoreable-categories state and R-017 Start New Analysis link.
+Why: Resolves the remaining cleanup items from docs/followup/FOLLOWUP-PLAN.md and closes T1 coverage for SPEC 1.5 promotions.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-15 ("do them bundled. add the missing T1 assertions"); +1/-1 source (.razor), +4/-3 config/csproj, +39/-0 tests; dotnet build 0 warnings; dotnet test passed 54/54 (38 Core + 16 Integration, 0 failed, 0 skipped); test ratio 26.1% (32.0% .cs/.razor).
+Traces: R-009, R-011, R-012, R-013, R-016, R-017, L-023, L-025, L-028, L-035, L-037
+Status: active
+
+## L-039 Update DC-01 BuildPageUrl file ref from Program.cs to CrimeIngestion.cs
+
+Date: 2026-12-15
+Stage: build
+Type: PROPOSAL
+What: Update SPEC.md DC-01 evidence ref from src/SuperHeroOps.Ingestion.Crime/Program.cs:BuildPageUrl to src/SuperHeroOps.Ingestion.Crime/CrimeIngestion.cs:BuildPageUrl.
+Why: BuildPageUrl moved to CrimeIngestion.cs in L-009, so the DC-01 symbol ref still points to the old file.
+Basis: ACTUAL
+Evidence: SPEC.md DC-01 vs src/SuperHeroOps.Ingestion.Crime/CrimeIngestion.cs:BuildPageUrl (Noticed during Stage 6).
+Traces: R-008, L-009
+Status: open
