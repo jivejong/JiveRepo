@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external dependencies, resolves every match cleanly within 45.0 seconds or first to 3 points, preserves player movement control across phase transitions, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn scorecard to the clipboard.</success>
 <actors>
 <actor>Player: selects Candidate, Recruiter, or Hiring Manager, skates/passes/shoots on the rink, mashes packets during brawls, and copies the end-of-match LinkedIn scorecard.</actor>
-<actor>Maintainer: refines blades-of-linkedin.html locally in an IDE using this specification and blades-of-linkedin-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, and procedural Web Audio API synthesis with zero external runtime dependencies.</statement>
 <verification>
-<criterion>Given blades-of-linkedin.html opened with network access disabled, when a full 45-second match is played, then zero script or audio loading errors occur and all rendering and sound effects function.</criterion>
+<criterion>Given index.html opened with network access disabled, when a full 45-second match is played, then zero script or audio loading errors occur and all rendering and sound effects function.</criterion>
 </verification>
 </requirement>
 
@@ -106,7 +106,7 @@
 
 <assumptions_and_debt>
 <assumption status="confirmed">Web Speech API voice selection falls back cleanly to Web Audio arcade tones when speechSynthesis voices are unavailable.</assumption>
-<debt status="open">Lines 7-9 of blades-of-linkedin.html reference fonts.googleapis.com; remove in IDE polish pass for strict offline cleanliness.</debt>
+<debt status="open">Lines 7-9 of index.html reference fonts.googleapis.com; remove in IDE polish pass for strict offline cleanliness.</debt>
 </assumptions_and_debt>
 
 <open_questions>
@@ -114,13 +114,14 @@
 </open_questions>
 
 <change_log>
-<entry version="1.0" date="2026-12-15" r_ids="R-001 to R-008">Standalone cabinet specification extracted for blades-of-linkedin.html reflecting final 45s match pacing, role selector, fixed passing/shooting, natural FIGHT! voice, post-fight control fix, and GET BACK TO WORK! sign-off.</entry>
+<entry version="1.0" date="2026-12-15" r_ids="R-001 to R-008">Standalone cabinet specification extracted for index.html reflecting final 45s match pacing, role selector, fixed passing/shooting, natural FIGHT! voice, post-fight control fix, and GET BACK TO WORK! sign-off.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-15">
 <check n="1" result="pass">F-01 through F-08 map cleanly to R-001 through R-008.</check>
 <check n="2" result="pass">All requirements include RFC-2119 keywords and observable verification criteria.</check>
 <check n="3" result="pass">All constraints carry basis and area attributes.</check>
+
 <summary>Blades of LinkedIn v1.0 specification captures the complete playable 45-second arcade state machine and telemetry contracts for IDE refinement.</summary>
 </gate_report>
 </requirements_spec>

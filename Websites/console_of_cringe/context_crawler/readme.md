@@ -6,7 +6,7 @@ A zero-dependency HTML5, CSS, and Vanilla JS *Gauntlet*-style dungeon crawler wh
 
 ## Quick Start
 
-1. Open `context-crawler.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
+1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
 2. Select your Orchestrator class on the title screen (`[1]` Prompt Wizard, `[2]` Staff Valkyrie, or `[3]` DevOps Warrior) and press **`SPACE`** or **`ENTER`** to deploy.
 
 ## Controls
@@ -28,6 +28,6 @@ A zero-dependency HTML5, CSS, and Vanilla JS *Gauntlet*-style dungeon crawler wh
 
 ## Project Documentation
 
-- `context-crawler.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `context-crawler-SPEC.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `context-crawler-ENGINEERING_LOG.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
+- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
+- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.

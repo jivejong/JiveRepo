@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external network dependencies, supports mouse/touch sky targeting and dedicated 1/2/3 battery keys, resolves across 3 Sprints within 50.0 seconds, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn scorecard to the clipboard.</success>
 <actors>
 <actor>Player: aims counter-flak interceptors via mouse/touch or keyboard battery shortcuts (1/2/3 or Q/W/E) to defend six sanctuaries across 3 Sprints and copies the Sprint Velocity scorecard.</actor>
-<actor>Maintainer: refines jira-command.html locally in an IDE using this specification and jira-command-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Strict zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, system monospace typography, and procedural Web Audio API synthesis with zero external network dependencies.</statement>
 <verification>
-<criterion>Given jira-command.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
+<criterion>Given index.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
 </verification>
 </requirement>
 

@@ -25,6 +25,6 @@ Type: SLICE
 What: Implemented the coin-op cabinet selector (index.html) with keyboard/mouse navigation, live CRT attract-mode canvas previews, fullscreen launch, inline Cabinet Theater modal, and standalone README/SPEC/LOG docs.
 Why: Unifies all 12 Console of Cringe cabinets into a single playable arcade front-end ready for IDE refinement.
 Basis: ACTUAL
-Evidence: index.html renderRomList(), drawAttractPreview(), openCabinetTheater(), and keyboard handler; companion README.md and launcher-SPEC.md; satisfies R-003, R-004.
+Evidence: index.html renderRomList(), drawAttractPreview(), openCabinetTheater(), and keyboard handler; companion README.md and spec.md; satisfies R-003, R-004.
 Traces: R-003, R-004, C2, C3
 Status: active

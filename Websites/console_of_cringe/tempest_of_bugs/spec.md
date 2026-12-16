@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external network dependencies, projects a 16-lane 3D perspective vector web, resolves across 3 tubes within 55.0 seconds, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn scorecard to the clipboard.</success>
 <actors>
 <actor>Player: rotates the API Gateway Claw clockwise or counter-clockwise around the outer rim, fires Assertion Bolts down lanes, triggers the per-tube Git Revert Superzapper, and copies the vector trace scorecard.</actor>
-<actor>Maintainer: refines tempest-of-bugs.html locally in an IDE using this specification and tempest-of-bugs-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Strict zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, system monospace typography, and procedural Web Audio API synthesis with zero external network dependencies.</statement>
 <verification>
-<criterion>Given tempest-of-bugs.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
+<criterion>Given index.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
 </verification>
 </requirement>
 

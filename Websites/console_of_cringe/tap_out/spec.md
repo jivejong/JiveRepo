@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external network dependencies, enforces classic Tapper pitcher-waste and empty-mug shatter penalties, resolves across 2 shifts within 55.0 seconds, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn scorecard to the clipboard.</success>
 <actors>
 <actor>Player: switches across 4 microservice bars, pours and slides Hotfix Pitchers, dashes along bars to catch returning 404 Mugs and LGTM Tips, and copies the Friday Deploy scorecard.</actor>
-<actor>Maintainer: refines tap-out-deploy-friday.html locally in an IDE using this specification and tap-out-deploy-friday-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Strict zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, system monospace typography, and procedural Web Audio API synthesis with zero external network dependencies.</statement>
 <verification>
-<criterion>Given tap-out-deploy-friday.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
+<criterion>Given index.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
 </verification>
 </requirement>
 

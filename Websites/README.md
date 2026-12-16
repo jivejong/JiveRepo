@@ -1,6 +1,6 @@
 # Websites
 
-Thirteen standalone browser apps, built on one idea: **the platform is already a framework.** Most are HTML, CSS, and vanilla JavaScript with no runtime libraries and no build step. You can open the source, read all of it, and ship it by copying a folder to any static host. **Console of Cringe** adds a launcher for a collection of satirical arcade games.
+Fifteen standalone browser apps, built on one idea: **the platform is already a framework.** Most are HTML, CSS, and vanilla JavaScript with no build step. You can open the source, read all of it, and ship it by copying a folder to any static host. **Console of Cringe** adds a launcher for a collection of satirical arcade games.
 
 The themes are playful (a 1980s BBS, a Cold War terminal, a Pitfall! clone in a data swamp). The engineering is deliberate: small payloads, explicit structure, logic that can be tested without a browser, and behavior you can see.
 
@@ -10,7 +10,7 @@ The themes are playful (a 1980s BBS, a Cold War terminal, a Pitfall! clone in a 
 
 - **The browser is the runtime.** Canvas, Web Audio, SVG, CSS custom properties, ES modules, `fetch`, `localStorage`, service workers, and the View Transitions API do the work that a framework or a package would otherwise do.
 - **Nothing to download but the app.** No `node_modules`, no bundle, no transpiler, no polyfills. The code a site ships is the code in its folder.
-- **Small enough to hold in your head.** Every site's own HTML, CSS, and JavaScript is under 100 KB, and most compress to under 20 KB. [JOSHUA-83](war_games/) enforces its 130 KB ceiling with a test that fails the build when the payload grows past it.
+- **Small enough to hold in your head.** Most sites' own HTML, CSS, and JavaScript are under 100 KB, and most compress to under 20 KB. [JOSHUA-83](war_games/) enforces its 130 KB ceiling with a test that fails the build when the payload grows past it.
 - **Generate instead of download.** Sound is synthesized with Web Audio oscillators, sprites are drawn from character matrices, the war-room map is a hand-simplified SVG path, and stereograms are computed pixel by pixel. Where a site does need bulk assets (Who Killed Flash's artwork, Movie Rental's catalogs, Retro Notepad's period fonts), they are data files, not code, and the page says so.
 
 ### Plain HTML/CSS/JS, on purpose
@@ -42,6 +42,8 @@ The themes are playful (a 1980s BBS, a Cold War terminal, a Pitfall! clone in a 
 | [`magic_eye`](magic_eye/)                        | Pure engine module plus UI script, URL-hash state             | **Mall Austereograms**, a 1995 stereogram kiosk that generates single-image random-dot stereograms on Canvas.                                                              |
 | [`rejection_letter`](rejection_letter/readme.md) | Single file with CDN helpers                                  | **GhostedIn**, a satirical rejection-letter generator with copy and PNG export. The one site that loads third-party libraries (see [Exceptions](#exceptions-to-the-rule)). |
 | [`console_of_cringe`](console_of_cringe/)         | Arcade launcher with standalone HTML cabinets                 | **Console of Cringe**, a retro cabinet launcher for satirical games about AI agents, software teams, and hiring. Each game is a separate browser page.                                     |
+| [`psychedelic_shack`](psychedelic_shack/)         | Single-file Canvas/WebGL visual and audio synthesizer         | Nine generative visual modes, including fractals, lasers, and phosphenes, with sound-reactive and microphone input.                                                                |
+| [`theremin`](theremin/)                           | Single-file Web Audio instrument                              | A mouse and touch controlled theremin with waveform, scale, vibrato, delay, and reverb controls.                                                                                 |
 
 Each folder has its own README with controls, features, and details. Sites that were built spec-first also carry their `SPEC.md`, design decisions, and engineering log under `docs/`.
 
@@ -66,7 +68,7 @@ The [Console of Cringe launcher](console_of_cringe/) opens the cabinet pages bel
 
 ## Footprint
 
-Measured from the files in this folder. "Code" is every `.html`, `.js`, and `.css` file a visitor's browser loads, excluding `docs/` and `tests/`. "Gzipped" is that code compressed together, which approximates what a typical static host sends.
+Measured from the files in this folder. "Code" is every `.html`, `.js`, and `.css` file a visitor's browser loads, excluding `docs/` and `tests/`. "Gzipped" is that code compressed together, which approximates what a typical static host sends. Console of Cringe is omitted because its launcher can load one of 12 separate game pages.
 
 | Site                |  Code | Gzipped | Other assets                                    |
 | ------------------- | ----: | ------: | ----------------------------------------------- |
@@ -82,6 +84,8 @@ Measured from the files in this folder. "Code" is every `.html`, `.js`, and `.cs
 | `movie_rental`      | 61 KB |   14 KB | 3 MB of CSV catalogs (the data being queried)   |
 | `dataswamp_pitfall` | 64 KB |   15 KB | None                                            |
 | `mist_flash`        | 99 KB |   23 KB | 28 MB of JPEG scene artwork                     |
+| `psychedelic_shack`| 131 KB |   27 KB | Loads Tailwind CSS and web fonts from CDNs       |
+| `theremin`         | 52 KB |   11 KB | Loads Tailwind CSS and web fonts from CDNs       |
 
 `vintage_bbs` also contains seven arcade games (Asteroids, Breakout, Centipede, Galaxian, Invaders, Missile Command, and Pac-Man) that are separate programs and are not counted in the shell figure.
 
@@ -254,6 +258,7 @@ node --test
 The philosophy is a default, not a vow, and a few places depart from it:
 
 - **`rejection_letter` loads Tailwind CSS, html2canvas, and canvas-confetti from CDNs**, plus Google Fonts. Its copy, PNG export, and confetti need an internet connection.
+- **`psychedelic_shack` and `theremin` load Tailwind CSS and web fonts from CDNs.** Their core visuals and audio run in the browser after the page loads.
 - **`movie_rental` loads its fonts from Google Fonts** when online. The data parsing and join are fully local.
 - **`multi_oracle`'s Astrology oracle calls FreeHoroscopeAPI** when online, and falls back to built-in readings without it.
 - **Some sites bundle fonts and large media** as described under [Footprint](#footprint).
@@ -291,7 +296,9 @@ Websites/
 ├── movie_rental/        # Blockbuster vs. Hollywood Video inventory terminal
 ├── multi_oracle/        # Ren and Stimpy's Multi Oracle System
 ├── phreak_lab/          # PHREAK-85 analog switch and Max Headroom lab
+├── psychedelic_shack/   # Nine-mode generative visual and audio synthesizer
 ├── rejection_letter/    # GhostedIn rejection-letter generator
+├── theremin/            # Virtual Web Audio theremin
 ├── vintage_bbs/         # Buffer Overflow BBS and arcade games
 ├── vintage_editor/      # Retro Notepad text editor
 └── war_games/           # JOSHUA-83 terminal simulator

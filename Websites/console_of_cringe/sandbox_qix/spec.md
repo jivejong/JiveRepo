@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external dependencies, flood-fills enclosed regions without stranding the player cursor, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn compliance scorecard to the clipboard.</success>
 <actors>
 <actor>Player: navigates the server cluster grid via Arrow/WASD keys or on-screen D-pad, toggles Shift for 2x SOC2 gold drawing, avoids rogue AI agents and Slack Sparx, and copies the compliance scorecard.</actor>
-<actor>Maintainer: refines sandbox-qix-26.html locally in an IDE using this specification and sandbox-qix-26-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, and procedural Web Audio API synthesis with zero external runtime dependencies.</statement>
 <verification>
-<criterion>Given sandbox-qix-26.html opened with network access disabled, when a game run is played, then zero script or audio loading errors occur and all rendering and sound effects function.</criterion>
+<criterion>Given index.html opened with network access disabled, when a game run is played, then zero script or audio loading errors occur and all rendering and sound effects function.</criterion>
 </verification>
 </requirement>
 
@@ -96,7 +96,7 @@
 
 <assumptions_and_debt>
 <assumption status="confirmed">BFS flood-fill runs in under 2ms on an 11,200-cell Uint8Array, maintaining 60 FPS during large territory captures.</assumption>
-<debt status="open">Lines 7-9 of sandbox-qix-26.html reference fonts.googleapis.com; remove in IDE polish pass for strict offline cleanliness.</debt>
+<debt status="open">Lines 7-9 of index.html reference fonts.googleapis.com; remove in IDE polish pass for strict offline cleanliness.</debt>
 </assumptions_and_debt>
 
 <open_questions>
@@ -104,7 +104,7 @@
 </open_questions>
 
 <change_log>
-<entry version="1.0" date="2026-12-15" r_ids="R-001 to R-007">Standalone cabinet specification extracted for sandbox-qix-26.html covering 140x80 BFS territory capture, 2x SOC2 slow draw, Stale PR Fuse, cursor border-snap fix, and GET BACK TO WORK! sign-off.</entry>
+<entry version="1.0" date="2026-12-15" r_ids="R-001 to R-007">Standalone cabinet specification extracted for index.html covering 140x80 BFS territory capture, 2x SOC2 slow draw, Stale PR Fuse, cursor border-snap fix, and GET BACK TO WORK! sign-off.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-15">

@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external network requests, completes a 2-stage dungeon run within 60.0 seconds, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn scorecard to the clipboard.</success>
 <actors>
 <actor>Player: selects an Orchestrator class (Prompt Wizard, Staff Valkyrie, or DevOps Warrior), navigates the server stack maze, blasts rogue bots and spawners, triggers Smart Purge potions, and copies the end-of-run scorecard.</actor>
-<actor>Maintainer: refines context-crawler.html locally in an IDE using this specification and context-crawler-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Strict zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, system monospace typography, and procedural Web Audio API synthesis with zero external network dependencies.</statement>
 <verification>
-<criterion>Given context-crawler.html opened with network access completely disabled, when a full run is played to completion, then zero network requests or errors occur and all visuals and sound effects function.</criterion>
+<criterion>Given index.html opened with network access completely disabled, when a full run is played to completion, then zero network requests or errors occur and all visuals and sound effects function.</criterion>
 </verification>
 </requirement>
 

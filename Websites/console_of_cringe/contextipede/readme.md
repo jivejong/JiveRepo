@@ -6,7 +6,7 @@ A zero-dependency HTML5, CSS, and Vanilla JS *Centipede* (1981) arcade shooter w
 
 ## Quick Start
 
-1. Open `contextipede.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
+1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
 2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to start Wave 1.
 
 ## Controls
@@ -28,6 +28,6 @@ A zero-dependency HTML5, CSS, and Vanilla JS *Centipede* (1981) arcade shooter w
 
 ## Project Documentation
 
-- `contextipede.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `contextipede-SPEC.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `contextipede-ENGINEERING_LOG.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
+- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
+- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.

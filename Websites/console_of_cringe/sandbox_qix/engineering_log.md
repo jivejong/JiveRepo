@@ -13,7 +13,7 @@ Type: DECISION
 What: Built SANDBOX: QIX-26 as a single-file HTML5 document using an 800x500 logical canvas, vanilla JavaScript, and procedural Web Audio synthesis.
 Why: Guarantees instant browser execution with zero build steps or external runtime assets.
 Basis: ACTUAL
-Evidence: R-001, C1, C3; sandbox-qix-26.html single-file structure.
+Evidence: R-001, C1, C3; index.html single-file structure.
 Traces: R-001, C1, C3
 Status: active
 
@@ -25,7 +25,7 @@ Type: SLICE
 What: Built orthogonal grid drawing with BFS void flood-fill, 2x SOC2 slow-draw gold territory, Stale PR Fuse idle timer, geometric Qix agents, and perimeter Slack Ping Sparx.
 Why: Translates 1981 Qix territory containment into an AI guardrail sandbox game with a 75% capture goal.
 Basis: ACTUAL
-Evidence: sandbox-qix-26.html completeGuardrailLoop(), updatePlaying(), and initLevel(); satisfies R-002, R-003, R-005, R-006, DC-01.
+Evidence: index.html completeGuardrailLoop(), updatePlaying(), and initLevel(); satisfies R-002, R-003, R-005, R-006, DC-01.
 Traces: R-002, R-003, R-005, R-006, DC-01
 Status: active
 
@@ -37,7 +37,7 @@ Type: CHANGE
 What: Added automatic snapCoordsToBorder() after border normalization in completeGuardrailLoop() and permitted non-drawing traversal over CELL_FAST and CELL_SLOW cells in stepPlayer().
 Why: Closing a corner loop previously converted the player's standing cell into interior claimed fill and locked directional movement.
 Basis: ACTUAL
-Evidence: R-004; sandbox-qix-26.html completeGuardrailLoop() border snap check and stepPlayer() claimed-cell branch; user screenshot bug report dated 2026-12-15.
+Evidence: R-004; index.html completeGuardrailLoop() border snap check and stepPlayer() claimed-cell branch; user screenshot bug report dated 2026-12-15.
 Traces: R-004
 Status: active
 
@@ -49,18 +49,18 @@ Type: CHANGE
 What: Added "GET BACK TO WORK!" prominently to the game-over overlay and appended it to the copied LinkedIn compliance scorecard text.
 Why: Standardizes the corporate satire sign-off across all Console of Cringe cabinets.
 Basis: ACTUAL
-Evidence: R-007, C2; sandbox-qix-26.html scorecardOverlay and btnCopyShare click handler; user instruction dated 2026-12-15.
+Evidence: R-007, C2; index.html scorecardOverlay and btnCopyShare click handler; user instruction dated 2026-12-15.
 Traces: R-007, C2
 Status: active
 
-## L-005 Remove external Google Fonts stylesheet links from sandbox-qix-26.html
+## L-005 Remove external Google Fonts stylesheet links from index.html
 
 Date: 2026-12-15
 Stage: build
 Type: PROPOSAL
-What: Delete the three Google Fonts link tags in sandbox-qix-26.html head so typography relies purely on the monospace fallback stack.
+What: Delete the three Google Fonts link tags in index.html head so typography relies purely on the monospace fallback stack.
 Why: Eliminates the final external network request for strict offline compliance under R-001.
 Basis: SPECULATIVE
-Evidence: R-001, C1; sandbox-qix-26.html lines 7-9.
+Evidence: R-001, C1; index.html lines 7-9.
 Traces: R-001, C1
 Status: open

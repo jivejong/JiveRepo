@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external network dependencies, splits Contextipede chains into independent heads upon mid-body hits, resolves across 3 waves within 55.0 seconds, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn scorecard to the clipboard.</success>
 <actors>
 <actor>Player: steers the Prompt Bar via keyboard or mouse/touch in the lower maneuvering zone, fires Prune Beams, clears 3 context waves, and copies the pruning scorecard.</actor>
-<actor>Maintainer: refines contextipede.html locally in an IDE using this specification and contextipede-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Strict zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, system monospace typography, and procedural Web Audio API synthesis with zero external network dependencies.</statement>
 <verification>
-<criterion>Given contextipede.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
+<criterion>Given index.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
 </verification>
 </requirement>
 

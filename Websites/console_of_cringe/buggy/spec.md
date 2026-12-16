@@ -5,7 +5,7 @@
 <success>Opens directly in any modern browser with zero external network dependencies, enforces 4-bounce trampoline degradation and mid-air shaft immunity, awards 2x paired evidence bonuses, resolves across 2 towers within 60.0 seconds, displays "GET BACK TO WORK!" on game over, and copies a formatted LinkedIn scorecard to the clipboard.</success>
 <actors>
 <actor>Player: steers Buggy along 5 microservice floors and across 3 vertical trampoline shafts, slams Circuit Breaker doors, collects all 8 evidence items per tower, and copies the postmortem scorecard.</actor>
-<actor>Maintainer: refines buggy-bug-finder.html locally in an IDE using this specification and buggy-bug-finder-ENGINEERING_LOG.md.</actor>
+<actor>Maintainer: refines index.html locally in an IDE using this specification and engineering_log.md.</actor>
 </actors>
 </goal>
 
@@ -17,7 +17,7 @@
 <title>Strict zero-dependency single-file HTML5 cabinet</title>
 <statement>The system MUST be delivered as a single self-contained HTML file using an 800x500 logical canvas, inline CSS, vanilla JavaScript, system monospace typography, and procedural Web Audio API synthesis with zero external network dependencies.</statement>
 <verification>
-<criterion>Given buggy-bug-finder.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
+<criterion>Given index.html opened with network access disabled, when a full run is played to completion, then zero network requests or errors occur and all rendering and sound effects function.</criterion>
 </verification>
 </requirement>
 
@@ -104,6 +104,7 @@
 <check n="1" result="pass">F-01 through F-06 map cleanly to R-001 through R-006.</check>
 <check n="2" result="pass">All requirements include RFC-2119 keywords and observable verification criteria.</check>
 <check n="3" result="pass">Zero external dependencies verified (no external fonts, scripts, or asset URLs).</check>
+
 <summary>BUGGY: BUG FINDER v1.0 specification locks the 5-floor Mappy observability tower, 4-bounce Load-Balancer trampolines, paired 2x evidence, Circuit Breaker doors, and mandatory GET BACK TO WORK! scorecard.</summary>
 </gate_report>
 </requirements_spec>
