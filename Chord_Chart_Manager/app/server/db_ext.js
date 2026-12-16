@@ -1,12 +1,7 @@
 /*
- * db_ext.js — the write/CRUD/setlist/tag/stats half of the data layer.
- *
- * Kept separate from db.js so the already-tested read paths stay untouched.
- * Shares the same pool. This is where the richer-frontend surface lives:
- *   - song create/update(with chart re-parse)/delete
- *   - categorized tags synthesized from genres/vibes/era (+ counts)
- *   - setlists CRUD + song add/remove/reorder
- *   - library stats
+ * db_ext.js — song create/update/delete, tag definitions and filter options,
+ * setlist reads and library stats. Setlist writes live in setlistMutations.js;
+ * list, export and facet reads live in db.js. Shares db.js's pool.
  *
  * Field-name mapping to the app's vocabulary happens in mapSongOut():
  *   performance_key -> chart_written_key, capo_fret -> default_capo,
@@ -117,7 +112,7 @@ function mapSongOut(row) {
   };
 }
 
-// Lookup get-or-create (mirrors loader semantics) for tag writes.
+// Get or create an artists row by case-insensitive name.
 async function getOrCreate(client, table, name) {
   if (!name || !name.trim()) return null;
   const { rows } = await client.query(

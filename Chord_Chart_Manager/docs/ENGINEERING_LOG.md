@@ -78,3 +78,15 @@ Basis: ACTUAL
 Evidence: `grep "category: 'Vibe'" app/test/unit` finds those five lines; getTags and buildCachedTagOptions emit only Genre, Feel and Era.
 Traces: T-017, R-002
 Status: open
+
+## L-007 Stale comments removed and test hooks explained (T-002, U-2)
+
+Date: 2026-12-15
+Stage: trim
+Type: CHANGE
+What: Deleted or corrected comments that described code that no longer exists: the db_ext.js header and getOrCreate note, the transpose.js "shared browser module" line, the ChartView and EditView docblocks, a misplaced comment in cache.js (moved to savePendingSong), and the pglast note in requirements.txt. The three test-only hooks (hooks.js, cache.js, TagDefinitionManager.jsx) now each say the E2E specs wait on them. 13 lines added, 37 deleted; no code changed.
+Why: The comments misled readers (B6), and the owner decided on 2026-12-15 to keep the test hooks with a one-line reason (U-2).
+Basis: ACTUAL
+Evidence: Commit "trim: fix stale comments and explain the test hooks (T-002)"; `npm run test:t11` exit 0 (159 unit, 9 API, 52 E2E) and pytest 177 passed; main counts unchanged at 122/86/0.
+Traces: L-001, L-005
+Status: active

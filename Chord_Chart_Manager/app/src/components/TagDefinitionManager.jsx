@@ -96,6 +96,7 @@ export default function TagDefinitionManager({ category, online, onSync, onBack 
       return false;
     } finally {
       if (isCurrent() && sequence === loadSequenceRef.current) setLoading(false);
+      // Test hook: the E2E specs wait on this signal until a late category load has settled.
       const requestId = loadedResult?.__ccmTestLoadId;
       if (typeof window !== 'undefined' && window.__CCM_TEST_OBSERVE_TAG_LOAD__ === true
         && typeof requestId === 'string') {

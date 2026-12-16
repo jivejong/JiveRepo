@@ -1,6 +1,5 @@
 /*
  * transpose.js — chord transposition for the React app (ESM named exports).
- * Same logic as the shared browser module, exposed for `import` in Vite.
  *
  * Only the root and slash-bass move; quality/extensions carry through.
  * Enharmonic spelling follows the TARGET key.

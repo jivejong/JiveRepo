@@ -163,8 +163,8 @@ export function useSong(id, online) {
       onRemote: data => { if (!cancelled) setSong(data); },
     }).finally(() => {
       if (!cancelled) setLoading(false);
-      // A deterministic lifecycle signal lets browser checks distinguish a
-      // delivered response from completion of its cache reconciliation.
+      // Test hook: the E2E specs wait on this signal to tell a delivered
+      // response from completion of its cache reconciliation.
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('ccm:song-load-settled', { detail: { id: String(id) } }));
       }

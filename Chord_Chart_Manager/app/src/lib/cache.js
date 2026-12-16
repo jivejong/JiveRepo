@@ -171,9 +171,6 @@ export async function updateCachedSong(song) {
   return wrap(tx('songs', 'readwrite').put(song));
 }
 
-// Commit the local projection and its queue revision together. This closes the
-// window where an in-flight create acknowledgement could otherwise clear a
-// just-saved edit before markDirty recorded it.
 function sameEditValue(left, right) {
   if (Object.is(left, right)) return true;
   if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
@@ -198,6 +195,9 @@ function sameAssignmentValues(left, right, genre = false) {
   return sameEditValue(project(left), project(right));
 }
 
+// Commit the local projection and its queue revision together. This closes the
+// window where an in-flight create acknowledgement could otherwise clear a
+// just-saved edit before markDirty recorded it.
 export async function savePendingSong(song, operationId = null) {
   await openDb();
   return transact(['songs', 'meta'], 'readwrite', (transaction, setValue) => {
@@ -1075,9 +1075,9 @@ export async function syncWithServer({ library, setlists: setlistApi, songs: son
     await setMeta('last_synced', syncedAt);
     await appendConflictNotices(pending.conflicts);
     notifyCacheChange();
-    // Test-only lifecycle signal. Its payload token comes from this exact
-    // export response, and dispatch occurs only after all pull cache writes
-    // and the last-synced marker have committed.
+    // Test hook: the E2E specs wait on this signal. Its payload token comes
+    // from this exact export response, and dispatch occurs only after all pull
+    // cache writes and the last-synced marker have committed.
     if (typeof window !== 'undefined' && window.__CCM_TEST_OBSERVE_SYNC_PULL__ === true) {
       window.dispatchEvent(new CustomEvent('ccm:test-sync-pull-applied', {
         detail: { pullId: lib.__t10_test_pull_id ?? null, exportedAt: lib.exported_at, syncedAt },

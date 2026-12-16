@@ -3,6 +3,5 @@
 # Note what's NOT here on purpose:
 #   - chart_parser.py and batch_parse.py use only the Python standard library
 #     (they read the .docx zip directly — no python-docx needed).
-#   - pglast was only used to validate the canonical app migration SQL during design.
 
 psycopg[binary]>=3.2      # load_songs.py -> Postgres

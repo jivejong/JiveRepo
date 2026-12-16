@@ -13,20 +13,6 @@ import { AUTO_SCROLL_DEFAULT_SPEED, AUTO_SCROLL_MAX_SPEED, AUTO_SCROLL_MIN_SPEED
   AUTO_SCROLL_STEP, createAutoScrollController } from '../lib/autoScroll';
 import { assignedGenreNames } from '../lib/songMetadata';
 
-/**
- * ChartView — displays a single chart with:
- *   - Transpose controls (+/- half/whole step)
- *   - Capo spinner
- *   - Swipe left/right to navigate to adjacent song in current list
- *   - Offline edit with dirty flag
- *
- * Props:
- *   songId      — id of the song to display
- *   songList    — array of songs (for swipe navigation order)
- *   online      — boolean
- *   onBack      — () => void
- *   onEdit      — (song) => void
- */
 export default function ChartView({
   songId, songList = [], setlistId = null, setlistEntry = null,
   online, onSync, onBack, onEdit, onNavigateSong, onSetlistUpdated,

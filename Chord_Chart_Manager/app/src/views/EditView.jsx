@@ -36,10 +36,6 @@ function normalizedEditValues(form, tagSets) {
   };
 }
 
-/**
- * EditView — edit a song's chart content and key metadata fields.
- * Saves to server when online; marks dirty and saves to cache when offline.
- */
 export default function EditView({ song, online, onBack, onSaved, onDeleted }) {
   const [form, setForm] = useState({
     title:               song?.title               || '',
