@@ -2348,7 +2348,7 @@ Why: It adds behavior or tests, which a trim run does not do; it is built in a s
 Basis: ACTUAL
 Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-076.
 Traces: R-076
-Status: open
+Status: accepted
 
 ## L-005 End-to-end smoke target
 
@@ -3405,3 +3405,27 @@ Basis: ACTUAL
 Evidence: README.md:334-339,345-355 still carry _Capture instructions:_ after commit 789fb4b landed both PNGs.
 Traces: R-078, L-090
 Status: open
+
+## L-093 FU-016 SPEC v1.10 resolves R-076 evicted console session handling
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.9 to 1.10, updated R-076 verification and evidence (including evicted batbot_pending precedence over R-019), and removed R-076 from to_build.
+Why: Anchors the FU-016 console eviction fix in SPEC.md.
+Basis: ACTUAL
+Evidence: Commit d589dda; user approval of 2026-12-15.
+Traces: R-076, L-004
+Status: active
+
+## L-094 FU-016 evicted unfinished console sessions finish as stalled
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Added optional run_outcome override to StageMachine.finish() (services/simulator/machine.py), updated SessionRegistry._enforce_cap() (services/console/state.py) to finish evicted unfinished sessions as stalled without starting a finale and retain released state, updated README.md:457-459, and added eviction tests in tests/test_console_api.py.
+Why: Prevents the 20-session console cap from silently dropping unfinished runs without an attack_run event or released state.
+Basis: ACTUAL
+Evidence: Commit d589dda, +19/-15 source, +62/-9 tests; pytest 429 passed, dbt test 71/71, ruff clean; user approval of 2026-12-15.
+Traces: R-076, L-004, L-093
+Status: active
