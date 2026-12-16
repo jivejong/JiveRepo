@@ -2396,7 +2396,7 @@ Why: It adds behavior or tests, which a trim run does not do; it is built in a s
 Basis: ACTUAL
 Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-061.
 Traces: R-061
-Status: open
+Status: accepted
 
 ## L-009 T-001 unread triage fields removed
 
@@ -2960,7 +2960,7 @@ Why: Six are listed only once counted: missing source_ip, missing path, schema d
 Basis: ACTUAL
 Evidence: report() returned True on the R-068 test corpus with the missing-path event removed.
 Traces: R-068
-Status: open
+Status: accepted
 
 ## L-056 Three baseline hard rules have no test
 
@@ -2972,7 +2972,7 @@ Why: A change to any of them would go unnoticed.
 Basis: ACTUAL
 Evidence: With each rule switched off, on a scratch copy at 43fabb6 the full suite still passed (394).
 Traces: R-049
-Status: open
+Status: accepted
 
 ## L-057 Probability clamp test never reaches a bound
 
@@ -2984,7 +2984,7 @@ Why: Only the pinned seeded-sequence hash notices a removed clamp, and regenerat
 Basis: ACTUAL
 Evidence: With either bound removed, on a scratch copy at 43fabb6 the full suite failed only the pinned-sequence test.
 Traces: R-011
-Status: open
+Status: accepted
 
 ## L-058 run_triage has no test
 
@@ -2996,7 +2996,7 @@ Why: TC-006 and U-003 changed it and were checked only by one-off captures.
 Basis: ACTUAL
 Evidence: git grep run_triage -- tests finds only a docstring.
 Traces: R-047
-Status: open
+Status: accepted
 
 ## L-059 LLM failure reason is not in the SPEC
 
@@ -3008,7 +3008,7 @@ Why: U-003 added the behavior and no requirement or test covers it.
 Basis: ACTUAL
 Evidence: No requirement in docs/KICKOFF/SPEC.md mentions it.
 Traces: R-050, R-059, L-052
-Status: open
+Status: accepted
 
 ## L-060 triage_session is 79 lines
 
@@ -3020,7 +3020,7 @@ Why: It is over the CL3 length and was not among the approved findings.
 Basis: ACTUAL
 Evidence: services/triage/llm.py at 43fabb6.
 Traces: R-050
-Status: open
+Status: accepted
 
 ## L-061 SPEC component list names removed code
 
@@ -3032,7 +3032,7 @@ Why: The trim removed that code.
 Basis: ACTUAL
 Evidence: The component entries remain at 43fabb6; git grep finds no drive_honeypot or schema_drift_active in services or tests.
 Traces: R-013, R-018, R-020
-Status: open
+Status: accepted
 
 ## L-062 R-068 lists no test evidence for the pathology report
 
@@ -3044,7 +3044,7 @@ Why: The test was added during the trim and U-004 makes SPEC evidence the trace.
 Basis: ACTUAL
 Evidence: R-068 in docs/KICKOFF/SPEC.md has only code evidence.
 Traces: R-068, L-039
-Status: open
+Status: accepted
 
 ## L-063 README wording on the assistant endpoint
 
@@ -3140,4 +3140,196 @@ Why: The user confirmed Track C and Airflow remain planned and not built, matchi
 Basis: ACTUAL
 Evidence: User instruction of 2026-12-15; README.md:69-70,480-488; docs/KICKOFF/SPEC.md:756; docs/followup/FOLLOWUP-PLAN.md (FU-001).
 Traces: R-079, L-064
+Status: active
+
+## L-071 FU-002 live-stack and console finale verification recorded
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Recorded that make dev-up (rebuilding the honeypot image) and a live console finale ran successfully after merging trim/2026-12-14.
+Why: Closes the post-close-out operational verification question (FU-002) with no code changes required.
+Basis: ACTUAL
+Evidence: User instruction of 2026-12-15; docs/followup/FOLLOWUP-PLAN.md (FU-002); services/honeypot/Dockerfile:11.
+Traces: R-069, R-059
+Status: active
+
+## L-072 FU-003..FU-006 SPEC updated to v1.1
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.0 to 1.1, removing three deleted trim components (L-061), adding test evidence to R-068 (L-062), and promoting fct_stage_progression (R-037) and Kafka error-message skipping (R-024).
+Why: Aligns SPEC.md with the trimmed codebase and promotes two existing evidenced behaviors approved in follow-up.
+Basis: ACTUAL
+Evidence: Commit 230948d; user approval of 2026-12-15.
+Traces: R-013, R-018, R-020, R-024, R-037, R-068, L-061, L-062
+Status: active
+
+## L-073 FU-007 local CLAUDE.md pytest count updated
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Updated CURRENT POSITION in local gitignored CLAUDE.md from pytest 403 to post-trim pytest 396 and dbt build 98/98.
+Why: Removes stale pre-trim test counts from the local working context.
+Basis: ACTUAL
+Evidence: CLAUDE.md:17-20 (gitignored, local-only); user approval of 2026-12-15.
+Traces: R-079, L-068
+Status: active
+
+## L-074 FU-009 triage_session repair retry split out
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Extracted _repair_parse and _failed_result from triage_session in services/triage/llm.py without changing observable behavior.
+Why: Brings triage_session under the CL3 function-length and nesting limits.
+Basis: ACTUAL
+Evidence: Commit 52f2bed, +49/-27 source lines; pytest 396 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
+Traces: R-052, L-060
+Status: active
+
+## L-075 FU-010 SPEC v1.2 tightens R-011 clamp verification
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.1 to 1.2 so R-011 verification requires inputs hitting both the 0.02 floor and 0.95 ceiling.
+Why: Anchors the FU-010 small_fix test strengthening in SPEC.md before editing tests.
+Basis: ACTUAL
+Evidence: Commit 25536d0; user approval of 2026-12-15.
+Traces: R-011, L-057
+Status: active
+
+## L-076 FU-010 both probability clamp bounds exercised in tests
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Parametrized test_probability_clamped_to_bounds in tests/test_simulator_probability.py with catalog inputs hitting 0.02 and 0.95.
+Why: Previously only an interior value was tested, so removing either clamp would not fail that test.
+Basis: ACTUAL
+Evidence: Commit 25536d0, +23/-6 test lines; pytest 397 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
+Traces: R-011, L-057, L-075
+Status: active
+
+## L-077 FU-011 SPEC v1.3 covers all six baseline hard rules
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.2 to 1.3, expanding R-049 verification and evidence to all six baseline hard discriminators.
+Why: Anchors the FU-011 small_fix test additions in SPEC.md.
+Basis: ACTUAL
+Evidence: Commit 2693ddb; user approval of 2026-12-15.
+Traces: R-049, L-056
+Status: active
+
+## L-078 FU-011 Poison Ivy, Scarecrow, and Ra's al Ghul hard rules tested
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Added positive and negative threshold cases for Poison Ivy, Scarecrow, and Ra's al Ghul to tests/test_triage_baseline.py.
+Why: Closes the untested gap across half of HARD_DISCRIMINATORS.
+Basis: ACTUAL
+Evidence: Commit 2693ddb, +8 test lines; pytest 405 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
+Traces: R-049, L-056, L-077
+Status: active
+
+## L-079 FU-012 SPEC v1.4 resolves R-061 line 9 shutdown wording
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.3 to 1.4, updated R-061 verification for line 9's shutdown text, and removed R-061 from to_build.
+Why: Anchors the FU-012 counterstrike readout fix in SPEC.md.
+Basis: ACTUAL
+Evidence: Commit c72a77d; user approval of 2026-12-15.
+Traces: R-061, L-008
+Status: active
+
+## L-080 FU-012 counterstrike line 9 reworded to system shutdown
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Changed line 9 (T1529) in services/console/counterstrike.py and docs/08-interactive-experience.md to "SYSTEM SHUTDOWN IN 00:00:05 ..." and pinned lines 8 and 9 in tests/test_console_counterstrike.py.
+Why: Line 9 previously described media capture while carrying shutdown technique T1529.
+Basis: ACTUAL
+Evidence: Commit c72a77d, +1/-1 source, +6/-1 tests; pytest 405 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
+Traces: R-061, L-008, L-079
+Status: active
+
+## L-081 FU-013 SPEC v1.5 requires zero-initialized pathology counts
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.4 to 1.5, amending R-068 so pathology-check lists all twelve counts even at zero and fails when any is absent.
+Why: Anchors the FU-013 pathology_check fix in SPEC.md.
+Basis: ACTUAL
+Evidence: Commit e6b9e1c; user approval of 2026-12-15.
+Traces: R-068, L-055
+Status: active
+
+## L-082 FU-013 all 12 pathology counts initialized at zero
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Pre-populated all twelve pathology labels at 0 in services/simulator/pathology_check.py and added a 12-case missing-pathology test in tests/test_simulator_pathology_check.py.
+Why: Six pathology keys were omitted when absent, allowing report() to return True with a missing pathology.
+Basis: ACTUAL
+Evidence: Commit e6b9e1c, +9/-1 source, +37/-37 tests; pytest 417 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
+Traces: R-068, L-055, L-081
+Status: active
+
+## L-083 FU-014 SPEC v1.6 tightens R-047 batch triage verification
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.5 to 1.6 with observable Given/When/Then verification for run_triage.
+Why: Anchors the FU-014 batch triage orchestration tests in SPEC.md.
+Basis: ACTUAL
+Evidence: Commit d08e2d4; user approval of 2026-12-15.
+Traces: R-047, L-058
+Status: active
+
+## L-084 FU-014 observable tests added for run_triage
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Added a table-driven run_triage test in tests/test_triage_store.py covering baseline-only and keyed LLM runs, snapshot creation, and skipping reference and below-threshold sessions.
+Why: run_triage previously had no dedicated test despite orchestrating selection, baseline, and LLM order writes.
+Basis: ACTUAL
+Evidence: Commit d08e2d4, +140 test lines; pytest 419 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
+Traces: R-047, L-058, L-083
+Status: active
+
+## L-085 FU-015 SPEC v1.7 specifies visible LLM failure reasons
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.6 to 1.7, adding U-003 visible LLM failure reporting to R-047 and R-059.
+Why: Documents existing shipped U-003 behavior in SPEC.md and anchors its regression tests.
+Basis: ACTUAL
+Evidence: Commit 2db4a40; user approval of 2026-12-15.
+Traces: R-047, R-059, L-052, L-059
+Status: active
+
+## L-086 FU-015 observable tests added for LLM failure reporting
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Added tests for run_triage error= status lines and console finale baseline-fallback reason in tests/test_triage_store.py, tests/test_triage_console_triage.py, and tests/test_console_finale.py.
+Why: Ensures U-003's transport and parse failure visibility is verified automatically.
+Basis: ACTUAL
+Evidence: Commit 2db4a40, +98/-6 test lines; pytest 423 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
+Traces: R-047, R-059, L-052, L-059, L-085
 Status: active
