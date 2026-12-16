@@ -10,6 +10,7 @@ file checks the API's own request handling and bookkeeping in isolation.
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import uuid
 from datetime import UTC, datetime
@@ -537,7 +538,7 @@ def test_a_finished_session_is_freed_once_its_finale_ends(client, monkeypatch):
     assert attempt.status_code == 409
 
 
-def test_live_sessions_are_capped_finished_ones_going_first(client, monkeypatch):
+def test_live_sessions_are_capped_finished_ones_going_first(client, monkeypatch, caplog):
     import services.console.app as console_app
 
     monkeypatch.setattr(console_state, "MAX_LIVE_SESSIONS", 3)
@@ -556,9 +557,6 @@ def test_live_sessions_are_capped_finished_ones_going_first(client, monkeypatch)
         console_session_id = body["console_session_id"]
         return console_session_id, registry.get(console_session_id).machine.http_client
 
-    def status_code(console_session_id: str) -> int:
-        return client.get(f"/api/session/{console_session_id}/state").status_code
-
     first, second, third = create(), create(), create()
     client.post(f"/api/session/{second[0]}/finish")
     assert started.wait(timeout=5)
@@ -567,15 +565,70 @@ def test_live_sessions_are_capped_finished_ones_going_first(client, monkeypatch)
     fourth = create()
     assert second[1].is_closed
     assert not first[1].is_closed
-    assert status_code(second[0]) == 200
+    assert client.get(f"/api/session/{second[0]}/state").status_code == 200
     # Its finale was still running, and its status keeps updating.
     callbacks[0](FinaleResult(state="ready"))
     assert client.get(f"/api/session/{second[0]}/finale/status").json()["state"] == "ready"
 
-    # None finished: the one idle longest goes, which is no longer the first.
-    assert status_code(first[0]) == 200
-    create()
+    # None finished: the one idle longest goes as stalled with attack_run and released state.
+    assert client.get(f"/api/session/{first[0]}/state").status_code == 200
+    with caplog.at_level(logging.WARNING, logger="services.console.state"):
+        create()
     assert third[1].is_closed
-    assert status_code(third[0]) == 404
     assert not first[1].is_closed
     assert not fourth[1].is_closed
+    evicted = client.get(f"/api/session/{third[0]}/state")
+    assert evicted.status_code == 200
+    state_body = evicted.json()
+    assert state_body["finished"] is True
+    assert state_body["run_outcome"] == "stalled"
+    assert state_body["batbot_pending"] is False
+    assert state_body["stage"] is None
+    assert client.get(f"/api/session/{third[0]}/finale/status").json()["state"] == "pending"
+    assert len(callbacks) == 1
+    events = [json.loads(v) for _, _, v in console_app.app.state.producer.messages]
+    runs = [
+        e
+        for e in events
+        if e["event_kind"] == "attack_run" and e["session_id"] == state_body["session_id"]
+    ]
+    assert [r["run_outcome"] for r in runs] == ["stalled"]
+    assert any(third[0] in r.message for r in caplog.records)
+
+
+def test_evicting_batbot_pending_session_finishes_as_stalled(client, monkeypatch):
+    import services.console.app as console_app
+
+    monkeypatch.setattr(console_state, "MAX_LIVE_SESSIONS", 3)
+    registry = console_app.app.state.registry
+    finales = []
+    monkeypatch.setattr(registry, "_finale_runner", lambda **kwargs: finales.append(kwargs))
+
+    pending_id, pending_body = _clear_stage_four(client, "538-ras-al-ghul")
+    assert pending_body["session"]["batbot_pending"] is True
+    pending_session_id = pending_body["session"]["session_id"]
+    pending_http = registry.get(pending_id).machine.http_client
+    finales_before = len(finales)
+
+    for _ in range(3):
+        client.post("/api/session", json={"villain_slug": "538-ras-al-ghul"})
+
+    assert pending_http.is_closed
+    assert len(finales) == finales_before
+    evicted = client.get(f"/api/session/{pending_id}/state")
+    assert evicted.status_code == 200
+    state_body = evicted.json()
+    assert state_body["finished"] is True
+    assert state_body["run_outcome"] == "stalled"
+    assert state_body["batbot_pending"] is False
+    assert state_body["max_stage_reached"] == 4
+
+    events = [json.loads(v) for _, _, v in console_app.app.state.producer.messages]
+    runs = [
+        e
+        for e in events
+        if e["event_kind"] == "attack_run" and e["session_id"] == pending_session_id
+    ]
+    assert len(runs) == 1
+    assert runs[0]["run_outcome"] == "stalled"
+    assert runs[0]["max_stage_reached"] == 4

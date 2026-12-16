@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.9" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.10" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -688,8 +688,11 @@
     <requirement id="R-076" priority="MUST" origin="code" source="reconciliation:DEC-2">
       <title>Live-session cap never drops a run silently</title>
       <statement>The console MUST hold at most 20 live sessions, evicting finished sessions first, then the oldest idle one. Before evicting an unfinished session it MUST finish it with run_outcome stalled and publish its attack_run (no finale), log the eviction, and keep a released record so /state and /finale/status answer from it instead of 404.</statement>
-      <verification>Given 21 live sessions where the oldest is unfinished and idle, an attack_run with outcome stalled is published for it, and its /state returns the final state.</verification>
+      <verification>Given MAX_LIVE_SESSIONS unfinished sessions (including an idle batbot_pending session), when one more session is created, then the longest-idle unfinished session is marked finished=True and run_outcome='stalled', one attack_run event with run_outcome='stalled' is published to Kafka without starting a finale, a warning is logged, its HTTP client is closed, and GET /api/session/{id}/state returns 200 with the final stalled payload (precedence over R-019's max_stage_reached >= 4 rule for evicted unfinished sessions).</verification>
       <evidence kind="code" ref="services/console/state.py:SessionRegistry._enforce_cap"/>
+      <evidence kind="code" ref="services/simulator/machine.py:StageMachine.finish"/>
+      <evidence kind="test" ref="tests/test_console_api.py:test_live_sessions_are_capped_finished_ones_going_first"/>
+      <evidence kind="test" ref="tests/test_console_api.py:test_evicting_batbot_pending_session_finishes_as_stalled"/>
     </requirement>
 
     <requirement id="R-077" priority="MUST" origin="code" source="reconciliation:DEC-3">
@@ -933,7 +936,6 @@
 
   <execution_directives>
     <to_build>
-      <ref id="R-076"/>
       <ref id="R-077"/>
       <ref id="R-079"/>
     </to_build>
@@ -981,6 +983,7 @@
     <entry date="2026-12-15">Follow-up v1.7 (FU-015): specified and tested visible LLM failure reasons in R-047 (run_triage status line) and R-059 (finale ready fallback reason).</entry>
     <entry date="2026-12-15">Follow-up v1.8 (FU-017): added T2 acceptance tests for R-005, R-043, R-044, and R-063 and removed them from to_build.</entry>
     <entry date="2026-12-15">Follow-up v1.9 (FU-018): committed captured README screenshots (dagster-lineage.png, redpanda-lag.png), added README image-existence test in tests/test_scaffolding.py, and removed R-078 from to_build.</entry>
+    <entry date="2026-12-15">Follow-up v1.10 (FU-016): resolved R-076 by finishing evicted unfinished console sessions as stalled (publishing attack_run without a finale and retaining released state), adding optional run_outcome override to StageMachine.finish(), updating README.md and tests/test_console_api.py, and removing R-076 from to_build.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">

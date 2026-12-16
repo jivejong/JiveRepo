@@ -530,8 +530,10 @@ class StageMachine:
         self._tried[self.last_technique.technique_id] = technique_attempt_seq
         return event
 
-    def finish(self) -> AttackRunEvent:
+    def finish(self, run_outcome: str | None = None) -> AttackRunEvent:
         """Build and publish the one `attack_run` event for this session."""
+        if run_outcome is None:
+            run_outcome = "cleared" if self.max_stage_reached >= 4 else "stalled"
         ended_at = datetime.now(UTC)
         run_event = AttackRunEvent(
             session_id=self.session_id,
@@ -544,7 +546,7 @@ class StageMachine:
             requests_sent=self.requests_sent,
             attempts_made=len(self.attempts),
             max_stage_reached=self.max_stage_reached,
-            run_outcome="cleared" if self.max_stage_reached >= 4 else "stalled",
+            run_outcome=run_outcome,
             pathologies_enabled=sorted(self.injector.config.enabled) if self.injector else [],
             timing_compression_factor=self.timing_compression_factor,
             session_source=self.session_source,

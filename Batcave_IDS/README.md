@@ -455,7 +455,8 @@ tests and a dbt build in CI.
 - The LLM sees at most 40 request paths and 5 request bodies of 200 characters per session. A call
   times out after 30 s and is retried once.
 - The console holds 20 live sessions. Past that it frees a finished one, or, if none has finished,
-  drops the oldest and does not record its run. A chat message is limited to 2,000 characters.
+  finishes the oldest idle session as `stalled` (publishing its `attack_run` without a finale) and
+  retains its released state. A chat message is limited to 2,000 characters.
 - The finale waits 45 s for the session to land, gives dbt 60 s and waits 120 s for the warehouse
   lock.
 - The dashboard tries a locked warehouse 5 times, 0.5 s apart.

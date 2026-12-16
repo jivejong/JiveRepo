@@ -160,19 +160,21 @@ class SessionRegistry:
                 if len(self._sessions) <= MAX_LIVE_SESSIONS:
                     return
                 live = list(self._sessions.values())
-            victim = next((s for s in live if s.finished), live[0])
-            if victim.finished:
-                self.release(victim)
-                continue
-            with self._lock:
-                self._sessions.pop(victim.console_session_id, None)
-            victim.machine.http_client.close()
-            log.warning(
-                "dropped idle console session %s (session_id %s): over %d live",
-                victim.console_session_id,
-                victim.machine.session_id,
-                MAX_LIVE_SESSIONS,
-            )
+                victim = next((s for s in live if s.finished), live[0])
+                evicted_unfinished = not victim.finished
+                if evicted_unfinished:
+                    victim.finished = True
+                    victim.run_outcome = "stalled"
+                    victim.batbot_pending = False
+            if evicted_unfinished:
+                victim.machine.finish(run_outcome="stalled")
+                log.warning(
+                    "evicted idle console session %s (session_id %s) as stalled: over %d live",
+                    victim.console_session_id,
+                    victim.machine.session_id,
+                    MAX_LIVE_SESSIONS,
+                )
+            self.release(victim)
 
     def release(self, session: ConsoleSession) -> None:
         """Frees a finished session's machine and http client, keeping a record.
