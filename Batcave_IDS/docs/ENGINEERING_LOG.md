@@ -2372,7 +2372,7 @@ Why: It adds behavior or tests, which a trim run does not do; it is built in a s
 Basis: ACTUAL
 Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-078.
 Traces: R-078, R-077
-Status: open
+Status: accepted
 
 ## L-007 Missing requirement tests
 
@@ -3357,3 +3357,51 @@ Basis: ACTUAL
 Evidence: Commit 996a7a9, +223 test/schema lines (+0/-0 source); pytest 427 passed, dbt test 71/71, ruff and sqlfluff clean; user approval of 2026-12-15.
 Traces: R-005, R-043, R-044, R-063, L-007, L-087
 Status: active
+
+## L-089 FU-018 SPEC v1.9 anchors R-078 README screenshot verification
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.8 to 1.9, tightened R-078 verification, added test evidence in tests/test_scaffolding.py, and removed R-078 from to_build.
+Why: Anchors the FU-018 README screenshot additions and image-existence test in SPEC.md.
+Basis: ACTUAL
+Evidence: Commit 789fb4b; user approval of 2026-12-15.
+Traces: R-078, L-006
+Status: active
+
+## L-090 FU-018 README screenshots committed and R-078 image test added
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Committed live-captured docs/images/dagster-lineage.png and docs/images/redpanda-lag.png and added test_readme_images_exist to tests/test_scaffolding.py.
+Why: Satisfies R-078 so every relative image embedded in README.md exists as a non-empty committed file.
+Basis: ACTUAL
+Evidence: Commit 789fb4b, +15 test lines (+0/-0 source) and 2 PNGs; pytest 428 passed, dbt test 71/71, ruff clean; user approval of 2026-12-15.
+Traces: R-078, L-006, L-089
+Status: active
+
+## L-091 FU-008 broken README screenshot embeds resolved
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Closed the FU-008 doc-drift item for missing README screenshots with no edits to README.md.
+Why: Commit 789fb4b added both embedded PNGs referenced at README.md:332,343 per the user's 2026-12-15 decision.
+Basis: ACTUAL
+Evidence: Commit 789fb4b, README.md:332,343, and tests/test_scaffolding.py:test_readme_images_exist; user instruction of 2026-12-15.
+Traces: R-078, L-090
+Status: active
+
+## L-092 Remove obsolete screenshot capture instructions from README.md
+
+Date: 2026-12-15
+Stage: build
+Type: PROPOSAL
+What: Remove or trim the italicized _Capture instructions:_ paragraphs beneath the Dagster and Redpanda screenshots in README.md.
+Why: Both screenshots are now committed, so inline capture instructions read as leftover TODO notes.
+Basis: ACTUAL
+Evidence: README.md:334-339,345-355 still carry _Capture instructions:_ after commit 789fb4b landed both PNGs.
+Traces: R-078, L-090
+Status: open
