@@ -1,6 +1,6 @@
 # Websites
 
-Twelve standalone browser apps, built on one idea: **the platform is already a framework.** Every site is HTML, CSS, and vanilla JavaScript with no runtime libraries and no build step. You can open the source, read all of it, and ship it by copying a folder to any static host.
+Thirteen standalone browser apps, built on one idea: **the platform is already a framework.** Most are HTML, CSS, and vanilla JavaScript with no runtime libraries and no build step. You can open the source, read all of it, and ship it by copying a folder to any static host. **Console of Cringe** adds a launcher for a collection of satirical arcade games.
 
 The themes are playful (a 1980s BBS, a Cold War terminal, a Pitfall! clone in a data swamp). The engineering is deliberate: small payloads, explicit structure, logic that can be tested without a browser, and behavior you can see.
 
@@ -41,8 +41,28 @@ The themes are playful (a 1980s BBS, a Cold War terminal, a Pitfall! clone in a 
 | [`bluetooth_keytar`](bluetooth_keytar/)          | Single file, data-driven key map, JSON patches                | **Bluetooth Keytar**, a Web Audio synthesizer that turns a wireless keyboard and touchpad into an accordion, keytar, and Omnichord.                                        |
 | [`magic_eye`](magic_eye/)                        | Pure engine module plus UI script, URL-hash state             | **Mall Austereograms**, a 1995 stereogram kiosk that generates single-image random-dot stereograms on Canvas.                                                              |
 | [`rejection_letter`](rejection_letter/readme.md) | Single file with CDN helpers                                  | **GhostedIn**, a satirical rejection-letter generator with copy and PNG export. The one site that loads third-party libraries (see [Exceptions](#exceptions-to-the-rule)). |
+| [`console_of_cringe`](console_of_cringe/)         | Arcade launcher with standalone HTML cabinets                 | **Console of Cringe**, a retro cabinet launcher for satirical games about AI agents, software teams, and hiring. Each game is a separate browser page.                                     |
 
 Each folder has its own README with controls, features, and details. Sites that were built spec-first also carry their `SPEC.md`, design decisions, and engineering log under `docs/`.
+
+### Console of Cringe cabinets
+
+The [Console of Cringe launcher](console_of_cringe/) opens the cabinet pages below. Cabinet folders include their own README, specification, and engineering log.
+
+| Cabinet folder | Game |
+| --- | --- |
+| [`blades_of_linkedin`](console_of_cringe/blades_of_linkedin/) | Blades of LinkedIn |
+| [`buggy`](console_of_cringe/buggy/) | Buggy: Bug Finder |
+| [`contextipede`](console_of_cringe/contextipede/) | Contextipede |
+| [`context_crawler`](console_of_cringe/context_crawler/) | Context Crawler |
+| [`guardrail_2027`](console_of_cringe/guardrail_2027/) | Guardrail: 2027 |
+| [`jira_command`](console_of_cringe/jira_command/) | Jira Command |
+| [`jobber`](console_of_cringe/jobber/) | Jobber: ATS Gauntlet |
+| [`sandbox_qix`](console_of_cringe/sandbox_qix/) | Context Crawler (current page title; this folder name is retained) |
+| [`smash_kpi`](console_of_cringe/smash_kpi/) | Smash KPI |
+| [`systemtime`](console_of_cringe/systemtime/) | Systemtime: Stack Builder |
+| [`tap_out`](console_of_cringe/tap_out/) | Tap Out: Deploy Friday |
+| [`tempest_of_bugs`](console_of_cringe/tempest_of_bugs/) | Tempest of Bugs |
 
 ## Footprint
 
@@ -67,7 +87,7 @@ Measured from the files in this folder. "Code" is every `.html`, `.js`, and `.cs
 
 ## Architectural patterns
 
-The twelve sites fall into a handful of recurring shapes. They are listed from the most structured to the simplest.
+The sites fall into a handful of recurring shapes. They are listed from the most structured to the simplest.
 
 ### 1. Functional core, imperative shell
 
@@ -263,6 +283,7 @@ python -m http.server 8001 --directory Websites/vintage_editor
 ```text
 Websites/
 ├── bluetooth_keytar/    # Bluetooth Keytar Web Audio synthesizer
+├── console_of_cringe/   # Arcade launcher and satirical HTML cabinets
 ├── dataswamp_pitfall/   # The Data Swamps of Northwind Pitfall!-style game
 ├── eliza_eras/          # ELIZA chatbot with era personas
 ├── magic_eye/           # Mall Austereograms 1995 stereogram kiosk
