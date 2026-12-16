@@ -209,7 +209,7 @@
         <!-- Collapsible Body -->
         <div id="hudBody" class="flex flex-col gap-3.5 transition-all duration-300">
             
-            <!-- 1. 7-Mode Pill Selector Grid -->
+            <!-- 1. 12-Mode Pill Selector Grid -->
             <div class="flex flex-col gap-1.5">
                 <label class="text-[11px] uppercase tracking-wider text-white/60 font-medium">Visual Synthesizer Mode</label>
                 <div class="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-black/45 border border-white/10">
@@ -240,6 +240,15 @@
                     <button data-mode="tracers" class="mode-btn flex-1 min-w-[96px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
                         Tracers
                     </button>
+                    <button data-mode="plasma" class="mode-btn flex-1 min-w-[96px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Plasma
+                    </button>
+                    <button data-mode="hyperspace" class="mode-btn flex-1 min-w-[96px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Hyperspace
+                    </button>
+                    <button data-mode="melting" class="mode-btn flex-1 min-w-[96px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Melting
+                    </button>
                 </div>
             </div>
 
@@ -248,6 +257,16 @@
                 <span id="contextHintText" class="text-[11px] text-fuchsia-200/90 leading-tight">Drag cursor or touch to weave light</span>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <!-- Mandala Action -->
+                    <button id="autoWeaveBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/45 text-cyan-100 text-[11px] font-medium transition-colors border border-cyan-300/30">
+                        Auto Weave: On
+                    </button>
+                    <button id="mandalaColorBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition-colors border border-white/20">
+                        Color: Multi
+                    </button>
+                    <!-- Hyperspace Action -->
+                    <button id="hyperColorBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition-colors border border-white/20">
+                        Color: Multi
+                    </button>
                     <button id="clearCanvasBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-fuchsia-500/30 hover:bg-fuchsia-500/50 text-white text-[11px] font-medium transition-colors border border-fuchsia-300/30">
                         Clear Canvas
                     </button>
@@ -378,7 +397,7 @@
 
     <script>
         /**
-         * PSYCHEDELIC SHACK - 7-Mode Psychedelic Visual Synthesizer
+         * PSYCHEDELIC SHACK - 12-Mode Psychedelic Visual Synthesizer
          * Self-contained 60fps HTML5 Canvas + WebGL2 Shader Engine + 432Hz Web Audio Synthesizer
          */
         (() => {
@@ -386,7 +405,7 @@
             // 1. STATE & CONFIGURATION
             // =========================================================================
             const state = {
-                mode: 'kaleidoscope', // 'kaleidoscope' | 'yantra' | 'mandala' | 'lavalamp' | 'mandelbrot' | 'lasers' | 'fireworks' | 'cev' | 'tracers'
+                mode: 'kaleidoscope', // 'kaleidoscope' | 'yantra' | 'mandala' | 'lavalamp' | 'mandelbrot' | 'lasers' | 'fireworks' | 'cev' | 'tracers' | 'plasma' | 'hyperspace' | 'melting'
                 symmetry: 12,
                 speed: 1.0,
                 complexity: 6,
@@ -411,6 +430,9 @@
                 // Closed-Eye Visuals (CEV) & Tracers (Pareidolia) state
                 cevFormIndex: 0,      // 0: Phosphene Tunnel, 1: Honeycomb Lattice, 2: Cobweb Spiral
                 cevPulse: 0,
+                fxPulse: 0, // click/beat surge shared by Plasma, Hyperspace and Melting
+                meltTime: 0, // steady clock for Melting so loudness never changes its flow speed
+                meltAudio: 0, // heavily smoothed audio level that blends in Melting's ring pattern
                 tracerPareidolia: true,
                 // Generative Fractal Art interactive & procedural state
                 fractal: {
@@ -448,6 +470,9 @@
                 // Laser strobe & Fireworks auto timer
                 laserPulse: 0,
                 fireworkTimer: 0,
+                mandalaAuto: true,
+                mandalaGrey: false,
+                hyperGrey: false,
                 pointer: {
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 2,
@@ -481,6 +506,10 @@
             // Offscreen persistent buffer for Mandala Weaver light painting
             const mandalaCanvas = document.createElement('canvas');
             const mCtx = mandalaCanvas.getContext('2d');
+            // Transparent auto-weave layer: fades continuously so the self-drawing mandala keeps evolving
+            const autoCanvas = document.createElement('canvas');
+            const aCtx = autoCanvas.getContext('2d');
+            const mandalaCtxUser = mCtx;
 
             let width = window.innerWidth;
             let height = window.innerHeight;
@@ -518,6 +547,9 @@
 
                 mandalaCanvas.width = Math.floor(width * dpr);
                 mandalaCanvas.height = Math.floor(height * dpr);
+                autoCanvas.width = mandalaCanvas.width;
+                autoCanvas.height = mandalaCanvas.height;
+                aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 mCtx.fillStyle = '#030108';
                 mCtx.fillRect(0, 0, width, height);
@@ -798,6 +830,8 @@
                         spawnKaleidoParticle(centerX + (Math.random() - 0.5) * 140, centerY + (Math.random() - 0.5) * 140, true);
                     } else if (state.mode === 'cev') {
                         state.cevPulse = Math.min(1.4, 0.7 + ar.bass * 0.7);
+                    } else if (state.mode === 'plasma' || state.mode === 'hyperspace') {
+                        state.fxPulse = Math.min(1.4, 0.6 + ar.bass * 0.7);
                     } else if (state.mode === 'mandelbrot' && ar.bass > 0.92) {
                         state.fractal.targetRotation += 0.35;
                     }
@@ -807,7 +841,7 @@
             // =========================================================================
             // 3. WEBGL2 SHADER PIPELINE (LAVA LAMP + MANDELBROT/JULIA + CLOSED-EYE VISUALS)
             // =========================================================================
-            let glPrograms = { lava: null, fractal: null, cev: null };
+            let glPrograms = { lava: null, fractal: null, cev: null, plasma: null, melting: null };
             let quadBuffer = null;
 
             const VERTEX_SHADER_SRC = `
@@ -816,6 +850,104 @@
                 void main() {
                     v_uv = a_pos * 0.5 + 0.5;
                     gl_Position = vec4(a_pos, 0.0, 1.0);
+                }
+            `;
+
+            // Shared GLSL helpers + Plasma and Melting fragment shaders
+            const FX_COMMON_GLSL = `
+                precision highp float;
+                varying vec2 v_uv;
+                uniform vec2 u_res;
+                uniform float u_time;
+                uniform vec2 u_pointer;
+                uniform float u_pulse;
+                uniform float u_symmetry;
+                uniform float u_complexity;
+                uniform float u_hueShift;
+                uniform float u_audio; // smoothed 0-1 audio level (Melting only)
+                uniform vec3 u_paletteInfo; // x: base hue (0-1), y: hue sweep (0-1), z: saturation
+
+                vec3 hsl2rgb(vec3 c) {
+                    vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+                    return c.z + c.y * (rgb - 0.5) * (1.0 - abs(2.0 * c.z - 1.0));
+                }
+                // Triangle wave 0..1..0 so hue sweeps back and forth without a seam
+                float tri(float x) { return abs(fract(x) * 2.0 - 1.0); }
+            `;
+
+            const PLASMA_FRAGMENT_SRC = FX_COMMON_GLSL + `
+                void main() {
+                    vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+                    float aspect = u_res.x / max(1.0, u_res.y);
+                    float t = u_time;
+                    float f = 2.0 + u_complexity * 0.55;
+                    vec2 p = uv * f;
+                    vec2 pp = vec2(u_pointer.x * 0.5 * aspect, u_pointer.y * 0.5);
+
+                    // Classic interfering sine fields
+                    float v = sin(p.x + t);
+                    v += sin((p.y + t) * 0.5);
+                    v += sin((p.x + p.y + t) * 0.5);
+                    vec2 c = p + vec2(0.5 * sin(t * 0.33), 0.5 * cos(t * 0.5)) * f;
+                    v += sin(sqrt(dot(c, c) + 1.0) + t);
+
+                    // Radial symmetry petals and a pointer-centred ripple
+                    v += 0.6 * sin(atan(uv.y, uv.x) * floor(u_symmetry * 0.5) + t * 0.8 + length(uv) * 4.0);
+                    v += (0.6 + u_pulse) * sin(length(uv - pp) * f * 3.0 - t * 2.2);
+
+                    float hue = fract(u_paletteInfo.x + u_hueShift + u_paletteInfo.y * tri(v * 0.14 + t * 0.03));
+                    float light = 0.30 + 0.22 * (0.5 + 0.5 * sin(v * 2.0 + t)) + u_pulse * 0.05;
+                    gl_FragColor = vec4(hsl2rgb(vec3(hue, u_paletteInfo.z, clamp(light, 0.0, 0.62))), 1.0);
+                }
+            `;
+
+            const MELTING_FRAGMENT_SRC = FX_COMMON_GLSL + `
+                float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                float noise(vec2 p) {
+                    vec2 i = floor(p);
+                    vec2 f = fract(p);
+                    f = f * f * (3.0 - 2.0 * f);
+                    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+                }
+                float fbm(vec2 p) {
+                    float a = 0.5;
+                    float s = 0.0;
+                    for (int i = 0; i < 4; i++) {
+                        s += a * noise(p);
+                        p = p * 2.03 + vec2(17.0, 9.0);
+                        a *= 0.5;
+                    }
+                    return s;
+                }
+
+                void main() {
+                    vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+                    float aspect = u_res.x / max(1.0, u_res.y);
+                    float t = u_time;
+                    vec2 pp = vec2(u_pointer.x * 0.5 * aspect, u_pointer.y * 0.5);
+                    float scale = 1.2 + u_complexity * 0.18;
+
+                    // Stretch vertically and scroll the field so features sag and run downward
+                    vec2 q = vec2(uv.x, uv.y * 0.5 + t * 0.2) * scale;
+                    float heat = exp(-length(uv - pp) * 2.5) * (0.3 + u_pulse);
+                    float warpAmt = 3.0 * (1.0 + heat * 1.5);
+
+                    vec2 w1 = vec2(fbm(q + vec2(0.0, t * 0.15)), fbm(q + vec2(5.2, 1.3 - t * 0.12)));
+                    vec2 w2 = vec2(fbm(q + warpAmt * w1 + vec2(1.7, 9.2) + t * 0.05),
+                                   fbm(q + warpAmt * w1 + vec2(8.3, 2.8) - t * 0.07));
+                    float r = fbm(q + warpAmt * 1.2 * w2);
+
+                    float bands = 0.5 + 0.5 * sin(r * 10.0 + length(w2) * 4.0 + t * 0.3);
+                    // Sound swaps the contour pattern: flowing marble bands cross-fade into concentric rings
+                    float ringDist = length(uv - pp);
+                    float ringBands = 0.5 + 0.5 * sin(ringDist * 18.0 - t * 1.5 + r * 1.5);
+                    float blend = smoothstep(0.0, 1.0, u_audio);
+                    bands = mix(bands, ringBands, blend);
+                    float ridge = smoothstep(0.42, 0.5, abs(bands - 0.5));
+                    float hue = fract(u_paletteInfo.x + u_hueShift + u_audio * 0.08 + u_paletteInfo.y * tri(mix(r * 1.6 + w1.x * 0.8 + t * 0.02, ringDist * 1.4 - t * 0.1 + r * 0.3, blend)));
+                    float light = 0.20 + 0.30 * bands + 0.08 * ridge + heat * 0.06;
+                    gl_FragColor = vec4(hsl2rgb(vec3(hue, u_paletteInfo.z, clamp(light, 0.0, 0.62))), 1.0);
                 }
             `;
 
@@ -1189,6 +1321,8 @@
                 glPrograms.lava = createGLProgram(VERTEX_SHADER_SRC, LAVA_FRAGMENT_SRC);
                 glPrograms.fractal = createGLProgram(VERTEX_SHADER_SRC, FRACTAL_FRAGMENT_SRC);
                 glPrograms.cev = createGLProgram(VERTEX_SHADER_SRC, CEV_FRAGMENT_SRC);
+                glPrograms.plasma = createGLProgram(VERTEX_SHADER_SRC, PLASMA_FRAGMENT_SRC);
+                glPrograms.melting = createGLProgram(VERTEX_SHADER_SRC, MELTING_FRAGMENT_SRC);
 
                 quadBuffer = gl.createBuffer();
                 gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
@@ -1207,6 +1341,19 @@
                 const pal = PALETTES[state.palette];
                 const shift = state.autoHueShift ? state.hueOffset : 0;
                 const hue = (pal.baseHue + ratio * pal.spread + shift) % 360;
+                const light = Math.min(94, Math.max(20, pal.light + lightnessBoost));
+                return `hsla(${hue.toFixed(1)}, ${pal.sat}%, ${light}%, ${alpha})`;
+            }
+
+            // Multicolor variant used by Kaleidoscope and Mandala: the palette sets the starting hue,
+            // saturation and lightness; hue sweeps at least MULTI_MIN_SWEEP degrees (wider than the
+            // palette's own spread) so the result is multicolored but each palette stays recognizable.
+            const MULTI_MIN_SWEEP = 180;
+            function getMultiColor(ratio, alpha = 1, lightnessBoost = 0) {
+                const pal = PALETTES[state.palette];
+                const shift = state.autoHueShift ? state.hueOffset : 0;
+                const sweep = Math.max(pal.spread, MULTI_MIN_SWEEP);
+                const hue = (pal.baseHue + (((ratio % 1) + 1) % 1) * sweep + shift) % 360;
                 const light = Math.min(94, Math.max(20, pal.light + lightnessBoost));
                 return `hsla(${hue.toFixed(1)}, ${pal.sat}%, ${light}%, ${alpha})`;
             }
@@ -1255,7 +1402,7 @@
                 const sx = startX !== null ? startX : width * (0.2 + Math.random() * 0.6);
                 const tx = targetX !== null ? targetX : width * (0.18 + Math.random() * 0.64);
                 const ty = targetY !== null ? targetY : height * (0.14 + Math.random() * 0.42);
-                const travelFrames = 38 + Math.random() * 18;
+                const travelFrames = 26 + Math.random() * 14;
 
                 fwRockets.push({
                     x: sx,
@@ -1265,25 +1412,26 @@
                     targetY: ty,
                     colorRatio: Math.random(),
                     trail: [],
-                    style: ['chrysanthemum', 'sacredRing', 'willow'][Math.floor(Math.random() * 3)]
+                    style: ['chrysanthemum', 'sacredRing', 'willow', 'peony'][Math.floor(Math.random() * 4)]
                 });
             }
 
             function explodeFirework(x, y, baseRatio, style) {
-                const count = Math.min(180, 48 + state.symmetry * 5 + state.complexity * 6);
+                const count = Math.min(320, 110 + state.symmetry * 8 + state.complexity * 10);
+                const accentRatio = (baseRatio + 0.35 + Math.random() * 0.3) % 1;
                 const folds = state.symmetry;
 
                 for (let i = 0; i < count; i++) {
                     const t = i / count;
                     const angle = t * Math.PI * 2;
-                    let speed = 2.2 + Math.random() * 4.8;
+                    let speed = (3.0 + Math.random() * 6.4) * 1.0;
 
                     // Sacred geometry & chrysanthemum radial modulation
                     if (style === 'sacredRing') {
                         const petalWave = 1 + 0.45 * Math.cos(angle * (folds / 2));
-                        speed = (3.4 + (i % 3) * 1.35) * petalWave;
+                        speed = (4.6 + (i % 3) * 1.8) * petalWave;
                     } else if (style === 'chrysanthemum') {
-                        speed = 2.0 + Math.abs(Math.sin(angle * (folds / 4))) * 4.5 + Math.random() * 1.2;
+                        speed = 2.8 + Math.abs(Math.sin(angle * (folds / 4))) * 6.0 + Math.random() * 1.6;
                     }
 
                     fwSparks.push({
@@ -1297,8 +1445,8 @@
                         gravity: style === 'willow' ? 0.085 : 0.048,
                         alpha: 1.0,
                         decay: style === 'willow' ? (0.008 + Math.random() * 0.007) : (0.012 + Math.random() * 0.012),
-                        colorRatio: (baseRatio + t * 0.35) % 1,
-                        size: style === 'willow' ? 2.2 : (1.8 + Math.random() * 1.8),
+                        colorRatio: i % 4 === 0 ? accentRatio : (baseRatio + t * 0.55) % 1,
+                        size: style === 'willow' ? 2.6 : (2.2 + Math.random() * 2.2),
                         shimmer: Math.random() > 0.45
                     });
                 }
@@ -1352,6 +1500,9 @@
              * MODE 1: KALEIDOSCOPE
              * Mirrored radial wedges with Lissajous ribbons and floating geometric shards
              */
+            // Lower base lightness keeps colour channels from clipping to white under additive blending
+            const KALEIDO_LIGHT_OFFSET = -12;
+
             function renderKaleidoscope() {
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.fillStyle = 'rgba(3, 1, 8, 0.14)';
@@ -1378,6 +1529,10 @@
                     }
                 }
 
+                // Additive blending sums every overlapping stroke, so dim each one as wedge x ribbon count grows
+                const densityScale = Math.min(1, Math.sqrt(36 / Math.max(1, folds * state.complexity)));
+                const hubFadeRadius = Math.min(width, height) * 0.28;
+
                 for (let s = 0; s < folds; s++) {
                     ctx.save();
                     ctx.translate(centerX, centerY);
@@ -1400,7 +1555,16 @@
                             baseR * 1.05, wave2,
                             baseR * 1.25, Math.sin(state.time + c) * (26 + audioHigh * 25)
                         );
-                        ctx.strokeStyle = getDynamicColor(ratio, Math.min(0.85, 0.32 + audioHigh * 0.25), 10 + audioBass * 18);
+                        // Ribbons fade in from transparent at the hub: every wedge starts near the centre, so
+                        // additive blending there would otherwise sum to white and wash out the colour.
+                        const ribbonHue = ratio + s / state.symmetry * 0.5 + state.time * 0.03;
+                        const ribbonGrad = ctx.createLinearGradient(baseR * 0.35, 0, baseR * 1.25, 0);
+                        const ribbonAlpha = Math.min(0.85, 0.32 + audioHigh * 0.25) * densityScale;
+                        ribbonGrad.addColorStop(0, getMultiColor(ribbonHue, 0, KALEIDO_LIGHT_OFFSET));
+                        ribbonGrad.addColorStop(0.3, getMultiColor(ribbonHue, ribbonAlpha * 0.15, KALEIDO_LIGHT_OFFSET));
+                        ribbonGrad.addColorStop(0.8, getMultiColor(ribbonHue, ribbonAlpha, KALEIDO_LIGHT_OFFSET + audioBass * 8));
+                        ribbonGrad.addColorStop(1, getMultiColor(ribbonHue, ribbonAlpha, KALEIDO_LIGHT_OFFSET + audioBass * 8));
+                        ctx.strokeStyle = ribbonGrad;
                         ctx.lineWidth = 1.6 + (1 - ratio) * 2.2 + audioBass * 2.4;
                         ctx.stroke();
                     }
@@ -1408,7 +1572,7 @@
                     // Mirrored geometric particles
                     for (let i = 0; i < kParticles.length; i++) {
                         const p = kParticles[i];
-                        const lifeAlpha = Math.sin((p.life / p.maxLife) * Math.PI) * 0.52;
+                        const lifeAlpha = Math.sin((p.life / p.maxLife) * Math.PI) * 0.52 * densityScale * Math.min(1, p.r / hubFadeRadius);
                         if (lifeAlpha <= 0.01) continue;
 
                         const px = Math.cos(p.theta) * (p.r * (1 + audioBass * 0.14));
@@ -1418,8 +1582,8 @@
                         ctx.translate(px, py);
                         ctx.rotate(p.rot);
                         ctx.scale(1 + audioBass * 0.35, 1 + audioBass * 0.35);
-                        ctx.fillStyle = getDynamicColor(p.colorRatio, lifeAlpha, 14 + audioHigh * 16);
-                        ctx.strokeStyle = getDynamicColor((p.colorRatio + 0.15) % 1, lifeAlpha * 1.2, 24);
+                        ctx.fillStyle = getMultiColor(p.colorRatio, lifeAlpha, KALEIDO_LIGHT_OFFSET + audioHigh * 10);
+                        ctx.strokeStyle = getMultiColor(p.colorRatio + 0.25, lifeAlpha * 1.2, KALEIDO_LIGHT_OFFSET + 8);
                         ctx.lineWidth = 1.1;
 
                         ctx.beginPath();
@@ -1584,7 +1748,22 @@
              * MODE 3: MANDALA WEAVER
              * Interactive N-fold radial light painting persisted onto mandalaCanvas
              */
-            function paintMandalaStroke(x0, y0, x1, y1) {
+            // Lower base lightness keeps colour channels from clipping to white under additive blending
+            const MANDALA_LIGHT_OFFSET = -12;
+
+            // Greyscale mandala brush: lightness oscillates smoothly between dark grey and near-white
+            const GREY_MIN_LIGHT = 32;
+            const GREY_MAX_LIGHT = 86;
+            function getGreyColor(ratio, alpha) {
+                const wave = 0.5 - 0.5 * Math.cos(ratio * Math.PI * 2);
+                const light = GREY_MIN_LIGHT + wave * (GREY_MAX_LIGHT - GREY_MIN_LIGHT);
+                return `hsla(0, 0%, ${light.toFixed(1)}%, ${alpha})`;
+            }
+            function getMandalaColor(ratio, alpha, lightnessBoost) {
+                return state.mandalaGrey ? getGreyColor(ratio, alpha) : getMultiColor(ratio, alpha, lightnessBoost);
+            }
+
+            function paintMandalaStroke(x0, y0, x1, y1, mCtx = mandalaCtxUser) {
                 const folds = state.symmetry;
                 const sector = (Math.PI * 2) / folds;
                 const dx0 = x0 - centerX;
@@ -1594,6 +1773,12 @@
 
                 const brushSize = 1.8 + state.complexity * 0.45;
                 const colorRatio = ((state.time * 0.14) + Math.hypot(dx1, dy1) / Math.max(width, height)) % 1;
+
+                // Additive blending sums every wedge and mirror stroke, worst near the hub where they
+                // converge: dim with fold count, dim further toward the centre, and use a darker base.
+                const density = Math.min(1, Math.sqrt(8 / folds));
+                const hubFade = 0.25 + 0.75 * Math.min(1, Math.hypot(dx1, dy1) / (Math.min(width, height) * 0.22));
+                const strokeAlpha = density * hubFade;
 
                 mCtx.save();
                 mCtx.globalCompositeOperation = 'lighter';
@@ -1606,7 +1791,7 @@
                     mCtx.rotate(i * sector);
 
                     // Direct symmetrical stroke
-                    mCtx.strokeStyle = getDynamicColor(colorRatio, 0.65, 16);
+                    mCtx.strokeStyle = getMandalaColor(colorRatio + i / folds * 0.5, 0.65 * strokeAlpha, MANDALA_LIGHT_OFFSET);
                     mCtx.lineWidth = brushSize;
                     mCtx.beginPath();
                     mCtx.moveTo(dx0, dy0);
@@ -1615,7 +1800,7 @@
 
                     // Mirrored reflection stroke within wedge
                     mCtx.scale(1, -1);
-                    mCtx.strokeStyle = getDynamicColor((colorRatio + 0.12) % 1, 0.55, 22);
+                    mCtx.strokeStyle = getMandalaColor(colorRatio + i / folds * 0.5 + 0.33, 0.55 * strokeAlpha, MANDALA_LIGHT_OFFSET + 6);
                     mCtx.lineWidth = brushSize * 0.8;
                     mCtx.beginPath();
                     mCtx.moveTo(dx0, dy0);
@@ -1627,10 +1812,39 @@
                 mCtx.restore();
             }
 
-            function renderMandalaMode() {
+            // Self-drawing brush: a slowly drifting Lissajous/rose path painted with the same N-fold brush
+            let autoBrush = null;
+            function stepAutoMandala(dt) {
+                // Fade the auto layer so it never saturates to white
+                aCtx.save();
+                aCtx.globalCompositeOperation = 'destination-out';
+                aCtx.fillStyle = 'rgba(0,0,0,0.018)';
+                aCtx.fillRect(0, 0, width, height);
+                aCtx.restore();
+
+                if (!state.mandalaAuto || state.pointer.isDown) { autoBrush = null; return; }
+
+                const t = state.time;
+                const R = Math.min(width, height) * 0.46;
+                const petals = 2 + Math.floor(state.complexity / 2);
+                const r = R * (0.18 + 0.82 * Math.abs(Math.sin(t * 0.21 + Math.sin(t * 0.07) * 1.6)))
+                        * (0.75 + 0.25 * Math.cos(t * 0.9 * petals * 0.35));
+                const a = t * 0.55 + Math.sin(t * 0.33) * 1.2;
+                const nx = centerX + Math.cos(a) * r;
+                const ny = centerY + Math.sin(a) * r;
+                if (autoBrush) {
+                    // Sub-step so fast brush motion stays a continuous line
+                    paintMandalaStroke(autoBrush.x, autoBrush.y, nx, ny, aCtx);
+                }
+                autoBrush = { x: nx, y: ny };
+            }
+
+            function renderMandalaMode(dt) {
+                stepAutoMandala(dt);
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.clearRect(0, 0, width, height);
                 ctx.drawImage(mandalaCanvas, 0, 0, width, height);
+                ctx.drawImage(autoCanvas, 0, 0, width, height);
 
                 // Subtle rotating guide rings & live cursor reticle preview
                 ctx.save();
@@ -1789,7 +2003,7 @@
 
             /**
              * MODE 6: VOLUMETRIC LASER LIGHTS
-             * Liquid-sky laser fans, atmospheric haze & mid-air diffraction tunnels
+             * Liquid-sky laser fans & atmospheric haze
              */
             function renderLaserLights() {
                 ctx.globalCompositeOperation = 'source-over';
@@ -1832,27 +2046,6 @@
                         ctx.stroke();
                     }
                 }
-
-                // Mid-air holographic diffraction tunnel at focal convergence
-                ctx.save();
-                ctx.translate(targetX, targetY);
-                ctx.rotate(state.time * 0.55);
-                const audioLaserBoost = state.audioReactive.bass * 0.14 + state.audioReactive.high * 0.08;
-                const tunnelRadius = Math.min(width, height) * (0.14 + state.laserPulse * 0.12 + audioLaserBoost);
-                ctx.strokeStyle = getDynamicColor((state.time * 0.2) % 1, Math.min(1, 0.55 + state.laserPulse * 0.35 + state.audioReactive.high * 0.3), 24);
-                ctx.lineWidth = 1.8 + state.audioReactive.bass * 2.5;
-                ctx.beginPath();
-                for (let i = 0; i <= beamCount; i++) {
-                    const a = (i / beamCount) * Math.PI * 2;
-                    const rMod = tunnelRadius * (0.82 + (0.25 + state.audioReactive.mid * 0.25) * Math.sin(a * 4 + state.time * 3));
-                    const px = Math.cos(a) * rMod;
-                    const py = Math.sin(a) * rMod;
-                    if (i === 0) ctx.moveTo(px, py);
-                    else ctx.lineTo(px, py);
-                }
-                ctx.closePath();
-                ctx.stroke();
-                ctx.restore();
             }
 
             /**
@@ -1865,10 +2058,12 @@
                 ctx.fillRect(0, 0, width, height);
 
                 state.fireworkTimer += dt * state.speed;
-                const launchInterval = Math.max(0.45, 1.45 - state.complexity * 0.08);
+                const launchInterval = Math.max(0.14, 0.5 - state.complexity * 0.03);
                 if (state.fireworkTimer >= launchInterval) {
                     state.fireworkTimer = 0;
-                    launchFirework();
+                    // Occasional double/triple salvo for a denser sky
+                    const salvo = Math.random() < 0.3 ? (Math.random() < 0.4 ? 3 : 2) : 1;
+                    for (let k = 0; k < salvo; k++) launchFirework();
                 }
 
                 ctx.globalCompositeOperation = 'lighter';
@@ -1947,6 +2142,106 @@
                     ctx.stroke();
                 }
                 ctx.restore();
+            }
+
+            /**
+             * MODES 10 & 12: PLASMA and MELTING (WebGL2 full-screen fragment shaders)
+             */
+            function renderShaderFx(prog, isMelting = false) {
+                if (!gl || !prog) return;
+                ctx.clearRect(0, 0, width, height);
+
+                const pal = PALETTES[state.palette];
+                const shiftNorm = (state.autoHueShift ? state.hueOffset : 0) / 360;
+                gl.useProgram(prog);
+
+                const posLoc = gl.getAttribLocation(prog, 'a_pos');
+                gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+                gl.enableVertexAttribArray(posLoc);
+                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_res'), glCanvas.width, glCanvas.height);
+                // Melting ignores raw audio for motion: steady clock, click-only pulse, fixed complexity.
+                // Sound only drives the smoothed u_audio pattern blend.
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_time'), isMelting ? state.meltTime : state.time);
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_pointer'), state.pointer.normX, -state.pointer.normY);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_pulse'), isMelting ? state.fxPulse : Math.max(state.fxPulse, state.audioReactive.bass * 1.1));
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_audio'), isMelting ? state.meltAudio : 0);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_symmetry'), state.symmetry);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_complexity'), state.complexity + (isMelting ? 0 : state.audioReactive.mid * 3.0));
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_hueShift'), shiftNorm);
+                gl.uniform3f(
+                    gl.getUniformLocation(prog, 'u_paletteInfo'),
+                    pal.baseHue / 360,
+                    Math.max(pal.spread, MULTI_MIN_SWEEP) / 360,
+                    pal.sat / 100
+                );
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+
+            /**
+             * MODE 11: HYPERSPACE (2D starfield jump)
+             * Stars stream out of a pointer-steered vanishing point as light-speed streaks
+             */
+            const HYPER_STAR_MAX = 900;
+            const hyperStars = [];
+            function respawnHyperStar(star, randomDepth) {
+                // Keep a small hole around the vanishing point so stars do not pile up at the centre
+                let x, y;
+                do {
+                    x = Math.random() * 2 - 1;
+                    y = Math.random() * 2 - 1;
+                } while (x * x + y * y < 0.02);
+                star.x = x;
+                star.y = y;
+                star.z = randomDepth ? 0.05 + Math.random() * 0.95 : 1;
+                star.colorRatio = Math.random();
+                return star;
+            }
+            for (let i = 0; i < HYPER_STAR_MAX; i++) {
+                hyperStars.push(respawnHyperStar({}, true));
+            }
+
+            function renderHyperspace(dt) {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = 'rgba(3, 1, 8, 0.28)';
+                ctx.fillRect(0, 0, width, height);
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.lineCap = 'round';
+
+                const warp = state.fxPulse + state.audioReactive.bass * 0.9;
+                const vx = centerX + state.pointer.normX * width * 0.12;
+                const vy = centerY + state.pointer.normY * height * 0.12;
+                const focal = Math.max(width, height) * 0.25;
+                const advance = (0.28 + warp * 1.1) * state.speed * dt;
+                const streak = advance * (2.5 + warp * 10) + 0.004;
+                const count = Math.min(HYPER_STAR_MAX, 150 + state.complexity * 60);
+
+                for (let i = 0; i < count; i++) {
+                    const st = hyperStars[i];
+                    st.z -= advance;
+                    const x1 = vx + (st.x / Math.max(st.z, 0.02)) * focal;
+                    const y1 = vy + (st.y / Math.max(st.z, 0.02)) * focal;
+                    if (st.z <= 0.02 || x1 < -40 || x1 > width + 40 || y1 < -40 || y1 > height + 40) {
+                        respawnHyperStar(st, false);
+                        continue;
+                    }
+                    const z0 = Math.min(1, st.z + streak);
+                    const x0 = vx + (st.x / z0) * focal;
+                    const y0 = vy + (st.y / z0) * focal;
+                    const near = 1 - st.z;
+
+                    const starAlpha = Math.min(1, near * 1.1 + 0.1) * 0.9;
+                    // Greyscale: each star keeps a fixed shade from dim grey to white
+                    ctx.strokeStyle = state.hyperGrey
+                        ? `hsla(0, 0%, ${(45 + st.colorRatio * 50).toFixed(1)}%, ${starAlpha})`
+                        : getMultiColor(st.colorRatio, starAlpha, -6);
+                    ctx.lineWidth = 0.4 + near * 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(x0, y0);
+                    ctx.lineTo(x1, y1);
+                    ctx.stroke();
+                }
             }
 
             /**
@@ -2123,6 +2418,20 @@
 
                 processAudioReactivity(dt);
 
+                // Click/beat surge decays; holding the pointer keeps Plasma, Hyperspace and Melting surging
+                state.fxPulse *= 0.94;
+                if (state.pointer.isDown && (state.mode === 'plasma' || state.mode === 'hyperspace' || state.mode === 'melting')) {
+                    state.fxPulse = Math.max(state.fxPulse, 0.8);
+                }
+
+                // Melting: constant-speed clock plus a slow-attack/slow-release audio level (no per-frame jitter)
+                state.meltTime += dt * state.speed;
+                const meltTarget = state.audioReactive.active
+                    ? Math.min(1, state.audioReactive.bass * 0.6 + state.audioReactive.mid * 0.4)
+                    : 0;
+                const meltRate = meltTarget > state.meltAudio ? 2.0 : 0.8;
+                state.meltAudio += (meltTarget - state.meltAudio) * Math.min(1, dt * meltRate);
+
                 const effectiveSpeed = state.speed * (1 + state.audioReactive.energy * 0.65);
                 state.time += dt * effectiveSpeed;
                 if (state.autoHueShift) {
@@ -2136,7 +2445,7 @@
                     renderSacredYantra();
                     renderCursorEchoes();
                 } else if (state.mode === 'mandala') {
-                    renderMandalaMode();
+                    renderMandalaMode(dt);
                     renderCursorEchoes();
                 } else if (state.mode === 'lavalamp') {
                     renderLavaLamp();
@@ -2153,6 +2462,12 @@
                 } else if (state.mode === 'tracers') {
                     renderTracersPareidolia();
                     renderCursorEchoes();
+                } else if (state.mode === 'plasma') {
+                    renderShaderFx(glPrograms.plasma);
+                } else if (state.mode === 'hyperspace') {
+                    renderHyperspace(dt);
+                } else if (state.mode === 'melting') {
+                    renderShaderFx(glPrograms.melting, true);
                 }
 
                 updateAudioModulation();
@@ -2198,7 +2513,7 @@
                 }
 
                 const now = performance.now();
-                if (dist > 14 && now - lastEchoTime > 85 && state.mode !== 'mandelbrot' && state.mode !== 'lavalamp' && state.mode !== 'cev') {
+                if (dist > 14 && now - lastEchoTime > 85 && state.mode !== 'mandelbrot' && state.mode !== 'lavalamp' && state.mode !== 'cev' && state.mode !== 'plasma' && state.mode !== 'hyperspace' && state.mode !== 'melting') {
                     spawnEcho(clientX, clientY);
                     lastEchoTime = now;
                 }
@@ -2235,6 +2550,8 @@
                     state.cevPulse = 1.0;
                 } else if (state.mode === 'tracers') {
                     spawnEcho(e.clientX, e.clientY);
+                } else if (state.mode === 'plasma' || state.mode === 'hyperspace' || state.mode === 'melting') {
+                    state.fxPulse = 1.0;
                 }
             });
 
@@ -2312,6 +2629,9 @@
             const modeSubtitle = document.getElementById('modeSubtitle');
 
             const clearCanvasBtn = document.getElementById('clearCanvasBtn');
+            const autoWeaveBtn = document.getElementById('autoWeaveBtn');
+            const mandalaColorBtn = document.getElementById('mandalaColorBtn');
+            const hyperColorBtn = document.getElementById('hyperColorBtn');
             const newFractalGenBtn = document.getElementById('newFractalGenBtn');
             const juliaMorphBtn = document.getElementById('juliaMorphBtn');
             const resetFractalBtn = document.getElementById('resetFractalBtn');
@@ -2322,13 +2642,16 @@
             const MODE_CONFIG = {
                 kaleidoscope: { label: 'Kaleidoscope Mode', hint: null },
                 yantra:       { label: 'Sacred Yantra Mode', hint: null },
-                mandala:      { label: 'Interactive Mandala Weaver', hint: 'Drag cursor or touch to weave light' },
+                mandala:      { label: 'Interactive Mandala Weaver', hint: 'Weaves itself • Drag to add your own' },
                 lavalamp:     { label: 'Viscous Lava Lamp Mode', hint: null },
                 mandelbrot:   { label: 'Fractal Art Synthesizer', hint: 'Click anywhere for new generation • Drag/scroll to explore' },
                 lasers:       { label: 'Volumetric Laser Show', hint: null },
                 fireworks:    { label: 'Cosmic Fireworks Mode', hint: 'Click or drag anywhere to launch' },
                 cev:          { label: 'Closed-Eye Visuals (Phosphenes)', hint: 'Hold press for phosphene bloom • Switch Klüver forms' },
-                tracers:      { label: 'Tracers & Pareidolia Field', hint: 'Move cursor to weave trails & bilateral visages' }
+                tracers:      { label: 'Tracers & Pareidolia Field', hint: 'Move cursor to weave trails & bilateral visages' },
+                plasma:       { label: 'Plasma Field', hint: 'Move cursor to ripple the plasma • Click or hold to surge' },
+                hyperspace:   { label: 'Hyperspace Jump', hint: 'Move to steer • Click or hold to engage hyperdrive' },
+                melting:      { label: 'Melting Reality', hint: 'Move cursor to heat the melt • Click or hold to surge' }
             };
 
             function updateContextBar(selectedMode) {
@@ -2340,7 +2663,7 @@
                 }
 
                 // Hide all specific buttons first
-                [clearCanvasBtn, newFractalGenBtn, juliaMorphBtn, resetFractalBtn, launchBurstBtn, cevLatticeBtn, tracerMirrorBtn].forEach(el => el.classList.add('hidden'));
+                [clearCanvasBtn, autoWeaveBtn, mandalaColorBtn, hyperColorBtn, newFractalGenBtn, juliaMorphBtn, resetFractalBtn, launchBurstBtn, cevLatticeBtn, tracerMirrorBtn].forEach(el => el.classList.add('hidden'));
 
                 if (!cfg.hint) {
                     contextActionsBar.classList.add('hidden');
@@ -2354,6 +2677,8 @@
 
                 if (selectedMode === 'mandala') {
                     clearCanvasBtn.classList.remove('hidden');
+                    autoWeaveBtn.classList.remove('hidden');
+                    mandalaColorBtn.classList.remove('hidden');
                 } else if (selectedMode === 'mandelbrot') {
                     newFractalGenBtn.classList.remove('hidden');
                     juliaMorphBtn.classList.remove('hidden');
@@ -2364,6 +2689,8 @@
                     cevLatticeBtn.classList.remove('hidden');
                 } else if (selectedMode === 'tracers') {
                     tracerMirrorBtn.classList.remove('hidden');
+                } else if (selectedMode === 'hyperspace') {
+                    hyperColorBtn.classList.remove('hidden');
                 }
             }
 
@@ -2373,7 +2700,7 @@
                     state.mode = selectedMode;
 
                     // Toggle WebGL canvas visibility for GPU shader modes
-                    const usesWebGL = selectedMode === 'lavalamp' || selectedMode === 'mandelbrot' || selectedMode === 'cev';
+                    const usesWebGL = selectedMode === 'lavalamp' || selectedMode === 'mandelbrot' || selectedMode === 'cev' || selectedMode === 'plasma' || selectedMode === 'melting';
                     if (usesWebGL && gl) {
                         glCanvas.classList.remove('hidden');
                     } else {
@@ -2398,10 +2725,26 @@
                 });
             });
 
+            autoWeaveBtn.addEventListener('click', () => {
+                state.mandalaAuto = !state.mandalaAuto;
+                autoWeaveBtn.textContent = state.mandalaAuto ? 'Auto Weave: On' : 'Auto Weave: Off';
+            });
+
+            mandalaColorBtn.addEventListener('click', () => {
+                state.mandalaGrey = !state.mandalaGrey;
+                mandalaColorBtn.textContent = state.mandalaGrey ? 'Color: Greyscale' : 'Color: Multi';
+            });
+
+            hyperColorBtn.addEventListener('click', () => {
+                state.hyperGrey = !state.hyperGrey;
+                hyperColorBtn.textContent = state.hyperGrey ? 'Color: Greyscale' : 'Color: Multi';
+            });
+
             // Clear Mandala Buffer
             clearCanvasBtn.addEventListener('click', () => {
                 mCtx.fillStyle = '#030108';
                 mCtx.fillRect(0, 0, width, height);
+                aCtx.clearRect(0, 0, width, height);
                 showToast('Mandala Canvas Cleared');
             });
 
