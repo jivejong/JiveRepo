@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Theremin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --amber-glow: #ff9d00;
+            --cyan-glow: #00f0ff;
+            --wood-dark: #2a1810;
+            --wood-light: #4a2c1d;
+            --panel-bg: #111317;
+            --panel-surface: #191c22;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090a0d;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-display {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Classic Moog-inspired Walnut Wood Side Cheeks */
+        .wood-panel {
+            background: repeating-linear-gradient(
+                90deg,
+                #2d1911 0px,
+                #3b2217 4px,
+                #26140d 8px,
+                #331d14 14px
+            );
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.85);
+            border: 1px solid #4e2f20;
+        }
+
+        /* Brushed Dark Anodized Aluminum Chassis */
+        .synth-chassis {
+            background: linear-gradient(180deg, #1b1e24 0%, #111317 100%);
+            box-shadow: 
+                0 25px 60px -15px rgba(0, 0, 0, 0.9),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #0a0c0f;
+            border: 1px solid #2b303b;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f8fafc, #94a3b8);
+            border: 2px solid #0f172a;
+            margin-top: -6px;
+            box-shadow: 0 0 8px rgba(255, 157, 0, 0.5);
+            transition: transform 0.1s ease, box-shadow 0.15s ease;
+        }
+
+        input[type="range"]:hover::-webkit-slider-thumb {
+            transform: scale(1.15);
+            box-shadow: 0 0 12px var(--amber-glow);
+        }
+
+        /* Chrome Antenna Shine */
+        .chrome-rod {
+            background: linear-gradient(90deg, #64748b 0%, #f8fafc 35%, #cbd5e1 60%, #475569 100%);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+
+        .chrome-loop {
+            border: 6px solid #cbd5e1;
+            box-shadow: 
+                inset 0 2px 4px rgba(255,255,255,0.8),
+                0 0 15px rgba(255, 157, 0, 0.25);
+        }
+
+        /* CRT / Oscilloscope Scanline Overlay */
+        .crt-grid {
+            background-size: 24px 24px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+        }
+
+        /* Power Indicator Glow */
+        .led-on {
+            background-color: #ff9d00;
+            box-shadow: 0 0 10px #ff9d00, 0 0 22px #ff5500;
+        }
+        .led-off {
+            background-color: #3f2212;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* Interactive Field Cursor */
+        .theremin-field {
+            touch-action: none;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 md:p-6">
+
+    <!-- Main Synthesizer Unit -->
+    <div class="w-full max-w-6xl rounded-2xl overflow-hidden flex flex-col lg:flex-row synth-chassis border border-slate-800">
+        
+        <!-- Left Walnut Side Cheek (Desktop) -->
+        <div class="hidden lg:block w-6 wood-panel shrink-0"></div>
+
+        <!-- Center Main Console -->
+        <div class="flex-1 flex flex-col p-4 sm:p-6 gap-5">
+            
+            <!-- Top Header & Power Bar -->
+            <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800/90">
+                <div class="flex items-center gap-3">
+                    <!-- Power Toggle Button -->
+                    <button id="powerBtn" class="group relative flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-all active:scale-95 shadow-lg">
+                        <span id="powerLed" class="w-3 h-3 rounded-full led-off transition-all duration-300"></span>
+                        <span id="powerLabel" class="font-display text-xs sm:text-sm font-bold tracking-wider text-slate-300 group-hover:text-white">POWER OFF</span>
+                    </button>
+
+                    <div>
+                        <h1 class="font-display text-lg sm:text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-300 to-cyan-300">
+                            VIRTUAL THEREMIN
+                        </h1>
+                        <p class="text-[11px] font-mono-tech tracking-widest text-slate-400 uppercase">Model 1920-X // Dual-Antenna Heterodyne Synth</p>
+                    </div>
+                </div>
+
+                <!-- Live Digital Readouts -->
+                <div class="flex items-center gap-2 sm:gap-3 bg-black/60 px-3 py-2 rounded-xl border border-slate-800/80 shadow-inner">
+                    <div class="text-center px-2 border-r border-slate-800">
+                        <div class="text-[10px] font-mono-tech text-slate-500 uppercase">Pitch</div>
+                        <div id="freqDisplay" class="font-mono-tech text-sm sm:text-base font-semibold text-cyan-400 w-20">--- Hz</div>
+                    </div>
+                    <div class="text-center px-2 border-r border-slate-800">
+                        <div class="text-[10px] font-mono-tech text-slate-500 uppercase">Note</div>
+                        <div id="noteDisplay" class="font-display text-sm sm:text-base font-bold text-amber-400 w-12">--</div>
+                    </div>
+                    <div class="text-center px-2">
+                        <div class="text-[10px] font-mono-tech text-slate-500 uppercase">Gain</div>
+                        <div id="volDisplay" class="font-mono-tech text-sm sm:text-base font-semibold text-emerald-400 w-12">0%</div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Interactive Electromagnetic Field & Visual Antennas -->
+            <div class="relative rounded-2xl bg-[#07090c] border border-slate-800 overflow-hidden shadow-2xl">
+                
+                <!-- Top Note Scale Guide Bar -->
+                <div id="noteMarkersContainer" class="relative h-7 bg-slate-950/90 border-b border-slate-800/80 flex items-center overflow-hidden">
+                    <!-- Note markers injected via JS -->
+                </div>
+
+                <!-- Main Performance Field -->
+                <div id="thereminField" class="theremin-field relative w-full h-[320px] sm:h-[380px] crt-grid flex items-center justify-center">
+                    
+                    <!-- Real-time Oscilloscope Canvas -->
+                    <canvas id="scopeCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+                    <!-- Left Virtual Volume Loop Antenna -->
+                    <div class="absolute left-3 sm:left-6 bottom-6 flex flex-col items-center pointer-events-none z-10">
+                        <div id="volAntennaGlow" class="relative w-16 h-10 sm:w-24 sm:h-12 rounded-full chrome-loop transition-all duration-75 flex items-center justify-center">
+                            <div class="w-full h-full rounded-full bg-amber-500/0 transition-all duration-75" id="volAura"></div>
+                        </div>
+                        <div class="w-2 h-8 chrome-rod rounded-b"></div>
+                        <span class="mt-1.5 px-2 py-0.5 rounded bg-black/70 border border-slate-800 text-[10px] font-mono-tech text-amber-400/90 tracking-wider uppercase">
+                            Vol Loop (Y)
+                        </span>
+                    </div>
+
+                    <!-- Right Virtual Vertical Pitch Rod Antenna -->
+                    <div class="absolute right-4 sm:right-8 top-4 bottom-4 flex flex-col items-center justify-end pointer-events-none z-10">
+                        <div id="pitchAntennaGlow" class="relative w-2.5 sm:w-3 flex-1 rounded-t-full chrome-rod transition-all duration-75">
+                            <div id="pitchAura" class="absolute -inset-2 rounded-full bg-cyan-400/0 blur-md transition-all duration-75"></div>
+                        </div>
+                        <div class="w-6 h-3 rounded-t bg-slate-700 border-t border-slate-500"></div>
+                        <span class="mt-1.5 px-2 py-0.5 rounded bg-black/70 border border-slate-800 text-[10px] font-mono-tech text-cyan-400/90 tracking-wider uppercase">
+                            Pitch Rod (X)
+                        </span>
+                    </div>
+
+                    <!-- Hand / Electromagnetic Field Reticle -->
+                    <div id="handReticle" class="hidden absolute pointer-events-none z-20 -translate-x-1/2 -translate-y-1/2">
+                        <div id="reticleOuter" class="w-16 h-16 rounded-full border border-cyan-400/60 flex items-center justify-center transition-transform duration-75">
+                            <div id="reticleInner" class="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_15px_#ff9d00]"></div>
+                        </div>
+                    </div>
+
+                    <!-- Startup / Standby Prompt Overlay -->
+                    <div id="standbyOverlay" class="z-30 flex flex-col items-center text-center p-6 max-w-md bg-slate-950/85 backdrop-blur-md rounded-2xl border border-slate-800 shadow-2xl">
+                        <div class="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/40 flex items-center justify-center mb-3 text-amber-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </div>
+                        <h2 class="font-display text-base sm:text-lg font-bold text-white tracking-wide mb-1">INITIALIZE OSCILLATORS</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mb-4 leading-relaxed">
+                            Click below to energize the vacuum tubes. Move your cursor <span class="text-cyan-400 font-medium">Left/Right</span> for pitch and <span class="text-amber-400 font-medium">Up/Down</span> for volume.
+                        </p>
+                        <button id="startOverlayBtn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-wider shadow-lg shadow-amber-500/25 transition-all active:scale-95">
+                            ENERGIZE THEREMIN
+                        </button>
+                    </div>
+
+                    <!-- Subtle Axis Watermark Guides -->
+                    <div class="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none text-[10px] font-mono-tech text-slate-500/70 tracking-widest uppercase">
+                        &larr; Lower Pitch &nbsp;&bull;&nbsp; Higher Pitch &rarr;
+                    </div>
+                    <div class="absolute left-2 top-3 pointer-events-none text-[10px] font-mono-tech text-slate-500/70 tracking-widest uppercase">
+                        &uarr; Louder &nbsp;/&nbsp; &darr; Mute
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Deck (Waveforms, Scale Quantizer, Vibrato, Space Delay/Reverb) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                
+                <!-- Module 1: Oscillator Waveform -->
+                <div class="p-4 rounded-xl bg-[#15181e] border border-slate-800/90 flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display text-xs font-bold tracking-wider text-amber-400 uppercase">1. Oscillator</span>
+                        <span id="waveBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">SINE</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2" id="waveformGroup">
+                        <button data-wave="sine" class="wave-btn active-wave flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-mono-tech border transition-all bg-amber-500/20 border-amber-500 text-amber-300">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 5-6 5 0"/></svg>
+                            Sine
+                        </button>
+                        <button data-wave="triangle" class="wave-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-mono-tech border transition-all bg-slate-900/80 border-slate-700/80 text-slate-400 hover:text-slate-200">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12l5-7 10 14 5-7"/></svg>
+                            Triangle
+                        </button>
+                        <button data-wave="sawtooth" class="wave-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-mono-tech font-semibold border transition-all bg-slate-900/90 border-amber-500/40 text-amber-200/90 hover:border-amber-400 hover:text-amber-200 shadow-[inset_0_0_10px_rgba(245,158,11,0.08)]">
+                            <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 17L12 6v11L22 6"/></svg>
+                            Saw
+                        </button>
+                        <button data-wave="square" class="wave-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-mono-tech border transition-all bg-slate-900/80 border-slate-700/80 text-slate-400 hover:text-slate-200">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16V8h6v8h8V8h6v8"/></svg>
+                            Square
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Module 2: Pitch & Scale Quantizer -->
+                <div class="p-4 rounded-xl bg-[#15181e] border border-slate-800/90 flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display text-xs font-bold tracking-wider text-cyan-400 uppercase">2. Pitch Field</span>
+                        <span id="modeBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700">GLIDE</span>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5">
+                        <div>
+                            <label class="flex justify-between text-[11px] font-mono-tech text-slate-400 mb-1">
+                                <span>Quantize Scale</span>
+                            </label>
+                            <select id="scaleSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono-tech text-slate-200 focus:outline-none focus:border-cyan-400">
+                                <option value="continuous">Continuous Glide (Classic)</option>
+                                <option value="chromatic">Chromatic (12-Tone)</option>
+                                <option value="major">C Major (Ionian)</option>
+                                <option value="minor">C Natural Minor</option>
+                                <option value="pentatonic">C Minor Pentatonic</option>
+                                <option value="hirajoshi">Hirajoshi (Sci-Fi / Exotic)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono-tech text-slate-400 mb-1">
+                                <span>Octave Range</span>
+                                <span id="octaveVal" class="text-cyan-300">C3 – C6</span>
+                            </div>
+                            <select id="octaveSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono-tech text-slate-200 focus:outline-none focus:border-cyan-400">
+                                <option value="2">Bass (C2 – C5)</option>
+                                <option value="3" selected>Standard (C3 – C6)</option>
+                                <option value="4">Soprano (C4 – C7)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 3: Vibrato LFO -->
+                <div class="p-4 rounded-xl bg-[#15181e] border border-slate-800/90 flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display text-xs font-bold tracking-wider text-purple-400 uppercase">3. Vibrato LFO</span>
+                        <span id="vibratoStatus" class="text-[10px] font-mono-tech text-slate-400">5.5 Hz</span>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono-tech text-slate-400 mb-1">
+                                <span>Rate (Speed)</span>
+                                <span id="vibRateVal" class="text-slate-200">5.5 Hz</span>
+                            </div>
+                            <input id="vibRate" type="range" min="0.5" max="14" step="0.1" value="5.5" class="w-full">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono-tech text-slate-400 mb-1">
+                                <span>Depth (Width)</span>
+                                <span id="vibDepthVal" class="text-slate-200">12 Hz</span>
+                            </div>
+                            <input id="vibDepth" type="range" min="0" max="45" step="1" value="12" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 4: Cosmic Delay & Reverb -->
+                <div class="p-4 rounded-xl bg-[#15181e] border border-slate-800/90 flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display text-xs font-bold tracking-wider text-emerald-400 uppercase">4. Aether Echo</span>
+                        <button id="holdNoteBtn" class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition-colors" title="Keep sound active when mouse leaves field">
+                            HOLD: OFF
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono-tech text-slate-400 mb-1">
+                                <span>Space Delay Mix</span>
+                                <span id="delayMixVal" class="text-slate-200">35%</span>
+                            </div>
+                            <input id="delayMix" type="range" min="0" max="0.8" step="0.01" value="0.35" class="w-full">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[11px] font-mono-tech text-slate-400 mb-1">
+                                <span>Cosmic Reverb</span>
+                                <span id="reverbMixVal" class="text-slate-200">40%</span>
+                            </div>
+                            <input id="reverbMix" type="range" min="0" max="0.9" step="0.01" value="0.40" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Instructions & Presets -->
+            <footer class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/70 text-xs text-slate-400">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono-tech text-[11px] text-slate-500 uppercase">Quick Presets:</span>
+                    <button data-preset="classic" class="preset-btn px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-mono-tech text-[11px] transition">Classic Clara</button>
+                    <button data-preset="scifi" class="preset-btn px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-mono-tech text-[11px] transition">1950s Sci-Fi</button>
+                    <button data-preset="celestial" class="preset-btn px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-mono-tech text-[11px] transition">Deep Aether</button>
+                </div>
+                <div class="font-mono-tech text-[11px] text-slate-500">
+                    Tip: Touch &amp; drag supported on mobile/tablets
+                </div>
+            </footer>
+
+        </div>
+
+        <!-- Right Walnut Side Cheek (Desktop) -->
+        <div class="hidden lg:block w-6 wood-panel shrink-0"></div>
+    </div>
+
+    <script>
+        /**
+         * Virtual Theremin
+         * Web Audio API Heterodyne-inspired Synthesizer with Visual Oscilloscope
+         */
+        (() => {
+            // --- Audio Context & Nodes ---
+            let audioCtx = null;
+            let isPowered = false;
+            let mainOsc = null;
+            let subOsc = null;
+            let subGain = null;
+            let vcaGain = null;
+            let masterGain = null;
+            let filterNode = null;
+
+            // Vibrato LFO
+            let vibratoOsc = null;
+            let vibratoGain = null;
+
+            // Delay & Reverb Effects
+            let delayNode = null;
+            let delayFeedback = null;
+            let delayWetGain = null;
+            let reverbNode = null;
+            let reverbWetGain = null;
+            let dryGain = null;
+
+            // Visualizer Analyser
+            let analyser = null;
+            let dataArray = null;
+
+            // --- Synth State ---
+            const state = {
+                waveform: 'sine',
+                scale: 'continuous',
+                baseOctave: 3, // C3
+                numOctaves: 3, // 3 octaves span
+                currentFreq: 261.63,
+                currentGain: 0,
+                isPointerInside: false,
+                holdNote: false,
+                normX: 0.5,
+                normY: 0.0,
+                vibRate: 5.5,
+                vibDepth: 12,
+                delayMix: 0.35,
+                reverbMix: 0.40
+            };
+
+            // Musical Scale Intervals (semitones from root C)
+            const SCALES = {
+                continuous: null,
+                chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+                major: [0, 2, 4, 5, 7, 9, 11],
+                minor: [0, 2, 3, 5, 7, 8, 10],
+                pentatonic: [0, 3, 5, 7, 10],
+                hirajoshi: [0, 2, 3, 7, 8]
+            };
+
+            const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+            // --- DOM Elements ---
+            const powerBtn = document.getElementById('powerBtn');
+            const powerLed = document.getElementById('powerLed');
+            const powerLabel = document.getElementById('powerLabel');
+            const startOverlayBtn = document.getElementById('startOverlayBtn');
+            const standbyOverlay = document.getElementById('standbyOverlay');
+
+            const thereminField = document.getElementById('thereminField');
+            const scopeCanvas = document.getElementById('scopeCanvas');
+            const ctx = scopeCanvas.getContext('2d');
+            const noteMarkersContainer = document.getElementById('noteMarkersContainer');
+
+            const handReticle = document.getElementById('handReticle');
+            const reticleOuter = document.getElementById('reticleOuter');
+            const reticleInner = document.getElementById('reticleInner');
+            const volAura = document.getElementById('volAura');
+            const pitchAura = document.getElementById('pitchAura');
+
+            const freqDisplay = document.getElementById('freqDisplay');
+            const noteDisplay = document.getElementById('noteDisplay');
+            const volDisplay = document.getElementById('volDisplay');
+
+            const waveBtns = document.querySelectorAll('.wave-btn');
+            const waveBadge = document.getElementById('waveBadge');
+            const scaleSelect = document.getElementById('scaleSelect');
+            const modeBadge = document.getElementById('modeBadge');
+            const octaveSelect = document.getElementById('octaveSelect');
+            const octaveVal = document.getElementById('octaveVal');
+
+            const vibRateSlider = document.getElementById('vibRate');
+            const vibRateVal = document.getElementById('vibRateVal');
+            const vibratoStatus = document.getElementById('vibratoStatus');
+            const vibDepthSlider = document.getElementById('vibDepth');
+            const vibDepthVal = document.getElementById('vibDepthVal');
+
+            const delayMixSlider = document.getElementById('delayMix');
+            const delayMixVal = document.getElementById('delayMixVal');
+            const reverbMixSlider = document.getElementById('reverbMix');
+            const reverbMixVal = document.getElementById('reverbMixVal');
+            const holdNoteBtn = document.getElementById('holdNoteBtn');
+            const presetBtns = document.querySelectorAll('.preset-btn');
+
+            // --- Audio Initialization & Impulse Response ---
+            function createReverbImpulse(duration = 2.6, decay = 2.4) {
+                const sampleRate = audioCtx.sampleRate;
+                const length = sampleRate * duration;
+                const impulse = audioCtx.createBuffer(2, length, sampleRate);
+                for (let ch = 0; ch < 2; ch++) {
+                    const channelData = impulse.getChannelData(ch);
+                    for (let i = 0; i < length; i++) {
+                        // Exponentially decaying white noise for spacious vintage hall/plate tail
+                        channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                    }
+                }
+                return impulse;
+            }
+
+            function initAudio() {
+                if (audioCtx) return;
+
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+
+                // Main Oscillator
+                mainOsc = audioCtx.createOscillator();
+                mainOsc.type = state.waveform;
+                mainOsc.frequency.value = state.currentFreq;
+
+                // Subtle Sub/Harmonic Oscillator for analog warmth
+                subOsc = audioCtx.createOscillator();
+                subOsc.type = 'sine';
+                subOsc.frequency.value = state.currentFreq * 0.5;
+                subGain = audioCtx.createGain();
+                subGain.gain.value = 0.14;
+
+                // Vibrato LFO -> modulates mainOsc & subOsc frequency
+                vibratoOsc = audioCtx.createOscillator();
+                vibratoOsc.type = 'sine';
+                vibratoOsc.frequency.value = state.vibRate;
+
+                vibratoGain = audioCtx.createGain();
+                vibratoGain.gain.value = state.vibDepth;
+
+                vibratoOsc.connect(vibratoGain);
+                vibratoGain.connect(mainOsc.frequency);
+                vibratoGain.connect(subOsc.frequency);
+
+                // Warm Lowpass Filter to tame harsh harmonics on Saw/Square
+                filterNode = audioCtx.createBiquadFilter();
+                filterNode.type = 'lowpass';
+                filterNode.frequency.value = 3200;
+                filterNode.Q.value = 1.2;
+
+                // VCA (Voltage Controlled Amplifier - controlled by Y-axis)
+                vcaGain = audioCtx.createGain();
+                vcaGain.gain.value = 0.0001;
+
+                // Dry / Wet Effects Routing
+                dryGain = audioCtx.createGain();
+                dryGain.gain.value = 0.85;
+
+                // Stereo-like Tape Delay
+                delayNode = audioCtx.createDelay(2.0);
+                delayNode.delayTime.value = 0.34;
+                delayFeedback = audioCtx.createGain();
+                delayFeedback.gain.value = 0.38;
+                delayWetGain = audioCtx.createGain();
+                delayWetGain.gain.value = state.delayMix;
+
+                delayNode.connect(delayFeedback);
+                delayFeedback.connect(delayNode);
+                delayNode.connect(delayWetGain);
+
+                // Convolver Reverb
+                reverbNode = audioCtx.createConvolver();
+                reverbNode.buffer = createReverbImpulse(2.8, 2.5);
+                reverbWetGain = audioCtx.createGain();
+                reverbWetGain.gain.value = state.reverbMix;
+                reverbNode.connect(reverbWetGain);
+
+                // Master Output & Analyser
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.75;
+
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 2048;
+                analyser.smoothingTimeConstant = 0.85;
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                // Connect Signal Chain
+                mainOsc.connect(filterNode);
+                subOsc.connect(subGain);
+                subGain.connect(filterNode);
+
+                filterNode.connect(vcaGain);
+
+                vcaGain.connect(dryGain);
+                vcaGain.connect(delayNode);
+                vcaGain.connect(reverbNode);
+
+                dryGain.connect(masterGain);
+                delayWetGain.connect(masterGain);
+                reverbWetGain.connect(masterGain);
+
+                masterGain.connect(analyser);
+                analyser.connect(audioCtx.destination);
+
+                // Start Oscillators
+                mainOsc.start();
+                subOsc.start();
+                vibratoOsc.start();
+            }
+
+            function togglePower(forceState = null) {
+                const targetState = forceState !== null ? forceState : !isPowered;
+
+                if (targetState) {
+                    initAudio();
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    isPowered = true;
+                    powerLed.classList.remove('led-off');
+                    powerLed.classList.add('led-on');
+                    powerLabel.textContent = 'POWER ON';
+                    powerLabel.classList.replace('text-slate-300', 'text-amber-400');
+                    standbyOverlay.classList.add('hidden');
+                } else {
+                    isPowered = false;
+                    powerLed.classList.remove('led-on');
+                    powerLed.classList.add('led-off');
+                    powerLabel.textContent = 'POWER OFF';
+                    powerLabel.classList.replace('text-amber-400', 'text-slate-300');
+                    standbyOverlay.classList.remove('hidden');
+                    handReticle.classList.add('hidden');
+                    rampGain(0, 0.08);
+                }
+            }
+
+            // --- Smooth Parameter Ramping (Prevents Clicking/Popping) ---
+            function rampFrequency(freq, timeConstant = 0.025) {
+                if (!audioCtx || !mainOsc) return;
+                const now = audioCtx.currentTime;
+                mainOsc.frequency.cancelScheduledValues(now);
+                mainOsc.frequency.setTargetAtTime(freq, now, timeConstant);
+
+                subOsc.frequency.cancelScheduledValues(now);
+                subOsc.frequency.setTargetAtTime(freq * 0.5, now, timeConstant);
+            }
+
+            // Per-waveform gain trim so harmonically dense Saw/Square waves match Sine/Triangle loudness
+            const WAVE_GAIN_TRIM = {
+                sine: 1.0,
+                triangle: 0.96,
+                sawtooth: 0.72,
+                square: 0.68
+            };
+
+            function rampGain(targetGain, timeConstant = 0.035) {
+                if (!audioCtx || !vcaGain) return;
+                const now = audioCtx.currentTime;
+                const trim = WAVE_GAIN_TRIM[state.waveform] || 1.0;
+                // Exponential-like curve for natural theremin volume response
+                const curvedGain = Math.pow(Math.max(0, Math.min(1, targetGain)), 1.6) * 0.55 * trim;
+                vcaGain.gain.cancelScheduledValues(now);
+                vcaGain.gain.setTargetAtTime(curvedGain, now, timeConstant);
+            }
+
+            // --- Pitch & Musical Note Calculations ---
+            function midiToFreq(midi) {
+                return 440 * Math.pow(2, (midi - 69) / 12);
+            }
+
+            function freqToNoteName(freq) {
+                const midi = Math.round(12 * Math.log2(freq / 440) + 69);
+                const note = NOTE_NAMES[((midi % 12) + 12) % 12];
+                const octave = Math.floor(midi / 12) - 1;
+                return `${note}${octave}`;
+            }
+
+            function calculatePitchFromX(normX) {
+                const startMidi = (state.baseOctave + 1) * 12; // e.g., C3 = MIDI 48
+                const totalSemitones = state.numOctaves * 12;
+                const rawMidi = startMidi + normX * totalSemitones;
+
+                if (state.scale === 'continuous') {
+                    return midiToFreq(rawMidi);
+                }
+
+                // Quantize to selected musical scale
+                const allowedIntervals = SCALES[state.scale];
+                const octaveOffset = Math.floor((rawMidi - startMidi) / 12);
+                const semitoneInOctave = (rawMidi - startMidi) % 12;
+
+                let closestInterval = allowedIntervals[0];
+                let minDiff = 999;
+
+                for (const interval of allowedIntervals) {
+                    const diff = Math.abs(semitoneInOctave - interval);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closestInterval = interval;
+                    }
+                }
+                // Also check next octave's root
+                if (Math.abs(semitoneInOctave - 12) < minDiff) {
+                    closestInterval = 12;
+                }
+
+                const quantizedMidi = startMidi + octaveOffset * 12 + closestInterval;
+                return midiToFreq(quantizedMidi);
+            }
+
+            // --- Render Top Pitch Guide Bar ---
+            function renderNoteMarkers() {
+                noteMarkersContainer.innerHTML = '';
+                const startMidi = (state.baseOctave + 1) * 12;
+                const totalSemitones = state.numOctaves * 12;
+                const allowed = SCALES[state.scale];
+
+                for (let s = 0; s <= totalSemitones; s++) {
+                    const pct = (s / totalSemitones) * 100;
+                    const noteIdx = s % 12;
+                    const noteName = NOTE_NAMES[noteIdx];
+                    const octave = state.baseOctave + Math.floor(s / 12);
+                    const isRoot = noteIdx === 0;
+                    const isInScale = !allowed || allowed.includes(noteIdx);
+
+                    const marker = document.createElement('div');
+                    marker.style.left = `${pct}%`;
+                    marker.className = 'absolute top-0 bottom-0 -translate-x-1/2 flex flex-col items-center justify-end pb-1 pointer-events-none';
+
+                    if (isRoot) {
+                        marker.innerHTML = `
+                            <span class="text-[10px] font-mono-tech font-bold text-amber-400">${noteName}${octave}</span>
+                            <div class="w-0.5 h-2 bg-amber-400"></div>
+                        `;
+                    } else if (isInScale && !noteName.includes('#')) {
+                        marker.innerHTML = `
+                            <span class="text-[9px] font-mono-tech text-slate-400">${noteName}</span>
+                            <div class="w-px h-1.5 bg-slate-600"></div>
+                        `;
+                    } else if (isInScale) {
+                        marker.innerHTML = `
+                            <div class="w-px h-1 bg-cyan-500/50"></div>
+                        `;
+                    }
+                    noteMarkersContainer.appendChild(marker);
+                }
+            }
+
+            // --- Pointer / Mouse Interaction ---
+            function updateThereminFromPointer(clientX, clientY) {
+                const rect = thereminField.getBoundingClientRect();
+                const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+                const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+
+                const normX = x / rect.width;
+                // Y-axis: Top of field = 1.0 (loud), Bottom = 0.0 (silent)
+                const normY = 1 - (y / rect.height);
+
+                state.normX = normX;
+                state.normY = normY;
+                state.currentFreq = calculatePitchFromX(normX);
+                state.currentGain = normY;
+
+                // Update Reticle Position & Glow
+                handReticle.classList.remove('hidden');
+                handReticle.style.left = `${x}px`;
+                handReticle.style.top = `${y}px`;
+
+                const reticleScale = 0.75 + normY * 0.65;
+                reticleOuter.style.transform = `scale(${reticleScale})`;
+                reticleInner.style.opacity = 0.35 + normY * 0.65;
+
+                // Update Antenna Proximity Auras
+                // Closer to right edge (normX -> 1) = stronger cyan glow on Pitch Rod
+                const pitchProximity = Math.pow(normX, 1.5);
+                pitchAura.style.backgroundColor = `rgba(0, 240, 255, ${pitchProximity * 0.65})`;
+                pitchAura.style.boxShadow = `0 0 ${10 + pitchProximity * 35}px rgba(0, 240, 255, ${pitchProximity * 0.8})`;
+
+                // Higher volume (normY -> 1) = stronger amber glow on Volume Loop
+                volAura.style.backgroundColor = `rgba(255, 157, 0, ${normY * 0.45})`;
+                volAura.style.boxShadow = `0 0 ${8 + normY * 30}px rgba(255, 157, 0, ${normY * 0.8})`;
+
+                // Update Digital Readouts
+                freqDisplay.textContent = `${state.currentFreq.toFixed(1)} Hz`;
+                noteDisplay.textContent = freqToNoteName(state.currentFreq);
+                volDisplay.textContent = `${Math.round(normY * 100)}%`;
+
+                // Apply to Web Audio API
+                if (isPowered) {
+                    const glideSpeed = state.scale === 'continuous' ? 0.02 : 0.008;
+                    rampFrequency(state.currentFreq, glideSpeed);
+                    rampGain(state.currentGain, 0.025);
+                }
+            }
+
+            // Mouse Events
+            thereminField.addEventListener('pointerenter', (e) => {
+                state.isPointerInside = true;
+                if (isPowered) {
+                    updateThereminFromPointer(e.clientX, e.clientY);
+                }
+            });
+
+            thereminField.addEventListener('pointermove', (e) => {
+                if (!isPowered) return;
+                updateThereminFromPointer(e.clientX, e.clientY);
+            });
+
+            thereminField.addEventListener('pointerleave', () => {
+                state.isPointerInside = false;
+                if (!state.holdNote) {
+                    handReticle.classList.add('hidden');
+                    volAura.style.backgroundColor = 'rgba(255, 157, 0, 0)';
+                    volAura.style.boxShadow = 'none';
+                    pitchAura.style.backgroundColor = 'rgba(0, 240, 255, 0)';
+                    pitchAura.style.boxShadow = 'none';
+                    volDisplay.textContent = '0%';
+                    state.currentGain = 0;
+                    if (isPowered) {
+                        rampGain(0, 0.06);
+                    }
+                }
+            });
+
+            // Touch support for direct dragging without scrolling
+            thereminField.addEventListener('touchstart', (e) => {
+                if (!isPowered) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                updateThereminFromPointer(touch.clientX, touch.clientY);
+            }, { passive: false });
+
+            thereminField.addEventListener('touchmove', (e) => {
+                if (!isPowered) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                updateThereminFromPointer(touch.clientX, touch.clientY);
+            }, { passive: false });
+
+            thereminField.addEventListener('touchend', () => {
+                if (!state.holdNote && isPowered) {
+                    handReticle.classList.add('hidden');
+                    volDisplay.textContent = '0%';
+                    state.currentGain = 0;
+                    rampGain(0, 0.06);
+                }
+            });
+
+            // --- UI Control Bindings ---
+            powerBtn.addEventListener('click', () => togglePower());
+            startOverlayBtn.addEventListener('click', () => togglePower(true));
+
+            // Waveform Buttons
+            waveBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const wave = btn.dataset.wave;
+                    state.waveform = wave;
+                    waveBadge.textContent = wave === 'sawtooth' ? 'SAW' : wave.toUpperCase();
+
+                    waveBtns.forEach(b => {
+                        b.classList.remove('bg-amber-500/20', 'border-amber-500', 'text-amber-300', 'shadow-[0_0_12px_rgba(245,158,11,0.25)]');
+                        b.classList.add('bg-slate-900/80', 'border-slate-700/80', 'text-slate-400');
+                    });
+                    btn.classList.remove('bg-slate-900/80', 'bg-slate-900/90', 'border-slate-700/80', 'border-amber-500/40', 'text-slate-400', 'text-amber-200/90');
+                    btn.classList.add('bg-amber-500/20', 'border-amber-500', 'text-amber-300', 'shadow-[0_0_12px_rgba(245,158,11,0.25)]');
+
+                    if (mainOsc) {
+                        mainOsc.type = wave;
+                    }
+                    // Smoothly adjust filter cutoff & harmonic gain staging so Saw/Square remain crisp without harshness or clicks
+                    if (filterNode && audioCtx) {
+                        const cutoff = wave === 'sawtooth' ? 3800 : (wave === 'square' ? 2600 : 5200);
+                        filterNode.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.04);
+                    }
+                    if (isPowered) {
+                        rampGain(state.currentGain, 0.03);
+                    }
+                });
+            });
+
+            // Scale Selector
+            scaleSelect.addEventListener('change', (e) => {
+                state.scale = e.target.value;
+                modeBadge.textContent = state.scale === 'continuous' ? 'GLIDE' : 'QUANTIZED';
+                renderNoteMarkers();
+            });
+
+            // Octave Range Selector
+            octaveSelect.addEventListener('change', (e) => {
+                state.baseOctave = parseInt(e.target.value, 10);
+                octaveVal.textContent = `C${state.baseOctave} – C${state.baseOctave + state.numOctaves}`;
+                renderNoteMarkers();
+            });
+
+            // Vibrato Sliders
+            vibRateSlider.addEventListener('input', (e) => {
+                state.vibRate = parseFloat(e.target.value);
+                vibRateVal.textContent = `${state.vibRate.toFixed(1)} Hz`;
+                vibratoStatus.textContent = `${state.vibRate.toFixed(1)} Hz`;
+                if (vibratoOsc && audioCtx) {
+                    vibratoOsc.frequency.setTargetAtTime(state.vibRate, audioCtx.currentTime, 0.03);
+                }
+            });
+
+            vibDepthSlider.addEventListener('input', (e) => {
+                state.vibDepth = parseFloat(e.target.value);
+                vibDepthVal.textContent = `${state.vibDepth} Hz`;
+                if (vibratoGain && audioCtx) {
+                    vibratoGain.gain.setTargetAtTime(state.vibDepth, audioCtx.currentTime, 0.03);
+                }
+            });
+
+            // Delay & Reverb Sliders
+            delayMixSlider.addEventListener('input', (e) => {
+                state.delayMix = parseFloat(e.target.value);
+                delayMixVal.textContent = `${Math.round((state.delayMix / 0.8) * 100)}%`;
+                if (delayWetGain && audioCtx) {
+                    delayWetGain.gain.setTargetAtTime(state.delayMix, audioCtx.currentTime, 0.05);
+                }
+            });
+
+            reverbMixSlider.addEventListener('input', (e) => {
+                state.reverbMix = parseFloat(e.target.value);
+                reverbMixVal.textContent = `${Math.round((state.reverbMix / 0.9) * 100)}%`;
+                if (reverbWetGain && audioCtx) {
+                    reverbWetGain.gain.setTargetAtTime(state.reverbMix, audioCtx.currentTime, 0.05);
+                }
+            });
+
+            // Hold Note Toggle
+            holdNoteBtn.addEventListener('click', () => {
+                state.holdNote = !state.holdNote;
+                holdNoteBtn.textContent = state.holdNote ? 'HOLD: ON' : 'HOLD: OFF';
+                if (state.holdNote) {
+                    holdNoteBtn.classList.add('border-emerald-500', 'text-emerald-400', 'bg-emerald-950/40');
+                } else {
+                    holdNoteBtn.classList.remove('border-emerald-500', 'text-emerald-400', 'bg-emerald-950/40');
+                    if (!state.isPointerInside && isPowered) {
+                        rampGain(0, 0.06);
+                        handReticle.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Quick Sound Presets
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const preset = btn.dataset.preset;
+                    if (preset === 'classic') {
+                        document.querySelector('[data-wave="sine"]').click();
+                        scaleSelect.value = 'continuous';
+                        scaleSelect.dispatchEvent(new Event('change'));
+                        vibRateSlider.value = 6.0;
+                        vibRateSlider.dispatchEvent(new Event('input'));
+                        vibDepthSlider.value = 14;
+                        vibDepthSlider.dispatchEvent(new Event('input'));
+                        delayMixSlider.value = 0.22;
+                        delayMixSlider.dispatchEvent(new Event('input'));
+                        reverbMixSlider.value = 0.45;
+                        reverbMixSlider.dispatchEvent(new Event('input'));
+                    } else if (preset === 'scifi') {
+                        document.querySelector('[data-wave="triangle"]').click();
+                        scaleSelect.value = 'continuous';
+                        scaleSelect.dispatchEvent(new Event('change'));
+                        vibRateSlider.value = 8.5;
+                        vibRateSlider.dispatchEvent(new Event('input'));
+                        vibDepthSlider.value = 28;
+                        vibDepthSlider.dispatchEvent(new Event('input'));
+                        delayMixSlider.value = 0.55;
+                        delayMixSlider.dispatchEvent(new Event('input'));
+                        reverbMixSlider.value = 0.65;
+                        reverbMixSlider.dispatchEvent(new Event('input'));
+                    } else if (preset === 'celestial') {
+                        document.querySelector('[data-wave="sawtooth"]').click();
+                        scaleSelect.value = 'hirajoshi';
+                        scaleSelect.dispatchEvent(new Event('change'));
+                        vibRateSlider.value = 4.2;
+                        vibRateSlider.dispatchEvent(new Event('input'));
+                        vibDepthSlider.value = 10;
+                        vibDepthSlider.dispatchEvent(new Event('input'));
+                        delayMixSlider.value = 0.60;
+                        delayMixSlider.dispatchEvent(new Event('input'));
+                        reverbMixSlider.value = 0.78;
+                        reverbMixSlider.dispatchEvent(new Event('input'));
+                    }
+                });
+            });
+
+            // --- Responsive Oscilloscope Visualizer Loop ---
+            function resizeCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                const rect = thereminField.getBoundingClientRect();
+                scopeCanvas.width = rect.width * dpr;
+                scopeCanvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+
+            function drawOscilloscope() {
+                requestAnimationFrame(drawOscilloscope);
+
+                const rect = thereminField.getBoundingClientRect();
+                const width = rect.width;
+                const height = rect.height;
+
+                ctx.clearRect(0, 0, width, height);
+
+                // Draw subtle horizontal center equilibrium line
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+                ctx.lineWidth = 1;
+                ctx.moveTo(0, height / 2);
+                ctx.lineTo(width, height / 2);
+                ctx.stroke();
+
+                if (!isPowered || !analyser) {
+                    // Idle flatline pulse
+                    ctx.beginPath();
+                    ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+                    ctx.lineWidth = 2;
+                    ctx.moveTo(0, height / 2);
+                    ctx.lineTo(width, height / 2);
+                    ctx.stroke();
+                    return;
+                }
+
+                analyser.getByteTimeDomainData(dataArray);
+
+                // Create dynamic gradient across the waveform
+                const gradient = ctx.createLinearGradient(0, 0, width, 0);
+                gradient.addColorStop(0, '#ff9d00');
+                gradient.addColorStop(0.5, '#38bdf8');
+                gradient.addColorStop(1, '#00f0ff');
+
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = gradient;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = state.currentGain > 0.05 ? 'rgba(0, 240, 255, 0.7)' : 'rgba(0, 240, 255, 0.2)';
+
+                ctx.beginPath();
+
+                const sliceWidth = width / dataArray.length;
+                let x = 0;
+
+                for (let i = 0; i < dataArray.length; i++) {
+                    const v = dataArray[i] / 128.0;
+                    const y = (v * height) / 2;
+
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                    x += sliceWidth;
+                }
+
+                ctx.lineTo(width, height / 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+
+            // Initialize UI on Load
+            window.addEventListener('load', () => {
+                renderNoteMarkers();
+                resizeCanvas();
+                drawOscilloscope();
+            });
+        })();
+    </script>
+</body>
+</html>

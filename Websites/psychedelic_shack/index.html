@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Psychedelic Shack — Psychedelic Geometric Synthesizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Base resets & custom scrollbars for ultra-sleek immersion */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030108;
+            font-family: 'Inter', sans-serif;
+            color: #f3f4f6;
+        }
+
+        .font-mystic {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Custom Range Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.12);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+            transition: background 0.2s;
+        }
+
+        input[type="range"]:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #e879f9;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(232, 121, 249, 0.85);
+            border: 2px solid #ffffff;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 18px rgba(232, 121, 249, 1);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #e879f9;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(232, 121, 249, 0.85);
+            border: 2px solid #ffffff;
+            transition: transform 0.15s ease;
+        }
+
+        /* Glassmorphism panel transitions */
+        .hud-panel {
+            background: rgba(12, 8, 26, 0.68);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+        }
+
+        .hud-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px) scale(0.97);
+        }
+
+        /* Custom subtle scrollbar inside HUD on small screens */
+        .hud-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .hud-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .hud-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.22);
+            border-radius: 999px;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(217, 70, 239, 0.4); }
+            50% { box-shadow: 0 0 24px rgba(56, 189, 248, 0.7); }
+        }
+
+        .active-glow {
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+    <!-- WebGL2 Accelerated Canvas (Lava Lamp & Mandelbrot Fractal) -->
+    <canvas id="glCanvas" class="fixed inset-0 block w-full h-full pointer-events-none hidden"></canvas>
+
+    <!-- Main Full-Screen Interactive 2D Canvas (Kaleidoscope, Yantra, Mandala, Lasers, Fireworks & Echoes) -->
+    <canvas id="sacredCanvas" class="fixed inset-0 block w-full h-full cursor-crosshair"></canvas>
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toastBanner" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-fuchsia-950/85 border border-fuchsia-400/40 text-fuchsia-100 text-xs sm:text-sm font-medium tracking-wide shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
+        <span id="toastMessage">Captured Sacred Geometry</span>
+    </div>
+
+    <!-- Top-Left Minimal Branding & Pure Immersion Toggle -->
+    <div class="fixed top-4 left-4 sm:top-6 sm:left-6 z-30 flex items-center gap-3">
+        <button id="toggleHudBtn" title="Toggle Controls (H)" class="p-3 rounded-2xl bg-black/50 hover:bg-white/15 border border-white/15 backdrop-blur-md text-white transition-all duration-200 shadow-lg flex items-center gap-2 group">
+            <svg id="eyeIcon" class="w-5 h-5 text-fuchsia-400 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span id="hudToggleLabel" class="text-xs font-medium tracking-wider uppercase text-white/80 hidden sm:inline">Hide UI</span>
+        </button>
+
+        <div id="brandBadge" class="hidden md:flex flex-col px-4 py-1.5 rounded-2xl bg-black/40 border border-white/10 backdrop-blur-md transition-opacity duration-300">
+            <h1 class="font-mystic text-sm font-bold tracking-widest bg-gradient-to-r from-fuchsia-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">
+                PSYCHEDELIC SHACK
+            </h1>
+            <span id="modeSubtitle" class="text-[10px] tracking-widest uppercase text-white/50">Kaleidoscope Mode</span>
+        </div>
+    </div>
+
+    <!-- Top-Right Quick Actions (Audio Drone & Snapshot) -->
+    <div id="topRightActions" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-30 flex items-center gap-2 sm:gap-2.5 transition-opacity duration-300">
+        <!-- Sound Reactive Mode (Mic / System Audio) -->
+        <div class="relative flex items-center gap-1 rounded-2xl bg-black/55 border border-white/15 backdrop-blur-md p-1 shadow-lg">
+            <button id="micReactBtn" title="React to Microphone Audio" class="px-2.5 py-1.5 rounded-xl hover:bg-white/15 text-xs font-medium tracking-wide flex items-center gap-1.5 transition-all text-white/80">
+                <span id="audioReactIndicator" class="w-2 h-2 rounded-full bg-white/30 transition-colors"></span>
+                <svg class="w-3.5 h-3.5 text-fuchsia-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+                <span id="micBtnText" class="hidden md:inline">Mic Sync</span>
+            </button>
+            <button id="sysAudioReactBtn" title="React to System / Browser Tab Audio" class="px-2.5 py-1.5 rounded-xl hover:bg-white/15 text-xs font-medium tracking-wide flex items-center gap-1.5 transition-all text-white/80 border-l border-white/10">
+                <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <span id="sysAudioBtnText" class="hidden md:inline">System Audio</span>
+            </button>
+        </div>
+
+        <!-- Generative Binaural Audio Toggle -->
+        <button id="audioToggleBtn" class="px-3.5 py-2.5 rounded-2xl bg-black/50 hover:bg-white/15 border border-white/15 backdrop-blur-md text-xs font-medium tracking-wide flex items-center gap-2 transition-all shadow-lg">
+            <span id="audioIndicator" class="w-2 h-2 rounded-full bg-white/30 transition-colors"></span>
+            <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+            </svg>
+            <span id="audioBtnText" class="hidden sm:inline text-white/80">Drone: Off</span>
+        </button>
+
+        <!-- Snapshot Download -->
+        <button id="snapshotBtn" title="Save High-Res PNG" class="p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600/80 to-indigo-600/80 hover:from-fuchsia-500 hover:to-indigo-500 border border-white/20 backdrop-blur-md text-xs font-medium tracking-wide flex items-center gap-2 transition-all shadow-lg">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline text-white">Save PNG</span>
+        </button>
+    </div>
+
+    <!-- Collapsible Floating Glassmorphic Control HUD -->
+    <aside id="controlHud" class="hud-panel fixed bottom-3 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:w-[420px] max-h-[82vh] overflow-y-auto hud-scroll rounded-3xl p-4 sm:p-5 z-30 flex flex-col gap-3.5">
+        
+        <!-- HUD Header & Collapse Chevron -->
+        <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+            <div class="flex items-center gap-2">
+                <div class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-fuchsia-500 to-cyan-400"></div>
+                <span class="text-xs font-semibold uppercase tracking-widest text-white/90">Harmonic Synthesizer</span>
+            </div>
+            <button id="minimizePanelBtn" class="p-1.5 rounded-xl hover:bg-white/10 text-white/60 hover:text-white transition-colors" title="Collapse Panel">
+                <svg id="chevronIcon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Collapsible Body -->
+        <div id="hudBody" class="flex flex-col gap-3.5 transition-all duration-300">
+            
+            <!-- 1. 7-Mode Pill Selector Grid -->
+            <div class="flex flex-col gap-1.5">
+                <label class="text-[11px] uppercase tracking-wider text-white/60 font-medium">Visual Synthesizer Mode</label>
+                <div class="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-black/45 border border-white/10">
+                    <button data-mode="kaleidoscope" class="mode-btn flex-1 min-w-[92px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all bg-gradient-to-r from-fuchsia-600/85 to-purple-600/85 text-white shadow-md">
+                        Kaleidoscope
+                    </button>
+                    <button data-mode="yantra" class="mode-btn flex-1 min-w-[92px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Sacred Yantra
+                    </button>
+                    <button data-mode="mandala" class="mode-btn flex-1 min-w-[92px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Mandala Weaver
+                    </button>
+                    <button data-mode="lavalamp" class="mode-btn flex-1 min-w-[88px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Lava Lamp
+                    </button>
+                    <button data-mode="mandelbrot" class="mode-btn flex-1 min-w-[88px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Fractal Art
+                    </button>
+                    <button data-mode="lasers" class="mode-btn flex-1 min-w-[88px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Laser Lights
+                    </button>
+                    <button data-mode="fireworks" class="mode-btn flex-1 min-w-[88px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Fireworks
+                    </button>
+                    <button data-mode="cev" class="mode-btn flex-1 min-w-[96px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Closed-Eye
+                    </button>
+                    <button data-mode="tracers" class="mode-btn flex-1 min-w-[96px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5">
+                        Tracers
+                    </button>
+                </div>
+            </div>
+
+            <!-- Context-Sensitive Quick Actions Bar -->
+            <div id="contextActionsBar" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-400/25">
+                <span id="contextHintText" class="text-[11px] text-fuchsia-200/90 leading-tight">Drag cursor or touch to weave light</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Mandala Action -->
+                    <button id="clearCanvasBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-fuchsia-500/30 hover:bg-fuchsia-500/50 text-white text-[11px] font-medium transition-colors border border-fuchsia-300/30">
+                        Clear Canvas
+                    </button>
+                    <!-- Fractal Art Actions -->
+                    <button id="newFractalGenBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-fuchsia-500/35 hover:bg-fuchsia-500/55 text-white text-[11px] font-medium transition-colors border border-fuchsia-300/40">
+                        New Gen #1
+                    </button>
+                    <button id="juliaMorphBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/45 text-cyan-100 text-[11px] font-medium transition-colors border border-cyan-300/30">
+                        Julia Morph: Off
+                    </button>
+                    <button id="resetFractalBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition-colors border border-white/20">
+                        Reset
+                    </button>
+                    <!-- Fireworks Action -->
+                    <button id="launchBurstBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/50 text-amber-100 text-[11px] font-medium transition-colors border border-amber-300/30">
+                        Launch Burst
+                    </button>
+                    <!-- Closed-Eye Visuals Action -->
+                    <button id="cevLatticeBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-violet-500/30 hover:bg-violet-500/50 text-violet-100 text-[11px] font-medium transition-colors border border-violet-300/30">
+                        Form: Tunnel
+                    </button>
+                    <!-- Tracers (Pareidolia) Action -->
+                    <button id="tracerMirrorBtn" class="ctx-action hidden px-2.5 py-1.5 rounded-xl bg-fuchsia-500/30 hover:bg-fuchsia-500/50 text-fuchsia-100 text-[11px] font-medium transition-colors border border-fuchsia-300/30">
+                        Pareidolia: On
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Sliders Grid -->
+            <div class="flex flex-col gap-3">
+                <!-- Symmetry / Density -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between text-xs">
+                        <span id="symmetryLabel" class="text-white/75">Symmetry / Density</span>
+                        <span id="symmetryVal" class="font-mono text-fuchsia-300 font-semibold">12</span>
+                    </div>
+                    <input id="symmetrySlider" type="range" min="4" max="24" step="2" value="12" class="w-full">
+                </div>
+
+                <!-- Flow Speed / Pulse Rate -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-white/75">Flow & Resonance Speed</span>
+                        <span id="speedVal" class="font-mono text-cyan-300 font-semibold">1.0x</span>
+                    </div>
+                    <input id="speedSlider" type="range" min="0" max="3" step="0.1" value="1.0" class="w-full">
+                </div>
+
+                <!-- Complexity / Zoom / Intensity -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between text-xs">
+                        <span id="complexityLabel" class="text-white/75">Complexity / Intensity</span>
+                        <span id="complexityVal" class="font-mono text-amber-300 font-semibold">6</span>
+                    </div>
+                    <input id="complexitySlider" type="range" min="2" max="12" step="1" value="6" class="w-full">
+                </div>
+
+                <!-- Sound Reactivity Sensitivity (Visible when Mic or System Audio is active) -->
+                <div id="audioSensitivityRow" class="hidden flex-col gap-1 pt-1 border-t border-white/10">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-fuchsia-200 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400 animate-ping"></span>
+                            Sound Reactivity Gain
+                        </span>
+                        <span id="sensitivityVal" class="font-mono text-fuchsia-300 font-semibold">1.5x</span>
+                    </div>
+                    <input id="sensitivitySlider" type="range" min="0.4" max="3.5" step="0.1" value="1.5" class="w-full">
+                    <!-- Live Mini Frequency Spectrum Meter -->
+                    <div class="grid grid-cols-3 gap-1.5 mt-1 text-[10px] font-mono text-white/65">
+                        <div class="bg-black/40 rounded-lg px-2 py-1 flex items-center justify-between border border-white/5">
+                            <span>BASS</span>
+                            <div class="w-12 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                <div id="bassMeterBar" class="h-full bg-fuchsia-500 transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-black/40 rounded-lg px-2 py-1 flex items-center justify-between border border-white/5">
+                            <span>MID</span>
+                            <div class="w-12 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                <div id="midMeterBar" class="h-full bg-cyan-400 transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-black/40 rounded-lg px-2 py-1 flex items-center justify-between border border-white/5">
+                            <span>HIGH</span>
+                            <div class="w-12 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                <div id="highMeterBar" class="h-full bg-amber-300 transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Color Palette Selector -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] uppercase tracking-wider text-white/60 font-medium">Cosmic Spectrum</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-xs text-white/80">
+                        <input id="hueShiftToggle" type="checkbox" checked class="accent-fuchsia-500 w-3.5 h-3.5 rounded cursor-pointer">
+                        <span>Auto Hue-Shift</span>
+                    </label>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button data-palette="rainbow" class="palette-btn flex items-center gap-2 p-2 rounded-xl border border-fuchsia-400/60 bg-white/10 text-xs font-medium text-white transition-all">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-pink-500 via-emerald-400 to-indigo-500 shrink-0"></span>
+                        <span class="truncate">Psychedelic Prism</span>
+                    </button>
+                    <button data-palette="abyss" class="palette-btn flex items-center gap-2 p-2 rounded-xl border border-white/10 bg-black/30 hover:bg-white/5 text-xs font-medium text-white/75 transition-all">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-teal-400 via-cyan-300 to-blue-600 shrink-0"></span>
+                        <span class="truncate">Bioluminescent</span>
+                    </button>
+                    <button data-palette="chakra" class="palette-btn flex items-center gap-2 p-2 rounded-xl border border-white/10 bg-black/30 hover:bg-white/5 text-xs font-medium text-white/75 transition-all">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-red-500 via-amber-400 to-yellow-200 shrink-0"></span>
+                        <span class="truncate">Solar Chakra</span>
+                    </button>
+                    <button data-palette="void" class="palette-btn flex items-center gap-2 p-2 rounded-xl border border-white/10 bg-black/30 hover:bg-white/5 text-xs font-medium text-white/75 transition-all">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-500 to-rose-400 shrink-0"></span>
+                        <span class="truncate">Void Neon</span>
+                    </button>
+                    <button data-palette="sunset" class="palette-btn col-span-2 flex items-center justify-center gap-2 p-2 rounded-xl border border-white/10 bg-black/30 hover:bg-white/5 text-xs font-medium text-white/75 transition-all">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-r from-orange-500 via-pink-500 to-violet-600 shrink-0"></span>
+                        <span class="truncate">Acid Sunset</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * PSYCHEDELIC SHACK - 7-Mode Psychedelic Visual Synthesizer
+         * Self-contained 60fps HTML5 Canvas + WebGL2 Shader Engine + 432Hz Web Audio Synthesizer
+         */
+        (() => {
+            // =========================================================================
+            // 1. STATE & CONFIGURATION
+            // =========================================================================
+            const state = {
+                mode: 'kaleidoscope', // 'kaleidoscope' | 'yantra' | 'mandala' | 'lavalamp' | 'mandelbrot' | 'lasers' | 'fireworks' | 'cev' | 'tracers'
+                symmetry: 12,
+                speed: 1.0,
+                complexity: 6,
+                palette: 'rainbow',   // 'rainbow' | 'abyss' | 'chakra' | 'void' | 'sunset'
+                autoHueShift: true,
+                hueOffset: 0,
+                time: 0,
+                hudVisible: true,
+                hudMinimized: false,
+                audioEnabled: false,
+                // Sound-Activation (Mic / System Audio) real-time FFT state
+                audioReactive: {
+                    active: false,
+                    sourceType: null, // 'mic' | 'system' | null
+                    sensitivity: 1.5,
+                    bass: 0,
+                    mid: 0,
+                    high: 0,
+                    energy: 0,
+                    beatCooldown: 0
+                },
+                // Closed-Eye Visuals (CEV) & Tracers (Pareidolia) state
+                cevFormIndex: 0,      // 0: Phosphene Tunnel, 1: Honeycomb Lattice, 2: Cobweb Spiral
+                cevPulse: 0,
+                tracerPareidolia: true,
+                // Generative Fractal Art interactive & procedural state
+                fractal: {
+                    generation: 1,
+                    formulaName: 'Mandelbrot',
+                    presetTitle: 'Seahorse Spiral',
+                    // Current smoothly interpolated values
+                    centerX: -0.74364388703,
+                    centerY: 0.13182590421,
+                    zoom: 120.0,
+                    formula: 0.0,     // 0: Mandelbrot, 1: Tricorn, 2: Burning Ship, 3: Multibrot z^3
+                    trapStyle: 1.0,   // 0: Smooth Stripe, 1: Pickover Cross, 2: Spiral Orbit Ring, 3: Lotus Stalks
+                    kaleidoMix: 0.35, // 0..1 angular sector fold blend
+                    rotation: 0.35,
+                    // Target values for smooth transition between generations
+                    targetCenterX: -0.74364388703,
+                    targetCenterY: 0.13182590421,
+                    targetZoom: 120.0,
+                    targetFormula: 0.0,
+                    targetTrapStyle: 1.0,
+                    targetKaleidoMix: 0.35,
+                    targetRotation: 0.35,
+                    // Julia morph state
+                    juliaMode: false,
+                    juliaRe: -0.745,
+                    juliaIm: 0.186,
+                    targetJuliaRe: -0.745,
+                    targetJuliaIm: 0.186,
+                    isDragging: false,
+                    dragStartX: 0,
+                    dragStartY: 0,
+                    dragOriginX: -0.74364388703,
+                    dragOriginY: 0.13182590421
+                },
+                // Laser strobe & Fireworks auto timer
+                laserPulse: 0,
+                fireworkTimer: 0,
+                pointer: {
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2,
+                    normX: 0, // -1 to 1
+                    normY: 0, // -1 to 1
+                    prevX: window.innerWidth / 2,
+                    prevY: window.innerHeight / 2,
+                    isDown: false,
+                    velocity: 0
+                }
+            };
+
+            // Color palettes defined in HSL base ranges & accent shifts
+            const PALETTES = {
+                rainbow: { baseHue: 280, spread: 360, sat: 95, light: 60 },
+                abyss:   { baseHue: 175, spread: 85,  sat: 92, light: 56 },
+                chakra:  { baseHue: 10,  spread: 55,  sat: 96, light: 58 },
+                void:    { baseHue: 265, spread: 75,  sat: 95, light: 62 },
+                sunset:  { baseHue: 330, spread: 95,  sat: 96, light: 58 }
+            };
+
+            // =========================================================================
+            // 2. CANVAS & WEBGL2 INITIALIZATION + RESIZE HANDLER
+            // =========================================================================
+            const canvas = document.getElementById('sacredCanvas');
+            const ctx = canvas.getContext('2d');
+            const glCanvas = document.getElementById('glCanvas');
+            const gl = glCanvas.getContext('webgl2', { preserveDrawingBuffer: true })
+                    || glCanvas.getContext('webgl', { preserveDrawingBuffer: true });
+
+            // Offscreen persistent buffer for Mandala Weaver light painting
+            const mandalaCanvas = document.createElement('canvas');
+            const mCtx = mandalaCanvas.getContext('2d');
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let centerX = width / 2;
+            let centerY = height / 2;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            function handleResize() {
+                const prevW = width;
+                const prevH = height;
+                width = window.innerWidth;
+                height = window.innerHeight;
+                centerX = width / 2;
+                centerY = height / 2;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                // Preserve existing Mandala painting across resizes
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = mandalaCanvas.width || 1;
+                tempCanvas.height = mandalaCanvas.height || 1;
+                const tCtx = tempCanvas.getContext('2d');
+                if (mandalaCanvas.width > 0 && mandalaCanvas.height > 0) {
+                    tCtx.drawImage(mandalaCanvas, 0, 0);
+                }
+
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                glCanvas.width = Math.floor(width * dpr);
+                glCanvas.height = Math.floor(height * dpr);
+                if (gl) {
+                    gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+                }
+
+                mandalaCanvas.width = Math.floor(width * dpr);
+                mandalaCanvas.height = Math.floor(height * dpr);
+                mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                mCtx.fillStyle = '#030108';
+                mCtx.fillRect(0, 0, width, height);
+                if (prevW > 0 && prevH > 0 && tempCanvas.width > 1) {
+                    mCtx.drawImage(tempCanvas, 0, 0, prevW, prevH);
+                }
+            }
+
+            window.addEventListener('resize', handleResize);
+            handleResize();
+
+            // =========================================================================
+            // 2B. 432HZ GENERATIVE BINAURAL AMBIENT AUDIO SYNTHESIZER
+            // =========================================================================
+            let audioCtx = null;
+            let masterGain = null;
+            let oscLeft = null;
+            let oscRight = null;
+            let filterNode = null;
+
+            function initAudioEngine() {
+                if (audioCtx) return;
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+
+                audioCtx = new AudioContextClass();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.0001;
+
+                filterNode = audioCtx.createBiquadFilter();
+                filterNode.type = 'lowpass';
+                filterNode.frequency.value = 340;
+                filterNode.Q.value = 3.2;
+
+                const merger = audioCtx.createChannelMerger(2);
+
+                oscLeft = audioCtx.createOscillator();
+                oscLeft.type = 'sine';
+                oscLeft.frequency.value = 108; // 432Hz / 4 harmonic root
+
+                oscRight = audioCtx.createOscillator();
+                oscRight.type = 'triangle';
+                oscRight.frequency.value = 112; // 4Hz theta binaural beat
+
+                const rightGain = audioCtx.createGain();
+                rightGain.gain.value = 0.45;
+
+                oscLeft.connect(merger, 0, 0);
+                oscRight.connect(rightGain);
+                rightGain.connect(merger, 0, 1);
+
+                merger.connect(filterNode);
+                filterNode.connect(masterGain);
+                masterGain.connect(audioCtx.destination);
+
+                oscLeft.start();
+                oscRight.start();
+            }
+
+            function toggleAudio() {
+                const indicator = document.getElementById('audioIndicator');
+                const btnText = document.getElementById('audioBtnText');
+
+                if (!state.audioEnabled) {
+                    initAudioEngine();
+                    if (!audioCtx) {
+                        showToast('Web Audio unavailable in this browser');
+                        return;
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    masterGain.gain.setTargetAtTime(0.14, audioCtx.currentTime, 0.4);
+                    state.audioEnabled = true;
+                    indicator.classList.remove('bg-white/30');
+                    indicator.classList.add('bg-emerald-400', 'animate-pulse');
+                    btnText.textContent = 'Drone: 432Hz';
+                    showToast('432Hz Binaural Drone Activated');
+                } else {
+                    if (audioCtx && masterGain) {
+                        masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+                    }
+                    state.audioEnabled = false;
+                    indicator.classList.add('bg-white/30');
+                    indicator.classList.remove('bg-emerald-400', 'animate-pulse');
+                    btnText.textContent = 'Drone: Off';
+                    showToast('Ambient Drone Paused');
+                }
+            }
+
+            function updateAudioModulation() {
+                if (!state.audioEnabled || !audioCtx || !filterNode || !oscLeft || !oscRight) return;
+                const cutoff = 220 + (state.pointer.normY + 1) * 320 + state.complexity * 24;
+                const detune = state.pointer.normX * 14;
+                filterNode.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.12);
+                oscLeft.frequency.setTargetAtTime(108 + detune, audioCtx.currentTime, 0.12);
+                oscRight.frequency.setTargetAtTime(112 + detune * 1.03, audioCtx.currentTime, 0.12);
+            }
+
+            // =========================================================================
+            // 2C. SOUND ACTIVATION ENGINE (MICROPHONE & SYSTEM/TAB AUDIO FFT ANALYSER)
+            // =========================================================================
+            let reactAudioCtx = null;
+            let analyserNode = null;
+            let mediaStream = null;
+            let mediaSourceNode = null;
+            let freqDataArray = null;
+
+            const micReactBtn = document.getElementById('micReactBtn');
+            const sysAudioReactBtn = document.getElementById('sysAudioReactBtn');
+            const audioReactIndicator = document.getElementById('audioReactIndicator');
+            const audioSensitivityRow = document.getElementById('audioSensitivityRow');
+            const bassMeterBar = document.getElementById('bassMeterBar');
+            const midMeterBar = document.getElementById('midMeterBar');
+            const highMeterBar = document.getElementById('highMeterBar');
+
+            function stopSoundReactivity(silent = false) {
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach(track => track.stop());
+                    mediaStream = null;
+                }
+                if (mediaSourceNode) {
+                    try { mediaSourceNode.disconnect(); } catch (e) {}
+                    mediaSourceNode = null;
+                }
+                state.audioReactive.active = false;
+                state.audioReactive.sourceType = null;
+                state.audioReactive.bass = 0;
+                state.audioReactive.mid = 0;
+                state.audioReactive.high = 0;
+                state.audioReactive.energy = 0;
+
+                audioReactIndicator.classList.remove('bg-fuchsia-400', 'bg-amber-400', 'animate-ping');
+                audioReactIndicator.classList.add('bg-white/30');
+                micReactBtn.classList.remove('bg-fuchsia-600/50', 'text-white');
+                sysAudioReactBtn.classList.remove('bg-amber-600/50', 'text-white');
+                audioSensitivityRow.classList.add('hidden');
+                audioSensitivityRow.classList.remove('flex');
+
+                if (!silent) {
+                    showToast('Sound Activation Off');
+                }
+            }
+
+            async function startSoundReactivity(type) {
+                // Toggle off if clicking the already active source
+                if (state.audioReactive.active && state.audioReactive.sourceType === type) {
+                    stopSoundReactivity();
+                    return;
+                }
+
+                stopSoundReactivity(true);
+
+                try {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!reactAudioCtx) {
+                        reactAudioCtx = new AudioContextClass();
+                    }
+                    if (reactAudioCtx.state === 'suspended') {
+                        await reactAudioCtx.resume();
+                    }
+
+                    if (type === 'mic') {
+                        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                            showToast('Microphone API unavailable in this browser');
+                            return;
+                        }
+                        mediaStream = await navigator.mediaDevices.getUserMedia({
+                            audio: {
+                                echoCancellation: false,
+                                noiseSuppression: false,
+                                autoGainControl: false
+                            },
+                            video: false
+                        });
+                    } else if (type === 'system') {
+                        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                            showToast('System audio capture unavailable in this browser');
+                            return;
+                        }
+                        // Request display media with audio (user selects tab/screen + "Share audio")
+                        mediaStream = await navigator.mediaDevices.getDisplayMedia({
+                            video: true,
+                            audio: true
+                        });
+                        // Stop video track immediately since we only need the audio stream
+                        mediaStream.getVideoTracks().forEach(track => track.stop());
+
+                        if (mediaStream.getAudioTracks().length === 0) {
+                            stopSoundReactivity(true);
+                            showToast('No system audio shared — check "Share tab/system audio"');
+                            return;
+                        }
+                    }
+
+                    // Listen for user stopping stream from browser bar
+                    mediaStream.getAudioTracks().forEach(track => {
+                        track.onended = () => stopSoundReactivity();
+                    });
+
+                    analyserNode = reactAudioCtx.createAnalyser();
+                    analyserNode.fftSize = 512;
+                    analyserNode.smoothingTimeConstant = 0.78;
+                    freqDataArray = new Uint8Array(analyserNode.frequencyBinCount);
+
+                    mediaSourceNode = reactAudioCtx.createMediaStreamSource(mediaStream);
+                    mediaSourceNode.connect(analyserNode);
+
+                    state.audioReactive.active = true;
+                    state.audioReactive.sourceType = type;
+
+                    audioReactIndicator.classList.remove('bg-white/30');
+                    audioSensitivityRow.classList.remove('hidden');
+                    audioSensitivityRow.classList.add('flex');
+
+                    if (type === 'mic') {
+                        audioReactIndicator.classList.add('bg-fuchsia-400', 'animate-ping');
+                        micReactBtn.classList.add('bg-fuchsia-600/50', 'text-white');
+                        showToast('Microphone Sound Activation Live');
+                    } else {
+                        audioReactIndicator.classList.add('bg-amber-400', 'animate-ping');
+                        sysAudioReactBtn.classList.add('bg-amber-600/50', 'text-white');
+                        showToast('System / Tab Audio Sync Live');
+                    }
+                } catch (err) {
+                    stopSoundReactivity(true);
+                    showToast(type === 'mic' ? 'Microphone access denied or cancelled' : 'System audio share cancelled');
+                }
+            }
+
+            function processAudioReactivity(dt) {
+                const ar = state.audioReactive;
+                if (!ar.active || !analyserNode || !freqDataArray) return;
+
+                analyserNode.getByteFrequencyData(freqDataArray);
+                const len = freqDataArray.length;
+                const sens = ar.sensitivity;
+
+                // Sub-bass & Bass (0 - ~250Hz)
+                let bassSum = 0;
+                const bassEnd = Math.max(4, Math.floor(len * 0.08));
+                for (let i = 0; i < bassEnd; i++) bassSum += freqDataArray[i];
+                const rawBass = Math.min(1.5, (bassSum / (bassEnd * 255)) * sens * 1.25);
+
+                // Midrange (~250Hz - 2.5kHz)
+                let midSum = 0;
+                const midEnd = Math.floor(len * 0.38);
+                for (let i = bassEnd; i < midEnd; i++) midSum += freqDataArray[i];
+                const rawMid = Math.min(1.5, (midSum / ((midEnd - bassEnd) * 255)) * sens * 1.45);
+
+                // Treble / Highs (> 2.5kHz)
+                let highSum = 0;
+                for (let i = midEnd; i < len; i++) highSum += freqDataArray[i];
+                const rawHigh = Math.min(1.5, (highSum / ((len - midEnd) * 255)) * sens * 1.85);
+
+                // Smooth envelope following
+                ar.bass += (rawBass - ar.bass) * 0.35;
+                ar.mid += (rawMid - ar.mid) * 0.3;
+                ar.high += (rawHigh - ar.high) * 0.35;
+                ar.energy = Math.min(1.5, ar.bass * 0.5 + ar.mid * 0.32 + ar.high * 0.18);
+
+                // Update live HUD spectrum bars
+                if (state.hudVisible && !state.hudMinimized) {
+                    bassMeterBar.style.width = `${Math.min(100, ar.bass * 100)}%`;
+                    midMeterBar.style.width = `${Math.min(100, ar.mid * 100)}%`;
+                    highMeterBar.style.width = `${Math.min(100, ar.high * 100)}%`;
+                }
+
+                // Transient Beat Detection -> Trigger mode-specific audio drops!
+                ar.beatCooldown = Math.max(0, ar.beatCooldown - dt);
+                if (ar.bass > 0.68 && ar.beatCooldown <= 0) {
+                    ar.beatCooldown = 0.28;
+                    if (state.mode === 'fireworks') {
+                        launchFirework(width * (0.2 + Math.random() * 0.6), height * (0.18 + Math.random() * 0.35));
+                    } else if (state.mode === 'lasers') {
+                        state.laserPulse = Math.min(1.4, 0.75 + ar.bass * 0.6);
+                    } else if (state.mode === 'kaleidoscope') {
+                        spawnKaleidoParticle(centerX + (Math.random() - 0.5) * 140, centerY + (Math.random() - 0.5) * 140, true);
+                    } else if (state.mode === 'cev') {
+                        state.cevPulse = Math.min(1.4, 0.7 + ar.bass * 0.7);
+                    } else if (state.mode === 'mandelbrot' && ar.bass > 0.92) {
+                        state.fractal.targetRotation += 0.35;
+                    }
+                }
+            }
+
+            // =========================================================================
+            // 3. WEBGL2 SHADER PIPELINE (LAVA LAMP + MANDELBROT/JULIA + CLOSED-EYE VISUALS)
+            // =========================================================================
+            let glPrograms = { lava: null, fractal: null, cev: null };
+            let quadBuffer = null;
+
+            const VERTEX_SHADER_SRC = `
+                attribute vec2 a_pos;
+                varying vec2 v_uv;
+                void main() {
+                    v_uv = a_pos * 0.5 + 0.5;
+                    gl_Position = vec4(a_pos, 0.0, 1.0);
+                }
+            `;
+
+            // Lava Lamp viscous metaball fluid fragment shader
+            const LAVA_FRAGMENT_SRC = `
+                precision highp float;
+                varying vec2 v_uv;
+                uniform vec2 u_res;
+                uniform float u_time;
+                uniform vec2 u_pointer;
+                uniform float u_pointerDown;
+                uniform float u_blobCount;
+                uniform float u_intensity;
+                uniform float u_hueShift;
+                uniform vec3 u_paletteInfo;
+
+                vec3 hsl2rgb(vec3 c) {
+                    vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+                    return c.z + c.y * (rgb - 0.5) * (1.0 - abs(2.0 * c.z - 1.0));
+                }
+
+                void main() {
+                    vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+                    float aspect = u_res.x / max(1.0, u_res.y);
+
+                    // Ambient deep liquid background gradient
+                    float bgGrad = clamp(v_uv.y * 0.7 + 0.15, 0.0, 1.0);
+                    float bgHue = fract(u_paletteInfo.x + 0.55 + u_hueShift);
+                    vec3 bgCol = hsl2rgb(vec3(bgHue, u_paletteInfo.z * 0.65, 0.05 + bgGrad * 0.06));
+
+                    // Sum smooth metaball potential field from rising/falling wax blobs
+                    float field = 0.0;
+                    float colorField = 0.0;
+                    int count = int(u_blobCount);
+
+                    for (int i = 0; i < 24; i++) {
+                        if (i >= count) break;
+                        float fi = float(i);
+                        float phase = fi * 1.6180339;
+                        float speed = 0.35 + fract(sin(fi * 12.9898) * 43758.5453) * 0.45;
+                        float xSpread = (0.38 + 0.14 * sin(fi * 2.1)) * min(aspect, 1.45);
+
+                        float bx = sin(u_time * speed * 0.7 + phase * 3.1) * xSpread
+                                 + 0.08 * cos(u_time * 1.1 + fi);
+                        float by = sin(u_time * speed + phase * 2.3) * 0.44;
+
+                        // Gentle magnetic attraction toward user pointer
+                        vec2 ptrWorld = vec2(u_pointer.x * 0.5 * aspect, -u_pointer.y * 0.5);
+                        vec2 toPtr = ptrWorld - vec2(bx, by);
+                        float ptrInfluence = (0.14 + u_pointerDown * 0.24) * exp(-length(toPtr) * 1.6);
+                        bx += toPtr.x * ptrInfluence;
+                        by += toPtr.y * ptrInfluence;
+
+                        float radius = 0.085 + 0.045 * sin(u_time * 0.8 + fi * 1.7) + (u_intensity * 0.004);
+                        vec2 d = uv - vec2(bx, by);
+                        float distSq = dot(d, d) + 0.0008;
+                        float contrib = (radius * radius) / distSq;
+                        field += contrib;
+                        colorField += contrib * fract(fi * 0.27);
+                    }
+
+                    // Pointer warm orb contribution
+                    vec2 pUv = vec2(u_pointer.x * 0.5 * aspect, -u_pointer.y * 0.5);
+                    float pRadius = 0.075 + u_pointerDown * 0.065;
+                    float pContrib = (pRadius * pRadius) / (dot(uv - pUv, uv - pUv) + 0.001);
+                    field += pContrib * 0.85;
+
+                    // Smooth viscous wax boundary & subsurface thermal glow
+                    float threshold = 1.05;
+                    float waxMask = smoothstep(threshold - 0.14, threshold + 0.08, field);
+                    float rimGlow = smoothstep(threshold - 0.55, threshold + 0.05, field) * (1.0 - waxMask * 0.65);
+
+                    float normColor = clamp(colorField / max(0.001, field), 0.0, 1.0);
+                    float heat = clamp((0.5 - uv.y) * 0.65 + (field - threshold) * 0.25, 0.0, 1.0);
+                    float waxHue = fract(u_paletteInfo.x + (normColor * 0.55 + heat * 0.35) * u_paletteInfo.y + u_hueShift);
+                    float waxLum = clamp(0.38 + heat * 0.34 + smoothstep(threshold, threshold + 1.4, field) * 0.18, 0.22, 0.85);
+
+                    vec3 waxCol = hsl2rgb(vec3(waxHue, u_paletteInfo.z, waxLum));
+                    vec3 auraCol = hsl2rgb(vec3(fract(waxHue + 0.08), u_paletteInfo.z, 0.52));
+
+                    vec3 finalCol = bgCol + auraCol * rimGlow * 0.48;
+                    finalCol = mix(finalCol, waxCol, waxMask);
+
+                    gl_FragColor = vec4(finalCol, 1.0);
+                }
+            `;
+
+            // Mandelbrot & Julia Generative Fractal Art WebGL2 Fragment Shader
+            const FRACTAL_FRAGMENT_SRC = `
+                precision highp float;
+                varying vec2 v_uv;
+                uniform vec2 u_res;
+                uniform vec2 u_center;
+                uniform float u_zoom;
+                uniform float u_time;
+                uniform float u_maxIter;
+                uniform float u_juliaMode;
+                uniform vec2 u_juliaC;
+                uniform float u_formula;
+                uniform float u_trapStyle;
+                uniform float u_kaleidoMix;
+                uniform float u_symmetry;
+                uniform float u_rotation;
+                uniform float u_hueShift;
+                uniform vec3 u_paletteInfo;
+
+                vec3 hsl2rgb(vec3 c) {
+                    vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+                    return c.z + c.y * (rgb - 0.5) * (1.0 - abs(2.0 * c.z - 1.0));
+                }
+
+                void main() {
+                    vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+
+                    // Rotate coordinate plane gently over time + generation orientation
+                    float rot = u_rotation + u_time * 0.045;
+                    float cr = cos(rot);
+                    float sr = sin(rot);
+                    uv = mat2(cr, -sr, sr, cr) * uv;
+
+                    // Optional kaleidoscopic sacred geometry sector folding over the fractal plane
+                    if (u_kaleidoMix > 0.01) {
+                        float r = length(uv);
+                        float a = atan(uv.y, uv.x);
+                        float sector = 6.2831853 / max(4.0, u_symmetry);
+                        float foldedA = mod(a, sector);
+                        foldedA = abs(foldedA - sector * 0.5);
+                        vec2 kUv = vec2(cos(foldedA), sin(foldedA)) * r;
+                        uv = mix(uv, kUv, u_kaleidoMix);
+                    }
+
+                    vec2 c = uv * (2.6 / u_zoom) + u_center;
+                    vec2 z = u_juliaMode > 0.5 ? c : vec2(0.0);
+                    vec2 k = u_juliaMode > 0.5 ? u_juliaC : c;
+
+                    float iter = 0.0;
+                    float maxI = u_maxIter;
+                    float escaped = 0.0;
+
+                    // Orbit trap accumulators for visionary fractal filigree
+                    float minCrossTrap = 1e6;
+                    float minCircleTrap = 1e6;
+                    float minSpiralTrap = 1e6;
+                    float stripeAcc = 0.0;
+
+                    for (int i = 0; i < 280; i++) {
+                        if (float(i) >= maxI) break;
+
+                        vec2 zNext;
+                        if (u_formula < 0.5) {
+                            // Classic Mandelbrot: z^2 + k
+                            zNext = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + k;
+                        } else if (u_formula < 1.5) {
+                            // Tricorn / Mandelbar: conj(z)^2 + k
+                            zNext = vec2(z.x * z.x - z.y * z.y, -2.0 * z.x * z.y) + k;
+                        } else if (u_formula < 2.5) {
+                            // Burning Ship: (|Re(z)| + i|Im(z)|)^2 + k
+                            vec2 az = abs(z);
+                            zNext = vec2(az.x * az.x - az.y * az.y, 2.0 * az.x * az.y) + k;
+                        } else {
+                            // Cubic Multibrot: z^3 + k
+                            float x2 = z.x * z.x;
+                            float y2 = z.y * z.y;
+                            zNext = vec2(z.x * (x2 - 3.0 * y2), z.y * (3.0 * x2 - y2)) + k;
+                        }
+
+                        z = zNext;
+
+                        // Pickover stalks & geometric orbit traps
+                        float crossDist = min(abs(z.x), abs(z.y));
+                        minCrossTrap = min(minCrossTrap, crossDist);
+
+                        float ringDist = abs(length(z) - 1.15);
+                        minCircleTrap = min(minCircleTrap, ringDist);
+
+                        float ang = atan(z.y, z.x);
+                        float spiralWave = abs(sin(ang * 3.0 + length(z) * 4.0 - u_time * 0.8));
+                        minSpiralTrap = min(minSpiralTrap, spiralWave * 0.35 + ringDist * 0.4);
+
+                        stripeAcc += 0.5 + 0.5 * sin(ang * 4.0 + u_time * 1.2);
+
+                        if (dot(z, z) > 256.0) {
+                            escaped = 1.0;
+                            break;
+                        }
+                        iter += 1.0;
+                    }
+
+                    // Smooth normalized iteration potential
+                    float logZn = log(max(1.0001, dot(z, z))) * 0.5;
+                    float nu = log(max(1.0001, logZn / log(2.0))) / log(2.0);
+                    float smoothIter = max(0.0, iter + 1.0 - nu);
+                    float avgStripe = stripeAcc / max(1.0, iter);
+
+                    // Select active orbit trap signal
+                    float trapSignal = 0.0;
+                    if (u_trapStyle < 0.5) {
+                        trapSignal = avgStripe;
+                    } else if (u_trapStyle < 1.5) {
+                        trapSignal = exp(-minCrossTrap * 9.0);
+                    } else if (u_trapStyle < 2.5) {
+                        trapSignal = exp(-minCircleTrap * 7.5);
+                    } else {
+                        trapSignal = exp(-minSpiralTrap * 6.0);
+                    }
+
+                    if (escaped < 0.5) {
+                        // Luminous stained-glass interior domain & orbit-trap jewel glow
+                        float innerGlow = clamp(trapSignal * 0.72 + avgStripe * 0.16, 0.04, 0.85);
+                        float innerHue = fract(u_paletteInfo.x + (trapSignal * 0.45 + avgStripe * 0.25) * u_paletteInfo.y + u_hueShift + 0.12);
+                        vec3 interior = hsl2rgb(vec3(innerHue, u_paletteInfo.z, innerGlow * 0.65));
+                        gl_FragColor = vec4(interior, 1.0);
+                        return;
+                    }
+
+                    float colorParam = smoothIter * 0.036 + trapSignal * 0.42 + avgStripe * 0.18;
+                    float hue = fract(u_paletteInfo.x + colorParam * u_paletteInfo.y + u_hueShift);
+                    float lum = 0.46 + 0.18 * sin(smoothIter * 0.42 + u_time * 1.4) + trapSignal * 0.34;
+                    lum = clamp(lum, 0.12, 0.88);
+
+                    vec3 col = hsl2rgb(vec3(hue, u_paletteInfo.z, lum));
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `;
+
+            // Closed-Eye Visuals (Phosphene Tunnel & Klüver Form Constants) Fragment Shader
+            const CEV_FRAGMENT_SRC = `
+                precision highp float;
+                varying vec2 v_uv;
+                uniform vec2 u_res;
+                uniform float u_time;
+                uniform vec2 u_pointer;
+                uniform float u_pulse;
+                uniform float u_symmetry;
+                uniform float u_complexity;
+                uniform float u_formMode;
+                uniform float u_hueShift;
+                uniform vec3 u_paletteInfo;
+
+                vec3 hsl2rgb(vec3 c) {
+                    vec3 rgb = clamp(abs(mod(c.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+                    return c.z + c.y * (rgb - 0.5) * (1.0 - abs(2.0 * c.z - 1.0));
+                }
+
+                // Organic value noise for drifting retinal phosphene clouds
+                float hash21(vec2 p) {
+                    p = fract(p * vec2(123.34, 456.21));
+                    p += dot(p, p + 45.32);
+                    return fract(p.x * p.y);
+                }
+
+                float noise2D(vec2 p) {
+                    vec2 i = floor(p);
+                    vec2 f = fract(p);
+                    vec2 u = f * f * (3.0 - 2.0 * f);
+                    float a = hash21(i);
+                    float b = hash21(i + vec2(1.0, 0.0));
+                    float c = hash21(i + vec2(0.0, 1.0));
+                    float d = hash21(i + vec2(1.0, 1.0));
+                    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+                }
+
+                float fbm(vec2 p) {
+                    float v = 0.0;
+                    float amp = 0.5;
+                    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+                    for (int i = 0; i < 4; i++) {
+                        v += amp * noise2D(p);
+                        p = rot * p * 2.03 + vec2(1.7, 9.2);
+                        amp *= 0.5;
+                    }
+                    return v;
+                }
+
+                void main() {
+                    vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+
+                    // Subtle optic-nerve drift influenced by cursor
+                    vec2 drift = vec2(sin(u_time * 0.35), cos(u_time * 0.28)) * 0.08 + u_pointer * 0.14;
+                    vec2 p = uv - drift;
+
+                    float r = length(p);
+                    float a = atan(p.y, p.x);
+                    float folds = max(4.0, u_symmetry);
+
+                    // Retinal cloud noise layer (eigengrau velvety backdrop + phosphene blooms)
+                    float n1 = fbm(p * 3.2 + vec2(u_time * 0.22, -u_time * 0.18));
+                    float n2 = fbm(p * 6.5 - vec2(u_time * 0.3, u_time * 0.25) + n1 * 1.4);
+
+                    // Klüver Form Constants:
+                    // 0 = Phosphene Tunnel, 1 = Honeycomb Cellular Lattice, 2 = Logarithmic Cobweb Spiral
+                    float logR = log(max(0.015, r));
+                    float pattern = 0.0;
+
+                    if (u_formMode < 0.5) {
+                        // Form 0: Deep hypnotic phosphene tunnel
+                        float tunnelZ = 1.15 / (r + 0.18) + u_time * 1.4;
+                        float twistA = a * (folds * 0.5) + sin(tunnelZ * 0.7) * 1.5;
+                        float ringWave = sin(tunnelZ * (2.2 + u_complexity * 0.25) + n1 * 3.0);
+                        float petalWave = cos(twistA + n2 * 2.5);
+                        pattern = abs(ringWave * petalWave);
+                    } else if (u_formMode < 1.5) {
+                        // Form 1: Drifting Honeycomb / Hexagonal Lattice
+                        vec2 scaleP = p * (4.0 + u_complexity * 0.55) + vec2(u_time * 0.25, -u_time * 0.2);
+                        scaleP += (n1 - 0.5) * 0.65;
+                        vec2 r1 = vec2(1.0, 1.73205);
+                        vec2 h = r1 * 0.5;
+                        vec2 ga = mod(scaleP, r1) - h;
+                        vec2 gb = mod(scaleP - h, r1) - h;
+                        vec2 gv = dot(ga, ga) < dot(gb, gb) ? ga : gb;
+                        float hexDist = max(abs(gv.x), dot(abs(gv), normalize(vec2(1.0, 1.73205))));
+                        pattern = smoothstep(0.32, 0.49, hexDist) + 0.35 * sin(hexDist * 18.0 - u_time * 2.5);
+                    } else {
+                        // Form 2: Logarithmic Cobweb Spiral
+                        float spiral1 = sin(logR * (7.0 + u_complexity * 0.6) + a * (folds * 0.5) - u_time * 1.8 + n1 * 2.2);
+                        float spiral2 = sin(logR * (7.0 + u_complexity * 0.6) - a * (folds * 0.5) - u_time * 1.4 + n2 * 2.2);
+                        pattern = smoothstep(0.55, 0.98, max(spiral1, spiral2));
+                    }
+
+                    // Soft phosphene glow filaments
+                    float filament = pow(clamp(pattern, 0.0, 1.0), 1.65);
+                    float halo = smoothstep(0.25, 0.85, n2) * 0.32;
+                    float pressureBloom = (0.18 + u_pulse * 0.45) * exp(-r * 2.4);
+
+                    // Eigengrau deep velvet darkness mixed with inner ocular luminosity
+                    vec3 eigengrau = vec3(0.025, 0.015, 0.045) + vec3(0.02, 0.01, 0.03) * n1;
+                    float hue = fract(u_paletteInfo.x + (n1 * 0.45 + filament * 0.35 + logR * 0.08) * u_paletteInfo.y + u_hueShift);
+                    float lum = clamp(0.18 + filament * 0.52 + halo * 0.25 + pressureBloom * 0.35, 0.08, 0.84);
+
+                    vec3 phospheneCol = hsl2rgb(vec3(hue, u_paletteInfo.z * 0.9, lum));
+                    float mask = clamp(filament * 0.85 + halo + pressureBloom, 0.0, 1.0);
+
+                    // Soft peripheral eyelid vignette
+                    float vignette = 1.0 - smoothstep(0.45, 1.15, r);
+                    vec3 finalCol = mix(eigengrau, phospheneCol, mask) * (0.55 + 0.45 * vignette);
+
+                    gl_FragColor = vec4(finalCol, 1.0);
+                }
+            `;
+            function compileShader(type, source) {
+                if (!gl) return null;
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                    console.warn('Shader compile error:', gl.getShaderInfoLog(shader));
+                    gl.deleteShader(shader);
+                    return null;
+                }
+                return shader;
+            }
+
+            function createGLProgram(vSrc, fSrc) {
+                if (!gl) return null;
+                const vs = compileShader(gl.VERTEX_SHADER, vSrc);
+                const fs = compileShader(gl.FRAGMENT_SHADER, fSrc);
+                if (!vs || !fs) return null;
+                const prog = gl.createProgram();
+                gl.attachShader(prog, vs);
+                gl.attachShader(prog, fs);
+                gl.linkProgram(prog);
+                if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+                    console.warn('Program link error:', gl.getProgramInfoLog(prog));
+                    return null;
+                }
+                return prog;
+            }
+
+            function initWebGL() {
+                if (!gl) return;
+                glPrograms.lava = createGLProgram(VERTEX_SHADER_SRC, LAVA_FRAGMENT_SRC);
+                glPrograms.fractal = createGLProgram(VERTEX_SHADER_SRC, FRACTAL_FRAGMENT_SRC);
+                glPrograms.cev = createGLProgram(VERTEX_SHADER_SRC, CEV_FRAGMENT_SRC);
+
+                quadBuffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+                gl.bufferData(
+                    gl.ARRAY_BUFFER,
+                    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+                    gl.STATIC_DRAW
+                );
+            }
+            initWebGL();
+
+            // =========================================================================
+            // 4. COLOR HELPER & PARTICLE SYSTEMS (KALEIDOSCOPE, LASERS, FIREWORKS)
+            // =========================================================================
+            function getDynamicColor(ratio, alpha = 1, lightnessBoost = 0) {
+                const pal = PALETTES[state.palette];
+                const shift = state.autoHueShift ? state.hueOffset : 0;
+                const hue = (pal.baseHue + ratio * pal.spread + shift) % 360;
+                const light = Math.min(94, Math.max(20, pal.light + lightnessBoost));
+                return `hsla(${hue.toFixed(1)}, ${pal.sat}%, ${light}%, ${alpha})`;
+            }
+
+            // Organic particles & ribbons for Kaleidoscope mode
+            const kParticles = [];
+            const MAX_PARTICLES = 95;
+
+            function spawnKaleidoParticle(x = null, y = null, burst = false) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = x !== null
+                    ? Math.hypot(x - centerX, y - centerY)
+                    : Math.random() * (Math.min(width, height) * 0.45);
+                const theta = x !== null
+                    ? Math.atan2(y - centerY, x - centerX)
+                    : angle;
+
+                kParticles.push({
+                    r: dist,
+                    theta: theta,
+                    vr: (Math.random() - 0.5) * (burst ? 3.5 : 1.4),
+                    vTheta: (Math.random() - 0.5) * 0.035,
+                    size: burst ? (4 + Math.random() * 14) : (6 + Math.random() * 24),
+                    sides: [0, 3, 4, 6][Math.floor(Math.random() * 4)],
+                    colorRatio: Math.random(),
+                    life: 0,
+                    maxLife: burst ? (90 + Math.random() * 90) : (180 + Math.random() * 220),
+                    spin: (Math.random() - 0.5) * 0.06,
+                    rot: Math.random() * Math.PI * 2
+                });
+
+                if (kParticles.length > MAX_PARTICLES) {
+                    kParticles.shift();
+                }
+            }
+
+            for (let i = 0; i < 55; i++) {
+                spawnKaleidoParticle();
+            }
+
+            // Cosmic Fireworks Rockets & Particles
+            const fwRockets = [];
+            const fwSparks = [];
+
+            function launchFirework(targetX = null, targetY = null, startX = null) {
+                const sx = startX !== null ? startX : width * (0.2 + Math.random() * 0.6);
+                const tx = targetX !== null ? targetX : width * (0.18 + Math.random() * 0.64);
+                const ty = targetY !== null ? targetY : height * (0.14 + Math.random() * 0.42);
+                const travelFrames = 38 + Math.random() * 18;
+
+                fwRockets.push({
+                    x: sx,
+                    y: height + 10,
+                    vx: (tx - sx) / travelFrames,
+                    vy: (ty - (height + 10)) / travelFrames,
+                    targetY: ty,
+                    colorRatio: Math.random(),
+                    trail: [],
+                    style: ['chrysanthemum', 'sacredRing', 'willow'][Math.floor(Math.random() * 3)]
+                });
+            }
+
+            function explodeFirework(x, y, baseRatio, style) {
+                const count = Math.min(180, 48 + state.symmetry * 5 + state.complexity * 6);
+                const folds = state.symmetry;
+
+                for (let i = 0; i < count; i++) {
+                    const t = i / count;
+                    const angle = t * Math.PI * 2;
+                    let speed = 2.2 + Math.random() * 4.8;
+
+                    // Sacred geometry & chrysanthemum radial modulation
+                    if (style === 'sacredRing') {
+                        const petalWave = 1 + 0.45 * Math.cos(angle * (folds / 2));
+                        speed = (3.4 + (i % 3) * 1.35) * petalWave;
+                    } else if (style === 'chrysanthemum') {
+                        speed = 2.0 + Math.abs(Math.sin(angle * (folds / 4))) * 4.5 + Math.random() * 1.2;
+                    }
+
+                    fwSparks.push({
+                        x,
+                        y,
+                        px: x,
+                        py: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        drag: style === 'willow' ? 0.945 : 0.962,
+                        gravity: style === 'willow' ? 0.085 : 0.048,
+                        alpha: 1.0,
+                        decay: style === 'willow' ? (0.008 + Math.random() * 0.007) : (0.012 + Math.random() * 0.012),
+                        colorRatio: (baseRatio + t * 0.35) % 1,
+                        size: style === 'willow' ? 2.2 : (1.8 + Math.random() * 1.8),
+                        shimmer: Math.random() > 0.45
+                    });
+                }
+
+                // Cap total active sparks for rock-solid 60fps
+                if (fwSparks.length > 1600) {
+                    fwSparks.splice(0, fwSparks.length - 1600);
+                }
+            }
+
+            // Cursor echo ripples
+            const echoes = [];
+            function spawnEcho(x, y) {
+                echoes.push({
+                    x,
+                    y,
+                    radius: 4,
+                    maxRadius: 110 + Math.random() * 70,
+                    alpha: 0.75,
+                    colorRatio: Math.random()
+                });
+                if (echoes.length > 25) echoes.shift();
+            }
+
+            // =========================================================================
+            // 4B. TRACERS (PAREIDOLIA) MOTION-TRAIL & BILATERAL RORSCHACH ENTITIES
+            // =========================================================================
+            const tracerAgents = [];
+            const tracerHistory = []; // Rolling buffer of motion ghost frames
+
+            function initTracerAgents() {
+                tracerAgents.length = 0;
+                for (let i = 0; i < 14; i++) {
+                    tracerAgents.push({
+                        phase: (i / 14) * Math.PI * 2,
+                        freqX: 0.65 + (i % 4) * 0.28,
+                        freqY: 0.52 + ((i + 1) % 3) * 0.31,
+                        radius: 16 + (i % 5) * 14,
+                        colorRatio: i / 14,
+                        eyeBias: i % 3 === 0 // Subtle pareidolic focal nodes
+                    });
+                }
+            }
+            initTracerAgents();
+
+            // =========================================================================
+            // 5. CORE RENDERING ENGINES (MODES 1 - 7)
+            // =========================================================================
+
+            /**
+             * MODE 1: KALEIDOSCOPE
+             * Mirrored radial wedges with Lissajous ribbons and floating geometric shards
+             */
+            function renderKaleidoscope() {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = 'rgba(3, 1, 8, 0.14)';
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.globalCompositeOperation = 'lighter';
+                const folds = state.symmetry;
+                const sectorAngle = (Math.PI * 2) / folds;
+                const maxRadius = Math.hypot(centerX, centerY);
+
+                // Update floating kaleidoscopic particles
+                for (let i = 0; i < kParticles.length; i++) {
+                    const p = kParticles[i];
+                    p.r += p.vr * state.speed;
+                    p.theta += p.vTheta * state.speed + state.pointer.normX * 0.008;
+                    p.rot += p.spin * state.speed;
+                    p.life += 1;
+
+                    if (p.r < 8 || p.r > maxRadius * 0.92) p.vr *= -1;
+                    if (p.life > p.maxLife) {
+                        kParticles.splice(i, 1);
+                        spawnKaleidoParticle();
+                        i--;
+                    }
+                }
+
+                for (let s = 0; s < folds; s++) {
+                    ctx.save();
+                    ctx.translate(centerX, centerY);
+                    ctx.rotate(s * sectorAngle + state.time * 0.12);
+                    if (s % 2 === 1) ctx.scale(1, -1);
+
+                    // Flowing harmonic ribbons
+                    const audioBass = state.audioReactive.bass;
+                    const audioHigh = state.audioReactive.high;
+                    for (let c = 0; c < state.complexity; c++) {
+                        const ratio = c / Math.max(1, state.complexity);
+                        const baseR = (0.14 + ratio * 0.65 + audioBass * 0.16) * Math.min(width, height) * 0.52;
+                        const wave1 = Math.sin(state.time * 1.4 + c * 1.1 + state.pointer.normX * 2.2) * (38 + audioBass * 48);
+                        const wave2 = Math.cos(state.time * 1.1 - c * 0.9 + state.pointer.normY * 2.2) * (44 + audioHigh * 42);
+
+                        ctx.beginPath();
+                        ctx.moveTo(baseR * 0.35, 0);
+                        ctx.bezierCurveTo(
+                            baseR * 0.7, wave1,
+                            baseR * 1.05, wave2,
+                            baseR * 1.25, Math.sin(state.time + c) * (26 + audioHigh * 25)
+                        );
+                        ctx.strokeStyle = getDynamicColor(ratio, Math.min(0.85, 0.32 + audioHigh * 0.25), 10 + audioBass * 18);
+                        ctx.lineWidth = 1.6 + (1 - ratio) * 2.2 + audioBass * 2.4;
+                        ctx.stroke();
+                    }
+
+                    // Mirrored geometric particles
+                    for (let i = 0; i < kParticles.length; i++) {
+                        const p = kParticles[i];
+                        const lifeAlpha = Math.sin((p.life / p.maxLife) * Math.PI) * 0.52;
+                        if (lifeAlpha <= 0.01) continue;
+
+                        const px = Math.cos(p.theta) * (p.r * (1 + audioBass * 0.14));
+                        const py = Math.sin(p.theta) * (p.r * (1 + audioBass * 0.14));
+
+                        ctx.save();
+                        ctx.translate(px, py);
+                        ctx.rotate(p.rot);
+                        ctx.scale(1 + audioBass * 0.35, 1 + audioBass * 0.35);
+                        ctx.fillStyle = getDynamicColor(p.colorRatio, lifeAlpha, 14 + audioHigh * 16);
+                        ctx.strokeStyle = getDynamicColor((p.colorRatio + 0.15) % 1, lifeAlpha * 1.2, 24);
+                        ctx.lineWidth = 1.1;
+
+                        ctx.beginPath();
+                        if (p.sides === 0) {
+                            ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+                        } else {
+                            for (let k = 0; k < p.sides; k++) {
+                                const a = (k / p.sides) * Math.PI * 2;
+                                const vx = Math.cos(a) * p.size * 0.55;
+                                const vy = Math.sin(a) * p.size * 0.55;
+                                if (k === 0) ctx.moveTo(vx, vy);
+                                else ctx.lineTo(vx, vy);
+                            }
+                            ctx.closePath();
+                        }
+                        ctx.fill();
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    ctx.restore();
+                }
+            }
+
+            /**
+             * MODE 2: SACRED YANTRA
+             * Sri Yantra-inspired Bhupura gates, lotus petal rings, interlocking triangles & Bindu
+             */
+            function renderSacredYantra() {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = 'rgba(3, 1, 8, 0.22)';
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.globalCompositeOperation = 'lighter';
+                const audioBass = state.audioReactive.bass;
+                const audioMid = state.audioReactive.mid;
+                const audioHigh = state.audioReactive.high;
+                const baseSize = Math.min(width, height) * 0.42;
+                const breath = 1 + 0.045 * Math.sin(state.time * 1.8) + state.pointer.normY * 0.06 + audioBass * 0.14;
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+
+                // 1. Outer Bhupura (Earth Square with 4 Cardinal T-Gates)
+                ctx.save();
+                ctx.rotate(Math.sin(state.time * 0.25) * 0.05 + state.pointer.normX * 0.08);
+                for (let frame = 0; frame < 3; frame++) {
+                    const s = baseSize * (0.96 - frame * 0.045) * breath;
+                    const gateW = s * 0.26;
+                    const gateD = s * 0.11;
+                    ctx.strokeStyle = getDynamicColor(0.12 + frame * 0.08, 0.48 - frame * 0.08, 12);
+                    ctx.lineWidth = 1.6;
+
+                    ctx.beginPath();
+                    for (let side = 0; side < 4; side++) {
+                        ctx.save();
+                        ctx.rotate((side * Math.PI) / 2);
+                        ctx.moveTo(-s, -s);
+                        ctx.lineTo(-gateW, -s);
+                        ctx.lineTo(-gateW, -s - gateD);
+                        ctx.lineTo(-gateW * 1.45, -s - gateD);
+                        ctx.lineTo(-gateW * 1.45, -s - gateD * 1.7);
+                        ctx.lineTo(gateW * 1.45, -s - gateD * 1.7);
+                        ctx.lineTo(gateW * 1.45, -s - gateD);
+                        ctx.lineTo(gateW, -s - gateD);
+                        ctx.lineTo(gateW, -s);
+                        ctx.lineTo(s, -s);
+                        ctx.restore();
+                    }
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // 2. Concentric Sacred Lotus Petal Rings (16-petal & 8-petal)
+                const petalRings = [
+                    { count: Math.max(8, state.symmetry), radius: baseSize * 0.72 * breath, depth: baseSize * 0.13, rot: state.time * 0.18, ratio: 0.35 },
+                    { count: Math.max(6, Math.floor(state.symmetry * 0.66)), radius: baseSize * 0.57 * breath, depth: baseSize * 0.11, rot: -state.time * 0.24, ratio: 0.55 }
+                ];
+
+                petalRings.forEach(ring => {
+                    ctx.save();
+                    ctx.rotate(ring.rot);
+                    ctx.strokeStyle = getDynamicColor(ring.ratio, 0.58, 16);
+                    ctx.fillStyle = getDynamicColor(ring.ratio, 0.08, 6);
+                    ctx.lineWidth = 1.4;
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    const step = (Math.PI * 2) / ring.count;
+                    for (let i = 0; i < ring.count; i++) {
+                        const a0 = i * step;
+                        const aMid = a0 + step * 0.5;
+                        const a1 = a0 + step;
+                        const tipR = ring.radius + ring.depth;
+
+                        ctx.beginPath();
+                        ctx.moveTo(Math.cos(a0) * ring.radius, Math.sin(a0) * ring.radius);
+                        ctx.quadraticCurveTo(
+                            Math.cos(aMid - step * 0.22) * (ring.radius + ring.depth * 0.65),
+                            Math.sin(aMid - step * 0.22) * (ring.radius + ring.depth * 0.65),
+                            Math.cos(aMid) * tipR,
+                            Math.sin(aMid) * tipR
+                        );
+                        ctx.quadraticCurveTo(
+                            Math.cos(aMid + step * 0.22) * (ring.radius + ring.depth * 0.65),
+                            Math.sin(aMid + step * 0.22) * (ring.radius + ring.depth * 0.65),
+                            Math.cos(a1) * ring.radius,
+                            Math.sin(a1) * ring.radius
+                        );
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+
+                // 3. Interlocking Shiva (Upward) & Shakti (Downward) Triangles
+                const triCount = Math.min(9, Math.max(4, state.complexity));
+                for (let t = 0; t < triCount; t++) {
+                    const isUpward = t % 2 === 0;
+                    const scaleFactor = (0.52 - t * 0.044) * breath;
+                    const triR = baseSize * Math.max(0.12, scaleFactor);
+                    const yOffset = (isUpward ? 1 : -1) * baseSize * 0.035 * Math.cos(state.time * 1.2 + t);
+
+                    ctx.save();
+                    ctx.translate(0, yOffset);
+                    ctx.rotate(Math.sin(state.time * 0.4 + t * 0.5) * 0.04);
+                    ctx.strokeStyle = getDynamicColor(0.65 + (t / triCount) * 0.3, 0.72, 20);
+                    ctx.fillStyle = getDynamicColor(0.65 + (t / triCount) * 0.3, 0.06, 10);
+                    ctx.lineWidth = 1.65;
+
+                    ctx.beginPath();
+                    for (let v = 0; v < 3; v++) {
+                        const angle = (isUpward ? -Math.PI / 2 : Math.PI / 2) + (v * Math.PI * 2) / 3;
+                        const vx = Math.cos(angle) * triR;
+                        const vy = Math.sin(angle) * triR;
+                        if (v === 0) ctx.moveTo(vx, vy);
+                        else ctx.lineTo(vx, vy);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 4. Central Luminous Bindu (Singularity Point)
+                const binduRadius = (7 + 3 * Math.sin(state.time * 3.2) + audioBass * 9 + audioHigh * 4) * breath;
+                const binduGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, binduRadius * 4.5);
+                binduGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+                binduGrad.addColorStop(0.3, getDynamicColor(0.88, Math.min(1, 0.85 + audioMid * 0.2), 25 + audioHigh * 15));
+                binduGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = binduGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, binduRadius * 4.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            /**
+             * MODE 3: MANDALA WEAVER
+             * Interactive N-fold radial light painting persisted onto mandalaCanvas
+             */
+            function paintMandalaStroke(x0, y0, x1, y1) {
+                const folds = state.symmetry;
+                const sector = (Math.PI * 2) / folds;
+                const dx0 = x0 - centerX;
+                const dy0 = y0 - centerY;
+                const dx1 = x1 - centerX;
+                const dy1 = y1 - centerY;
+
+                const brushSize = 1.8 + state.complexity * 0.45;
+                const colorRatio = ((state.time * 0.14) + Math.hypot(dx1, dy1) / Math.max(width, height)) % 1;
+
+                mCtx.save();
+                mCtx.globalCompositeOperation = 'lighter';
+                mCtx.lineCap = 'round';
+                mCtx.lineJoin = 'round';
+
+                for (let i = 0; i < folds; i++) {
+                    mCtx.save();
+                    mCtx.translate(centerX, centerY);
+                    mCtx.rotate(i * sector);
+
+                    // Direct symmetrical stroke
+                    mCtx.strokeStyle = getDynamicColor(colorRatio, 0.65, 16);
+                    mCtx.lineWidth = brushSize;
+                    mCtx.beginPath();
+                    mCtx.moveTo(dx0, dy0);
+                    mCtx.lineTo(dx1, dy1);
+                    mCtx.stroke();
+
+                    // Mirrored reflection stroke within wedge
+                    mCtx.scale(1, -1);
+                    mCtx.strokeStyle = getDynamicColor((colorRatio + 0.12) % 1, 0.55, 22);
+                    mCtx.lineWidth = brushSize * 0.8;
+                    mCtx.beginPath();
+                    mCtx.moveTo(dx0, dy0);
+                    mCtx.lineTo(dx1, dy1);
+                    mCtx.stroke();
+
+                    mCtx.restore();
+                }
+                mCtx.restore();
+            }
+
+            function renderMandalaMode() {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.clearRect(0, 0, width, height);
+                ctx.drawImage(mandalaCanvas, 0, 0, width, height);
+
+                // Subtle rotating guide rings & live cursor reticle preview
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.translate(centerX, centerY);
+                ctx.rotate(state.time * 0.08);
+                ctx.strokeStyle = getDynamicColor(0.5, 0.12, 10);
+                ctx.lineWidth = 1;
+                const folds = state.symmetry;
+                for (let i = 0; i < folds; i++) {
+                    const a = (i / folds) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(a) * Math.max(width, height), Math.sin(a) * Math.max(width, height));
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            /**
+             * MODE 4: LAVA LAMP (WebGL2 Metaballs)
+             */
+            function renderLavaLamp() {
+                if (!gl || !glPrograms.lava) return;
+                ctx.clearRect(0, 0, width, height);
+
+                const pal = PALETTES[state.palette];
+                const shiftNorm = (state.autoHueShift ? state.hueOffset : 0) / 360;
+                const prog = glPrograms.lava;
+                gl.useProgram(prog);
+
+                const posLoc = gl.getAttribLocation(prog, 'a_pos');
+                gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+                gl.enableVertexAttribArray(posLoc);
+                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_res'), glCanvas.width, glCanvas.height);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_time'), state.time);
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_pointer'), state.pointer.normX, state.pointer.normY);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_pointerDown'), state.pointer.isDown ? 1.0 : Math.min(1.0, state.audioReactive.bass * 1.1));
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_blobCount'), Math.min(24, Math.max(6, state.symmetry)));
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_intensity'), state.complexity + state.audioReactive.bass * 6.5);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_hueShift'), shiftNorm);
+                gl.uniform3f(
+                    gl.getUniformLocation(prog, 'u_paletteInfo'),
+                    pal.baseHue / 360,
+                    pal.spread / 360,
+                    pal.sat / 100
+                );
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+
+            /**
+             * MODE 5: GENERATIVE FRACTAL ART (Mandelbrot / Tricorn / Burning Ship / Multibrot + Julia)
+             */
+            const FRACTAL_PRESETS = [
+                { title: 'Seahorse Spiral', x: -0.74364388703, y: 0.13182590421, zoom: 120.0, formula: 0, formulaName: 'Mandelbrot' },
+                { title: 'Elephant Valley', x: 0.28171792193, y: 0.57710528414, zoom: 165.0, formula: 0, formulaName: 'Mandelbrot' },
+                { title: 'Triple Vortex', x: -0.10109636384, y: 0.95628651080, zoom: 210.0, formula: 0, formulaName: 'Mandelbrot' },
+                { title: 'Tricorn Mandala', x: -0.2145, y: 0.6425, zoom: 6.5, formula: 1, formulaName: 'Tricorn' },
+                { title: 'Phoenix Armada', x: -1.755, y: -0.028, zoom: 28.0, formula: 2, formulaName: 'Burning Ship' },
+                { title: 'Lotus Multibrot', x: -0.542, y: 0.512, zoom: 4.2, formula: 3, formulaName: 'Multibrot z³' },
+                { title: 'Mini-Brot Temple', x: -1.768778833, y: -0.001738996, zoom: 420.0, formula: 0, formulaName: 'Mandelbrot' }
+            ];
+
+            function triggerNewFractalGeneration(normX = null, normY = null) {
+                const f = state.fractal;
+                f.generation += 1;
+
+                const preset = FRACTAL_PRESETS[(f.generation - 1) % FRACTAL_PRESETS.length];
+                const jitterX = normX !== null ? normX * (0.04 / Math.max(1, preset.zoom * 0.05)) : (Math.random() - 0.5) * 0.002;
+                const jitterY = normY !== null ? -normY * (0.04 / Math.max(1, preset.zoom * 0.05)) : (Math.random() - 0.5) * 0.002;
+
+                f.presetTitle = preset.title;
+                f.formulaName = preset.formulaName;
+                f.targetFormula = preset.formula;
+                f.targetCenterX = preset.x + jitterX;
+                f.targetCenterY = preset.y + jitterY;
+                f.targetZoom = preset.zoom * (0.85 + Math.random() * 0.45);
+                f.targetTrapStyle = f.generation % 4;
+                f.targetKaleidoMix = (f.generation % 3 === 0) ? 0.0 : (0.25 + (f.generation % 4) * 0.18);
+                f.targetRotation = (f.generation * 0.785) % (Math.PI * 2);
+
+                if (f.juliaMode) {
+                    f.targetJuliaRe = -0.8 + Math.random() * 1.15;
+                    f.targetJuliaIm = -0.65 + Math.random() * 1.3;
+                    f.targetCenterX = 0.0;
+                    f.targetCenterY = 0.0;
+                    f.targetZoom = 1.1;
+                }
+
+                if (newFractalGenBtn) {
+                    newFractalGenBtn.textContent = `New Gen #${f.generation}`;
+                }
+                if (state.mode === 'mandelbrot') {
+                    modeSubtitle.textContent = `Gen #${f.generation} • ${f.presetTitle} (${f.formulaName})`;
+                    showToast(`Fractal Gen #${f.generation}: ${f.presetTitle}`);
+                }
+            }
+
+            function renderMandelbrot() {
+                if (!gl || !glPrograms.fractal) return;
+                ctx.clearRect(0, 0, width, height);
+
+                const f = state.fractal;
+                // Smoothly interpolate parameters for fluid generational morphing
+                const lerpRate = 0.12;
+                f.centerX += (f.targetCenterX - f.centerX) * lerpRate;
+                f.centerY += (f.targetCenterY - f.centerY) * lerpRate;
+                f.zoom += (f.targetZoom - f.zoom) * lerpRate;
+                f.formula += (f.targetFormula - f.formula) * 0.25;
+                f.trapStyle += (f.targetTrapStyle - f.trapStyle) * 0.2;
+                f.kaleidoMix += (f.targetKaleidoMix - f.kaleidoMix) * lerpRate;
+                f.rotation += (f.targetRotation - f.rotation) * lerpRate;
+
+                if (f.juliaMode && !f.isDragging) {
+                    f.targetJuliaRe = state.pointer.normX * 0.85;
+                    f.targetJuliaIm = -state.pointer.normY * 0.85;
+                }
+                f.juliaRe += (f.targetJuliaRe - f.juliaRe) * 0.14;
+                f.juliaIm += (f.targetJuliaIm - f.juliaIm) * 0.14;
+
+                const pal = PALETTES[state.palette];
+                const shiftNorm = (state.autoHueShift ? state.hueOffset : 0) / 360;
+                const prog = glPrograms.fractal;
+                gl.useProgram(prog);
+
+                const posLoc = gl.getAttribLocation(prog, 'a_pos');
+                gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+                gl.enableVertexAttribArray(posLoc);
+                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+                const audioZoomPulse = 1 + state.audioReactive.bass * 0.08;
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_res'), glCanvas.width, glCanvas.height);
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_center'), f.centerX, f.centerY);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_zoom'), f.zoom * audioZoomPulse);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_time'), state.time);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_maxIter'), Math.min(280, 90 + state.complexity * 15));
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_juliaMode'), f.juliaMode ? 1.0 : 0.0);
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_juliaC'), f.juliaRe + state.audioReactive.mid * 0.06, f.juliaIm - state.audioReactive.high * 0.06);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_formula'), f.formula);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_trapStyle'), f.trapStyle);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_kaleidoMix'), Math.min(1.0, f.kaleidoMix + state.audioReactive.mid * 0.25));
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_symmetry'), state.symmetry);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_rotation'), f.rotation);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_hueShift'), shiftNorm);
+                gl.uniform3f(
+                    gl.getUniformLocation(prog, 'u_paletteInfo'),
+                    pal.baseHue / 360,
+                    pal.spread / 360,
+                    pal.sat / 100
+                );
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+
+            /**
+             * MODE 6: VOLUMETRIC LASER LIGHTS
+             * Liquid-sky laser fans, atmospheric haze & mid-air diffraction tunnels
+             */
+            function renderLaserLights() {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = 'rgba(3, 1, 8, 0.24)';
+                ctx.fillRect(0, 0, width, height);
+
+                state.laserPulse *= 0.92;
+                ctx.globalCompositeOperation = 'lighter';
+
+                const beamCount = Math.min(24, Math.max(6, state.symmetry));
+                const emitterCount = Math.min(5, Math.max(2, Math.floor(state.complexity / 2)));
+                const targetX = centerX + state.pointer.normX * (width * 0.34);
+                const targetY = centerY + state.pointer.normY * (height * 0.28);
+
+                // Volumetric laser cones from top/bottom emitters
+                for (let e = 0; e < emitterCount; e++) {
+                    const ex = (width / (emitterCount + 1)) * (e + 1);
+                    const ey = e % 2 === 0 ? -12 : height + 12;
+
+                    for (let b = 0; b < beamCount; b++) {
+                        const t = b / Math.max(1, beamCount - 1);
+                        const sweep = Math.sin(state.time * 1.4 + e * 1.3 + t * Math.PI * 2) * (width * 0.35);
+                        const endX = targetX + (t - 0.5) * width * 0.7 + sweep * 0.45;
+                        const endY = ey < 0 ? height + 40 : -40;
+
+                        const ratio = (t + e * 0.22) % 1;
+                        const alpha = 0.14 + state.laserPulse * 0.28;
+
+                        // Soft volumetric beam cone
+                        const grad = ctx.createLinearGradient(ex, ey, endX, endY);
+                        grad.addColorStop(0, getDynamicColor(ratio, alpha * 1.6, 26));
+                        grad.addColorStop(0.55, getDynamicColor(ratio, alpha * 0.65, 10));
+                        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                        ctx.strokeStyle = grad;
+                        ctx.lineWidth = 2.2 + state.laserPulse * 3.5;
+                        ctx.beginPath();
+                        ctx.moveTo(ex, ey);
+                        ctx.lineTo(endX, endY);
+                        ctx.stroke();
+                    }
+                }
+
+                // Mid-air holographic diffraction tunnel at focal convergence
+                ctx.save();
+                ctx.translate(targetX, targetY);
+                ctx.rotate(state.time * 0.55);
+                const audioLaserBoost = state.audioReactive.bass * 0.14 + state.audioReactive.high * 0.08;
+                const tunnelRadius = Math.min(width, height) * (0.14 + state.laserPulse * 0.12 + audioLaserBoost);
+                ctx.strokeStyle = getDynamicColor((state.time * 0.2) % 1, Math.min(1, 0.55 + state.laserPulse * 0.35 + state.audioReactive.high * 0.3), 24);
+                ctx.lineWidth = 1.8 + state.audioReactive.bass * 2.5;
+                ctx.beginPath();
+                for (let i = 0; i <= beamCount; i++) {
+                    const a = (i / beamCount) * Math.PI * 2;
+                    const rMod = tunnelRadius * (0.82 + (0.25 + state.audioReactive.mid * 0.25) * Math.sin(a * 4 + state.time * 3));
+                    const px = Math.cos(a) * rMod;
+                    const py = Math.sin(a) * rMod;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            /**
+             * MODE 7: COSMIC FIREWORKS
+             * Rhythmic automatic launches + custom click/drag bursts
+             */
+            function renderFireworks(dt) {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = 'rgba(3, 1, 8, 0.18)';
+                ctx.fillRect(0, 0, width, height);
+
+                state.fireworkTimer += dt * state.speed;
+                const launchInterval = Math.max(0.45, 1.45 - state.complexity * 0.08);
+                if (state.fireworkTimer >= launchInterval) {
+                    state.fireworkTimer = 0;
+                    launchFirework();
+                }
+
+                ctx.globalCompositeOperation = 'lighter';
+
+                // Update & draw ascending rockets
+                for (let i = fwRockets.length - 1; i >= 0; i--) {
+                    const r = fwRockets[i];
+                    r.trail.push({ x: r.x, y: r.y });
+                    if (r.trail.length > 10) r.trail.shift();
+
+                    r.x += r.vx;
+                    r.y += r.vy;
+                    r.vy += 0.04;
+
+                    ctx.strokeStyle = getDynamicColor(r.colorRatio, 0.75, 22);
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    for (let t = 0; t < r.trail.length; t++) {
+                        const pt = r.trail[t];
+                        if (t === 0) ctx.moveTo(pt.x, pt.y);
+                        else ctx.lineTo(pt.x, pt.y);
+                    }
+                    ctx.stroke();
+
+                    if (r.vy >= 0 || r.y <= r.targetY) {
+                        explodeFirework(r.x, r.y, r.colorRatio, r.style);
+                        fwRockets.splice(i, 1);
+                    }
+                }
+
+                // Update & draw starburst sparks
+                for (let i = fwSparks.length - 1; i >= 0; i--) {
+                    const s = fwSparks[i];
+                    s.px = s.x;
+                    s.py = s.y;
+                    s.vx *= s.drag;
+                    s.vy = s.vy * s.drag + s.gravity;
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    s.alpha -= s.decay;
+
+                    if (s.alpha <= 0.02) {
+                        fwSparks.splice(i, 1);
+                        continue;
+                    }
+
+                    const flicker = s.shimmer ? (0.7 + 0.3 * Math.sin(state.time * 28 + i)) : 1;
+                    ctx.strokeStyle = getDynamicColor(s.colorRatio, s.alpha * flicker, 18);
+                    ctx.lineWidth = s.size;
+                    ctx.beginPath();
+                    ctx.moveTo(s.px, s.py);
+                    ctx.lineTo(s.x, s.y);
+                    ctx.stroke();
+                }
+            }
+
+            /**
+             * SHARED CURSOR ECHO RIPPLES
+             */
+            function renderCursorEchoes() {
+                if (echoes.length === 0) return;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = echoes.length - 1; i >= 0; i--) {
+                    const ec = echoes[i];
+                    ec.radius += 2.6;
+                    ec.alpha *= 0.94;
+                    if (ec.alpha <= 0.02 || ec.radius >= ec.maxRadius) {
+                        echoes.splice(i, 1);
+                        continue;
+                    }
+                    ctx.strokeStyle = getDynamicColor(ec.colorRatio, ec.alpha, 22);
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.arc(ec.x, ec.y, ec.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            /**
+             * MODE 8: CLOSED-EYE VISUALS (WebGL2 Phosphene & Klüver Form Constants)
+             */
+            function renderClosedEyeVisuals() {
+                if (!gl || !glPrograms.cev) return;
+                ctx.clearRect(0, 0, width, height);
+
+                if (state.pointer.isDown) {
+                    state.cevPulse = Math.min(1.4, state.cevPulse + 0.06);
+                } else {
+                    state.cevPulse *= 0.94;
+                }
+
+                const pal = PALETTES[state.palette];
+                const shiftNorm = (state.autoHueShift ? state.hueOffset : 0) / 360;
+                const prog = glPrograms.cev;
+                gl.useProgram(prog);
+
+                const posLoc = gl.getAttribLocation(prog, 'a_pos');
+                gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+                gl.enableVertexAttribArray(posLoc);
+                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_res'), glCanvas.width, glCanvas.height);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_time'), state.time);
+                gl.uniform2f(gl.getUniformLocation(prog, 'u_pointer'), state.pointer.normX, -state.pointer.normY);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_pulse'), Math.max(state.cevPulse, state.audioReactive.bass * 1.15));
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_symmetry'), state.symmetry);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_complexity'), state.complexity + state.audioReactive.mid * 3.0);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_formMode'), state.cevFormIndex);
+                gl.uniform1f(gl.getUniformLocation(prog, 'u_hueShift'), shiftNorm);
+                gl.uniform3f(
+                    gl.getUniformLocation(prog, 'u_paletteInfo'),
+                    pal.baseHue / 360,
+                    pal.spread / 360,
+                    pal.sat / 100
+                );
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+
+            /**
+             * MODE 9: TRACERS (PAREIDOLIA)
+             * Stroboscopic multi-echo motion trails & bilateral Rorschach mirror symmetry
+             */
+            function renderTracersPareidolia() {
+                ctx.globalCompositeOperation = 'source-over';
+                // Slow phosphorescent decay creates rich stroboscopic motion tracers
+                ctx.fillStyle = 'rgba(3, 1, 8, 0.11)';
+                ctx.fillRect(0, 0, width, height);
+
+                const activeCount = Math.min(tracerAgents.length, Math.max(4, state.complexity + 2));
+                const audioSpreadBoost = 1 + state.audioReactive.bass * 0.28;
+                const spreadX = Math.min(width, height) * 0.32 * audioSpreadBoost;
+                const spreadY = Math.min(width, height) * 0.34 * audioSpreadBoost;
+                const currentNodes = [];
+
+                for (let i = 0; i < activeCount; i++) {
+                    const ag = tracerAgents[i];
+                    const t = state.time * 0.85 + ag.phase;
+                    // Bias nodes toward central vertical axis so bilateral mirroring forms organic visages
+                    const rawX = Math.sin(t * ag.freqX + Math.cos(t * 0.5)) * spreadX * 0.65
+                               + state.pointer.normX * (width * 0.16);
+                    const rawY = Math.cos(t * ag.freqY + Math.sin(t * 0.4)) * spreadY * 0.72
+                               + state.pointer.normY * (height * 0.16);
+
+                    currentNodes.push({
+                        x: centerX + rawX,
+                        y: centerY + rawY,
+                        r: ag.radius * (0.65 + 0.35 * Math.sin(state.time * 2.1 + i) + state.audioReactive.high * 0.45),
+                        colorRatio: (ag.colorRatio + state.time * 0.04) % 1,
+                        eyeBias: ag.eyeBias
+                    });
+                }
+
+                // Include live pointer node in the tracer stream
+                currentNodes.push({
+                    x: state.pointer.x,
+                    y: state.pointer.y,
+                    r: 18 + Math.min(26, state.pointer.velocity * 0.6) + state.audioReactive.bass * 20,
+                    colorRatio: (state.time * 0.15) % 1,
+                    eyeBias: true
+                });
+
+                tracerHistory.push(currentNodes);
+                const maxEchoFrames = Math.min(22, Math.max(8, state.symmetry));
+                while (tracerHistory.length > maxEchoFrames) {
+                    tracerHistory.shift();
+                }
+
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+
+                // Render multi-echo ghost trails from oldest to newest
+                for (let f = 0; f < tracerHistory.length; f++) {
+                    const ageRatio = (f + 1) / tracerHistory.length;
+                    const frameNodes = tracerHistory[f];
+                    const mirrorPasses = state.tracerPareidolia ? [1, -1] : [1];
+
+                    for (let m = 0; m < mirrorPasses.length; m++) {
+                        const dir = mirrorPasses[m];
+
+                        // Connective organic filament bridges between nodes
+                        if (frameNodes.length > 1) {
+                            ctx.beginPath();
+                            for (let n = 0; n < frameNodes.length; n++) {
+                                const nd = frameNodes[n];
+                                const px = centerX + (nd.x - centerX) * dir;
+                                const py = nd.y;
+                                if (n === 0) ctx.moveTo(px, py);
+                                else {
+                                    const prev = frameNodes[n - 1];
+                                    const prevX = centerX + (prev.x - centerX) * dir;
+                                    const cx = (prevX + px) * 0.5;
+                                    const cy = (prev.y + py) * 0.5 + Math.sin(state.time + n) * 14;
+                                    ctx.quadraticCurveTo(cx, cy, px, py);
+                                }
+                            }
+                            ctx.strokeStyle = getDynamicColor((ageRatio * 0.4 + m * 0.12) % 1, ageRatio * 0.24, 14);
+                            ctx.lineWidth = 1.2 + ageRatio * 1.6;
+                            ctx.stroke();
+                        }
+
+                        // Stroboscopic tracer orbs & pareidolic focal rings
+                        for (let n = 0; n < frameNodes.length; n++) {
+                            const nd = frameNodes[n];
+                            const px = centerX + (nd.x - centerX) * dir;
+                            const py = nd.y;
+                            const rad = nd.r * (0.45 + ageRatio * 0.55);
+
+                            ctx.strokeStyle = getDynamicColor(nd.colorRatio, ageRatio * 0.45, 20);
+                            ctx.lineWidth = 1.3;
+                            ctx.beginPath();
+                            ctx.arc(px, py, rad, 0, Math.PI * 2);
+                            ctx.stroke();
+
+                            // Subtle iris/gaze-like focal ring on bilateral pareidolia nodes
+                            if (state.tracerPareidolia && nd.eyeBias && f === tracerHistory.length - 1) {
+                                ctx.fillStyle = getDynamicColor((nd.colorRatio + 0.15) % 1, 0.38, 28);
+                                ctx.beginPath();
+                                ctx.arc(px, py, rad * 0.34, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        }
+                    }
+                }
+
+                // Subtle bilateral axis shimmer when Pareidolia symmetry is active
+                if (state.tracerPareidolia) {
+                    const axisGrad = ctx.createLinearGradient(centerX, centerY - spreadY, centerX, centerY + spreadY);
+                    axisGrad.addColorStop(0, 'rgba(0,0,0,0)');
+                    axisGrad.addColorStop(0.5, getDynamicColor(0.5, 0.14, 24));
+                    axisGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.strokeStyle = axisGrad;
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY - spreadY);
+                    ctx.lineTo(centerX, centerY + spreadY);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            // =========================================================================
+            // 7. MAIN 60FPS ANIMATION LOOP
+            // =========================================================================
+            let lastTimestamp = 0;
+            function animate(timestamp) {
+                const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+                lastTimestamp = timestamp;
+
+                processAudioReactivity(dt);
+
+                const effectiveSpeed = state.speed * (1 + state.audioReactive.energy * 0.65);
+                state.time += dt * effectiveSpeed;
+                if (state.autoHueShift) {
+                    state.hueOffset = (state.hueOffset + dt * (28 + state.audioReactive.high * 55) * effectiveSpeed) % 360;
+                }
+
+                if (state.mode === 'kaleidoscope') {
+                    renderKaleidoscope();
+                    renderCursorEchoes();
+                } else if (state.mode === 'yantra') {
+                    renderSacredYantra();
+                    renderCursorEchoes();
+                } else if (state.mode === 'mandala') {
+                    renderMandalaMode();
+                    renderCursorEchoes();
+                } else if (state.mode === 'lavalamp') {
+                    renderLavaLamp();
+                } else if (state.mode === 'mandelbrot') {
+                    renderMandelbrot();
+                } else if (state.mode === 'lasers') {
+                    renderLaserLights();
+                    renderCursorEchoes();
+                } else if (state.mode === 'fireworks') {
+                    renderFireworks(dt);
+                    renderCursorEchoes();
+                } else if (state.mode === 'cev') {
+                    renderClosedEyeVisuals();
+                } else if (state.mode === 'tracers') {
+                    renderTracersPareidolia();
+                    renderCursorEchoes();
+                }
+
+                updateAudioModulation();
+                requestAnimationFrame(animate);
+            }
+
+            // =========================================================================
+            // 8. POINTER, WHEEL & TOUCH INTERACTION HANDLERS
+            // =========================================================================
+            let lastEchoTime = 0;
+            let lastDragFireworkTime = 0;
+
+            function updatePointerPosition(clientX, clientY) {
+                state.pointer.prevX = state.pointer.x;
+                state.pointer.prevY = state.pointer.y;
+                state.pointer.x = clientX;
+                state.pointer.y = clientY;
+                state.pointer.normX = (clientX / width) * 2 - 1;
+                state.pointer.normY = (clientY / height) * 2 - 1;
+
+                const dist = Math.hypot(clientX - state.pointer.prevX, clientY - state.pointer.prevY);
+                state.pointer.velocity = dist;
+
+                if (state.mode === 'mandala' && state.pointer.isDown) {
+                    paintMandalaStroke(state.pointer.prevX, state.pointer.prevY, clientX, clientY);
+                } else if (state.mode === 'kaleidoscope' && dist > 6 && Math.random() < 0.45) {
+                    spawnKaleidoParticle(clientX, clientY, true);
+                } else if (state.mode === 'mandelbrot' && state.fractal.isDragging && !state.fractal.juliaMode) {
+                    const minDim = Math.min(width, height);
+                    const scale = 2.6 / (state.fractal.zoom * minDim);
+                    const nextX = state.fractal.dragOriginX - (clientX - state.fractal.dragStartX) * scale;
+                    const nextY = state.fractal.dragOriginY + (clientY - state.fractal.dragStartY) * scale;
+                    state.fractal.centerX = nextX;
+                    state.fractal.centerY = nextY;
+                    state.fractal.targetCenterX = nextX;
+                    state.fractal.targetCenterY = nextY;
+                } else if (state.mode === 'fireworks' && state.pointer.isDown) {
+                    const now = performance.now();
+                    if (now - lastDragFireworkTime > 160) {
+                        launchFirework(clientX, clientY);
+                        lastDragFireworkTime = now;
+                    }
+                }
+
+                const now = performance.now();
+                if (dist > 14 && now - lastEchoTime > 85 && state.mode !== 'mandelbrot' && state.mode !== 'lavalamp' && state.mode !== 'cev') {
+                    spawnEcho(clientX, clientY);
+                    lastEchoTime = now;
+                }
+            }
+
+            canvas.addEventListener('pointerdown', (e) => {
+                state.pointer.isDown = true;
+                state.pointer.x = e.clientX;
+                state.pointer.y = e.clientY;
+                state.pointer.prevX = e.clientX;
+                state.pointer.prevY = e.clientY;
+
+                if (state.mode === 'mandala') {
+                    spawnEcho(e.clientX, e.clientY);
+                    paintMandalaStroke(e.clientX, e.clientY, e.clientX + 0.5, e.clientY + 0.5);
+                } else if (state.mode === 'kaleidoscope') {
+                    spawnEcho(e.clientX, e.clientY);
+                    for (let i = 0; i < 6; i++) {
+                        spawnKaleidoParticle(e.clientX, e.clientY, true);
+                    }
+                } else if (state.mode === 'mandelbrot') {
+                    state.fractal.isDragging = true;
+                    state.fractal.dragStartX = e.clientX;
+                    state.fractal.dragStartY = e.clientY;
+                    state.fractal.dragOriginX = state.fractal.centerX;
+                    state.fractal.dragOriginY = state.fractal.centerY;
+                } else if (state.mode === 'lasers') {
+                    state.laserPulse = 1.0;
+                    spawnEcho(e.clientX, e.clientY);
+                } else if (state.mode === 'fireworks') {
+                    launchFirework(e.clientX, e.clientY);
+                    spawnEcho(e.clientX, e.clientY);
+                } else if (state.mode === 'cev') {
+                    state.cevPulse = 1.0;
+                } else if (state.mode === 'tracers') {
+                    spawnEcho(e.clientX, e.clientY);
+                }
+            });
+
+            // Click (< 5px movement) starts a brand-new procedural fractal generation!
+            canvas.addEventListener('pointerup', (e) => {
+                if (state.mode === 'mandelbrot' && state.fractal.isDragging) {
+                    const moveDist = Math.hypot(e.clientX - state.fractal.dragStartX, e.clientY - state.fractal.dragStartY);
+                    if (moveDist < 5) {
+                        const normX = (e.clientX / width) * 2 - 1;
+                        const normY = (e.clientY / height) * 2 - 1;
+                        triggerNewFractalGeneration(normX, normY);
+                        spawnEcho(e.clientX, e.clientY);
+                    }
+                }
+                state.pointer.isDown = false;
+                state.fractal.isDragging = false;
+            });
+
+            // Scroll-wheel smooth zoom for Fractal Art explorer
+            canvas.addEventListener('wheel', (e) => {
+                if (state.mode === 'mandelbrot') {
+                    e.preventDefault();
+                    const zoomFactor = e.deltaY < 0 ? 1.25 : 0.8;
+                    const minDim = Math.min(width, height);
+                    const uvX = (e.clientX - width * 0.5) / minDim;
+                    const uvY = (height * 0.5 - e.clientY) / minDim;
+
+                    const oldScale = 2.6 / state.fractal.zoom;
+                    const nextZoom = Math.max(0.4, Math.min(500000, state.fractal.zoom * zoomFactor));
+                    const newScale = 2.6 / nextZoom;
+
+                    const nextCenterX = state.fractal.centerX + uvX * (oldScale - newScale);
+                    const nextCenterY = state.fractal.centerY + uvY * (oldScale - newScale);
+
+                    state.fractal.zoom = nextZoom;
+                    state.fractal.targetZoom = nextZoom;
+                    state.fractal.centerX = nextCenterX;
+                    state.fractal.centerY = nextCenterY;
+                    state.fractal.targetCenterX = nextCenterX;
+                    state.fractal.targetCenterY = nextCenterY;
+                }
+            }, { passive: false });
+
+            window.addEventListener('pointermove', (e) => {
+                updatePointerPosition(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('pointercancel', () => {
+                state.pointer.isDown = false;
+                state.fractal.isDragging = false;
+            });
+
+            // =========================================================================
+            // 9. UI CONTROLS, TOAST NOTIFICATIONS & SNAPSHOT EXPORT
+            // =========================================================================
+            const toastBanner = document.getElementById('toastBanner');
+            const toastMessage = document.getElementById('toastMessage');
+            let toastTimeout = null;
+
+            function showToast(msg) {
+                toastMessage.textContent = msg;
+                toastBanner.classList.remove('opacity-0', '-translate-y-2');
+                toastBanner.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastBanner.classList.add('opacity-0', '-translate-y-2');
+                    toastBanner.classList.remove('opacity-100', 'translate-y-0');
+                }, 2400);
+            }
+
+            // Mode switching & context-sensitive UI updates
+            const modeBtns = document.querySelectorAll('.mode-btn');
+            const contextActionsBar = document.getElementById('contextActionsBar');
+            const contextHintText = document.getElementById('contextHintText');
+            const modeSubtitle = document.getElementById('modeSubtitle');
+
+            const clearCanvasBtn = document.getElementById('clearCanvasBtn');
+            const newFractalGenBtn = document.getElementById('newFractalGenBtn');
+            const juliaMorphBtn = document.getElementById('juliaMorphBtn');
+            const resetFractalBtn = document.getElementById('resetFractalBtn');
+            const launchBurstBtn = document.getElementById('launchBurstBtn');
+            const cevLatticeBtn = document.getElementById('cevLatticeBtn');
+            const tracerMirrorBtn = document.getElementById('tracerMirrorBtn');
+
+            const MODE_CONFIG = {
+                kaleidoscope: { label: 'Kaleidoscope Mode', hint: null },
+                yantra:       { label: 'Sacred Yantra Mode', hint: null },
+                mandala:      { label: 'Interactive Mandala Weaver', hint: 'Drag cursor or touch to weave light' },
+                lavalamp:     { label: 'Viscous Lava Lamp Mode', hint: null },
+                mandelbrot:   { label: 'Fractal Art Synthesizer', hint: 'Click anywhere for new generation • Drag/scroll to explore' },
+                lasers:       { label: 'Volumetric Laser Show', hint: null },
+                fireworks:    { label: 'Cosmic Fireworks Mode', hint: 'Click or drag anywhere to launch' },
+                cev:          { label: 'Closed-Eye Visuals (Phosphenes)', hint: 'Hold press for phosphene bloom • Switch Klüver forms' },
+                tracers:      { label: 'Tracers & Pareidolia Field', hint: 'Move cursor to weave trails & bilateral visages' }
+            };
+
+            function updateContextBar(selectedMode) {
+                const cfg = MODE_CONFIG[selectedMode];
+                if (selectedMode === 'mandelbrot') {
+                    modeSubtitle.textContent = `Gen #${state.fractal.generation} • ${state.fractal.presetTitle} (${state.fractal.formulaName})`;
+                } else {
+                    modeSubtitle.textContent = cfg.label;
+                }
+
+                // Hide all specific buttons first
+                [clearCanvasBtn, newFractalGenBtn, juliaMorphBtn, resetFractalBtn, launchBurstBtn, cevLatticeBtn, tracerMirrorBtn].forEach(el => el.classList.add('hidden'));
+
+                if (!cfg.hint) {
+                    contextActionsBar.classList.add('hidden');
+                    contextActionsBar.classList.remove('flex');
+                    return;
+                }
+
+                contextHintText.textContent = cfg.hint;
+                contextActionsBar.classList.remove('hidden');
+                contextActionsBar.classList.add('flex');
+
+                if (selectedMode === 'mandala') {
+                    clearCanvasBtn.classList.remove('hidden');
+                } else if (selectedMode === 'mandelbrot') {
+                    newFractalGenBtn.classList.remove('hidden');
+                    juliaMorphBtn.classList.remove('hidden');
+                    resetFractalBtn.classList.remove('hidden');
+                } else if (selectedMode === 'fireworks') {
+                    launchBurstBtn.classList.remove('hidden');
+                } else if (selectedMode === 'cev') {
+                    cevLatticeBtn.classList.remove('hidden');
+                } else if (selectedMode === 'tracers') {
+                    tracerMirrorBtn.classList.remove('hidden');
+                }
+            }
+
+            modeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const selectedMode = btn.dataset.mode;
+                    state.mode = selectedMode;
+
+                    // Toggle WebGL canvas visibility for GPU shader modes
+                    const usesWebGL = selectedMode === 'lavalamp' || selectedMode === 'mandelbrot' || selectedMode === 'cev';
+                    if (usesWebGL && gl) {
+                        glCanvas.classList.remove('hidden');
+                    } else {
+                        glCanvas.classList.add('hidden');
+                    }
+
+                    // Kickstart fireworks immediately when selected
+                    if (selectedMode === 'fireworks' && fwRockets.length === 0) {
+                        launchFirework(width * 0.35, height * 0.32);
+                        launchFirework(width * 0.65, height * 0.28);
+                    }
+
+                    modeBtns.forEach(b => {
+                        if (b.dataset.mode === selectedMode) {
+                            b.className = 'mode-btn flex-1 min-w-[88px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all bg-gradient-to-r from-fuchsia-600/85 to-purple-600/85 text-white shadow-md';
+                        } else {
+                            b.className = 'mode-btn flex-1 min-w-[88px] py-1.5 px-2.5 rounded-xl text-[11px] font-medium transition-all text-white/65 hover:text-white hover:bg-white/5';
+                        }
+                    });
+
+                    updateContextBar(selectedMode);
+                });
+            });
+
+            // Clear Mandala Buffer
+            clearCanvasBtn.addEventListener('click', () => {
+                mCtx.fillStyle = '#030108';
+                mCtx.fillRect(0, 0, width, height);
+                showToast('Mandala Canvas Cleared');
+            });
+
+            // Fractal Art New Generation, Julia Morph & Reset View
+            newFractalGenBtn.addEventListener('click', () => {
+                triggerNewFractalGeneration();
+            });
+
+            juliaMorphBtn.addEventListener('click', () => {
+                state.fractal.juliaMode = !state.fractal.juliaMode;
+                juliaMorphBtn.textContent = state.fractal.juliaMode ? 'Julia Morph: On' : 'Julia Morph: Off';
+                if (state.fractal.juliaMode) {
+                    state.fractal.targetCenterX = 0.0;
+                    state.fractal.targetCenterY = 0.0;
+                    state.fractal.targetZoom = 1.05;
+                    showToast('Move cursor to morph Julia Set');
+                } else {
+                    triggerNewFractalGeneration();
+                }
+            });
+
+            resetFractalBtn.addEventListener('click', () => {
+                state.fractal.targetCenterX = state.fractal.juliaMode ? 0.0 : -0.65;
+                state.fractal.targetCenterY = 0.0;
+                state.fractal.targetZoom = 1.0;
+                state.fractal.targetKaleidoMix = 0.0;
+                state.fractal.targetRotation = 0.0;
+                showToast('Fractal View Reset');
+            });
+
+            // Fireworks Salvo Burst
+            launchBurstBtn.addEventListener('click', () => {
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        launchFirework(width * (0.18 + i * 0.16), height * (0.2 + (i % 2) * 0.14));
+                    }, i * 110);
+                }
+            });
+
+            // Closed-Eye Visuals Klüver Form Constant Cycler
+            const CEV_FORM_NAMES = ['Form: Tunnel', 'Form: Honeycomb', 'Form: Cobweb'];
+            cevLatticeBtn.addEventListener('click', () => {
+                state.cevFormIndex = (state.cevFormIndex + 1) % 3;
+                state.cevPulse = 1.0;
+                cevLatticeBtn.textContent = CEV_FORM_NAMES[state.cevFormIndex];
+                showToast(`Closed-Eye Visuals — ${CEV_FORM_NAMES[state.cevFormIndex]}`);
+            });
+
+            // Tracers Bilateral Pareidolia Toggle
+            tracerMirrorBtn.addEventListener('click', () => {
+                state.tracerPareidolia = !state.tracerPareidolia;
+                tracerMirrorBtn.textContent = state.tracerPareidolia ? 'Pareidolia: On' : 'Pareidolia: Off';
+                showToast(state.tracerPareidolia ? 'Bilateral Pareidolia Symmetry Enabled' : 'Pure Kinetic Tracers Mode');
+            });
+
+            // Sliders
+            const symmetrySlider = document.getElementById('symmetrySlider');
+            const symmetryVal = document.getElementById('symmetryVal');
+            symmetrySlider.addEventListener('input', (e) => {
+                state.symmetry = parseInt(e.target.value, 10);
+                symmetryVal.textContent = state.symmetry;
+            });
+
+            const speedSlider = document.getElementById('speedSlider');
+            const speedVal = document.getElementById('speedVal');
+            speedSlider.addEventListener('input', (e) => {
+                state.speed = parseFloat(e.target.value);
+                speedVal.textContent = `${state.speed.toFixed(1)}x`;
+            });
+
+            const complexitySlider = document.getElementById('complexitySlider');
+            const complexityVal = document.getElementById('complexityVal');
+            complexitySlider.addEventListener('input', (e) => {
+                state.complexity = parseInt(e.target.value, 10);
+                complexityVal.textContent = state.complexity;
+            });
+
+            // Palette Selector
+            const paletteBtns = document.querySelectorAll('.palette-btn');
+            paletteBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.palette = btn.dataset.palette;
+                    paletteBtns.forEach(b => {
+                        const isSunset = b.dataset.palette === 'sunset';
+                        const spanClass = isSunset ? 'col-span-2 justify-center ' : '';
+                        if (b.dataset.palette === state.palette) {
+                            b.className = `palette-btn ${spanClass}flex items-center gap-2 p-2 rounded-xl border border-fuchsia-400/60 bg-white/10 text-xs font-medium text-white transition-all`;
+                        } else {
+                            b.className = `palette-btn ${spanClass}flex items-center gap-2 p-2 rounded-xl border border-white/10 bg-black/30 hover:bg-white/5 text-xs font-medium text-white/75 transition-all`;
+                        }
+                    });
+                });
+            });
+
+            // Auto Hue-Shift Checkbox
+            document.getElementById('hueShiftToggle').addEventListener('change', (e) => {
+                state.autoHueShift = e.target.checked;
+            });
+
+            // Audio Toggle
+            document.getElementById('audioToggleBtn').addEventListener('click', toggleAudio);
+
+            // Sound Activation (Mic Sync & System/Tab Audio Sync) + Sensitivity Slider
+            micReactBtn.addEventListener('click', () => startSoundReactivity('mic'));
+            sysAudioReactBtn.addEventListener('click', () => startSoundReactivity('system'));
+
+            const sensitivitySlider = document.getElementById('sensitivitySlider');
+            const sensitivityVal = document.getElementById('sensitivityVal');
+            sensitivitySlider.addEventListener('input', (e) => {
+                state.audioReactive.sensitivity = parseFloat(e.target.value);
+                sensitivityVal.textContent = `${state.audioReactive.sensitivity.toFixed(1)}x`;
+            });
+
+            // Snapshot PNG Export (composites WebGL + 2D Canvas seamlessly)
+            document.getElementById('snapshotBtn').addEventListener('click', () => {
+                try {
+                    const exportCanvas = document.createElement('canvas');
+                    exportCanvas.width = canvas.width;
+                    exportCanvas.height = canvas.height;
+                    const eCtx = exportCanvas.getContext('2d');
+
+                    eCtx.fillStyle = '#030108';
+                    eCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+                    if (!glCanvas.classList.contains('hidden')) {
+                        eCtx.drawImage(glCanvas, 0, 0, exportCanvas.width, exportCanvas.height);
+                    }
+                    eCtx.drawImage(canvas, 0, 0);
+
+                    const link = document.createElement('a');
+                    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                    link.download = `PsychedelicShack-${state.mode}-${timestamp}.png`;
+                    link.href = exportCanvas.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showToast('Saved High-Res PNG Snapshot');
+                } catch (err) {
+                    showToast('Unable to export snapshot');
+                }
+            });
+
+            // Collapse/Expand Control Panel Body
+            const minimizePanelBtn = document.getElementById('minimizePanelBtn');
+            const hudBody = document.getElementById('hudBody');
+            const chevronIcon = document.getElementById('chevronIcon');
+
+            minimizePanelBtn.addEventListener('click', () => {
+                state.hudMinimized = !state.hudMinimized;
+                if (state.hudMinimized) {
+                    hudBody.classList.add('hidden');
+                    chevronIcon.classList.add('rotate-180');
+                } else {
+                    hudBody.classList.remove('hidden');
+                    chevronIcon.classList.remove('rotate-180');
+                }
+            });
+
+            // Full Pure Immersion HUD Hide/Show Toggle
+            const toggleHudBtn = document.getElementById('toggleHudBtn');
+            const hudToggleLabel = document.getElementById('hudToggleLabel');
+            const controlHud = document.getElementById('controlHud');
+            const topRightActions = document.getElementById('topRightActions');
+            const brandBadge = document.getElementById('brandBadge');
+
+            function togglePureImmersion() {
+                state.hudVisible = !state.hudVisible;
+                if (state.hudVisible) {
+                    controlHud.classList.remove('hud-hidden');
+                    topRightActions.classList.remove('opacity-0', 'pointer-events-none');
+                    brandBadge.classList.remove('opacity-0', 'pointer-events-none');
+                    hudToggleLabel.textContent = 'Hide UI';
+                } else {
+                    controlHud.classList.add('hud-hidden');
+                    topRightActions.classList.add('opacity-0', 'pointer-events-none');
+                    brandBadge.classList.add('opacity-0', 'pointer-events-none');
+                    hudToggleLabel.textContent = 'Show UI';
+                }
+            }
+
+            toggleHudBtn.addEventListener('click', togglePureImmersion);
+
+            // Keyboard shortcut 'H' for pure immersion toggle
+            window.addEventListener('keydown', (e) => {
+                if (e.key.toLowerCase() === 'h') {
+                    togglePureImmersion();
+                }
+            });
+
+            // Start the visual loop on window load
+            window.onload = function () {
+                requestAnimationFrame(animate);
+            };
+        })();
+    </script>
+</body>
+</html>
