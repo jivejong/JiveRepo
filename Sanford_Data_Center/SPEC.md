@@ -2,7 +2,7 @@
 <goal>
 <idea>Build the Fred Sanford Memorial Data Center—a local mini cloud on recycled hardware to host portfolio apps and serve as a bare-metal platform engineering and FinOps learning lab.</idea>
 <problem>The user needs a self-hosted lab to deploy polyglot portfolio applications and teach his 16-year-old son cloud and FinOps fundamentals from bare metal without recurring cloud hosting bills.</problem>
-<success>SpringfieldTalentPipeline runs on the cluster against the dedicated relational database (accessible locally); zero plaintext secrets exist in the public repo; mandatory FinOps labels are enforced on workloads; and a minimal FOCUS 1.4 dataset is generated from cluster usage and queryable per app.</success>
+<success>SpringfieldTalentPipeline runs on the cluster against the dedicated relational database (accessible locally); zero plaintext secrets exist in the public repo; mandatory FinOps labels are enforced on workloads; and a minimal FOCUS 1.5 dataset is generated from cluster usage and queryable per app.</success>
 <actors>
 <actor>Platform operator (user)</actor>
 <actor>Learner (16-year-old son)</actor>
@@ -71,8 +71,8 @@
 </verification>
 </requirement>
 <requirement id="R-008" priority="must" source="F-06" status="active">
-<title>Minimal FOCUS 1.4 Dataset Export</title>
-<statement>The platform MUST export cluster compute usage to object storage as a FOCUS 1.4 dataset containing the agreed 14-column MVP subset.</statement>
+<title>Minimal FOCUS 1.5 Dataset Export</title>
+<statement>The platform MUST export cluster compute usage to object storage as a FOCUS 1.5 dataset containing the agreed 14-column MVP subset.</statement>
 <verification>
 <criterion>Given valid compute usage data, when the export runs, then a dataset containing Billing Period Start, Billing Period End, Charge Period Start, Charge Period End, Billing Currency, Service Name, Resource ID, Resource Name, Tags, Consumed Quantity, Consumed Unit, Billed Cost, Effective Cost, and Charge Category is written to object storage.</criterion>
 <criterion>Given empty or malformed usage input, when the export runs, then the export aborts with a structured error and leaves all prior datasets intact.</criterion>
@@ -80,7 +80,7 @@
 </requirement>
 <requirement id="R-009" priority="must" source="F-06" status="active">
 <title>Per-App Cost Query</title>
-<statement>The platform MUST support querying the exported FOCUS 1.4 dataset to return total compute cost grouped by the app tag.</statement>
+<statement>The platform MUST support querying the exported FOCUS 1.5 dataset to return total compute cost grouped by the app tag.</statement>
 <verification>
 <criterion>Given an exported dataset with tagged workload usage, when the cost-per-app query runs, then it returns a numeric total cost for each app tag present.</criterion>
 <criterion>Given a query for an app tag with no usage records, when the query runs, then it returns zero or an empty result without crashing.</criterion>
@@ -112,9 +112,9 @@
 </requirement>
 <requirement id="R-013" priority="should" source="F-08" status="active">
 <title>Multi-Resource and AI Token Attribution</title>
-<statement>The platform SHOULD ingest tagged AI API token spend alongside simulated database and object-storage unit costs into the FOCUS 1.4 dataset attributed by the app tag.</statement>
+<statement>The platform SHOULD ingest tagged AI API token spend alongside simulated database and object-storage unit costs into the FOCUS 1.5 dataset attributed by the app tag.</statement>
 <verification>
-<criterion>Given valid tagged AI token spend input and simulated database and storage usage, when the billing pipeline runs, then the FOCUS 1.4 dataset includes attributed cost rows for AI tokens, database, and storage per app tag.</criterion>
+<criterion>Given valid tagged AI token spend input and simulated database and storage usage, when the billing pipeline runs, then the FOCUS 1.5 dataset includes attributed cost rows for AI tokens, database, and storage per app tag.</criterion>
 <criterion>Given malformed or untagged AI token spend input, when the billing pipeline runs, then the invalid records are rejected with a structured error without corrupting existing datasets.</criterion>
 </verification>
 </requirement>
@@ -128,16 +128,16 @@
 </requirement>
 <requirement id="R-015" priority="should" source="F-09" status="active">
 <title>Compute Memory Ceiling</title>
-<statement>The platform SHOULD prevent total scheduled memory requests on the compute node from exceeding 14GB.</statement>
+<statement>The platform SHOULD prevent total scheduled memory requests on the compute node from exceeding 30GB.</statement>
 <verification>
-<criterion>Given scheduled workloads currently request 13GB of memory, when a new workload requesting 2GB is submitted, then it is rejected or held unscheduled rather than exceeding 14GB.</criterion>
-<criterion>Given total scheduled memory requests are below 14GB, when a workload fitting within the remaining headroom is submitted, then it is scheduled normally.</criterion>
+<criterion>Given scheduled workloads currently request 13GB of memory, when a new workload requesting 2GB is submitted, then it is rejected or held unscheduled rather than exceeding 30GB.</criterion>
+<criterion>Given total scheduled memory requests are below 30GB, when a workload fitting within the remaining headroom is submitted, then it is scheduled normally.</criterion>
 </verification>
 </requirement>
 </requirements>
 <data_contracts>
 <contract id="DC-01">Database Backup Artifact: timestamped, non-empty logical or physical database backup archive persisted in object storage; retained for 7 days then purged.</contract>
-<contract id="DC-02">FOCUS 1.4 Dataset: tabular billing and usage dataset persisted in object storage containing Billing Period Start, Billing Period End, Charge Period Start, Charge Period End, Billing Currency, Service Name, Resource ID, Resource Name, Tags (including app, owner, env), Consumed Quantity, Consumed Unit, Billed Cost, Effective Cost, and Charge Category.</contract>
+<contract id="DC-02">FOCUS 1.5 Dataset: tabular billing and usage dataset persisted in object storage containing Billing Period Start, Billing Period End, Charge Period Start, Charge Period End, Billing Currency, Service Name, Resource ID, Resource Name, Tags (including app, owner, env), Consumed Quantity, Consumed Unit, Billed Cost, Effective Cost, and Charge Category.</contract>
 <contract id="DC-03">AI Token Spend Input: CSV or JSON records containing at minimum app tag, timestamp or period, token quantity, and cost, ingested for multi-resource cost attribution.</contract>
 </data_contracts>
 <non_goals>
@@ -152,7 +152,7 @@
 <item priority="later">F-12: Run the local streaming/analytical pipeline (Batcave_IDS) on-demand.</item>
 </later>
 <constraints>
-<constraint basis="given" area="technical">Mid-Tower PC: i5, 16GB RAM (2 DIMM slots), 1TB SSD, 3TB HDD; runs Proxmox, K3s, and DuckDB.</constraint>
+<constraint basis="given" area="technical">Mid-Tower PC: i5, 32GB RAM (2 DIMM slots), 1TB SSD, 3TB HDD; runs Proxmox, K3s, and DuckDB.</constraint>
 <constraint basis="given" area="technical">Lenovo Tiny M73 #1: i5, 16GB RAM, 256GB SSD — dedicated Postgres server.</constraint>
 <constraint basis="given" area="technical">Lenovo Tiny M73 #2: i5, 8GB RAM, 1TB HDD, 8TB external USB HDD — dedicated S3 storage node.</constraint>
 <constraint basis="given" area="technical">Spare RPi3 (1GB RAM) available for offloaded infrastructure.</constraint>
@@ -186,6 +186,6 @@
 <check n="7" result="pass">All 16 constraints carry an explicit given or chosen basis.</check>
 <check n="8" result="pass">Both blocking open questions from HANDOFF.md are resolved; zero blocking open questions remain.</check>
 <check n="9" result="pass">All proposed defaults were explicitly confirmed by the user; zero open assumptions remain.</check>
-<summary>Specified 14 active requirements (8 Musts, 6 Shoulds) and 3 data contracts for the Fred Sanford Memorial Data Center at T2 (public repo, 40-hour max appetite). Resolved both kickoff open questions by defining default-deny internal network isolation and a 14-column FOCUS 1.4 compute-only MVP dataset. Public HTTPS exposure (R-002) was withdrawn and deferred to Later to reduce initial setup complexity. Captured 16 technical, environment, and working constraints with zero open assumptions or blocking questions.</summary>
+<summary>Specified 14 active requirements (8 Musts, 6 Shoulds) and 3 data contracts for the Fred Sanford Memorial Data Center at T2 (public repo, 40-hour max appetite). Resolved both kickoff open questions by defining default-deny internal network isolation and a 14-column FOCUS 1.5 compute-only MVP dataset. Public HTTPS exposure (R-002) was withdrawn and deferred to Later to reduce initial setup complexity. Captured 16 technical, environment, and working constraints with zero open assumptions or blocking questions.</summary>
 </gate_report>
 </requirements_spec>
