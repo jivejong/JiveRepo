@@ -1,6 +1,6 @@
 .PHONY: dev-up dev-down dev-reset attack attack-all separability pathology-check landing-check \
         transform lint-sql feature-crosscheck sample-partition triage triage-eval-sample eval baseline-reference \
-        reconcile coverage dashboard dagster docs fmt test console console-web freshness
+        reconcile coverage dashboard dagster docs fmt test console console-web freshness e2e
 
 TOPIC := attack.events
 
@@ -197,3 +197,8 @@ lint-sql:
 test:
 	uv run pytest
 	cd transform && uv run --project .. dbt test --profiles-dir .
+
+# End-to-end smoke: zero-key headless pipeline plus live console API run through
+# to terminal finale ready (R-077). Requires Docker and Python.
+e2e:
+	uv run python -m services.e2e

@@ -205,3 +205,21 @@ high-tier baseline recall from the reported 89.7% to 87.3% — caught by regener
 figures, not by any error or failed test; both runs completed successfully. Fixed by deleting the 4
 extra sessions and rebuilding the four evaluation marts, confirmed to reproduce the original numbers
 exactly. Full account: `docs/ENGINEERING_LOG.md`.
+
+---
+
+## Manual browser verification checklist (console SPA — R-062, R-077)
+
+Start the live console stack from `batcave_ids/`:
+
+1. `make dev-up`
+2. `make console` (in one terminal, `:8090`)
+3. `make console-web` (in another terminal, `:8091`)
+4. Open `http://127.0.0.1:8091` in a browser (`file://` is not supported).
+
+Verify every item during a playthrough:
+
+- [ ] **SIMULATION frame always visible:** `#simulation-frame`, `#sim-banner` (`SIMULATION` badge), and `#sim-footer` remain visible from first paint across villain select, stage play, bat bot chat, and the counterstrike finale.
+- [ ] **No fullscreen:** the SPA never calls `requestFullscreen()` or expands beyond the framed viewport.
+- [ ] **Consent panel blocks the chat:** clearing stage 4 shows a non-dismissible consent panel; the chat opens only after explicit acknowledgment (`{"acknowledged": true}`), and the reply input enforces `maxlength="2000"`.
+- [ ] **Finale reaches terminal state:** after stall or bat bot reveal, `/finale/status` polls to `terminal: true` and renders attribution + counterstrike readout (or degraded notice on failure) inside the SIMULATION frame.

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.10" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.11" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -573,6 +573,8 @@
       <verification>Covered by the end-to-end smoke (R-077) and its manual browser checklist.</verification>
       <evidence kind="code" ref="console/app.js"/>
       <evidence kind="code" ref="console/index.html"/>
+      <evidence kind="doc" ref="docs/exercises.md"/>
+      <evidence kind="test" ref="tests/test_e2e.py:test_e2e_scaffolding_and_browser_checklist"/>
     </requirement>
 
     <requirement id="R-063" priority="MUST" origin="code" source="FR-063">
@@ -698,9 +700,12 @@
     <requirement id="R-077" priority="MUST" origin="code" source="reconciliation:DEC-3">
       <title>End-to-end smoke including the web console</title>
       <statement>`make e2e` MUST, from a fresh clone with only Docker and Python: bring the stack up (`make dev-up`), run `make attack-all`, `make transform`, `make triage-eval-sample` without a key and `make eval` (exit 0); then start the console stack, check that :8091 serves index.html, and drive the console API through a full run (session, attempts until finished or stage 4 cleared; if cleared, consent, bat bot replies to reveal) until /finale/status is terminal with state ready. It MUST report which path (stall or bat bot) the run took. docs/exercises.md MUST hold a manual browser checklist: SIMULATION frame always visible, no fullscreen, consent panel blocks the chat.</statement>
-      <verification>`make e2e` exits 0 on a fresh clone and prints the finale state ready; the checklist exists in docs/exercises.md.</verification>
+      <verification>Given a fresh stack with Docker and Python, make e2e runs the zero-key headless pipeline (dev-up, attack-all, transform, triage-eval-sample, eval), starts :8090 and :8091, checks :8091 serves index.html, drives a full console run to terminal finale ready, prints the path (stall or bat bot) and finale state, and exits 0; tests/test_e2e.py verifies both console paths, finale-failure error handling, Makefile e2e target, SPA safety invariants, and the docs/exercises.md manual browser checklist.</verification>
       <evidence kind="code" ref="Makefile"/>
+      <evidence kind="code" ref="services/e2e.py"/>
       <evidence kind="doc" ref="docs/06-implementation-plan.md:Phase 7 checkpoint"/>
+      <evidence kind="doc" ref="docs/exercises.md"/>
+      <evidence kind="test" ref="tests/test_e2e.py"/>
     </requirement>
 
     <requirement id="R-078" priority="MUST" origin="code" source="reconciliation:DEC-9">
@@ -894,6 +899,7 @@
     <component class="incidental" requirement="R-045" ref="docs/images/generate_coverage_chart.py">SVG chart generator for the README</component>
     <component class="required" requirement="R-069" ref="docker-compose.yml">Pinned local stack, loopback ports</component>
     <component class="required" requirement="R-071" ref=".github/workflows/batcave-ids.yml">CI workflow</component>
+    <component class="required" requirement="R-077" ref="services/e2e.py">End-to-end smoke runner (make e2e)</component>
   </components>
 
   <decisions>
@@ -936,7 +942,6 @@
 
   <execution_directives>
     <to_build>
-      <ref id="R-077"/>
       <ref id="R-079"/>
     </to_build>
     <to_delete>
@@ -984,6 +989,7 @@
     <entry date="2026-12-15">Follow-up v1.8 (FU-017): added T2 acceptance tests for R-005, R-043, R-044, and R-063 and removed them from to_build.</entry>
     <entry date="2026-12-15">Follow-up v1.9 (FU-018): committed captured README screenshots (dagster-lineage.png, redpanda-lag.png), added README image-existence test in tests/test_scaffolding.py, and removed R-078 from to_build.</entry>
     <entry date="2026-12-15">Follow-up v1.10 (FU-016): resolved R-076 by finishing evicted unfinished console sessions as stalled (publishing attack_run without a finale and retaining released state), adding optional run_outcome override to StageMachine.finish(), updating README.md and tests/test_console_api.py, and removing R-076 from to_build.</entry>
+    <entry date="2026-12-15">Follow-up v1.11 (FU-019): added make e2e smoke runner (services/e2e.py), manual browser checklist in docs/exercises.md, and tests in tests/test_e2e.py for R-077 and R-062; removed R-077 from to_build.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
