@@ -13,9 +13,11 @@ import subprocess
 import threading
 import time
 
+import duckdb
 import pytest
 
 import services.console.finale as finale
+from services.triage.console_triage import ConsoleTriagePrediction
 
 
 class _FakeProducer:
@@ -177,3 +179,45 @@ def test_a_failed_finale_is_logged_with_its_session_id(monkeypatch, tmp_path, ca
     (record,) = [r for r in caplog.records if r.name == finale.__name__]
     assert "never-lands" in record.getMessage()
     assert record.exc_info[0] is TimeoutError
+
+
+def test_finale_reports_llm_fallback_reason_on_ready(monkeypatch, tmp_path):
+    warehouse = tmp_path / "warehouse.duckdb"
+    con = duckdb.connect(str(warehouse))
+    con.execute("create table mart_threat_scores (session_id varchar)")
+    con.execute("insert into mart_threat_scores values ('s1')")
+    con.execute("create table dim_villains (villain_slug varchar, villain_name varchar)")
+    con.execute("insert into dim_villains values ('558-riddler', 'Riddler')")
+    con.close()
+
+    monkeypatch.setattr(finale, "WAREHOUSE_PATH", warehouse)
+    monkeypatch.setattr(finale, "_session_landed", lambda _con, _sid: True)
+    monkeypatch.setattr(finale, "_run_dbt_build", lambda: None)
+    monkeypatch.setattr(
+        finale,
+        "triage_console_session",
+        lambda _con, _sid, _client: ConsoleTriagePrediction(
+            source="baseline",
+            suspected_villain="558-riddler",
+            confidence=0.9,
+            identified_attack_ids=[],
+            llm_error="Gemini call failed: vpn dropped",
+        ),
+    )
+
+    results = []
+    finale.run_finale_pipeline(
+        session_id="s1",
+        run_id="r1",
+        kafka_producer=_FakeProducer(),
+        kafka_topic="attack.events",
+        llm_client=object(),
+        on_state_change=results.append,
+    )
+
+    final = results[-1]
+    assert final.state == "ready"
+    assert final.terminal is True
+    assert final.prediction.source == "baseline"
+    assert final.reason == "LLM triage failed, baseline used: Gemini call failed: vpn dropped"
+    assert len(final.lines) == 11

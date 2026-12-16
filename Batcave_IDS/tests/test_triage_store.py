@@ -5,10 +5,12 @@ import re
 from types import SimpleNamespace
 
 import duckdb
+import httpx
 import pytest
 from google import genai
 
 from services.simulator.catalog import load_techniques, load_villains
+from services.triage import llm as triage_llm
 from services.triage import store
 from services.triage.__main__ import run_triage
 from services.triage.baseline import load_reference_profiles
@@ -117,12 +119,17 @@ def test_a_snapshot_id_names_the_time_and_the_kind_of_run():
     assert re.fullmatch(r"\d{8}T\d{6}Z-strat3", new_snapshot_id("strat3"))
 
 
-def _fake_genai_client(payload: dict):
-    response = SimpleNamespace(
-        text=json.dumps(payload),
-        usage_metadata=SimpleNamespace(prompt_token_count=10, candidates_token_count=20),
-    )
-    models = SimpleNamespace(generate_content=lambda **_kwargs: response)
+def _fake_genai_client(outcome: dict | str | Exception):
+    def generate_content(**_kwargs):
+        if isinstance(outcome, Exception):
+            raise outcome
+        text = json.dumps(outcome) if isinstance(outcome, dict) else outcome
+        return SimpleNamespace(
+            text=text,
+            usage_metadata=SimpleNamespace(prompt_token_count=10, candidates_token_count=20),
+        )
+
+    models = SimpleNamespace(generate_content=generate_content)
     return lambda **_kwargs: SimpleNamespace(models=models)
 
 
@@ -250,3 +257,29 @@ def test_run_triage_writes_orders_for_selected_sessions(
     assert re.fullmatch(r"\d{8}T\d{6}Z-top60", snapshot_id)
     assert f"snapshot: {snapshot_id}" in out
     assert all(r[3] == "558-riddler" and r[4] is False for r in rows)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected_error"),
+    [
+        (httpx.ConnectError("vpn dropped"), "vpn dropped"),
+        ("not valid json", "could not parse a JSON object"),
+    ],
+    ids=["transport_error", "parse_error"],
+)
+def test_run_triage_prints_llm_failure_reason(
+    triage_warehouse, monkeypatch, capsys, outcome, expected_error
+):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(triage_llm, "TRANSPORT_BACKOFF_S", 0.0)
+    monkeypatch.setattr(genai, "Client", _fake_genai_client(outcome))
+
+    run_triage(triage_warehouse, limit=60)
+    out = capsys.readouterr().out
+
+    llm_row = triage_warehouse.execute(
+        "select parse_failed from raw_triage_predictions where source = 'llm'"
+    ).fetchone()
+    assert llm_row == (True,)
+    assert "llm=parse_failed" in out
+    assert "error=" in out and expected_error in out

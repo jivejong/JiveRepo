@@ -150,3 +150,18 @@ def test_the_finale_accuses_the_villain_the_llm_named_without_its_prefix(con, mo
     result = triage_console_session(con, "console-session", llm_client=object())
     assert result.source == "llm"
     assert result.suspected_villain == "60-bane"
+
+
+def test_console_triage_falls_back_to_baseline_with_llm_error(con, monkeypatch):
+    monkeypatch.setattr(console_triage, "build_system_prompt", lambda _con: "")
+    monkeypatch.setattr(console_triage, "build_session_context", lambda _con, _sid: {})
+    fake_client = SimpleNamespace(
+        models=SimpleNamespace(
+            generate_content=lambda **_kwargs: SimpleNamespace(text="not json", usage_metadata=None)
+        )
+    )
+
+    result = triage_console_session(con, "console-session", llm_client=fake_client)
+    assert result.source == "baseline"
+    assert result.suspected_villain == "loud-villain"
+    assert "could not parse a JSON object" in (result.llm_error or "")

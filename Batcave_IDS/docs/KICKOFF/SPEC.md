@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.6" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.7" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -426,8 +426,8 @@
     <!-- Triage -->
     <requirement id="R-047" priority="MUST" origin="code" source="FR-047">
       <title>Batch triage trigger</title>
-      <statement>`make triage` MUST select up to LIMIT (default 60) sessions with above_triage_threshold, highest score first, skipping the baseline's reference sessions, into one new snapshot. `make triage-eval-sample` (`--stratified-per-villain N`, default 3) MUST take the top N per villain regardless of threshold, also skipping reference and console sessions. Each selected session gets a baseline order, plus an LLM order when GEMINI_API_KEY is set; then `dbt run --select fct_intervention_orders+` runs.</statement>
-      <verification>Given a warehouse with above-threshold, below-threshold, and reference sessions, when run_triage runs without GEMINI_API_KEY, then it creates a new snapshot, writes one baseline row (and zero llm rows) per eligible non-reference session; when GEMINI_API_KEY is set with a scripted Gemini client, then it writes both baseline and llm rows into that same snapshot.</verification>
+      <statement>`make triage` MUST select up to LIMIT (default 60) sessions with above_triage_threshold, highest score first, skipping the baseline's reference sessions, into one new snapshot. `make triage-eval-sample` (`--stratified-per-villain N`, default 3) MUST take the top N per villain regardless of threshold, also skipping reference and console sessions. Each selected session gets a baseline order, plus an LLM order when GEMINI_API_KEY is set; then `dbt run --select fct_intervention_orders+` runs. When an LLM call fails (transport or parse failure), run_triage MUST print error=&lt;reason&gt; on that session's status line.</statement>
+      <verification>Given a warehouse with above-threshold, below-threshold, and reference sessions, when run_triage runs without GEMINI_API_KEY, then it creates a new snapshot, writes one baseline row (and zero llm rows) per eligible non-reference session; when GEMINI_API_KEY is set with a scripted Gemini client, then it writes both baseline and llm rows into that same snapshot. Given a failing Gemini client, when run_triage runs, then stdout includes llm=parse_failed and error= with the failure cause.</verification>
       <evidence kind="code" ref="services/triage/__main__.py:run_triage"/>
       <evidence kind="code" ref="services/triage/__main__.py:_select_sessions"/>
       <evidence kind="code" ref="Makefile (triage, triage-eval-sample)"/>
@@ -536,11 +536,13 @@
 
     <requirement id="R-059" priority="MUST" origin="code" source="FR-059">
       <title>Finale pipeline</title>
-      <statement>When a console run finishes, a daemon thread MUST poll raw attack_run Parquet for the session (≤ 45 s), take a process-wide warehouse lock (≤ 120 s), run a dbt subset (timeout 60 s), check for a mart_threat_scores row, triage that console session alone into snapshot 'console' with no threshold, and publish 11 counterstrike events. Any failure gives state `failed` with a reason including dbt's stdout, a degraded script, and a logged stack trace. GET /finale/status reports the state, terminal true only on ready or failed.</statement>
-      <verification>Concurrent finales never run the warehouse phases at once; a headless session is refused by console triage.</verification>
+      <statement>When a console run finishes, a daemon thread MUST poll raw attack_run Parquet for the session (≤ 45 s), take a process-wide warehouse lock (≤ 120 s), run a dbt subset (timeout 60 s), check for a mart_threat_scores row, triage that console session alone into snapshot 'console' with no threshold, and publish 11 counterstrike events. Any failure gives state `failed` with a reason including dbt's stdout, a degraded script, and a logged stack trace. GET /finale/status reports the state, terminal true only on ready or failed. When an LLM call fails during console triage and the baseline stands in, the finale MUST still finish ready with reason naming the LLM failure.</statement>
+      <verification>Concurrent finales never run the warehouse phases at once; a headless session is refused by console triage. Given a console session whose LLM call fails, when run_finale_pipeline runs, then the terminal FinaleResult has state='ready', prediction.source='baseline', and reason containing the LLM error.</verification>
       <evidence kind="code" ref="services/console/finale.py:run_finale_pipeline"/>
       <evidence kind="test" ref="tests/test_console_finale.py:test_concurrent_finales_never_run_the_warehouse_phases_at_once"/>
+      <evidence kind="test" ref="tests/test_console_finale.py:test_finale_reports_llm_fallback_reason_on_ready"/>
       <evidence kind="test" ref="tests/test_triage_console_triage.py:test_refuses_a_headless_session"/>
+      <evidence kind="test" ref="tests/test_triage_console_triage.py:test_console_triage_falls_back_to_baseline_with_llm_error"/>
     </requirement>
 
     <requirement id="R-060" priority="MUST" origin="code" source="FR-060">
@@ -974,6 +976,7 @@
     <entry date="2026-12-15">Follow-up v1.4 (FU-012): resolved R-061 by rewording counterstrike readout line 9 (T1529) to "SYSTEM SHUTDOWN IN 00:00:05 ..." and asserting it in tests.</entry>
     <entry date="2026-12-15">Follow-up v1.5 (FU-013): R-068 now requires pathology-check to list all twelve pathology counts even at zero and fail when any pathology is absent.</entry>
     <entry date="2026-12-15">Follow-up v1.6 (FU-014): tightened R-047 verification and added observable tests for run_triage (baseline-only and keyed LLM paths).</entry>
+    <entry date="2026-12-15">Follow-up v1.7 (FU-015): specified and tested visible LLM failure reasons in R-047 (run_triage status line) and R-059 (finale ready fallback reason).</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
