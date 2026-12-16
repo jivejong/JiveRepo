@@ -11,6 +11,12 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
 
+/* SQL that renders a timestamp column as the API's exact version token:
+ * UTC with six fractional digits (R-065). */
+function versionTokenSql(column) {
+  return `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+}
+
 /* Every song as a lightweight row for the list view (no chart_content). */
 async function listSongs() {
   const sql = `
@@ -65,7 +71,7 @@ async function exportAll() {
            (s.release_year / 10 * 10)::text || 's' AS era,
            s.bb_structure, s.chart_source, s.chart_content,
            s.created_at,
-           to_char(s.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+           ${versionTokenSql('s.updated_at')} AS updated_at
     FROM songs s JOIN artists a ON a.id = s.artist_id
     ORDER BY a.name, s.title`;
   const genresQ = `
@@ -104,4 +110,4 @@ async function exportAll() {
   return { exported_at: new Date().toISOString(), facets, songs: songs.rows };
 }
 
-module.exports = { pool, listSongs, exportAll };
+module.exports = { pool, versionTokenSql, listSongs, exportAll };

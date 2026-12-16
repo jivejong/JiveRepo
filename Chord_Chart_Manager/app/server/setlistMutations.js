@@ -1,6 +1,6 @@
-const crypto = require("crypto");
-const { pool } = require("./db");
+const { pool, versionTokenSql } = require("./db");
 const { getSetlist: readSetlist } = require("./db_ext");
+const { canonicalJson, findReceipt, hashRequest, requireOperationId, saveReceipt } = require("./receipts");
 
 const KEY_NAMES = ["C", "B#", "C#", "Db", "D", "D#", "Eb", "E", "Fb", "E#", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B", "Cb"];
 const VALID_KEYS = new Set([...KEY_NAMES, ...KEY_NAMES.map(key => `${key}m`)]);
@@ -11,14 +11,6 @@ function apiError(status, message) {
   const error = new Error(message);
   error.status = status;
   return error;
-}
-
-function stableJson(value) {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
 }
 
 function exactToken(value) {
@@ -91,28 +83,18 @@ async function getSetlist(client, id) {
   return setlist;
 }
 
-async function readReceipt(client, operationId, requestHash) {
-  const result = await client.query(
-    "SELECT request_hash, response FROM public.mutation_receipts WHERE operation_id = $1", [operationId]);
-  if (!result.rows.length) return null;
-  if (result.rows[0].request_hash !== requestHash) throw apiError(409, "Operation ID was already used for a different request");
-  return result.rows[0].response;
-}
-
 async function applySetlistMutation(operation) {
   if (!operation || typeof operation !== "object" || Array.isArray(operation)) throw apiError(400, "Mutation must be an object");
   const { operation_id: operationId, type, payload = {} } = operation;
-  if (typeof operationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) {
-    throw apiError(400, "operation_id must be a UUID");
-  }
-  const canonical = { entity: "setlist", setlist_id: operation.setlist_id ?? null, type, base_updated_at: operation.base_updated_at ?? null, payload };
-  const requestHash = crypto.createHash("sha256").update(stableJson(canonical)).digest("hex");
+  requireOperationId(operationId);
+  const requestHash = hashRequest({
+    entity: "setlist", setlist_id: operation.setlist_id ?? null, type,
+    base_updated_at: operation.base_updated_at ?? null, payload,
+  });
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    // Serialize retries for this id before reading/inserting the receipt.
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [operationId]);
-    const replay = await readReceipt(client, operationId, requestHash);
+    const replay = await findReceipt(client, operationId, requestHash);
     if (replay) {
       await client.query("COMMIT");
       return replay;
@@ -132,7 +114,7 @@ async function applySetlistMutation(operation) {
       if (!Number.isInteger(Number(id)) || Number(id) < 1) throw apiError(400, "setlist_id must be a positive integer");
       id = Number(id);
       const locked = await client.query(
-        `SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+        `SELECT ${versionTokenSql('updated_at')} AS updated_at
            FROM public.setlists WHERE id = $1 FOR UPDATE`, [id]);
       if (!locked.rowCount) throw apiError(409, "Setlist no longer exists; server state kept");
       checkSetlistVersion(locked.rows[0].updated_at, operation.base_updated_at);
@@ -182,7 +164,7 @@ async function applySetlistMutation(operation) {
           throw apiError(400, "entry_ids must be a unique ordered list of entry IDs");
         }
         const current = await client.query("SELECT id::text FROM public.setlist_songs WHERE setlist_id=$1 ORDER BY position", [id]);
-        if (stableJson(current.rows.map(row => row.id).sort()) !== stableJson(entryIds.map(String).sort())) {
+        if (canonicalJson(current.rows.map(row => row.id).sort()) !== canonicalJson(entryIds.map(String).sort())) {
           throw apiError(400, "entry_ids must contain every current setlist entry exactly once");
         }
         await client.query("UPDATE public.setlist_songs SET position=-position WHERE setlist_id=$1", [id]);
@@ -196,9 +178,7 @@ async function applySetlistMutation(operation) {
       }
       if (!result) result = await getSetlist(client, id);
     }
-    await client.query(
-      `INSERT INTO public.mutation_receipts(operation_id,request_hash,entity_type,resource_id,response)
-       VALUES($1,$2,'setlist',$3,$4::jsonb)`, [operationId, requestHash, String(id), JSON.stringify(result)]);
+    await saveReceipt(client, { operationId, requestHash, entityType: "setlist", resourceId: id, response: result });
     await client.query("COMMIT");
     return result;
   } catch (error) {

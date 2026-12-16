@@ -8,9 +8,9 @@
  *   bb_structure -> beatbuddy_structure.  chart_source is the editable text;
  *   chart_content is the derived structure.
  */
-const { pool } = require("./db");
-const crypto = require("crypto");
+const { pool, versionTokenSql } = require("./db");
 const { parseChartBody } = require("./chartParser");
+const { findReceipt, hashRequest, requireOperationId, saveReceipt } = require("./receipts");
 const {
   definitionKey, normalizeDefinitionName, resolveTagDefinitionSet,
 } = require("./tagDefinitionNames");
@@ -140,12 +140,6 @@ const EDITABLE = {
   chart_source: "chart_source",
 };
 
-function canonicalJson(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value && typeof value === "object") return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
-  return JSON.stringify(value);
-}
-
 async function createSong(patch, operationId = null) {
   const genres = patch.genres === undefined ? null : normalizeTagSet(patch.genres, "Genres");
   const vibes = patch.vibes === undefined ? null : normalizeTagSet(patch.vibes, "Vibes");
@@ -158,18 +152,12 @@ async function createSong(patch, operationId = null) {
     await client.query("BEGIN");
     let requestHash = null;
     if (operationId) {
-      if (typeof operationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) {
-        const error = new Error("operation_id must be a UUID"); error.status = 400; throw error;
-      }
-      requestHash = crypto.createHash("sha256").update(canonicalJson(patch)).digest("hex");
-      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [operationId]);
-      const prior = await client.query("SELECT request_hash,response FROM public.mutation_receipts WHERE operation_id=$1", [operationId]);
-      if (prior.rowCount) {
-        if (prior.rows[0].request_hash !== requestHash) {
-          const error = new Error("Operation ID was already used for a different request"); error.status = 409; throw error;
-        }
+      requireOperationId(operationId);
+      requestHash = hashRequest(patch);
+      const replay = await findReceipt(client, operationId, requestHash);
+      if (replay) {
         await client.query("COMMIT");
-        return prior.rows[0].response;
+        return replay;
       }
     }
     const resolvedGenres = genres === null ? null : await resolveTagDefinitionSet(client, "Genre", genres);
@@ -201,10 +189,7 @@ async function createSong(patch, operationId = null) {
     if (resolvedVibes !== null) await replaceSongTagSet(client, rows[0].id, "vibes", "song_vibes", "vibe_id", resolvedVibes);
     const saved = await getSongFull(rows[0].id, client);
     if (operationId) {
-      await client.query(
-        `INSERT INTO public.mutation_receipts(operation_id,request_hash,entity_type,resource_id,response)
-         VALUES($1,$2,'song',$3,$4::jsonb)`,
-        [operationId, requestHash, String(rows[0].id), JSON.stringify(saved)]);
+      await saveReceipt(client, { operationId, requestHash, entityType: "song", resourceId: rows[0].id, response: saved });
     }
     await client.query("COMMIT");
     return saved;
@@ -229,21 +214,11 @@ async function updateSongFull(id, patch, operationId) {
   try {
     await client.query("BEGIN");
 
-    if (typeof operationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) {
-      const error = new Error("operation_id must be a UUID"); error.status = 400; throw error;
-    }
-    const requestHash = crypto.createHash("sha256").update(canonicalJson({
-      entity: "song", song_id: Number(id), payload: patch,
-    })).digest("hex");
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [operationId]);
-    const prior = await client.query(
-      "SELECT request_hash,response FROM public.mutation_receipts WHERE operation_id=$1", [operationId]);
-    if (prior.rowCount) {
-      if (prior.rows[0].request_hash !== requestHash) {
-        const error = new Error("Operation ID was already used for a different request"); error.status = 409; throw error;
-      }
+    requireOperationId(operationId);
+    const requestHash = hashRequest({ entity: "song", song_id: Number(id), payload: patch });
+    const replay = await findReceipt(client, operationId, requestHash);
+    if (replay) {
       await client.query("COMMIT");
-      const replay = prior.rows[0].response;
       Object.defineProperty(replay, "_operation_replayed", { value: true });
       return replay;
     }
@@ -252,7 +227,7 @@ async function updateSongFull(id, patch, operationId) {
     let resolvedVibes = null;
     if (genres !== null || vibes !== null) {
       const versionRead = await client.query(
-        `SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+        `SELECT ${versionTokenSql('updated_at')} AS updated_at
          FROM songs WHERE id=$1`, [id]);
       if (!versionRead.rowCount) { await client.query("COMMIT"); return null; }
       if (!sameVersion(versionRead.rows[0].updated_at, patch.base_updated_at)) throw conflictError();
@@ -264,7 +239,7 @@ async function updateSongFull(id, patch, operationId) {
     // management operations. Recheck the version under FOR UPDATE so the
     // optimistic preflight cannot authorize a stale write.
     const locked = await client.query(
-      `SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,
+      `SELECT ${versionTokenSql('updated_at')} AS updated_at,
               chart_source, chart_content
        FROM songs WHERE id = $1 FOR UPDATE`, [id]
     );
@@ -317,10 +292,7 @@ async function updateSongFull(id, patch, operationId) {
       await client.query("UPDATE songs SET updated_at = now() WHERE id = $1", [id]);
     }
     const saved = await getSongFull(id, client);
-    await client.query(
-      `INSERT INTO public.mutation_receipts(operation_id,request_hash,entity_type,resource_id,response)
-       VALUES($1,$2,'song',$3,$4::jsonb)`,
-      [operationId, requestHash, String(id), JSON.stringify(saved)]);
+    await saveReceipt(client, { operationId, requestHash, entityType: "song", resourceId: id, response: saved });
     await client.query("COMMIT");
     return saved;
   } catch (e) {
@@ -343,7 +315,7 @@ async function deleteSong(id, baseUpdatedAt = null) {
        JOIN public.setlist_songs ss ON ss.setlist_id = sl.id
        WHERE ss.song_id = $1 ORDER BY sl.id FOR UPDATE OF sl`, [id]);
     const locked = await client.query(
-      `SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at
+      `SELECT ${versionTokenSql('updated_at')} AS updated_at
        FROM songs WHERE id = $1 FOR UPDATE`, [id]
     );
     if (!locked.rows.length) {
@@ -367,7 +339,7 @@ async function deleteSong(id, baseUpdatedAt = null) {
 // Full single song incl. editable text + genres/vibes/era, app-mapped.
 async function getSongFull(id, queryable = pool) {
   const { rows } = await queryable.query(
-    `SELECT s.*, to_char(s.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,
+    `SELECT s.*, ${versionTokenSql('s.updated_at')} AS updated_at,
             a.name AS artist,
             (s.release_year / 10 * 10)::text || 's' AS era
      FROM songs s JOIN artists a ON a.id = s.artist_id WHERE s.id = $1`,
@@ -581,7 +553,7 @@ async function mutateTagDefinition(category, id, mutation) {
 async function listSetlists() {
   const { rows } = await pool.query(
     `SELECT sl.id, sl.name, to_char(sl.gig_date,'YYYY-MM-DD') AS gig_date, sl.notes, sl.created_at,
-            to_char(sl.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,
+            ${versionTokenSql('sl.updated_at')} AS updated_at,
             count(ss.song_id)::int AS song_count
      FROM setlists sl LEFT JOIN setlist_songs ss ON ss.setlist_id = sl.id
      GROUP BY sl.id ORDER BY sl.gig_date DESC NULLS LAST, sl.name`
@@ -592,7 +564,7 @@ async function listSetlists() {
 async function getSetlist(id, queryable = pool) {
   const { rows } = await queryable.query(
     `SELECT sl.id, sl.name, to_char(sl.gig_date,'YYYY-MM-DD') AS gig_date, sl.notes, sl.created_at,
-            to_char(sl.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,
+            ${versionTokenSql('sl.updated_at')} AS updated_at,
             COALESCE((
               SELECT json_agg(to_jsonb(entry_row) ORDER BY entry_row.position)
                 FROM (

@@ -114,3 +114,15 @@ Basis: ACTUAL
 Evidence: test_enrichment.py:84-87 passes outage_failures through Settings(**values); docs/trim/TRIM-REPORT.md T-013 lists "Orphan tests: none".
 Traces: T-013, T-009, T-001, R-110, R-111
 Status: active
+
+## L-010 Receipt and version-token logic deduplicated (T-011, TC-009, TC-010)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: The two canonical-JSON functions, the operation_id UUID check, the advisory lock with receipt read and hash comparison, and the receipt insert (each written in createSong, updateSongFull and applySetlistMutation) now live once in the new app/server/receipts.js. The version-token SQL expression, written eight times, is now db.js versionTokenSql(column). Request hashes are unchanged, so stored receipts still match.
+Why: The same logic stood in three places (CL5) and two utilities were identical (B1); receipts.js has three call sites, so it meets B2.
+Basis: ACTUAL
+Evidence: Commit "trim: deduplicate receipts and version-token SQL (T-011 TC-009 TC-010)"; `npm run test:t11` exit 0 (159 unit, 9 API, 52 E2E); sha256 of a sample request equals the old canonicalJson hash; main counts unchanged at 122/86/0.
+Traces: R-066, R-065, DC-02
+Status: active
