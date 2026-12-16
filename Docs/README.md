@@ -24,13 +24,19 @@ Long-form pieces written for LinkedIn and other platforms. They range from enter
 | [Is Your Data Estate Conferring Your Competitive Advantage?](articles/Data_Estate_Advantage.md) | Your data is the curriculum; generic or bureaucratic data produces generic, commodity agents            |
 | [You Don't Configure an Employee. You Train One.](articles/Train_Agents.md)                     | Agents need four training layers (policy, culture, values, competitive advantage), not just guardrails  |
 | [MBO Is Seventy Years Old](articles/MBO_For_AI.md)                                              | Drucker's Management by Objectives as the governance framework for AI systems (GBO for AI)              |
+| [Stop Listening to AI CEOs as Scientists. Start Watching Them as Salesmen.](articles/AI_CEO_Salesmen.md) | Read AI leaders' predictions and safety arguments through the business deals they are trying to close |
 | [Your AI Agents Are a Crew, Not a Team](articles/AI_Agent_Crew.md)                              | The Soprano family as a trust architecture for agents: scoped permissions, verification and escalation  |
 | [Think High, Write Low](articles/Think_High_Write_Low.md)                                       | Right-sizing the model to the work in code, infrastructure and documentation                            |
 | [Elegance Is Subtraction](articles/Elegance_Is_Subtraction.md)                                  | AI adds by default; elegant code and elegant AI use depend on someone deciding what to take away        |
 | [AI Prompts That Refuse to Think For You](articles/Healthy_AI_Repo.md)                          | A repo of system prompts for cognitive augmentation that fight AI's pull toward premature closure       |
+| [The Chuck Norris and Comic Book Guy AI Workflow](articles/Chuck_Norris_and_Comic_Book_Guy.md)  | Pair a confident builder model with a skeptical analyst, with the human directing the loop             |
 | [The Best Leadership Book I Know Is About Rabbits](articles/Watership_Down_Leadership.md)       | What Hazel of _Watership Down_ teaches about trusting a team, taking the risk and knowing when to leave |
 | [I Spent Forty Years Quitting Computers](articles/Computer_Breakups.md)                         | A personal origin story: from the Commodore 64 through a series of "breakups" with computing            |
 | [A Year of Playing One Song a Day](articles/Year_Of_Playing_One_Song.md)                        | What a daily-practice resolution taught about discipline, constraint, and learning anything             |
+| [History Doesn’t Repeat, It Rhymes: Why Engineers Should Recognize Patterns, Not Fear Cycles](articles/History_Rhymes.md) | Use historical patterns to understand technology cycles instead of letting cycle anxiety drive decisions |
+| [Why You Should Hire the People Who Built Deterministic Systems to Tame Probabilistic AI](articles/Older_Workers_Deterministic_Systems.md) | Experienced engineers bring the habits needed to make probabilistic AI systems dependable |
+| [Return of the Apex Predator: Why Veteran Engineers Hold All the Cards in the AI Era](articles/Return_of_the_Apex_Predator.md) | Veteran engineers can recognize new AI-era problems by connecting them to systems they have already built |
+| [The Fear Economy: How Chronic Anxiety Is Paralyzing Both Sides of the Hiring Table](articles/The_Fear_Economy.md) | Anxiety freezes both job seekers and hiring managers, while conviction makes room for action |
 
 ---
 
