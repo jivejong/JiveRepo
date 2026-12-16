@@ -233,7 +233,7 @@
     <contract id="DC-01" external="true">
       Chicago Data Portal Socrata SODA API (https://data.cityofchicago.org/resource/ijzp-q8t2.json): JSON array of objects with string fields case_number, date (naive Chicago wall-clock timestamp), primary_type, community_area (numeric string), latitude (numeric string), longitude (numeric string), and boolean arrest; queried with $where=date &gt;= '{cutoff}', $order=date,case_number, $limit=5000, $offset, optional X-App-Token header.
       <evidence kind="code" ref="src/SuperHeroOps.Ingestion.Crime/SocrataCrimeRecord.cs:SocrataCrimeRecord"/>
-      <evidence kind="code" ref="src/SuperHeroOps.Ingestion.Crime/Program.cs:BuildPageUrl"/>
+      <evidence kind="code" ref="src/SuperHeroOps.Ingestion.Crime/CrimeIngestion.cs:BuildPageUrl"/>
     </contract>
     <contract id="DC-02" external="true">
       SuperheroAPI character endpoint (https://superheroapi.com/api.php/{token}/{id}): JSON object with response, error, id, name, powerstats (6 stringified integers or literal "null"), biography (full-name, aliases[], place-of-birth, first-appearance, publisher, alignment), appearance (height[2], weight[2], eye-color, hair-color), work (occupation, base), connections (group-affiliation); missing bio values marked by leading "-".

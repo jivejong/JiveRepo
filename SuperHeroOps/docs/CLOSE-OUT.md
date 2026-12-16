@@ -142,8 +142,7 @@ Test class names are shortened: `Categorizer` = `CrimeTypeCategorizerTests`, `Sc
 
 ## Open items
 
-- **Open proposals:**
-  - L-039: update `SPEC.md` `DC-01` evidence ref from `src/SuperHeroOps.Ingestion.Crime/Program.cs:BuildPageUrl` to `CrimeIngestion.cs:BuildPageUrl`.
+- **Open proposals:** none.
 - **Unanswered questions:** none.
 
 ## Gate report
@@ -153,9 +152,9 @@ Test class names are shortened: `Categorizer` = `CrimeTypeCategorizerTests`, `Sc
   <check n="2" result="pass">All 18 must R-IDs (including Stage 6 promotions in R-009, R-010, R-016, R-017 and live R-017 walkthrough L-036) are verified at T1 depth. R-007 and R-019 are should items, outside T1 depth.</check>
   <check n="3" result="pass">Measures match HEAD ccf912d on the same source/test basis as Baseline (6551b40), keeping the original Baseline column intact.</check>
   <check n="4" result="pass">All 16 FU-001..FU-016 entries in FOLLOWUP-PLAN.md are recorded as applied in Follow-up results with commit hashes and engineering log entries L-034..L-038.</check>
-  <check n="5" result="pass">Open items contains only the newly logged Stage 6 Noticed proposal L-039.</check>
+  <check n="5" result="pass">Open items is empty (L-039 resolved by L-041).</check>
   <check n="6" result="pass">git log -p on docs/ENGINEERING_LOG.md confirms only Status lines changed on past entries (L-023..L-025, L-028, L-030).</check>
   <check n="7" result="pass">README.md matches the verified codebase at HEAD ccf912d and documents no non_goals or later items.</check>
 
-  <summary>Closed out Stage 6 follow-up for SPEC 1.5 at Tier T1 (HEAD ccf912d). Applied all 16 open items from FOLLOWUP-PLAN.md across commits 365ddd5, b63fa78, and ccf912d: closed satisfied drift/test items, reconciled SPEC.md to v1.5 with File:Symbol refs and three promoted behaviors, completed the R-017 live Gemini walkthrough, cleared NU1903 via pinned test packages, removed dead code/comments, and closed all partial T1 test gaps. Suite passes 54/54 with 0 build warnings and a 26.1% test ratio (32.0% on .cs/.razor). One new open proposal (L-039) remains.</summary>
+  <summary>Closed out Stage 6 follow-up for SPEC 1.5 at Tier T1 (HEAD ccf912d). Applied all 16 open items from FOLLOWUP-PLAN.md across commits 365ddd5, b63fa78, and ccf912d: closed satisfied drift/test items, reconciled SPEC.md to v1.5 with File:Symbol refs and three promoted behaviors, completed the R-017 live Gemini walkthrough, cleared NU1903 via pinned test packages, removed dead code/comments, closed all partial T1 test gaps, and resolved noticed proposal L-039 (L-041). Suite passes 54/54 with 0 build warnings and a 26.1% test ratio (32.0% on .cs/.razor). Zero open items remain.</summary>
 </gate_report>

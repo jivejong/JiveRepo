@@ -472,7 +472,7 @@ Why: BuildPageUrl moved to CrimeIngestion.cs in L-009, so the DC-01 symbol ref s
 Basis: ACTUAL
 Evidence: SPEC.md DC-01 vs src/SuperHeroOps.Ingestion.Crime/CrimeIngestion.cs:BuildPageUrl (Noticed during Stage 6).
 Traces: R-008, L-009
-Status: open
+Status: accepted
 
 ## L-040 Close out Stage 6 follow-up (SPEC v1.5)
 
@@ -484,4 +484,16 @@ Why: All approved follow-up items are verified, the full suite is green with zer
 Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md, docs/followup/FOLLOWUP-PLAN.md, and dotnet test 54 passed, 0 failed, 0 skipped (0 build warnings) at ccf912d.
 Traces: L-030, L-039
+Status: active
+
+## L-041 Fix DC-01 BuildPageUrl evidence ref in SPEC.md (L-039)
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Updated SPEC.md DC-01 evidence ref from src/SuperHeroOps.Ingestion.Crime/Program.cs:BuildPageUrl to src/SuperHeroOps.Ingestion.Crime/CrimeIngestion.cs:BuildPageUrl.
+Why: Resolves proposal L-039 on user instruction so zero open items remain.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-15 ("fix it"); SPEC.md DC-01 XML parse OK.
+Traces: R-008, L-009, L-039
 Status: active
