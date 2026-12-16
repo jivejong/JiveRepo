@@ -167,6 +167,14 @@ def test_stratified_selection_gives_no_slot_to_a_console_session():
         ("558-riddler", {"riddle_param_count": 0}, False),
         ("514-penguin", {"distinct_source_ips": 2}, True),
         ("514-penguin", {"distinct_source_ips": 1}, False),
+        ("522-poison-ivy", {"body_bytes_trend": 0.5}, True),
+        ("522-poison-ivy", {"body_bytes_trend": 0.49}, False),
+        ("576-scarecrow", {"error_ratio": 0.4, "duration_s": 29.0}, True),
+        ("576-scarecrow", {"error_ratio": 0.4, "duration_s": 30.0}, False),
+        ("576-scarecrow", {"error_ratio": 0.39, "duration_s": 10.0}, False),
+        ("538-ras-al-ghul", {"wasted_request_ratio": 0.05, "max_path_tier": 3}, True),
+        ("538-ras-al-ghul", {"wasted_request_ratio": 0.06, "max_path_tier": 4}, False),
+        ("538-ras-al-ghul", {"wasted_request_ratio": 0.0, "max_path_tier": 2}, False),
         # Croc needs both high volume and a capped tier: the ground-truth
         # discriminator (attempts_per_stage_reached) isn't observable.
         ("386-killer-croc", {"request_count": 40, "max_path_tier": 1}, True),

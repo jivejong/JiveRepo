@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.2" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.3" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -445,10 +445,11 @@
     <requirement id="R-049" priority="MUST" origin="code" source="FR-049">
       <title>Baseline attribution from a fixed reference</title>
       <statement>The baseline MUST z-score 13 observed features against per-villain centroids loaded from the committed reference_profiles.json, built by `make baseline-reference` from headless sessions that are never evaluated (excluding predicted, sample and console sessions); loading MUST raise if the file's features differ from CENTROID_FEATURES. Six hard rules (Riddler, Penguin, Poison Ivy, Scarecrow, Ra's al Ghul, Killer Croc) are checked in order and the first match wins with confidence 0.9; otherwise the nearest centroid wins with confidence 1/(1+d). Alternates are the next two nearest; suspected_archetype is looked up from the predicted villain.</statement>
-      <verification>A hard discriminator overrides the nearest centroid; the reference and the evaluated sessions are disjoint.</verification>
+      <verification>Given feature dicts meeting or failing each of the six hard rules (Riddler, Penguin, Poison Ivy, Scarecrow, Ra's al Ghul, Killer Croc), when classified, then each rule fires only on its declared thresholds and overrides the nearest centroid with confidence 0.9; the reference and the evaluated sessions are disjoint.</verification>
       <evidence kind="code" ref="services/triage/baseline.py:load_reference_profiles"/>
       <evidence kind="code" ref="services/triage/reference.py:build"/>
       <evidence kind="test" ref="tests/test_triage_baseline.py:test_hard_discriminator_overrides_nearest_centroid"/>
+      <evidence kind="test" ref="tests/test_triage_baseline.py:test_a_hard_discriminator_fires_only_on_its_own_evidence"/>
     </requirement>
 
     <requirement id="R-050" priority="MUST" origin="code" source="FR-050">
@@ -969,6 +970,7 @@
     <entry date="2026-12-14">Trim U-001: R-068 now names the separability diagnostics and the --villains and --consume-only options the code already has.</entry>
     <entry date="2026-12-15">Follow-up v1.1 (FU-003..FU-006): removed deleted trim components (R-013, R-018, R-020), added unit-test evidence to R-068, promoted fct_stage_progression into R-037, and promoted Kafka broker error skipping into R-024.</entry>
     <entry date="2026-12-15">Follow-up v1.2 (FU-010): tightened R-011 verification criteria so both 0.02 and 0.95 clamp bounds are exercised directly.</entry>
+    <entry date="2026-12-15">Follow-up v1.3 (FU-011): expanded R-049 verification and evidence to cover all six baseline hard discriminators (added Poison Ivy, Scarecrow, Ra's al Ghul).</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
