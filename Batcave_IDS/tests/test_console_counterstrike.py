@@ -42,12 +42,17 @@ def test_build_script_reads_out_the_prediction(attack_ids, listed):
         confidence=0.83,
         attack_ids=attack_ids,
     )
+    assert len(lines) == 11
     assert all(line["readout_line"].startswith("[BATCOMPUTER") for line in lines)
     (suspect,) = [line for line in lines if line["attributed_villain_slug"] is not None]
     assert suspect["attributed_villain_slug"] == "522-poison-ivy"
     assert suspect["attributed_confidence"] == 0.83
     assert "SUSPECT: Poison Ivy" in suspect["readout_line"]
-    assert sum(line["attack_id"] is not None for line in lines) == 2
+    assert [(line["sequence"], line["attack_id"]) for line in lines if line["attack_id"]] == [
+        (8, "T1561.002"),
+        (9, "T1529"),
+    ]
+    assert lines[8]["readout_line"].endswith("SYSTEM SHUTDOWN IN 00:00:05 ...")
     (techniques,) = [line for line in lines if "TECHNIQUES RECONSTRUCTED" in line["readout_line"]]
     assert techniques["readout_line"].endswith(listed)
 

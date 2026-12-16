@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.3" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.4" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -554,7 +554,7 @@
     <requirement id="R-061" priority="MUST" origin="code" source="FR-061">
       <title>Counterstrike readout</title>
       <statement>Every readout line MUST start with "[BATCOMPUTER → LUTHOR-RELAY-07]". Only the SUSPECT line carries attributed_villain_slug and confidence, from the triage prediction. attack_id MUST appear only on the disk-structure wiper line (T1561.002) and on a system-shutdown line (T1529); line 9 MUST be that shutdown line, and the readout stays 11 lines. An empty technique list renders "NONE".</statement>
-      <verification>attack_id is populated only on the wiper and shutdown lines, and the T1529 line's text describes a shutdown (to build: reword line 9).</verification>
+      <verification>Given a valid prediction, when build_script renders the readout, then it returns 11 [BATCOMPUTER → LUTHOR-RELAY-07]-prefixed lines, only line 2 carries attributed_villain_slug/attributed_confidence, attack_id is T1561.002 on line 8 (wiper) and T1529 on line 9 ("SYSTEM SHUTDOWN IN 00:00:05 ...") and null on all other lines, and an empty attack_ids list renders NONE.</verification>
       <evidence kind="code" ref="services/console/counterstrike.py:build_script"/>
       <evidence kind="test" ref="tests/test_console_counterstrike.py:test_build_script_reads_out_the_prediction"/>
     </requirement>
@@ -926,7 +926,6 @@
       <ref id="R-005"/>
       <ref id="R-043"/>
       <ref id="R-044"/>
-      <ref id="R-061"/>
       <ref id="R-063"/>
       <ref id="R-076"/>
       <ref id="R-077"/>
@@ -971,6 +970,7 @@
     <entry date="2026-12-15">Follow-up v1.1 (FU-003..FU-006): removed deleted trim components (R-013, R-018, R-020), added unit-test evidence to R-068, promoted fct_stage_progression into R-037, and promoted Kafka broker error skipping into R-024.</entry>
     <entry date="2026-12-15">Follow-up v1.2 (FU-010): tightened R-011 verification criteria so both 0.02 and 0.95 clamp bounds are exercised directly.</entry>
     <entry date="2026-12-15">Follow-up v1.3 (FU-011): expanded R-049 verification and evidence to cover all six baseline hard discriminators (added Poison Ivy, Scarecrow, Ra's al Ghul).</entry>
+    <entry date="2026-12-15">Follow-up v1.4 (FU-012): resolved R-061 by rewording counterstrike readout line 9 (T1529) to "SYSTEM SHUTDOWN IN 00:00:05 ..." and asserting it in tests.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">

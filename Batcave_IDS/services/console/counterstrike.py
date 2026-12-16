@@ -138,7 +138,7 @@ def build_script(
         ),
         _line(
             9,
-            "CAPTURE: MIC / CAM / DISPLAY — ARCHIVED",
+            "SYSTEM SHUTDOWN IN 00:00:05 ...",
             attack_id=_SHUTDOWN_ATTACK_ID,
         ),
         _line(10, "ARKHAM ASYLUM: BED ASSIGNED"),
