@@ -2384,7 +2384,7 @@ Why: It adds behavior or tests, which a trim run does not do; it is built in a s
 Basis: ACTUAL
 Evidence: `execution_directives.to_build` in docs/KICKOFF/SPEC.md lists R-005, R-043, R-044 and R-063.
 Traces: R-005, R-043, R-044, R-063
-Status: open
+Status: accepted
 
 ## L-008 Counterstrike line 9 wording
 
@@ -3332,4 +3332,28 @@ Why: Ensures U-003's transport and parse failure visibility is verified automati
 Basis: ACTUAL
 Evidence: Commit 2db4a40, +98/-6 test lines; pytest 423 passed, dbt test 59/59, ruff clean; user approval of 2026-12-15.
 Traces: R-047, R-059, L-052, L-059, L-085
+Status: active
+
+## L-087 FU-017 SPEC v1.8 anchors T2 acceptance tests for R-005, R-043, R-044, R-063
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped docs/KICKOFF/SPEC.md from 1.7 to 1.8, updated verification and evidence for R-005, R-043, R-044, and R-063, and removed all four from to_build.
+Why: Anchors the FU-017 T2 acceptance tests in SPEC.md.
+Basis: ACTUAL
+Evidence: Commit 996a7a9; user approval of 2026-12-15.
+Traces: R-005, R-043, R-044, R-063, L-007
+Status: active
+
+## L-088 FU-017 T2 acceptance tests added for R-005, R-043, R-044, R-063
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Added tests for X-Forwarded-For gating (tests/test_honeypot_routing.py), exact 19-row mart_reconciliation parity (tests/test_dbt_reconciliation.py), analytic mart schema and range checks (transform/models/marts/schema.yml, transform/tests/assert_analytic_mart_bounds.sql), and Makefile console target overrides (tests/test_scaffolding.py).
+Why: Closes the four T2 test gaps listed under execution_directives.to_build in L-007.
+Basis: ACTUAL
+Evidence: Commit 996a7a9, +223 test/schema lines (+0/-0 source); pytest 427 passed, dbt test 71/71, ruff and sqlfluff clean; user approval of 2026-12-15.
+Traces: R-005, R-043, R-044, R-063, L-007, L-087
 Status: active
