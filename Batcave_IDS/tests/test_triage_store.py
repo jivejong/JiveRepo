@@ -6,8 +6,13 @@ from types import SimpleNamespace
 
 import duckdb
 import pytest
+from google import genai
 
+from services.simulator.catalog import load_techniques, load_villains
 from services.triage import store
+from services.triage.__main__ import run_triage
+from services.triage.baseline import load_reference_profiles
+from services.triage.context import FEATURE_COLUMNS
 from services.triage.store import (
     ensure_table,
     new_snapshot_id,
@@ -110,3 +115,138 @@ def test_writes_land_in_the_right_columns_whatever_their_order(con):
 
 def test_a_snapshot_id_names_the_time_and_the_kind_of_run():
     assert re.fullmatch(r"\d{8}T\d{6}Z-strat3", new_snapshot_id("strat3"))
+
+
+def _fake_genai_client(payload: dict):
+    response = SimpleNamespace(
+        text=json.dumps(payload),
+        usage_metadata=SimpleNamespace(prompt_token_count=10, candidates_token_count=20),
+    )
+    models = SimpleNamespace(generate_content=lambda **_kwargs: response)
+    return lambda **_kwargs: SimpleNamespace(models=models)
+
+
+@pytest.fixture
+def triage_warehouse():
+    con = duckdb.connect()
+    con.execute(
+        "create table dim_villains (villain_slug varchar, villain_name varchar, archetype varchar, "
+        "intelligence int, strength int, speed int, durability int, power int, combat int)"
+    )
+    con.executemany(
+        "insert into dim_villains values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            [
+                v.slug,
+                v.name,
+                v.archetype,
+                v.intelligence,
+                v.strength,
+                v.speed,
+                v.durability,
+                v.power,
+                v.combat,
+            ]
+            for v in load_villains().values()
+        ],
+    )
+    con.execute(
+        "create table dim_techniques (technique_id varchar, attack_id varchar, "
+        "display_name varchar, stage int, detection_signature varchar)"
+    )
+    con.executemany(
+        "insert into dim_techniques values (?, ?, ?, ?, ?)",
+        [
+            [t.technique_id, t.attack_id, t.display_name, t.stage, t.detection_signature]
+            for t in load_techniques()
+        ],
+    )
+    cols = ", ".join(f"{c} double" for c in FEATURE_COLUMNS)
+    con.execute(
+        f"create table int_session_features_observed (session_id varchar, run_id varchar, {cols})"
+    )
+    con.execute(
+        "create table mart_threat_scores (session_id varchar, run_id varchar, "
+        "threat_score double, above_triage_threshold boolean, component_max_path_tier double, "
+        "component_enumeration double, component_exploit_evidence double, "
+        "component_auth_failure double, component_error_ratio double, "
+        "component_regularity double, component_evasion double, component_volume double)"
+    )
+    con.execute(
+        "create table fct_attack_events (session_id varchar, path varchar, received_at varchar, "
+        "status_returned int, user_agent varchar, request_body varchar, "
+        "source_ip varchar, http_method varchar)"
+    )
+    con.execute(
+        "create table fct_botchat_turns (session_id varchar, turn_number int, speaker varchar, "
+        "objective varchar, refused boolean, extracted_intent_flags varchar)"
+    )
+    ref_id = load_reference_profiles()["session_ids"][0]
+    zeros = [0.0] * len(FEATURE_COLUMNS)
+    riddle_idx = FEATURE_COLUMNS.index("riddle_param_count")
+    placeholders = ", ".join(["?"] * len(FEATURE_COLUMNS))
+    for sid, rid, score, above, riddle in [
+        (ref_id, "r-ref", 99.0, True, 0.0),
+        ("s-above", "r-above", 75.0, True, 2.0),
+        ("s-below", "r-below", 20.0, False, 0.0),
+    ]:
+        row = list(zeros)
+        row[riddle_idx] = riddle
+        con.execute(
+            f"insert into int_session_features_observed values (?, ?, {placeholders})",
+            [sid, rid, *row],
+        )
+        con.execute(
+            "insert into mart_threat_scores values (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 0)",
+            [sid, rid, score, above],
+        )
+    con.execute(
+        "insert into fct_attack_events values "
+        "('s-above', '/login', '2026-09-16T13:00:00Z', 401, 'ua', null, '192.0.2.1', 'POST')"
+    )
+    return con
+
+
+@pytest.mark.parametrize(
+    ("api_key", "expected_sources"),
+    [(None, ["baseline"]), ("test-key", ["baseline", "llm"])],
+    ids=["baseline_only", "with_key"],
+)
+def test_run_triage_writes_orders_for_selected_sessions(
+    triage_warehouse, monkeypatch, capsys, api_key, expected_sources
+):
+    if api_key is None:
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("GEMINI_API_KEY", api_key)
+        payload = {
+            "threat_level": "high",
+            "suspected_villain": "558-riddler",
+            "alternate_suspects": [],
+            "suspected_archetype": "cerebral",
+            "confidence": 0.9,
+            "identified_techniques": [],
+            "identified_tactics": [],
+            "reconstructed_stage_reached": 2,
+            "reasoning": "riddle params",
+            "in_person_intervention_required": True,
+            "recommended_countermeasures": [],
+            "attack_pattern_summary": "riddle",
+        }
+        monkeypatch.setattr(genai, "Client", _fake_genai_client(payload))
+
+    run_triage(triage_warehouse, limit=60)
+    out = capsys.readouterr().out
+
+    rows = triage_warehouse.execute(
+        "select snapshot_id, session_id, source, suspected_villain, parse_failed "
+        "from raw_triage_predictions order by source"
+    ).fetchall()
+    assert [r[2] for r in rows] == expected_sources
+    assert {r[1] for r in rows} == {"s-above"}
+    snapshots = {r[0] for r in rows}
+    assert len(snapshots) == 1
+    snapshot_id = next(iter(snapshots))
+    assert re.fullmatch(r"\d{8}T\d{6}Z-top60", snapshot_id)
+    assert f"snapshot: {snapshot_id}" in out
+    assert all(r[3] == "558-riddler" and r[4] is False for r in rows)

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.5" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.6" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -427,7 +427,8 @@
     <requirement id="R-047" priority="MUST" origin="code" source="FR-047">
       <title>Batch triage trigger</title>
       <statement>`make triage` MUST select up to LIMIT (default 60) sessions with above_triage_threshold, highest score first, skipping the baseline's reference sessions, into one new snapshot. `make triage-eval-sample` (`--stratified-per-villain N`, default 3) MUST take the top N per villain regardless of threshold, also skipping reference and console sessions. Each selected session gets a baseline order, plus an LLM order when GEMINI_API_KEY is set; then `dbt run --select fct_intervention_orders+` runs.</statement>
-      <verification>Given a run, the printed snapshot id is new and no reference session is selected.</verification>
+      <verification>Given a warehouse with above-threshold, below-threshold, and reference sessions, when run_triage runs without GEMINI_API_KEY, then it creates a new snapshot, writes one baseline row (and zero llm rows) per eligible non-reference session; when GEMINI_API_KEY is set with a scripted Gemini client, then it writes both baseline and llm rows into that same snapshot.</verification>
+      <evidence kind="code" ref="services/triage/__main__.py:run_triage"/>
       <evidence kind="code" ref="services/triage/__main__.py:_select_sessions"/>
       <evidence kind="code" ref="Makefile (triage, triage-eval-sample)"/>
       <evidence kind="test" ref="tests/test_triage_store.py"/>
@@ -972,6 +973,7 @@
     <entry date="2026-12-15">Follow-up v1.3 (FU-011): expanded R-049 verification and evidence to cover all six baseline hard discriminators (added Poison Ivy, Scarecrow, Ra's al Ghul).</entry>
     <entry date="2026-12-15">Follow-up v1.4 (FU-012): resolved R-061 by rewording counterstrike readout line 9 (T1529) to "SYSTEM SHUTDOWN IN 00:00:05 ..." and asserting it in tests.</entry>
     <entry date="2026-12-15">Follow-up v1.5 (FU-013): R-068 now requires pathology-check to list all twelve pathology counts even at zero and fail when any pathology is absent.</entry>
+    <entry date="2026-12-15">Follow-up v1.6 (FU-014): tightened R-047 verification and added observable tests for run_triage (baseline-only and keyed LLM paths).</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
