@@ -15,26 +15,11 @@ const test = base.extend({
     const pendingReleases = new Set();
     const serverSettledRequests = new Set();
     const requestInfo = new Map();
-    fixture.setExportIdentity = (req, exportedAt) => {
-      const info = requestInfo.get(req);
-      if (!info) throw new Error('T10 export request identity was not registered at request start.');
-      info.exportedAt = exportedAt;
-    };
-    fixture.setExportTestIdentity = (req, testPullId) => {
-      const info = requestInfo.get(req);
-      if (!info) throw new Error('T10 export request identity was not registered at request start.');
-      info.testPullId = testPullId;
-    };
     const requestEvents = [];
     let requestSequence = 0;
     const recordRequestEvent = (event, info, extra = {}) => {
-      requestEvents.push({ sequence: ++requestSequence, event, method: info.method, path: info.path,
-        ...(info.exportedAt ? { exportedAt: info.exportedAt } : {}),
-        ...(info.testPullId ? { testPullId: info.testPullId } : {}), ...extra });
+      requestEvents.push({ sequence: ++requestSequence, event, method: info.method, path: info.path, ...extra });
     };
-    fixture.testBodyEnded = false;
-    fixture.requestEvents = requestEvents;
-    fixture.requestSequence = () => requestSequence;
     fixture.holdUntilCleanup = release => pendingReleases.add(release);
     fixture.releaseHeldRequests = () => {
       for (const release of pendingReleases) release();
@@ -111,93 +96,17 @@ const test = base.extend({
     });
     await use(fixture);
 
-    fixture.testBodyEnded = true;
     const failures = [];
-    if (!fixture.requirePullAfterCreate) {
-      try { fixture.releaseHeldRequests(); } catch (error) { failures.push(error); }
-    }
+    try { fixture.releaseHeldRequests(); } catch (error) { failures.push(error); }
     try { await context.setOffline(false); } catch (error) { failures.push(error); }
     try {
       // The fixture receives its own 90-second teardown budget. Wait for
       // browser requests to finish so a delayed commit cannot race cleanup.
-      const initialSettleDeadline = Date.now() + (fixture.settleBudgetMs ?? 20_000);
+      const initialSettleDeadline = Date.now() + 20_000;
       const cleanupDeadline = Date.now() + 80_000;
       let settleTimeoutReported = false;
       let stablePolls = 0;
-      let syncCompletionRecorded = false;
-      fixture.cleanupBarrierPassed = false;
-      const readAppliedPulls = async () => page.evaluate(() => window.__ccmTestAppliedPulls || []);
-      const syncPullComplete = () => {
-        if (!fixture.requirePullAfterCreate) return true;
-        const created = [...requestInfo.values()].find(info => info.method === 'POST' && info.path === '/api/songs'
-          && info.songTitle === fixture.titles[0] && info.status >= 200 && info.status < 300 && info.finished);
-        if (!created) return false;
-        const target = [...requestInfo.values()].find(info => info.method === 'GET'
-          && info.path === '/api/export' && info.status >= 200 && info.status < 300 && info.finished
-          && info.started > created.responseAt && info.exportedAt === fixture.targetExportedAt
-          && info.testPullId === fixture.targetPullId);
-        return Boolean(target);
-      };
-      const targetPullApplied = async () => {
-        if (!fixture.requirePullAfterCreate) return true;
-        return (await readAppliedPulls()).some(pull => pull.pullId === fixture.targetPullId
-          && Number.isFinite(pull.syncedAt));
-      };
 
-      if (fixture.requirePullAfterCreate) {
-        try {
-          await expect.poll(() => fixture.exportResponseHeld === true && Number.isFinite(fixture.delayedCreateResponseStatus)
-            && fixture.delayedCreateResponseStatus >= 200 && fixture.delayedCreateResponseStatus < 300).toBeTruthy();
-          // Simulate an independent sync marker write while the target export
-          // response is still held. This must not release the exact-pull gate.
-          await page.evaluate(async value => {
-            const db = await new Promise((resolve, reject) => {
-              const opening = indexedDB.open('chart-manager');
-              opening.onerror = () => reject(opening.error);
-              opening.onsuccess = () => resolve(opening.result);
-            });
-            await new Promise((resolve, reject) => {
-              const transaction = db.transaction('meta', 'readwrite');
-              transaction.objectStore('meta').put({ key: 'last_synced', value, updatedAt: Date.now() });
-              transaction.oncomplete = resolve;
-              transaction.onerror = () => reject(transaction.error);
-              transaction.onabort = () => reject(transaction.error || new Error('marker-interference transaction aborted'));
-            });
-            db.close();
-          }, Date.now() + 1);
-          const markerAfterInterference = await page.evaluate(async () => {
-            const db = await new Promise((resolve, reject) => {
-              const opening = indexedDB.open('chart-manager');
-              opening.onerror = () => reject(opening.error);
-              opening.onsuccess = () => resolve(opening.result);
-            });
-            const value = await new Promise((resolve, reject) => {
-              const transaction = db.transaction('meta');
-              const request = transaction.objectStore('meta').get('last_synced');
-              request.onsuccess = () => resolve(request.result?.value ?? null);
-              request.onerror = () => reject(request.error);
-            });
-            db.close();
-            return value;
-          });
-          if (!Number.isFinite(markerAfterInterference) || markerAfterInterference <= fixture.lastSyncedBeforeCreate) {
-            throw new Error('The unrelated marker interference did not advance last_synced.');
-          }
-          fixture.markerAdvancedWhileTargetHeld = markerAfterInterference;
-          if (await targetPullApplied()) throw new Error('Held target export was reported applied before it was released.');
-          if (fixture.cleanupBarrierPassed) throw new Error('Cleanup barrier passed while the exact export response remained held.');
-          const targetRequest = [...requestInfo.entries()].find(([, info]) => info.path === '/api/export'
-            && info.exportedAt === fixture.targetExportedAt && info.testPullId === fixture.targetPullId)?.[0];
-          if (!targetRequest || !outstanding.has(targetRequest)) {
-            throw new Error('Target export was not still outstanding while the unrelated marker advanced.');
-          }
-          requestEvents.push({ sequence: ++requestSequence, event: 'unrelated-sync-marker-advanced-target-still-held' });
-        } catch (error) {
-          failures.push(new Error(`T10 exact-pull gate did not remain blocked while target export was held: ${error.message}`));
-        } finally {
-          try { fixture.releaseHeldRequests(); } catch (error) { failures.push(error); }
-        }
-      }
       while (Date.now() < cleanupDeadline) {
         const pendingOwned = await page.evaluate(async ({ titles, setlistNames }) => {
           const db = await new Promise((resolve, reject) => {
@@ -218,19 +127,9 @@ const test = base.extend({
           return (values[2]?.value || []).filter(item => (item.entity === 'song' && songIds.has(String(item.id)))
             || (item.entity === 'setlist' && listIds.has(String(item.setlist_id))));
         }, { titles: fixture.titles, setlistNames: [...fixture.setlistNames] });
-        const applicationSyncFinished = syncPullComplete() && await targetPullApplied();
-        if (applicationSyncFinished && fixture.requirePullAfterCreate && !syncCompletionRecorded) {
-          requestEvents.push({ sequence: ++requestSequence, event: 'target-export-indexeddb-application-complete',
-            pullId: fixture.targetPullId, exportedAt: fixture.targetExportedAt });
-          syncCompletionRecorded = true;
-        }
-        const settled = outstanding.size === 0 && pendingOwned.length === 0 && applicationSyncFinished;
+        const settled = outstanding.size === 0 && pendingOwned.length === 0;
         stablePolls = settled ? stablePolls + 1 : 0;
-        if ((fixture.requirePullAfterCreate && settled) || stablePolls >= 3
-            || (Date.now() >= initialSettleDeadline && settled)) {
-          fixture.cleanupBarrierPassed = true;
-          break;
-        }
+        if (stablePolls >= 3 || (Date.now() >= initialSettleDeadline && settled)) break;
         if (Date.now() >= initialSettleDeadline && outstanding.size > 0 && !settleTimeoutReported) {
           settleTimeoutReported = true;
           const activePaths = [...outstanding].map(req => {
@@ -247,36 +146,12 @@ const test = base.extend({
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       if (outstanding.size) failures.push(new Error(`T10 teardown still has ${outstanding.size} unfinished API request(s) after its independent wait budget: ${JSON.stringify([...outstanding].map(req => `${req.method()} ${new URL(req.url()).pathname}`))}`));
-      if (fixture.requirePullAfterCreate && (!syncPullComplete() || !await targetPullApplied())) {
-        failures.push(new Error(`T10 owned-song pull was not fully processed before local cleanup. Request order: ${JSON.stringify(requestEvents.slice(-24))}`));
-      }
       if (fixture.trackingError) failures.push(fixture.trackingError);
-      if (fixture.lateCommitError) failures.push(fixture.lateCommitError);
-      if (fixture.requireLateCommit && (!fixture.lateCommitAfterBody || !fixture.lateCommitVerifiedPresent
-          || !Number.isSafeInteger(fixture.lateCommitId) || fixture.lateCommitId <= 0)) {
-        failures.push(new Error('T10 late-commit fixture did not prove a successful post-body commit and exact-ID presence.'));
-      }
 
       // A timed-out test can leave only local projections. Remove only cache
       // records and queue operations bearing this fixture's exact marker.
       try {
-      if (fixture.requirePullAfterCreate && (!fixture.cleanupBarrierPassed
-          || !syncPullComplete() || !await targetPullApplied() || outstanding.size > 0)) {
-        throw new Error('Refusing local fixture deletion before this export pull is applied and all cache writers are settled.');
-      }
       requestEvents.push({ sequence: ++requestSequence, event: 'local-cleanup-start' });
-      if (fixture.requirePullAfterCreate) {
-        const syncCompleted = requestEvents.find(event => event.event === 'target-export-indexeddb-application-complete'
-          && event.pullId === fixture.targetPullId);
-        const exportFinished = requestEvents.find(event => event.method === 'GET' && event.path === '/api/export'
-          && event.event === 'finish' && event.exportedAt === fixture.targetExportedAt
-          && event.testPullId === fixture.targetPullId
-          && event.sequence > (requestEvents.find(item => item.method === 'POST'
-            && item.path === '/api/songs' && item.event === 'response')?.sequence ?? Number.POSITIVE_INFINITY));
-        if (!syncCompleted || !exportFinished || syncCompleted.sequence >= requestSequence) {
-          failures.push(new Error(`T10 cleanup began before post-create cache pull completion: ${JSON.stringify(requestEvents.slice(-24))}`));
-        }
-      }
       await page.evaluate(async ({ titles, setlistNames }) => {
         const db = await new Promise((resolve, reject) => {
           const opening = indexedDB.open('chart-manager');
@@ -404,9 +279,6 @@ const test = base.extend({
       }
       for (const id of fixture.songIds) if ((await request.get(`/api/songs/${id}`)).status() !== 404) {
         throw new Error(`Owned T10 song ${id} reappeared after cleanup.`);
-      }
-      if (fixture.requireLateCommit && (await request.get(`/api/songs/${fixture.lateCommitId}`)).status() !== 404) {
-        throw new Error(`Late-commit song ${fixture.lateCommitId} remains after exact-ID cleanup.`);
       }
     } catch (error) { failures.push(error); }
     context.off('request', trackRequest);

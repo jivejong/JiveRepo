@@ -245,4 +245,28 @@ Why: Trimming the fixture is outside the approved findings (TE6).
 Basis: ACTUAL
 Evidence: `grep -n "settleBudgetMs\|setExportTestIdentity" app/test/e2e/offline-setlists.spec.js` finds only the definition and the one read; `grep -rn bridgeSharedParserSource app` finds only vite.config.js.
 Traces: L-019
+Status: accepted
+
+## L-021 Dead offline-setlists fixture paths removed (L-020)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: In test/e2e/offline-setlists.spec.js the fixture lost everything only the two deleted teardown tests could reach: setExportIdentity and setExportTestIdentity, the settleBudgetMs override, the requirePullAfterCreate exact-pull gate with its marker-interference probe, the late-commit checks, and the testBodyEnded, cleanupBarrierPassed and fixture.requestEvents/requestSequence properties nothing read. The stale-request settle loop, the exact-ID cleanup and its failure reporting are unchanged. In vite.config.js bridgeSharedParserSource is no longer exported. 133 test lines removed, 5 changed; one comment in cache.js corrected.
+Why: The owner accepted proposal L-020 on 2026-12-16 ("Fix L-020"); the paths were unreachable after L-019 (B7).
+Basis: ACTUAL
+Evidence: Commit "trim: remove dead offline-setlists fixture paths (L-020)"; `npm run test:t11` exit 0 with 145 unit, 10 API and 50 E2E tests passed and the harness confirmed ccm_test dropped and main counts unchanged at 122/86/0; grep finds none of the removed names left in the spec.
+Traces: L-019, L-020, R-124
+Status: active
+
+## L-022 The sync-pull test hook now has only a unit-test consumer
+
+Date: 2026-12-16
+Stage: trim
+Type: PROPOSAL
+What: Since L-021 no E2E spec observes ccm:test-sync-pull-applied, window.__CCM_TEST_OBSERVE_SYNC_PULL__ or lib.__t10_test_pull_id; only test/unit/offlineSync.test.js (the test that the signal fires after the metadata transactions commit) uses them (cache.js lines 1056-1062). The owner kept the hooks under U-2 because E2E specs depended on them, and that no longer holds for this one.
+Why: Removing the hook and its unit test would be a decision beyond the approved findings, so only its comment was made accurate.
+Basis: ACTUAL
+Evidence: `grep -rn "ccm:test-sync-pull-applied\|__t10_test_pull_id\|__CCM_TEST_OBSERVE_SYNC_PULL" app/src app/test` finds cache.js and offlineSync.test.js only.
+Traces: L-001, L-021
 Status: open

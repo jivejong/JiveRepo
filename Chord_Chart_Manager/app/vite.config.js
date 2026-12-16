@@ -14,7 +14,7 @@ const commonJsBranch =
 // entry, remove only the CommonJS branch so Vite does not wrap the entire app
 // in the parser's lazy module factory; the parser still initializes the UMD
 // browser global consumed by src/lib/chartParser.js.
-export function bridgeSharedParserSource(source) {
+function bridgeSharedParserSource(source) {
   if (!commonJsBranch.test(source)) {
     throw new Error("shared-chart-parser: the UMD header in server/chartParser.js changed; update vite.config.js");
   }
