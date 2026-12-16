@@ -306,3 +306,27 @@ Basis: ACTUAL
 Evidence: vitest on setlistOverrides.test.js 8 passed; pytest on a scratch database 184 passed (176 before, more because parametrized cases count one each), database dropped and none left; no mutation run against the new tables.
 Traces: R-053, R-083, R-084, R-085, L-023
 Status: active
+
+## L-026 Test tags renamed from v1 FR-IDs to SPEC R-IDs (TT-005, TT-007)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: Every FR-nnn and NFR-nnn tag in test titles and pytest comments (270 lines in 35 files) now names the SPEC R-ID it verifies; no assertion changed. The v1 and SPEC numbers differ, so each tag went through a mapping checked against the v1 text and the SPEC's own test evidence. v1 FR to R: 1-12 same; 13-18 to 14-19; 20-21 to 21-22; 23 same; 24-25 to 26-27; 27-31 to 28-32; 32-34 to 34-36; 36-39 to 38-41; 40 to 42; 41-42 to 43; 43 to 44; 45-46 to 46-47; 48-50 to 49-51; 52-54 to 53-55; 56-59 to 57-60; 61-62 to 62-63; 63-64 to 65-66; 66 to 68; 68 to 70; 69 to 72; 71-73 to 74-76; 74-75 to 78-79; 78 to 82; 79-82 to 85-88; 83 to 33 and 90; 84 to 90; 85 to 92; 86 to 91 and 100; 87 to 100; 89-90 to 115-116; 92 to 106; 93 to 108; 101 to 105; 102 to 112; 103 to 108; 104 to 114; 106 to 49; 107 to 90; 109 to 89; 111 to 65; 112 to 110; 114 to 100; 115 to 113; 116-122 to 95, 96, 94, 98, 99, 101, 93. NFR 9 to R-108, 10 to R-124, 11 to R-111, 12 to R-033. The pytest functions the SPEC cites as evidence take exactly the R-IDs that cite them. The contrast tests are tagged R-127 (the malformed-anchor test R-032 and R-127). In songLoading.test.js the dead makeStorage helper, five invalidationStorage options, the onDiagnostic option and the diagnostics assertion that could not fail were removed (17 lines).
+Why: The owner approved TT-005 and TT-007 (B11: a test names the requirement it verifies; the v1 numbers no longer resolve in SPEC 1.1). The songLoading edit is the L-018 cleanup left over from L-017.
+Basis: ACTUAL
+Evidence: `grep -rE "N?FR-[0-9]{3}" app/test pipeline/tests` finds nothing; `npm run test:t11` exit 0 with 124 unit, 10 API and 44 E2E tests passed, ccm_test dropped, main counts unchanged at 122/86/0; pytest 184 passed on a scratch database that was dropped.
+Traces: R-127, L-017, L-018, L-023
+Status: active
+
+## L-027 Source comments and one gap still use the v1 numbering
+
+Date: 2026-12-16
+Stage: trim
+Type: PROPOSAL
+What: (1) 30 lines in 5 source files (app/server/db_ext.js, app/server/migrationRunner.js, pipeline/enrich_songs.py and two others) cite v1 FR-IDs in comments; the same mapping as L-026 would convert them. (2) No SPEC requirement names Word tab normalization (the 22 tab-geometry pytest cases); they are tagged R-033 and R-090 because those were the nearest, so the SPEC may need a requirement for it. (3) app/README.md still says every test name starts with IDs "from docs/REQUIREMENTS.md".
+Why: Comments in product code are outside TT-005, and the README and any SPEC change are close-out or owner work.
+Basis: ACTUAL
+Evidence: `grep -rEc "N?FR-[0-9]{3}" app/src app/server pipeline/*.py scripts` lists 5 files, 30 lines; `grep -n "tab" docs/KICKOFF/SPEC.md` finds no requirement on Word tab layout.
+Traces: L-026
+Status: open

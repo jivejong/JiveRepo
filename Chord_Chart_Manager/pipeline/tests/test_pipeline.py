@@ -102,7 +102,7 @@ def _synthetic_docx(path: Path) -> None:
     _write_docx(path, paragraphs)
 
 
-# FR-079 FR-080
+# R-085
 def test_parser_extracts_metadata_and_song_boundaries(tmp_path: Path) -> None:
     document = tmp_path / "synthetic.docx"
     _synthetic_docx(document)
@@ -139,7 +139,7 @@ def test_parser_extracts_metadata_and_song_boundaries(tmp_path: Path) -> None:
     assert second_lines[1]["text"] == "Invented refrain line."
 
 
-# FR-083
+# R-033 R-090
 def test_docx_pipe_chord_row_retains_literal_source_order(tmp_path: Path) -> None:
     document = tmp_path / "synthetic_pipe_chord.docx"
     _write_docx(document, [
@@ -173,7 +173,7 @@ def test_docx_pipe_chord_row_retains_literal_source_order(tmp_path: Path) -> Non
     assert "[[CCM-" not in song.chart_source
 
 
-# FR-083
+# R-033 R-090
 def test_ordinary_source_keeps_pipe_rows_raw_and_plain_body_round_trips() -> None:
     source = "[Verse]\nG D (hold Am) | Em F x2 | C\n"
     chart = chart_parser.parse_ordinary_chart_source(source)
@@ -191,7 +191,7 @@ def test_ordinary_source_keeps_pipe_rows_raw_and_plain_body_round_trips() -> Non
     assert not chart_parser.is_decorated_chord_line("e|--0-2-3--|")
 
 
-# FR-083 NFR-012
+# R-033 R-090
 def test_ordered_chord_rows_match_shared_fixture_and_preserve_literal_source() -> None:
     cases = json.loads((Path(__file__).parent / "fixtures" / "ordered_chord_rows.json").read_text())
     for case in cases:
@@ -227,7 +227,7 @@ def test_ordered_chord_rows_match_shared_fixture_and_preserve_literal_source() -
             assert first == {"type": "progression", "chords": ["G", "C", "G"]}
 
 
-# FR-083
+# R-033 R-090
 def test_bracketed_section_tail_preserves_interleaved_bars_and_transposes_spans() -> None:
     source = "[Intro] | G | % | Em | % | 2X"
     heading = chart_parser.Paragraph("Section Tail Fixture – G\x01Artist", None,
@@ -243,7 +243,7 @@ def test_bracketed_section_tail_preserves_interleaved_bars_and_transposes_spans(
     ]
 
 
-# FR-083
+# R-033 R-090
 def test_tabbed_decorated_chord_rows_keep_literal_order_and_round_trip() -> None:
     heading = chart_parser.Paragraph("Tabbed Ordered Row – G\x01Artist", None,
                                      outline_level=1)
@@ -257,7 +257,7 @@ def test_tabbed_decorated_chord_rows_keep_literal_order_and_round_trip() -> None
     assert chart_parser.parse_ordinary_chart_source(song.chart_source) == song.chart_content
 
 
-# FR-082
+# R-088
 def test_opening_metadata_is_bounded_and_separate_from_performance_key() -> None:
     heading = chart_parser.Paragraph("Go Your Own Way – G (Bb)\x01Fleetwood Mac", None,
                                      outline_level=1, source_index=1)
@@ -286,7 +286,7 @@ def test_opening_metadata_is_bounded_and_separate_from_performance_key() -> None
     assert "Capo 2 is a lyric-like body phrase" in later.chart_source
 
 
-# FR-082
+# R-088
 @pytest.mark.parametrize("annotation", ["A-120", "A - 120", "A \u2013 120"])
 def test_opening_original_key_bpm_accepts_bounded_separator_spacing(annotation: str) -> None:
     heading = chart_parser.Paragraph("Metadata spacing \u2013 G\x01Band", None,
@@ -303,7 +303,7 @@ def test_opening_original_key_bpm_accepts_bounded_separator_spacing(annotation: 
     assert not song.warnings
 
 
-# FR-082 FR-084
+# R-088 R-090
 def test_opening_key_bpm_conflict_preserves_annotation_and_blocks_loader() -> None:
     heading = chart_parser.Paragraph("Metadata conflict \u2013 G\x01Band\x01E", None,
                                      outline_level=1, source_index=51)
@@ -325,7 +325,7 @@ def test_opening_key_bpm_conflict_preserves_annotation_and_blocks_loader() -> No
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# FR-083 FR-084
+# R-033 R-090
 def test_mixed_raw_chord_row_pairs_with_following_lyric_and_reports_partial_token() -> None:
     heading = chart_parser.Paragraph("Literal Pair \u2013 G\x01Band", None,
                                      outline_level=1, source_index=60)
@@ -355,7 +355,7 @@ def test_mixed_raw_chord_row_pairs_with_following_lyric_and_reports_partial_toke
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# FR-083
+# R-033 R-090
 def test_chord_like_substring_inside_unsupported_token_is_not_a_span() -> None:
     analysis = chart_parser.ordered_chord_analysis("C - G - D/Guitar5x")
     assert [span["symbol"] for span in analysis["spans"]] == ["C", "G"]
@@ -364,7 +364,7 @@ def test_chord_like_substring_inside_unsupported_token_is_not_a_span() -> None:
     assert not analysis["partial_transposition"]
 
 
-# FR-082 FR-084
+# R-088
 def test_conflicting_opening_metadata_stays_visible_and_blocks_loader() -> None:
     heading = chart_parser.Paragraph("Conflict – G (Bb)\x01Band", None,
                                      outline_level=1, source_index=11)
@@ -380,7 +380,7 @@ def test_conflicting_opening_metadata_stays_visible_and_blocks_loader() -> None:
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# FR-082 FR-084
+# R-088 R-090
 @pytest.mark.parametrize(("heading", "bb_value", "expected_capo", "expected_key", "expected_bpm",
                           "reason", "paragraph"), [
     ("Capo Conflict – G (A)\x01Band", " Intro-V-C | capo 3 | E-120",
@@ -410,7 +410,7 @@ def test_conflicting_bb_metadata_retains_complete_value_and_blocks_loader(
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# FR-080
+# R-086
 def test_only_effective_outline_headings_start_songs(tmp_path: Path) -> None:
     document = tmp_path / "heading-only-boundaries.docx"
     nonheading = _styled_paragraph(
@@ -471,7 +471,7 @@ def test_only_effective_outline_headings_start_songs(tmp_path: Path) -> None:
     assert chart_parser.parse_ordinary_chart_source(songs[0].chart_source) == body
 
 
-# FR-080
+# R-086
 def test_nonheading_bold_and_tabs_do_not_create_song_boundaries(tmp_path: Path) -> None:
     document = tmp_path / "nonheading-formatting.docx"
     bold_title = _styled_paragraph(
@@ -500,7 +500,7 @@ def test_nonheading_bold_and_tabs_do_not_create_song_boundaries(tmp_path: Path) 
         "Bold Title", "Inherited Bold Title", "Paragraph Mark", "Tabbed Title", "Possible Band"))
 
 
-# FR-080
+# R-086
 def test_outline_heading_levels_and_direct_overrides_define_boundaries(tmp_path: Path) -> None:
     document = tmp_path / "word-outline-boundaries.docx"
     styles = (
@@ -542,7 +542,7 @@ def test_outline_heading_levels_and_direct_overrides_define_boundaries(tmp_path:
     assert "Direct Body - A" in json.dumps(songs[0].chart_content, ensure_ascii=False)
 
 
-# FR-080
+# R-086
 def test_default_paragraph_style_can_supply_heading_without_pstyle(tmp_path: Path) -> None:
     document = tmp_path / "default-heading-no-pstyle.docx"
     styles = (
@@ -568,7 +568,7 @@ def test_default_paragraph_style_can_supply_heading_without_pstyle(tmp_path: Pat
         songs[0].chart_content, ensure_ascii=False)
 
 
-# FR-080 FR-084
+# R-086 R-090
 def test_chart_like_content_before_first_heading_blocks_with_location(tmp_path: Path) -> None:
     document = tmp_path / "preheading-chart.docx"
     _write_docx(document, [_paragraph("[Verse] C G"), _heading("Song - C", None, "Band")])
@@ -577,7 +577,7 @@ def test_chart_like_content_before_first_heading_blocks_with_location(tmp_path: 
         chart_parser.parse_docx(str(document))
 
 
-# FR-080
+# R-086
 def test_explicit_page_break_splits_spans_without_creating_song_boundaries(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     document = tmp_path / "interior-page-break.docx"
@@ -628,7 +628,7 @@ def test_explicit_page_break_splits_spans_without_creating_song_boundaries(
     assert all(source_index is None for source_index, _ in internal_round_trip_title_spans)
 
 
-# FR-083
+# R-033 R-090
 def test_section_tail_separate_fallback_checks_full_chart_including_confidence(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     document = tmp_path / "section-tail-fallback.docx"
@@ -665,7 +665,7 @@ def test_section_tail_separate_fallback_checks_full_chart_including_confidence(
                for section in reparsed["sections"] for line in section["lines"])
 
 
-# FR-080
+# R-086
 def test_structural_title_without_artist_keeps_artist_missing(tmp_path: Path) -> None:
     document = tmp_path / "missing-artist-heading.docx"
     _write_docx(document, [
@@ -682,7 +682,7 @@ def test_structural_title_without_artist_keeps_artist_missing(tmp_path: Path) ->
     assert songs[0].warnings == []
 
 
-# FR-081
+# R-087
 def test_parenthesized_heading_key_sets_capo_without_becoming_artist(tmp_path: Path) -> None:
     document = tmp_path / "parenthesized-capo-key.docx"
     _write_docx(document, [
@@ -708,7 +708,7 @@ def test_parenthesized_heading_key_sets_capo_without_becoming_artist(tmp_path: P
                for song in songs)
 
 
-# FR-081
+# R-087
 def test_parenthesized_heading_key_with_incompatible_quality_is_blocking(tmp_path: Path) -> None:
     document = tmp_path / "unresolved-capo-key.docx"
     _write_docx(document, [
@@ -726,7 +726,7 @@ def test_parenthesized_heading_key_with_incompatible_quality_is_blocking(tmp_pat
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# FR-080
+# R-086
 def test_structural_heading_unresolved_fields_are_reported_without_inference(tmp_path: Path) -> None:
     document = tmp_path / "unresolved-heading.docx"
     heading = _heading("Candidate Title – G/C", None, "Known Band")
@@ -754,7 +754,7 @@ def test_structural_heading_unresolved_fields_are_reported_without_inference(tmp
         validate_parser_diagnostics([chart_parser.song_to_dict(songs[1])])
 
 
-# FR-081
+# R-087
 def test_single_unsupported_slash_key_heading_keeps_boundary_and_location(tmp_path: Path) -> None:
     document = tmp_path / "single-unsupported-key.docx"
     _write_docx(document, [
@@ -783,7 +783,7 @@ def test_single_unsupported_slash_key_heading_keeps_boundary_and_location(tmp_pa
         validate_parser_diagnostics([chart_parser.song_to_dict(songs[1])])
 
 
-# FR-080
+# R-086
 def test_artist_only_and_supported_key_headings_keep_existing_metadata(tmp_path: Path) -> None:
     document = tmp_path / "supported-headings.docx"
     _write_docx(document, [
@@ -809,7 +809,7 @@ def test_artist_only_and_supported_key_headings_keep_existing_metadata(tmp_path:
             song.chart_content)
 
 
-# FR-083
+# R-033 R-090
 @pytest.mark.parametrize("paragraphs,expected_source,expected_type", [
     ([_paragraph("[Verse] direction 2x")], "[Verse] direction 2x\n", "raw"),
     ([_paragraph("[Intro] C D | Em F x2")], "[Intro] C D | Em F x2\n", "raw"),
@@ -835,7 +835,7 @@ def test_section_tails_keep_readable_exact_round_trips(
     assert chart_parser.parse_ordinary_chart_source(song.chart_source) == song.chart_content
 
 
-# FR-083 FR-084
+# R-033 R-090
 def test_curly_apostrophe_tabbed_lyric_keeps_blocking_warning_without_proven_metrics(
         tmp_path: Path) -> None:
     document = tmp_path / "curly-apostrophe-tab.docx"
@@ -858,7 +858,7 @@ def test_curly_apostrophe_tabbed_lyric_keeps_blocking_warning_without_proven_met
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# FR-083
+# R-033 R-090
 def test_supported_mixed_tabs_normalize_to_plain_text_without_blocking(tmp_path: Path) -> None:
     document = tmp_path / "mixed-tabs.docx"
     paragraphs = [
@@ -895,7 +895,7 @@ def _styles_xml(body: str) -> str:
             f"{body}</w:styles>")
 
 
-# FR-083
+# R-033 R-090
 @pytest.mark.parametrize(("chord", "lyric", "tabs"), [
     pytest.param(_paragraph("C   G"), _paragraph("invented lyric"), 0, id="spaces"),
     pytest.param(_word_tab_paragraph("C", None, "G   ", None, "D"),
@@ -926,7 +926,7 @@ _COURIER_16 = ('<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
                '<w:sz w:val="16"/>')
 
 
-# FR-083
+# R-033 R-090
 @pytest.mark.parametrize(("chord", "lyric", "styles", "g_column"), [
     pytest.param(
         _word_tab_paragraph("C", None, "G").replace(
@@ -969,7 +969,7 @@ def test_supported_tab_layouts_map_chords_to_lyric_columns(
     ]
 
 
-# FR-083 FR-084
+# R-033 R-090
 @pytest.mark.parametrize(("chord", "reason"), [
     pytest.param(
         _word_tab_paragraph("C", None, "G", None, "D").replace("Courier New", "Arial"),
@@ -994,7 +994,7 @@ def test_unsupported_tab_layouts_block_load(tmp_path: Path, chord: str, reason: 
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# FR-083 FR-084
+# R-033 R-090
 @pytest.mark.parametrize("explicit_style", [False, True], ids=["default-style", "explicit-style"])
 def test_default_and_explicit_paragraph_style_spacing_block_tabs(
         tmp_path: Path, explicit_style: bool) -> None:
@@ -1020,7 +1020,7 @@ def test_default_and_explicit_paragraph_style_spacing_block_tabs(
     }]
 
 
-# FR-083 FR-084
+# R-033 R-090
 @pytest.mark.parametrize(("style_kind", "style_xml", "paragraph_style"), [
     ("paragraph_missing", "", '<w:pPr><w:pStyle w:val="Absent"/></w:pPr>'),
     ("paragraph_cycle",
@@ -1073,7 +1073,7 @@ def test_unresolved_relevant_style_chains_block_tab_normalization(
     }]
 
 
-# FR-083
+# R-033 R-090
 def test_unresolved_style_on_unrelated_tab_free_text_does_not_block(tmp_path: Path) -> None:
     document = tmp_path / "tab-free-missing-style.docx"
     text = _paragraph("ordinary invented phrase")
@@ -1088,7 +1088,7 @@ def test_unresolved_style_on_unrelated_tab_free_text_does_not_block(tmp_path: Pa
     assert song.chart_content["sections"][0]["lines"][0]["text"] == "ordinary invented phrase"
 
 
-# FR-083 FR-084
+# R-033 R-090
 @pytest.mark.parametrize(("style_xml", "lyric_style"), [
     ('<w:style w:type="paragraph" w:styleId="Normal" w:default="1">'
      '<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
@@ -1121,7 +1121,7 @@ def test_unresolved_lyric_style_chain_blocks_tabbed_pairing(
     }]
 
 
-# FR-083 FR-084
+# R-033 R-090
 @pytest.mark.parametrize(("formatting", "reason"), [
     ('<w:spacing w:val="20"/>', "unsupported_tabbed_paragraph_spacing"),
     ('<w:w w:val="90"/>', "unsupported_tabbed_paragraph_scaling"),
@@ -1161,7 +1161,7 @@ def test_inherited_tab_width_changes_are_blocking(
     }]
 
 
-# FR-083
+# R-033 R-090
 def test_nested_run_containers_preserve_inline_text_tabs_and_breaks(tmp_path: Path) -> None:
     document = tmp_path / "nested-runs.docx"
     nested = ('<w:p><w:hyperlink><w:r><w:t>before</w:t></w:r></w:hyperlink>'
@@ -1173,7 +1173,7 @@ def test_nested_run_containers_preserve_inline_text_tabs_and_breaks(tmp_path: Pa
     )
 
 
-# FR-083
+# R-033 R-090
 def test_tab_free_docx_keeps_existing_space_aligned_anchors(tmp_path: Path) -> None:
     document = tmp_path / "tab-free.docx"
     paragraphs = [
@@ -1203,7 +1203,7 @@ def test_tab_free_docx_keeps_existing_space_aligned_anchors(tmp_path: Path) -> N
     assert song.warnings == []
 
 
-# FR-083
+# R-033 R-090
 def test_plain_text_body_preserves_structures_collisions_unicode_and_trailing_spaces() -> None:
     chart = {"sections": [{"label": "Verse", "lines": [
         {"type": "progression", "chords": ["C", "G"], "repeat": 4,
@@ -1231,7 +1231,7 @@ def test_plain_text_body_preserves_structures_collisions_unicode_and_trailing_sp
     assert reparsed.chart_source == source
 
 
-# FR-083 FR-084
+# R-033 R-090
 def test_unsupported_tabs_in_a_progression_are_reported_too(tmp_path: Path) -> None:
     document = tmp_path / "unsupported-progression-tab.docx"
     chord = _word_tab_paragraph("C", None, "G").replace("Courier New", "Arial")
@@ -1248,7 +1248,7 @@ def test_unsupported_tabs_in_a_progression_are_reported_too(tmp_path: Path) -> N
     }]
 
 
-# FR-083 FR-084
+# R-033 R-090
 def test_plain_text_body_blocks_unsupported_raw_and_ambiguous_layout() -> None:
     source, error = chart_parser.plain_text_chart_body({"sections": [{"label": None, "lines": [
         {"type": "raw", "text": "freeform note that ordinary parser calls lyrics"},
@@ -1257,7 +1257,7 @@ def test_plain_text_body_blocks_unsupported_raw_and_ambiguous_layout() -> None:
     assert error == "raw_line_not_recognized_by_ordinary_text_parser"
 
 
-# FR-083 NFR-012
+# R-033 R-090
 def test_progression_repeat_detection_matches_ordinary_parser_contract() -> None:
     paragraphs = [
         chart_parser.Paragraph("Synthetic progression – C\x01Artist", None,
@@ -1276,7 +1276,7 @@ def test_progression_repeat_detection_matches_ordinary_parser_contract() -> None
     assert song.warnings == []
 
 
-# FR-079 FR-109
+# R-085 R-089
 def test_batch_report_surfaces_tab_diagnostic_without_lyrics(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     output = tmp_path / "out"
@@ -1298,7 +1298,7 @@ def test_batch_report_surfaces_tab_diagnostic_without_lyrics(tmp_path: Path) -> 
     assert songs[0]["parser_diagnostics_version"] == 1
     assert songs[0]["primary_genre"] == "invented"
     assert songs[0]["primary_genre_source"] == "filename_fallback"
-    # FR-109: without a cover page, the filename Genre is the primary candidate.
+    # R-089: without a cover page, the filename Genre is the primary candidate.
     assert loader._explicit_categories(songs[0]) == (["invented"], [], "invented")
 
 
@@ -1324,7 +1324,7 @@ _DEFAULT_TAB_SETTINGS = (
 )
 
 
-# FR-029 FR-083
+# R-030 R-033 R-090
 def test_blank_paragraphs_and_hard_breaks_keep_chart_spacing_separate(tmp_path: Path) -> None:
     document = tmp_path / "spacing.docx"
     paragraphs = [
@@ -1359,7 +1359,7 @@ def test_blank_paragraphs_and_hard_breaks_keep_chart_spacing_separate(tmp_path: 
     assert [line["type"] for line in sections[1]["lines"]] == ["lyric"]
 
 
-# FR-083
+# R-033 R-090
 def test_docx_text_breaks_preserve_terminal_separators_but_ignore_page_controls(tmp_path: Path) -> None:
     document = tmp_path / "break-boundaries.docx"
     paragraphs = [
@@ -1411,7 +1411,7 @@ def test_docx_text_breaks_preserve_terminal_separators_but_ignore_page_controls(
     ]
 
 
-# FR-083 NFR-012
+# R-033
 def test_ordinary_chord_columns_use_utf16_code_units() -> None:
     assert chart_parser.pair_space_aligned("C          G", "x")["chords"] == [
         {"sym": "C", "pos": 0}, {"sym": "G", "pos": 11},
@@ -1555,7 +1555,7 @@ def _valid_insert(title: str, artist: str, source: str | None, **metadata) -> di
     }
 
 
-# FR-085 FR-086 FR-087 FR-109 FR-114
+# R-100
 def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() -> None:
     with psycopg.connect(_scratch_database_url(), autocommit=False) as conn:
         with conn.cursor() as cur:
@@ -1604,7 +1604,7 @@ def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() 
             primary_genre_source="cover_page", vibes=["Missing Vibe"],
         )
         # The document equals what it said at the last import (the baseline), so the
-        # manual and enriched library values differ from it without being a conflict (FR-116).
+        # manual and enriched library values differ from it without being a conflict (R-095).
         with conn.cursor() as cur:
             cur.execute("""INSERT INTO song_import_baselines(song_id,fields) VALUES (%s,%s)
                            ON CONFLICT (song_id) DO UPDATE SET fields=EXCLUDED.fields""",
@@ -1635,7 +1635,7 @@ def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() 
         conn.commit()
 
         # A new row carries only explicit metadata; managed definitions are
-        # referenced by canonical IDs, and the cover-page Genre is primary (FR-109).
+        # referenced by canonical IDs, and the cover-page Genre is primary (R-089).
         with conn.cursor() as cur:
             cur.execute("INSERT INTO genres(name) VALUES (%s),(%s),(%s)",
                         ("T13 Ambiguous  Genre", "T13 Ambiguous Genre", "T13 Genre Only"))
@@ -1681,7 +1681,7 @@ def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() 
         fallback_result = load(conn, [fallback_input])
         fallback_id = fallback_result["inserted"][0]["song_id"]
         with conn.cursor() as cur:
-            # FR-109: without a cover page, the filename Genre is the primary.
+            # R-089: without a cover page, the filename Genre is the primary.
             cur.execute("SELECT g.name,sg.is_primary FROM song_genres sg JOIN genres g ON g.id=sg.genre_id WHERE sg.song_id=%s", (fallback_id,))
             assert cur.fetchall() == [("T13 pytest seed genre", True)]
         conn.commit()
@@ -1694,7 +1694,7 @@ def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() 
         genres_before_unmatched = _table_contents(conn)["genres"]
         conn.commit()
         unmatched_result = load(conn, [unmatched_input])
-        # FR-114: an unmatched primary is reported, never created, and no primary is set.
+        # R-100: an unmatched primary is reported, never created, and no primary is set.
         assert [(item["category"], item["label"]) for item in unmatched_result["unresolved_categories"]] == [
             ("Genre", "T13 Unmatched Primary")]
         unmatched_id = unmatched_result["inserted"][0]["song_id"]
@@ -1780,7 +1780,7 @@ def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() 
     assert sum(result["counts"]["exact_skips"] for result in results) == 1
 
 
-# FR-084 FR-109
+# R-089 R-090
 def test_nonempty_primary_genre_without_provenance_rejects_before_database_access() -> None:
     class NoSqlConnection:
         def cursor(self):
@@ -1795,7 +1795,7 @@ def test_nonempty_primary_genre_without_provenance_rejects_before_database_acces
     assert "reparse with the current parser" in message
 
 
-# FR-085
+# R-103
 def test_cli_jsonb_failure_suppresses_chart_content_context(tmp_path: Path, monkeypatch, capsys) -> None:
     sentinel = "PRIVATE_CHART_CONTEXT_SENTINEL"
     database_url = _scratch_database_url()
@@ -1828,19 +1828,19 @@ def test_cli_jsonb_failure_suppresses_chart_content_context(tmp_path: Path, monk
     assert sentinel not in error
 
 
-# FR-109
+# R-089
 @pytest.mark.parametrize("source", ["cover_page", "filename_fallback"])
 def test_primary_genre_provenance_is_explicit(source: str) -> None:
     song = _valid_insert("Explicit genre origin", "Origin Artist", "origin.docx",
                          primary_genre="Rock", primary_genre_source=source)
     prepared, failures = loader._validate_batch([song])
     assert not failures
-    # FR-109: either provenance supplies the primary Genre.
+    # R-089: either provenance supplies the primary Genre.
     assert prepared[0]["genres"] == ["Rock"]
     assert prepared[0]["primary_genre"] == "Rock"
 
 
-# FR-086
+# R-091 R-100
 def test_ambiguous_artist_resolution_is_explicit() -> None:
     class MultipleArtists:
         def execute(self, query, params):
@@ -1857,7 +1857,7 @@ def test_ambiguous_artist_resolution_is_explicit() -> None:
     ]}
 
 
-# FR-084
+# R-090
 @pytest.mark.parametrize("bad_version", [None, True, 1.0, "1", 0, 2, -1])
 def test_malformed_or_unsupported_diagnostic_versions_fail_closed(bad_version) -> None:
     with pytest.raises(ValueError, match="parser_diagnostics_version"):
@@ -1879,7 +1879,7 @@ def _ordinary_source_artifact() -> dict:
     }
 
 
-# FR-084
+# R-090
 @pytest.mark.parametrize("mismatch", ["anchor", "anchor_json_type", "line_type", "confidence"])
 def test_ordinary_source_content_mismatches_fail_preflight(mismatch) -> None:
     artifact = _ordinary_source_artifact()
@@ -1927,7 +1927,7 @@ _PREFLIGHT_REJECTIONS = [
 ]
 
 
-# FR-084 FR-085
+# R-090 R-092
 @pytest.mark.parametrize(("artifact", "problem"), _PREFLIGHT_REJECTIONS)
 @pytest.mark.parametrize("dry_run", [False, True], ids=["normal", "dry-run"])
 def test_direct_loader_preflight_rejects_before_sql(artifact, problem, dry_run: bool) -> None:
@@ -1935,7 +1935,7 @@ def test_direct_loader_preflight_rejects_before_sql(artifact, problem, dry_run: 
         load(_NoSqlConnection(), [artifact], dry_run=dry_run)
 
 
-# FR-084 FR-085
+# R-090
 @pytest.mark.parametrize(("artifact", "problem"), _PREFLIGHT_REJECTIONS)
 @pytest.mark.parametrize("dry_run", [False, True], ids=["normal", "dry-run"])
 def test_cli_preflight_rejects_before_database_connection(
@@ -1958,7 +1958,7 @@ def test_cli_preflight_rejects_before_database_connection(
         assert "database connection: not opened" in error
 
 
-# FR-084
+# R-090
 @pytest.mark.parametrize("artifact", [
     pytest.param({**_ordinary_source_artifact(), "title": "Synthetic ordinary warning",
                   "warnings": [{"code": "space_alignment_low_confidence"}]},
@@ -1969,7 +1969,7 @@ def test_valid_artifacts_pass_preflight(artifact) -> None:
     validate_parser_diagnostics([artifact])
 
 
-# FR-107
+# R-090
 @pytest.mark.parametrize(("chart_source", "problem"), [
     (None, "chart_source_missing"),
     ("[[CCM-CHART:2]]\r\nOld\\n", "chart_source_content_mismatch"),

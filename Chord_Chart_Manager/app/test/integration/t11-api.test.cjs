@@ -80,7 +80,7 @@ async function waitForObservedLockWait(queryFragment, label, timeoutMs = 8_000) 
   throw new Error(`${label}: no blocked lock wait observed within ${timeoutMs}ms. Last candidate: ${JSON.stringify(observed)}`);
 }
 
-test('FR-021 FR-107 a legacy NULL-source chart is returned as null and stays NULL through no-op and metadata saves', async () => {
+test('R-022 R-090 a legacy NULL-source chart is returned as null and stays NULL through no-op and metadata saves', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   const fixture = await pool.query(`SELECT id, chart_content FROM public.songs
     WHERE title='Already Gone' AND chart_source IS NULL ORDER BY id`);
@@ -111,7 +111,7 @@ test('FR-021 FR-107 a legacy NULL-source chart is returned as null and stays NUL
     ).rows[0].chart_source, null);
 });
 
-test('FR-021 FR-023 an ordinary chart is unchanged by opening it and by a metadata-only save', async () => {
+test('R-022 R-023 an ordinary chart is unchanged by opening it and by a metadata-only save', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   const suffix = randomUUID();
   const chartSource = ['[Verse]', 'C   G', 'Invented ordinary line  ', '', '{Am}Invented second line', ''].join('\n');
@@ -142,14 +142,14 @@ test('FR-021 FR-023 an ordinary chart is unchanged by opening it and by a metada
   }
 });
 
-test('FR-013 release year, FR-064 song-create replay, FR-106 repeated setlist song', async () => {
+test('R-014 release year, R-066 song-create replay, R-049 repeated setlist song', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   const suffix = randomUUID();
   const artist = `T11 requirement artist ${suffix}`;
   let songId = null;
   let setlistId = null;
   try {
-    // FR-013: a release year that is not a whole number from 1 to 32767 is rejected.
+    // R-014: a release year that is not a whole number from 1 to 32767 is rejected.
     for (const releaseYear of [0, 32768, 1979.5, 'abc']) {
       const title = `T11 bad year ${suffix} ${releaseYear}`;
       const rejected = await json('POST', '/api/songs', { title, artist, chart_source: 'Verse\nInvented year fixture',
@@ -158,7 +158,7 @@ test('FR-013 release year, FR-064 song-create replay, FR-106 repeated setlist so
       assert.equal((await pool.query('SELECT 1 FROM public.songs WHERE title=$1', [title])).rowCount, 0);
     }
 
-    // FR-064: replaying a song create returns the original song; reusing the ID with a different body is 409.
+    // R-066: replaying a song create returns the original song; reusing the ID with a different body is 409.
     const createBody = { title: `T11 replay song ${suffix}`, artist, chart_source: 'Verse\nInvented replay fixture',
       release_year: 32767, operation_id: randomUUID() };
     const created = await json('POST', '/api/songs', createBody);
@@ -178,7 +178,7 @@ test('FR-013 release year, FR-064 song-create replay, FR-106 repeated setlist so
     }
     assert.equal((await json('GET', `/api/songs/${songId}`)).value.release_year, 32767);
 
-    // FR-106: the same song can be added to one setlist more than once.
+    // R-049: the same song can be added to one setlist more than once.
     const list = await json('POST', '/api/setlists/mutations', { operation_id: randomUUID(), type: 'create',
       setlist_id: null, base_updated_at: null, payload: { name: `T11 repeated song list ${suffix}` } });
     assert.equal(list.response.status, 200, JSON.stringify(list.value));
@@ -199,7 +199,7 @@ test('FR-013 release year, FR-064 song-create replay, FR-106 repeated setlist so
   }
 });
 
-test('FR-111 FR-063 song update and delete without a valid six-digit base are rejected before any write', async () => {
+test('R-065 song update and delete without a valid six-digit base are rejected before any write', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   const suffix = randomUUID();
   let songId = null;
@@ -215,7 +215,7 @@ test('FR-111 FR-063 song update and delete without a valid six-digit base are re
     assert.equal((await pool.query('SELECT 1 FROM public.mutation_receipts WHERE operation_id=$1', [updateOperation])).rowCount, 0);
     const remove = await json('DELETE', `/api/songs/${songId}`, {});
     assert.equal(remove.response.status, 400, JSON.stringify(remove.value));
-    // FR-063 (Q21-A): only six-digit tokens are valid; a legacy three-digit token is malformed.
+    // R-065 (Q21-A): only six-digit tokens are valid; a legacy three-digit token is malformed.
     const threeDigit = created.value.updated_at.replace(/\.(\d{3})\d{3}Z$/, '.$1Z');
     const legacyUpdate = await json('PUT', `/api/songs/${songId}`, { bpm: 99, base_updated_at: threeDigit,
       operation_id: randomUUID() });
@@ -231,7 +231,7 @@ test('FR-111 FR-063 song update and delete without a valid six-digit base are re
   }
 });
 
-test('FR-074 definition names are unique per category ignoring case and whitespace runs', async () => {
+test('R-078 definition names are unique per category ignoring case and whitespace runs', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   const suffix = randomUUID();
   const name = `T11 Unique Definition ${suffix}`;
@@ -263,7 +263,7 @@ function runOperatorScript(name, { win, sh }) {
     : spawnSync('bash', [script, ...sh], { encoding: 'utf8', timeout: 120_000 });
 }
 
-test('FR-089 FR-090 backup writes a verified ccm_test archive and keeps the newest; restore refuses unconfirmed or empty input', async () => {
+test('R-115 R-116 backup writes a verified ccm_test archive and keeps the newest; restore refuses unconfirmed or empty input', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   const backupDir = path.join(projectRoot, 'backups');
   const ccmTestDumps = () => (fs.existsSync(backupDir) ? fs.readdirSync(backupDir) : [])
@@ -304,7 +304,7 @@ test('FR-089 FR-090 backup writes a verified ccm_test archive and keeps the newe
   }
 });
 
-test('FR-049 a setlist key override must be a supported key name', async () => {
+test('R-050 a setlist key override must be a supported key name', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   const suffix = randomUUID();
   let songId = null;
@@ -337,7 +337,7 @@ test('FR-049 a setlist key override must be a supported key name', async () => {
   }
 });
 
-test('FR-011 FR-048 FR-050 FR-062 FR-073 song, tag, setlist, and entry API contract on migrated ccm_test', async () => {
+test('R-011 R-049 R-051 R-063 R-076 song, tag, setlist, and entry API contract on migrated ccm_test', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   assert.equal((await pool.query('SELECT current_database() AS name')).rows[0].name, 'ccm_test',
     'T11 API integration tests must target only ccm_test');
@@ -623,7 +623,7 @@ test('FR-011 FR-048 FR-050 FR-062 FR-073 song, tag, setlist, and entry API contr
   }
 });
 
-test('FR-016 FR-073 existing definitions reject unknown/ambiguous assignment atomically and lock assignment against deletion', async () => {
+test('R-017 R-076 existing definitions reject unknown/ambiguous assignment atomically and lock assignment against deletion', async () => {
   await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
   assert.equal((await pool.query('SELECT current_database() AS name')).rows[0].name, 'ccm_test');
   const suffix = randomUUID();

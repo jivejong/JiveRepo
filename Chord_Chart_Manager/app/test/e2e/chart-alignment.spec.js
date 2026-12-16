@@ -200,7 +200,7 @@ async function expectChordRowsAboveLyrics(page, previousRevisions = null) {
   return third;
 }
 
-test('FR-021 FR-024 FR-027 FR-031 chart anchors and colliding labels stay visible through unchanged, edited and offline saves', async ({ page, request, context }) => {
+test('R-022 R-026 R-028 R-032 chart anchors and colliding labels stay visible through unchanged, edited and offline saves', async ({ page, request, context }) => {
   const suffix = crypto.randomUUID();
   const title = `T13a invented alignment ${suffix}`;
   const songsResponse = await request.get('/api/songs');
@@ -701,7 +701,7 @@ test('FR-021 FR-024 FR-027 FR-031 chart anchors and colliding labels stay visibl
   }
 });
 
-test('FR-029 FR-057 ordinary chart blanks survive online and offline save, sync, and reopen', async ({ page, request, context }) => {
+test('R-030 R-058 ordinary chart blanks survive online and offline save, sync, and reopen', async ({ page, request, context }) => {
   const title = `T13a invented ordinary spacing ${crypto.randomUUID()}`;
   const source = '[Verse]\nC   G\nInvented first line.\n\n\nInvented second line.\n\n[Chorus]\n\nInvented refrain line.\n\n';
   let songId;

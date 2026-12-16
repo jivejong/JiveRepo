@@ -310,7 +310,7 @@ async function mutateSetlist(request, type, id, token, payload) {
 test.describe('offline and online song deletes', () => {
 test.use({ serviceWorkers: 'block' });
 
-test('FR-020 FR-057 deleting a persisted song offline queues and acknowledges the delete after reconnect', async ({ page, context, request, t10Owned }) => {
+test('R-021 R-058 deleting a persisted song offline queues and acknowledges the delete after reconnect', async ({ page, context, request, t10Owned }) => {
   const title = `T11 offline delete ${t10Owned.suffix}`;
   const created = await request.post('/api/songs', { data: {
     title, artist: 'T11 invented delete artist', chart_written_key: 'C',
@@ -389,7 +389,7 @@ async function cachedSongState(page, songId) {
   }, songId);
 }
 
-test('FR-111 an online editor delete of a current song removes it from the server and the device', async ({ page, request, t10Owned }) => {
+test('R-065 an online editor delete of a current song removes it from the server and the device', async ({ page, request, t10Owned }) => {
   const song = await openEditorForNewServerSong(page, request, t10Owned, `T11 online delete ${t10Owned.suffix}`);
   page.once('dialog', dialog => dialog.accept());
   await page.locator('.btn-danger').click();
@@ -398,7 +398,7 @@ test('FR-111 an online editor delete of a current song removes it from the serve
   await expect.poll(() => cachedSongState(page, song.id)).toEqual({ cached: false, queued: false });
 });
 
-test('FR-111 an online editor delete of a stale song keeps the server version and reports it', async ({ page, request, t10Owned }) => {
+test('R-065 an online editor delete of a stale song keeps the server version and reports it', async ({ page, request, t10Owned }) => {
   const song = await openEditorForNewServerSong(page, request, t10Owned, `T11 stale delete ${t10Owned.suffix}`);
   const serverEdit = await request.put(`/api/songs/${song.id}`, { data: {
     bpm: 141, base_updated_at: song.updated_at, operation_id: randomUUID(),
@@ -414,7 +414,7 @@ test('FR-111 an online editor delete of a stale song keeps the server version an
 });
 });
 
-test('FR-058 FR-062 stale setlist sync discards the whole local aggregate and shows the server version', async ({ page, context, request, t10Owned }) => {
+test('R-059 R-063 stale setlist sync discards the whole local aggregate and shows the server version', async ({ page, context, request, t10Owned }) => {
   const name = t10Owned.setlistName;
   const setlist = await createServerSetlist(request, name, t10Owned);
   await page.goto('/');
@@ -441,7 +441,7 @@ test('FR-058 FR-062 stale setlist sync discards the whole local aggregate and sh
   expect(authoritative.songs).toHaveLength(0);
 });
 
-test('FR-106 the add-song picker offers a song already in the setlist, online and offline', async ({ page, context, request, t10Owned }) => {
+test('R-049 the add-song picker offers a song already in the setlist, online and offline', async ({ page, context, request, t10Owned }) => {
   const setlist = await createServerSetlist(request, t10Owned.setlistName, t10Owned);
   const songResponse = await request.post('/api/songs', { data: {
     title: t10Owned.titles[0], artist: 'T10 repeated song artist',
@@ -479,7 +479,7 @@ test('FR-106 the add-song picker offers a song already in the setlist, online an
   expect(new Set(synced.map(entry => entry.entry_id)).size).toBe(3);
 });
 
-test('FR-058 FR-062 a server-deleted song dependency conflicts without retaining the queued entry', async ({ page, context, request, t10Owned }) => {
+test('R-059 R-063 a server-deleted song dependency conflicts without retaining the queued entry', async ({ page, context, request, t10Owned }) => {
   const setlist = await createServerSetlist(request, t10Owned.setlistName, t10Owned);
   const songResponse = await request.post('/api/songs', { data: {
     title: t10Owned.titles[0], artist: 'T10 dependency fixture artist',
@@ -511,7 +511,7 @@ test('FR-058 FR-062 a server-deleted song dependency conflicts without retaining
   expect(authoritative.songs).toHaveLength(0);
 });
 
-test('FR-059 FR-064 a lost song-create response replays its frozen body and maps dependent setlist entries', async ({ page, context, request, t10Owned }) => {
+test('R-060 R-066 a lost song-create response replays its frozen body and maps dependent setlist entries', async ({ page, context, request, t10Owned }) => {
   await page.goto('/');
   await expect(page.getByPlaceholder('Search songs, artists…')).toBeVisible();
   await context.setOffline(true);
@@ -728,7 +728,7 @@ test('FR-059 FR-064 a lost song-create response replays its frozen body and maps
   expect(songs[0].id).toBe(mappedSongId);
 });
 
-test('FR-059 online editing of a pending local song preserves its ID redirect and later field update', async ({ page, context, request, t10Owned }) => {
+test('R-060 online editing of a pending local song preserves its ID redirect and later field update', async ({ page, context, request, t10Owned }) => {
   await page.goto('/');
   await expect(page.getByPlaceholder('Search songs, artists…')).toBeVisible();
   await context.setOffline(true);
@@ -779,7 +779,7 @@ test('FR-059 online editing of a pending local song preserves its ID redirect an
   expect(serverSongs[0].id).toBeGreaterThan(0);
 });
 
-test('FR-064 a lost song-update response replays its receipt and preserves a newer edit across reload', async ({ page, context, request, t10Owned }) => {
+test('R-066 a lost song-update response replays its receipt and preserves a newer edit across reload', async ({ page, context, request, t10Owned }) => {
   const title = t10Owned.titles[0];
   const created = await request.post('/api/songs', { data: {
     operation_id: randomUUID(), title, artist: 'T10 revision fixture artist',
@@ -990,7 +990,7 @@ test('FR-064 a lost song-update response replays its receipt and preserves a new
   expect((await authoritative.json()).songs.find(row => row.title === title)?.bpm).toBe(222);
 });
 
-test('FR-068 setlist conflicts stay visible after a later unrelated push failure and reload', async ({ page, context, request, t10Owned }) => {
+test('R-070 setlist conflicts stay visible after a later unrelated push failure and reload', async ({ page, context, request, t10Owned }) => {
   const first = await createServerSetlist(request, `${t10Owned.setlistName} A`, t10Owned);
   const second = await createServerSetlist(request, `${t10Owned.setlistName} B`, t10Owned);
   await page.goto('/');

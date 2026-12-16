@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('FR-075 the production app shell loads', async ({ page }) => {
+test('R-079 the production app shell loads', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByPlaceholder('Search songs, artists…')).toBeVisible();

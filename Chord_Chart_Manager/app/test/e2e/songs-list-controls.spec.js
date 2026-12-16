@@ -40,7 +40,7 @@ async function withFixtures(request, run) {
   }
 }
 
-test('FR-008 FR-009 category All clears one filter category, Clear all clears every one, and rows show key and capo',
+test('R-008 R-009 category All clears one filter category, Clear all clears every one, and rows show key and capo',
   async ({ page, request }) => {
     await withFixtures(request, async ({ prefix, genre, vibe }) => {
       await page.goto('/');
@@ -72,7 +72,7 @@ test('FR-008 FR-009 category All clears one filter category, Clear all clears ev
     });
   });
 
-test('FR-012 FR-039 the editor refuses an empty title and the bottom navigation is hidden on chart and edit screens',
+test('R-012 R-041 the editor refuses an empty title and the bottom navigation is hidden on chart and edit screens',
   async ({ page, request }) => {
     await withFixtures(request, async ({ prefix, songs }) => {
       const nav = page.locator('.bottom-nav');

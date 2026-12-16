@@ -46,7 +46,7 @@ async function seedTaskOwnedConflict(page, song) {
   }, { id: song.id, title: song.title, operation: 'update' });
 }
 
-test('FR-043 chart text, top bar, form input, offline banner and focus outline meet contrast in Light and Dark', async ({ page, context }) => {
+test('R-127 chart text, top bar, form input, offline banner and focus outline meet contrast in Light and Dark', async ({ page, context }) => {
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/');
@@ -83,7 +83,7 @@ test('FR-043 chart text, top bar, form input, offline banner and focus outline m
   }
 });
 
-test('FR-043 danger text meets contrast on effective surfaces in Light and Dark', async ({ page, context, request }) => {
+test('R-127 danger text meets contrast on effective surfaces in Light and Dark', async ({ page, context, request }) => {
   const suffix = randomUUID();
   const setlistName = `T16 Contrast setlist ${suffix}`;
   const songTitle = `T16 Contrast song ${suffix}`;
@@ -200,7 +200,7 @@ test('FR-043 danger text meets contrast on effective surfaces in Light and Dark'
   }
 });
 
-test('FR-031 FR-043 malformed-anchor warnings remain visible and themed in Light and Dark', async ({ page, request }) => {
+test('R-032 R-127 malformed-anchor warnings remain visible and themed in Light and Dark', async ({ page, request }) => {
   const title = `T16 Theme warning ${randomUUID()}`;
   // G's column 1 falls inside the emoji's surrogate pair; C sits on the space after x.
   const chartSource = '[Invented Verse]\n G C\n\u{1F3B8}x invented warning sample';

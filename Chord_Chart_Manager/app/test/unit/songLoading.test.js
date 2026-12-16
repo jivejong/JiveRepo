@@ -10,37 +10,24 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function makeStorage() {
-  const values = new Map();
-  return {
-    getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, String(value)),
-    removeItem: key => values.delete(key),
-  };
-}
-
 describe('cached chart opening', () => {
-  it('FR-066 normalizes a successful IndexedDB miss and caches the first online chart for offline reopen', async () => {
+  it('R-068 normalizes a successful IndexedDB miss and caches the first online chart for offline reopen', async () => {
     const id = 960000 + Math.floor(Math.random() * 10000);
     const remote = { id, title: 'Synthetic first-open chart', updated_at: 'v1' };
-    const diagnostics = [];
     try {
       expect(await cache.getCachedSong(id)).toBeUndefined();
       const loaded = await loadChartSong(id, {
         online: true,
-        invalidationStorage: makeStorage(),
         readCached: cache.getCachedSong,
         resolveId: async value => value,
         fetchRemote: async () => remote,
         writeCachedIfUnchanged: cache.writeCachedSongIfUnchanged,
-        onDiagnostic: message => diagnostics.push(message),
       });
       expect(loaded).toEqual(remote);
       expect(await cache.getCachedSong(id)).toEqual(remote);
-      expect(diagnostics).toEqual([]);
 
       const reopened = await loadChartSong(id, {
-        online: false, readCached: cache.getCachedSong, invalidationStorage: makeStorage(),
+        online: false, readCached: cache.getCachedSong,
       });
       expect(reopened).toEqual(remote);
     } finally {
@@ -48,7 +35,7 @@ describe('cached chart opening', () => {
     }
   });
 
-  it('FR-066 does not overwrite a song inserted by another tab between the miss read and conditional write', async () => {
+  it('R-068 does not overwrite a song inserted by another tab between the miss read and conditional write', async () => {
     const id = 961000 + Math.floor(Math.random() * 10000);
     const remote = { id, title: 'Synthetic stale response', updated_at: 'v1' };
     const intervening = { id, title: 'Synthetic other-tab edit', updated_at: 'v2',
@@ -75,7 +62,7 @@ describe('cached chart opening', () => {
     }
   });
 
-  it('FR-066 applies a successful background refresh when the request-start snapshot is unchanged', async () => {
+  it('R-068 applies a successful background refresh when the request-start snapshot is unchanged', async () => {
     const remote = deferred();
     const started = deferred();
     let cached = { id: 41, title: 'Unchanged cached snapshot', updated_at: 'v1' };
@@ -101,7 +88,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual(['Unchanged cached snapshot', 'Refreshed server snapshot']);
   });
 
-  it('FR-066 publishes cached content before a slow refresh and preserves an edit queued during it', async () => {
+  it('R-068 publishes cached content before a slow refresh and preserves an edit queued during it', async () => {
     const remote = deferred();
     const refreshStarted = deferred();
     const cached = { id: 42, title: 'Invented cached chart', updated_at: 'v1' };
@@ -127,7 +114,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual(['Invented cached chart', 'Invented pending edit']);
   });
 
-  it('FR-066 does not make a server request when offline or when a queued mutation exists', async () => {
+  it('R-068 does not make a server request when offline or when a queued mutation exists', async () => {
     const cached = { id: 42, title: 'Invented offline chart' };
     let remoteCalls = 0;
     const readCached = async () => cached;
@@ -147,7 +134,7 @@ describe('cached chart opening', () => {
     expect(remoteCalls).toBe(0);
   });
 
-  it('FR-066 never publishes a queued song deletion', async () => {
+  it('R-068 never publishes a queued song deletion', async () => {
     const deleted = { id: 42, title: 'Deleted synthetic chart',
       _sync: { operation: 'delete', base_updated_at: '2026-10-11T12:00:00.123456Z' } };
     const displayed = [];
@@ -165,7 +152,7 @@ describe('cached chart opening', () => {
     expect(remoteCalls).toBe(0);
   });
 
-  it('FR-066 removes the unchanged cached song after an authoritative 404', async () => {
+  it('R-068 removes the unchanged cached song after an authoritative 404', async () => {
     const cached = { id: 42, title: 'Deleted synthetic chart',
       updated_at: '2026-10-11T12:00:00.123456Z' };
     const displayed = [];
@@ -207,7 +194,6 @@ describe('cached chart opening', () => {
         current = replacement;
         return true;
       },
-      invalidationStorage: makeStorage(),
       onCached: song => displayed.push(song?.title ?? null),
       onRemote: song => displayed.push(song.title),
     });
@@ -243,7 +229,6 @@ describe('cached chart opening', () => {
         current = intervening; // Another tab/edit runs before the caller resumes.
         return true;
       },
-      invalidationStorage: makeStorage(),
       onCached: song => displayed.push(song?.title ?? null),
       onRemote: song => displayed.push(song.title),
     });
@@ -252,7 +237,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual(['Request-start chart', expectedTitle]);
   });
 
-  it('FR-066 preserves a clean version written immediately after deletion succeeds', async () => {
+  it('R-068 preserves a clean version written immediately after deletion succeeds', async () => {
     const initial = { id: 4205, title: 'Original synthetic chart',
       updated_at: '2026-10-11T12:00:00.123456Z' };
     const newer = { id: 4205, title: 'Newer synthetic chart',
@@ -265,7 +250,6 @@ describe('cached chart opening', () => {
       resolveId: async id => id,
       fetchRemote: async () => { throw Object.assign(new Error('Not found'), { status: 404 }); },
       deleteCachedIfUnchanged: async () => { current = newer; return true; },
-      invalidationStorage: makeStorage(),
       onCached: song => displayed.push(song?.updated_at ?? null),
     });
     expect(result).toEqual(newer);
@@ -273,7 +257,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual([initial.updated_at, newer.updated_at]);
   });
 
-  it('FR-066 preserves a pending edit written immediately after deletion succeeds', async () => {
+  it('R-068 preserves a pending edit written immediately after deletion succeeds', async () => {
     const initial = { id: 4206, title: 'Original synthetic chart', updated_at: 'v1' };
     const pending = { ...initial, title: 'Pending synthetic edit',
       _sync: { operation: 'update', base_updated_at: 'v1' } };
@@ -285,7 +269,6 @@ describe('cached chart opening', () => {
       resolveId: async id => id,
       fetchRemote: async () => { throw Object.assign(new Error('Not found'), { status: 404 }); },
       deleteCachedIfUnchanged: async () => { current = pending; return true; },
-      invalidationStorage: makeStorage(),
       onCached: song => displayed.push(song?.title ?? null),
     });
     expect(result).toEqual(pending);
@@ -293,7 +276,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual(['Original synthetic chart', 'Pending synthetic edit']);
   });
 
-  it('FR-066 preserves and displays a newer clean cache snapshot when an older request returns 404', async () => {
+  it('R-068 preserves and displays a newer clean cache snapshot when an older request returns 404', async () => {
     const held = deferred();
     const initial = { id: 43, title: 'Request-start snapshot', updated_at: 'v1' };
     const newer = { id: 43, title: 'Newer clean snapshot', updated_at: 'v2' };
@@ -317,7 +300,7 @@ describe('cached chart opening', () => {
     expect(current).toEqual(newer);
   });
 
-  it('FR-066 does not restore a song removed while its successful request was held', async () => {
+  it('R-068 does not restore a song removed while its successful request was held', async () => {
     const held = deferred();
     const cached = { id: 42, title: 'Removed during request', updated_at: 'v1' };
     let current = cached;
@@ -337,7 +320,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual(['Removed during request', null]);
   });
 
-  it('FR-066 keeps a newer acknowledged full-precision cache version over a held response', async () => {
+  it('R-068 keeps a newer acknowledged full-precision cache version over a held response', async () => {
     const held = deferred();
     const initial = { id: 42, title: 'Initial', updated_at: '2026-10-11T12:00:00.123456Z' };
     const newer = { id: 42, title: 'Newer acknowledged version',
@@ -360,7 +343,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual(['Initial', 'Newer acknowledged version']);
   });
 
-  it('FR-066 retains pending local edits when a not-found response races with the edit', async () => {
+  it('R-068 retains pending local edits when a not-found response races with the edit', async () => {
     const held = deferred();
     const cached = { id: 42, title: 'Original', updated_at: 'v1' };
     const pending = { ...cached, title: 'Pending edit',
@@ -382,7 +365,7 @@ describe('cached chart opening', () => {
     expect(displayed).toEqual(['Original', 'Pending edit']);
   });
 
-  it('FR-066 conditionally removes only the same clean cache snapshot after a 404', async () => {
+  it('R-068 conditionally removes only the same clean cache snapshot after a 404', async () => {
     const id = 970000 + Math.floor(Math.random() * 10000);
     const original = { id, title: 'Synthetic conditional delete',
       updated_at: '2026-10-11T12:00:00.123456Z' };
@@ -408,7 +391,7 @@ describe('cached chart opening', () => {
     }
   });
 
-  it('FR-066 atomically replaces only the exact request-start cache snapshot', async () => {
+  it('R-068 atomically replaces only the exact request-start cache snapshot', async () => {
     const id = 980000 + Math.floor(Math.random() * 10000);
     const original = { id, title: 'Synthetic cached version', updated_at: 'v1' };
     const intervening = { id, title: 'Synthetic newer cache version', updated_at: 'v2' };

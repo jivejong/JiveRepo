@@ -32,13 +32,13 @@ def fields(**changes) -> dict:
     return {**DOC, **changes}
 
 
-# FR-118
+# R-094
 def test_match_key_ignores_case_quote_and_dash_style_and_spacing() -> None:
     assert loader.match_key(f"Don{CURLY}t  Stop {EN_DASH} Believin ") == loader.match_key("don't stop - believin")
     assert loader.match_key("Hey Jude") != loader.match_key("Hey Jules")
 
 
-# FR-116 FR-117
+# R-095 R-096
 @pytest.mark.parametrize("document, baseline, library, take, changes, conflicts", [
     # The document did not change the field: app edits and enrichment stay.
     (fields(), fields(), fields(original_key="A", bpm=90, chart_source="edited"), False, {}, []),
@@ -74,7 +74,7 @@ def test_three_way_merge_rules(document, baseline, library, take, changes, confl
         assert taken == []
 
 
-# FR-117
+# R-096
 def test_a_conflict_keeps_its_baseline_and_a_taken_or_equal_field_moves_it_forward() -> None:
     _, conflicts, _, kept = loader.merge_fields(fields(chart_source="B"), fields(), fields(chart_source="C"))
     assert conflicts == ["chart_source"] and kept["chart_source"] == "A"
@@ -84,7 +84,7 @@ def test_a_conflict_keeps_its_baseline_and_a_taken_or_equal_field_moves_it_forwa
     assert equal["chart_source"] == "B"
 
 
-# FR-122
+# R-093
 def test_chart_differences_go_to_a_private_file_and_an_unchanged_run_writes_none(tmp_path) -> None:
     assert loader.write_chart_diffs([], tmp_path) is None
     diffs = [{"kind": "update", "song_id": 7, "title": "T", "artist": "A", "source_document": "d.docx",
@@ -96,7 +96,7 @@ def test_chart_differences_go_to_a_private_file_and_an_unchanged_run_writes_none
     assert "-old line" in text and "+new line" in text and "song 7" in text
 
 
-# FR-121
+# R-101
 def test_a_missing_baseline_table_is_reported_with_the_fix() -> None:
     class Cursor:
         def execute(self, *_):
@@ -109,7 +109,7 @@ def test_a_missing_baseline_table_is_reported_with_the_fix() -> None:
         loader._require_baseline_table(Cursor())
 
 
-# FR-117 FR-121
+# R-096 R-101
 @pytest.mark.parametrize("extra", [["--enrich"], ["--take-document", "1"], ["--add-held"]])
 def test_record_baseline_refuses_options_that_change_songs(extra, monkeypatch) -> None:
     monkeypatch.setattr("sys.argv", ["load_songs.py", "songs.json", "--record-baseline", *extra])
@@ -198,7 +198,7 @@ def ids_by_title(result: dict) -> dict:
     return {item["title"]: item["song_id"] for item in result["inserted"]}
 
 
-# FR-085 FR-116 FR-121 FR-122
+# R-092
 def test_reimport_updates_only_what_the_document_changed_and_keeps_app_edits_and_enrichment(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source = f"upd-{tag}.docx"
@@ -255,7 +255,7 @@ def test_reimport_updates_only_what_the_document_changed_and_keeps_app_edits_and
     assert snapshot(conn) == state
 
 
-# FR-117 FR-122
+# R-096
 def test_a_conflict_keeps_the_library_until_the_song_is_named(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source, artist = f"conflict-{tag}.docx", f"Conflict Artist {tag}"
@@ -289,7 +289,7 @@ def test_a_conflict_keeps_the_library_until_the_song_is_named(conn) -> None:
     assert again["counts"]["conflicts"] == 1 and again["counts"]["updates"] == 0
 
 
-# FR-118
+# R-097
 def test_a_respelled_title_updates_in_place_and_a_new_title_is_held_as_a_possible_rename(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source, artist = f"rename-{tag}.docx", f"Rename Artist {tag}"
@@ -322,7 +322,7 @@ def test_a_respelled_title_updates_in_place_and_a_new_title_is_held_as_a_possibl
     assert sql(conn, "SELECT count(*) FROM songs WHERE source_document=%s", (source,)) == [(3,)]
 
 
-# FR-119
+# R-098
 def test_songs_removed_from_a_document_are_reported_and_never_deleted(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source, artist = f"removed-{tag}.docx", f"Removed Artist {tag}"
@@ -337,7 +337,7 @@ def test_songs_removed_from_a_document_are_reported_and_never_deleted(conn) -> N
     assert snapshot(conn) == state                         # nothing deleted; other documents never listed
 
 
-# FR-120
+# R-099
 def test_a_missing_primary_genre_is_set_from_the_document_and_an_existing_one_is_never_replaced(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source, artist = f"genre-{tag}.docx", f"Genre Artist {tag}"
@@ -369,7 +369,7 @@ def test_a_missing_primary_genre_is_set_from_the_document_and_an_existing_one_is
     assert snapshot(conn) == state
 
 
-# FR-121
+# R-101
 def test_baselines_can_be_recorded_for_existing_songs_without_changing_them(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source, artist = f"legacy-{tag}.docx", f"Legacy Artist {tag}"
@@ -406,7 +406,7 @@ def test_baselines_can_be_recorded_for_existing_songs_without_changing_them(conn
     assert song_row(conn, ids[edited])["chart_source"] == chart("edited in the app")
 
 
-# FR-086 FR-116
+# R-102
 def test_a_failure_rolls_back_updates_and_inserts_together(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source, artist = f"atomic-{tag}.docx", f"Atomic Artist {tag}"

@@ -94,7 +94,7 @@ def complete(**overrides):
     return song(**{**values, **overrides})
 
 
-# FR-103
+# R-108
 def test_a_song_with_every_gap_needs_one_gemini_call_and_no_other_provider() -> None:
     # Owner 2026-10-30: AcousticBrainz and then MusicBrainz were dropped after two live trials.
     # FakeHttp answers Gemini's host only, so a request to any other host fails the test.
@@ -114,7 +114,7 @@ def test_a_song_with_every_gap_needs_one_gemini_call_and_no_other_provider() -> 
         "release_year", "original_key", "bpm", "genres", "vibes"]
 
 
-# FR-092 FR-115
+# R-113
 def test_a_complete_song_makes_no_requests() -> None:
     clock = FakeClock()
     http = FakeHttp(clock)
@@ -123,7 +123,7 @@ def test_a_complete_song_makes_no_requests() -> None:
     assert outcome.filled == {} and outcome.genres == [] and outcome.vibes == [] and outcome.left == {}
 
 
-# FR-092 FR-115
+# R-106 R-113
 def test_only_missing_fields_are_asked_for_and_kept() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(
@@ -140,7 +140,7 @@ def test_only_missing_fields_are_asked_for_and_kept() -> None:
     assert gemini_input(http.calls[-1])["requested_missing_fields"] == ["bpm"]
 
 
-# FR-103
+# R-108
 def test_a_song_with_a_secondary_genre_or_any_vibe_gets_no_new_labels() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(genres=["Jazz"], vibes=["Mellow"]))
@@ -156,7 +156,7 @@ def test_a_song_with_a_secondary_genre_or_any_vibe_gets_no_new_labels() -> None:
     assert quiet.calls == []
 
 
-# FR-103
+# R-107
 def test_a_song_whose_only_genre_is_its_primary_gets_secondary_genres_up_to_three_in_total() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(genres=["Rock", "Pop", "Jazz", "Soul"]))
@@ -168,7 +168,7 @@ def test_a_song_whose_only_genre_is_its_primary_gets_secondary_genres_up_to_thre
     assert gemini_request(request)["response_format"]["schema"]["properties"]["genres"]["maxItems"] == 2
 
 
-# FR-103
+# R-108
 def test_a_primary_only_song_is_left_alone_when_the_genre_limit_is_already_met() -> None:
     clock = FakeClock()
     http = FakeHttp(clock)
@@ -177,7 +177,7 @@ def test_a_primary_only_song_is_left_alone_when_the_genre_limit_is_already_met()
     assert http.calls == []
 
 
-# FR-092 FR-103
+# R-106 R-108
 def test_unknown_duplicate_and_excess_labels_are_dropped() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(
@@ -189,7 +189,7 @@ def test_unknown_duplicate_and_excess_labels_are_dropped() -> None:
     assert outcome.vibes == [("Upbeat", "Gemini")]
 
 
-# FR-092
+# R-106
 @pytest.mark.parametrize("answer", [
     {"release_year": 0}, {"release_year": 40000}, {"release_year": "1972"}, {"release_year": 1972.5},
     {"bpm": 0}, {"bpm": 400}, {"bpm": "fast"},
@@ -205,7 +205,7 @@ def test_invalid_gemini_values_are_not_kept(answer) -> None:
     assert set(outcome.left) == {"release_year", "original_key", "bpm"}
 
 
-# FR-103
+# R-108
 @pytest.mark.parametrize("reply", [
     (200, b"not json"),
     (200, {"status": "failed", "steps": []}),
@@ -222,7 +222,7 @@ def test_a_failed_gemini_answer_leaves_the_gaps_reported(reply) -> None:
     assert run.gemini_calls == 1
 
 
-# FR-103
+# R-108
 def test_a_labels_only_request_names_the_label_categories_it_wants() -> None:
     # Observed live (2026-10-30): when requested_missing_fields held no label category,
     # Gemini answered a labels-only request with empty arrays.
@@ -240,7 +240,7 @@ def test_a_labels_only_request_names_the_label_categories_it_wants() -> None:
     assert all(properties[name] == {"type": "null"} for name in enrich_songs.SCALARS)
 
 
-# FR-103 FR-102
+# R-112
 def test_the_report_distinguishes_no_usable_labels_from_an_unusable_answer() -> None:
     clock = FakeClock()
     empty = FakeHttp(clock, gemini=lambda call: gemini_reply())
@@ -251,7 +251,7 @@ def test_the_report_distinguishes_no_usable_labels_from_an_unusable_answer() -> 
     assert enricher(broken, clock).lookup(complete(has_vibe=False)).left["vibes"] == "no valid answer from Gemini"
 
 
-# FR-093
+# R-108
 def test_requests_carry_identity_and_managed_names_only() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(release_year=1972))
@@ -268,13 +268,13 @@ def test_requests_carry_identity_and_managed_names_only() -> None:
     assert request["model"] == "gemini-3.1-flash-lite"
 
 
-# FR-093
+# R-108
 def test_the_song_query_reads_no_chart_or_lyric_column() -> None:
     query = enrich_songs.SONG_QUERY.lower()
     assert "chart" not in query and "lyric" not in query and "*" not in query
 
 
-# FR-112
+# R-110
 def test_gemini_cap_stops_calls_and_reports_the_remaining_songs() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(release_year=2001))
@@ -287,7 +287,7 @@ def test_gemini_cap_stops_calls_and_reports_the_remaining_songs() -> None:
     assert all("cap" in item.left["release_year"] for item in outcomes[2:])
 
 
-# NFR-011
+# R-111
 def test_gemini_requests_use_the_twenty_second_timeout_and_bounds() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(bpm=100))
@@ -299,7 +299,7 @@ def test_gemini_requests_use_the_twenty_second_timeout_and_bounds() -> None:
     assert gemini_request(gemini_call)["generation_config"] == {"max_output_tokens": 1024}
 
 
-# NFR-011
+# R-111
 def test_an_oversized_gemini_request_is_not_sent() -> None:
     clock = FakeClock()
     http = FakeHttp(clock)
@@ -311,7 +311,7 @@ def test_an_oversized_gemini_request_is_not_sent() -> None:
     assert "too large" in outcome.left["vibes"]
 
 
-# FR-112
+# R-110
 def test_without_a_gemini_key_gaps_are_reported_and_nothing_is_sent() -> None:
     clock = FakeClock()
     http = FakeHttp(clock)
@@ -321,7 +321,7 @@ def test_without_a_gemini_key_gaps_are_reported_and_nothing_is_sent() -> None:
     assert "GEMINI_API_KEY" in outcome.left["release_year"]
 
 
-# FR-112
+# R-110
 def test_consecutive_gemini_failures_stop_calls_and_report_the_rest() -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: (503, {"error": "busy"}))
@@ -335,7 +335,7 @@ def test_consecutive_gemini_failures_stop_calls_and_report_the_rest() -> None:
     assert any("Gemini stopped" in note for note in run.notes)
 
 
-# FR-112
+# R-110
 def test_a_single_gemini_failure_does_not_stop_the_run() -> None:
     clock = FakeClock()
     replies = iter([(503, {}), gemini_reply(release_year=1980), (503, {}), (503, {}), gemini_reply(release_year=1981)])
@@ -346,7 +346,7 @@ def test_a_single_gemini_failure_does_not_stop_the_run() -> None:
     assert [bool(item.filled) for item in outcomes] == [False, True, False, False, True]
 
 
-# NFR-009 FR-102
+# R-108 R-112
 def test_the_key_appears_only_in_its_header_and_never_in_the_report(capsys) -> None:
     clock = FakeClock()
     http = FakeHttp(clock, gemini=lambda call: gemini_reply(release_year=1972, vibes=["Mellow"]))
@@ -368,7 +368,7 @@ def test_the_key_appears_only_in_its_header_and_never_in_the_report(capsys) -> N
     assert "Do It Again / Steely Dan" in report and "release_year=1972 (Gemini)" in report
 
 
-# NFR-011
+# R-111
 def test_urllib_adapter_bounds_responses_and_maps_errors(monkeypatch) -> None:
     import io
     import urllib.error
@@ -414,7 +414,7 @@ def test_urllib_adapter_bounds_responses_and_maps_errors(monkeypatch) -> None:
     assert FAKE_KEY not in str(raised.value)
 
 
-# FR-112 NFR-011
+# R-110 R-111
 def test_settings_defaults_and_environment() -> None:
     defaults = enrich_songs.Settings.from_env({})
     assert (defaults.gemini_cap, defaults.max_genres, defaults.max_vibes) == (1000, 3, 3)
@@ -427,7 +427,7 @@ def test_settings_defaults_and_environment() -> None:
         enrich_songs.Settings.from_env({"ENRICH_GEMINI_CAP": "-1"})
 
 
-# FR-101 FR-104
+# R-105
 def test_loader_enriches_only_when_asked_and_only_after_a_committed_load(tmp_path, monkeypatch, capsys) -> None:
     songs_json = tmp_path / "songs.json"
     songs_json.write_text("[]", encoding="utf-8")
@@ -477,7 +477,7 @@ def _scratch_database_url() -> str:
     return urlunsplit((parts.scheme, parts.netloc, f"/{database}", parts.query, parts.fragment))
 
 
-# FR-092 FR-093 FR-101 FR-103 FR-115
+# R-105 R-106 R-108 R-113
 def test_scratch_database_fills_only_gaps_for_the_run_documents_and_rerun_is_a_no_op(tmp_path) -> None:
     tag = uuid.uuid4().hex[:8]
     document, other_document = f"enrich-pytest-{tag}.docx", f"enrich-pytest-other-{tag}.docx"
@@ -543,7 +543,7 @@ def test_scratch_database_fills_only_gaps_for_the_run_documents_and_rerun_is_a_n
         assert after[empty][:3] == (2001, "Am", 101)
         assert after[empty][5] == [f"{ids[genre_name]}:false"] and after[empty][6] == [ids[vibe_name]]
         assert after[partial][:3] == (1999, "Am", 101)
-        # The primary stays primary; the secondary Genre is added beside it (FR-103).
+        # The primary stays primary; the secondary Genre is added beside it (R-108).
         assert after[partial][5] == [f"{ids[genre_name]}:false", f"{ids[kept_genre]}:true"]
         assert after[partial][6] == [ids[vibe_name]]
         assert after[full] == before[full]
@@ -563,7 +563,7 @@ def test_scratch_database_fills_only_gaps_for_the_run_documents_and_rerun_is_a_n
         assert snapshot() == after
 
 
-# FR-092 FR-103
+# R-106
 def test_scratch_database_write_never_overwrites_a_value_or_category_filled_meanwhile() -> None:
     tag = uuid.uuid4().hex[:8]
     with psycopg.connect(_scratch_database_url(), autocommit=False) as conn:
@@ -602,7 +602,7 @@ def test_scratch_database_write_never_overwrites_a_value_or_category_filled_mean
         assert "another change" in outcome.left["bpm"] and "another change" in outcome.left["genres"]
 
 
-# FR-092 FR-103 FR-109
+# R-089 R-106 R-108
 def test_scratch_database_genres_beside_a_primary_respect_the_total_limit_and_keep_the_primary() -> None:
     tag = uuid.uuid4().hex[:8]
     with psycopg.connect(_scratch_database_url(), autocommit=False) as conn:
