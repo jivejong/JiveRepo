@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.2" project="Fred Sanford Memorial Data Center">
+<requirements_spec source="user_chat" version="0.4" project="Fred Sanford Memorial Data Center">
 <goal>
 <idea>Build the Fred Sanford Memorial Data Center—a local mini cloud on recycled hardware to host portfolio apps and serve as a bare-metal platform engineering and FinOps learning lab.</idea>
 <problem>The user needs a self-hosted lab to deploy polyglot portfolio applications and teach his 16-year-old son cloud and FinOps fundamentals from bare metal without recurring cloud hosting bills.</problem>
@@ -134,6 +134,14 @@
 <criterion>Given total scheduled memory requests are below 30GB, when a workload fitting within the remaining headroom is submitted, then it is scheduled normally.</criterion>
 </verification>
 </requirement>
+<requirement id="R-016" priority="should" source="F-15" status="active">
+<title>Interactive Notebook Environment</title>
+<statement>The platform SHOULD host an authenticated interactive notebook environment on the compute cluster over the local network for Python and DuckDB workloads.</statement>
+<verification>
+<criterion>Given the notebook service is running, when an authenticated local-network user opens a notebook and executes a Python cell querying DuckDB, then the cell executes successfully and saved notebooks persist across container restarts.</criterion>
+<criterion>Given an unauthenticated local-network client requests the notebook service, when no valid token or credentials are supplied, then access is rejected or redirected to authentication.</criterion>
+</verification>
+</requirement>
 </requirements>
 <data_contracts>
 <contract id="DC-01">Database Backup Artifact: timestamped, non-empty logical or physical database backup archive persisted in object storage; retained for 7 days then purged.</contract>
@@ -146,7 +154,6 @@
 </non_goals>
 <later>
 <item priority="could">F-10: Track physical hardware wattage for on-prem versus simulated cloud TCO comparison.</item>
-<item priority="could">F-15: Host a self-hosted Jupyter notebook environment on the cluster for Python and DuckDB workloads.</item>
 <item priority="later">Public HTTPS exposure of SpringfieldTalentPipeline without inbound router port forwarding (deferred from R-002 / F-01).</item>
 <item priority="later">F-11: Host remaining portfolio web/API apps (Websites/vintage_bbs, SuperHeroOps, Chord_Chart_Manager PWA/HTTPS, Agentic_AI WebSockets, Force_Balance_Pipeline dashboard, SQL_Fun Postgres).</item>
 <item priority="later">F-12: Run the local streaming/analytical pipeline (Batcave_IDS) on-demand.</item>
@@ -161,7 +168,7 @@
 <constraint basis="chosen" area="technical">Open-source or permissive-license components only; no paid software licenses.</constraint>
 <constraint basis="chosen" area="technical">Local-first operation; internet access required only for container image pulls, portless remote admin access, and optional AI API token ingestion.</constraint>
 <constraint basis="chosen" area="technical">Small lab data volume (&lt;100GB active database and billing exports); no sub-second latency SLA beyond T2 stability.</constraint>
-<constraint basis="given" area="environment">Appetite: 40 hours maximum (2-4 sessions).</constraint>
+<constraint basis="given" area="environment">Appetite: 65 hours maximum (6-7 sessions; Must MVP 4 sessions).</constraint>
 <constraint basis="chosen" area="environment">Runs on home LAN with a $0/month recurring cloud/SaaS cost ceiling.</constraint>
 <constraint basis="chosen" area="environment">Public repository hosted on Git/GitHub using standard Linux/CLI tooling.</constraint>
 <constraint basis="given" area="working">Design and build stages are handed off to Antigravity.</constraint>
@@ -176,6 +183,8 @@
 <change_log>
 <entry version="0.1" date="2026-11-30" r_ids="R-001,R-002,R-003,R-004,R-005,R-006,R-007,R-008,R-009,R-010,R-011,R-012,R-013,R-014,R-015">Initial requirements specification from HANDOFF.md; R-002 withdrawn and deferred to later by user.</entry>
 <entry version="0.2" date="2026-12-16" r_ids="R-015">Updated compute memory ceiling from 14GB to 30GB for 32GB Mid-Tower RAM.</entry>.
+<entry version="0.3" date="2026-12-16" r_ids="R-016">Promoted F-15 (interactive notebook environment for Python and DuckDB) from later to active R-016.</entry>
+<entry version="0.4" date="2026-12-16" r_ids="R-010,R-011,R-012,R-013,R-014,R-015,R-016">Raised appetite from 40 hours (2-4 sessions) to 65 hours (6-7 sessions) to retain all 9 slices (Musts and Shoulds).</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-11-30">
 <check n="1" result="pass">All packet Must items (F-01 through F-06) map to R-001 through R-009 (R-002 withdrawn to later per user).</check>
