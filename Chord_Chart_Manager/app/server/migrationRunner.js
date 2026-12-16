@@ -159,4 +159,4 @@ async function runMigrationsWithClient(client, { migrationsDir } = {}) {
   }
 }
 
-module.exports = { listMigrations, hasApplicationObjects, validateMigrationBookkeeping, runMigrationsWithClient, startAfterMigrations };
+module.exports = { listMigrations, validateMigrationBookkeeping, runMigrationsWithClient, startAfterMigrations };

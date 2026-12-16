@@ -79,8 +79,6 @@ async function resolveTagDefinitionSet(client, category, values) {
 }
 
 module.exports = {
-  categoryTable,
-  definitionError,
   definitionKey,
   normalizeDefinitionName,
   resolveTagDefinitionSet,

@@ -20,12 +20,8 @@ blob-report/
 
 # --- pipeline artifacts (contain copyrighted chart content — do NOT commit) ---
 # Your real 30 genre docs and everything derived from them.
-pipeline/docs/*.docx
-!pipeline/docs/Sample.docx          # keep only the sanitized sample, if desired
 parsed_out/
 songs.json
-songs.enriched.json
-enrich_cache.json
 *.dump
 /backups/
 

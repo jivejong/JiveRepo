@@ -21,7 +21,7 @@ export default function TagPanel({ tags = [], activeTags = [], onToggle, onClear
     }
     for (const cat of ['Genre', 'Era', 'Feel']) map[cat] ||= [];
     // Sort categories: known ones first, Other last
-    const ORDER = ['Genre','Feel','Era','Tempo','Vibe'];
+    const ORDER = ['Genre','Feel','Era'];
     return Object.entries(map).sort(([a], [b]) => {
       const ai = ORDER.indexOf(a), bi = ORDER.indexOf(b);
       if (ai === -1 && bi === -1) return a.localeCompare(b);

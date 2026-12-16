@@ -1107,8 +1107,8 @@ export async function syncWithServer({ library, setlists: setlistApi, songs: son
 
 // ── Offline search ───────────────────────────────────────────────────────────
 
-export async function searchCached({ q, query, tags, tag_filters }) {
+export async function searchCached({ q, tag_filters }) {
   const all = await getCachedSongs();
-  return filterSongList(all, { q, query, tags, tag_filters })
+  return filterSongList(all, { q, tag_filters })
     .sort((a, b) => a.title?.localeCompare(b.title));
 }

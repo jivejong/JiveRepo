@@ -173,22 +173,7 @@ export function useSong(id, online) {
     return () => { cancelled = true; };
   }, [id, online]);
 
-  const refresh = useCallback(async () => {
-    if (!id) return;
-    await loadChartSong(id, {
-      online,
-      readCached: cache.getCachedSong,
-      resolveId: cache.getRedirectedSongId,
-      fetchRemote: api.songs.get,
-      deleteCachedIfUnchanged: cache.deleteCachedSongIfUnchanged,
-      writeCachedIfUnchanged: cache.writeCachedSongIfUnchanged,
-      onDiagnostic: setLoadError,
-      onCached: setSong,
-      onRemote: setSong,
-    });
-  }, [id, online]);
-
-  return { song, loading, loadError, setSong, refresh };
+  return { song, loading, loadError, setSong };
 }
 
 // ── All tags ──────────────────────────────────────────────────────────────────
@@ -208,7 +193,7 @@ export function useTags(online) {
     const setOnlineOptions = async () => {
       const songs = await cache.getCachedSongs();
       const pendingOptions = buildCachedTagOptions(songs.filter(song => song._sync), {});
-      const known = new Set(serverTags.map(tag => `${tag.category === 'Vibe' ? 'Feel' : tag.category}:${tag.name.toLocaleLowerCase()}`));
+      const known = new Set(serverTags.map(tag => `${tag.category}:${tag.name.toLocaleLowerCase()}`));
       const extras = pendingOptions.filter(tag => {
         const key = `${tag.category}:${tag.name.toLocaleLowerCase()}`;
         if (known.has(key)) return false;

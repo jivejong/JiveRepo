@@ -54,3 +54,27 @@ Basis: ACTUAL
 Evidence: Commit "trim: SPEC 1.1 for the trim review decisions"; the SPEC parses as XML with 128 requirements (106 MUST, 22 SHOULD) and no unresolved execution_directives refs.
 Traces: L-001, DC-05, R-068, R-127, R-128
 Status: active
+
+## L-005 Dead and to_delete code removed (T-003, T-004, T-005, T-006, T-012, T-017, T-018, T-020)
+
+Date: 2026-12-15
+Stage: trim
+Type: CHANGE
+What: Removed the Settings LAN-IP panel, the api.js LAN-IP comment, the useSong refresh callback, app/public/manifest.json, the legacy tags/query filter parameters, the Tempo and Vibe sort keys, the unused exports (categoryTable, definitionError, hasApplicationObjects, prefersFlats, semitonesBetween, canonicalKey; the functions stay because their own files use them), the dead Vibe-to-Feel mapping in hooks.js, and four stale .gitignore patterns. 81 lines deleted, 16 changed.
+Why: Six of these are SPEC to_delete items (DEC-13); the rest have no caller. Under T1 unused code is B7 bloat.
+Basis: ACTUAL
+Evidence: Commit "trim: remove dead and to_delete code (T-003 T-004 T-005 T-006 T-012 T-017 T-018 T-020)"; `npm run test:t11` exit 0 with 159 unit, 9 API and 52 E2E tests passed and main counts unchanged at 122/86/0; `git check-ignore` still ignores pipeline/docs/ and parsed_out/.
+Traces: R-001, R-002, R-034, R-044, R-079, R-082, R-017
+Status: active
+
+## L-006 Vibe-to-Feel category mapping left in tagMutations.js
+
+Date: 2026-12-15
+Stage: trim
+Type: PROPOSAL
+What: matchesSongTagFilters (app/src/tagMutations.js:49) still maps a selected category "Vibe" to "Feel". No source emits a Vibe filter category, but offlineFilters.test.js:34,57,64 and tagMutations.test.js:84,88 pass one, so removing the mapping means editing acceptance tests.
+Why: The trim rules forbid editing tests outside an approved finding (TE4); T-017 covered the hooks.js copy only.
+Basis: ACTUAL
+Evidence: `grep "category: 'Vibe'" app/test/unit` finds those five lines; getTags and buildCachedTagOptions emit only Genre, Feel and Era.
+Traces: T-017, R-002
+Status: open

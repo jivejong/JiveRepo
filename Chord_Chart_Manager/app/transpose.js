@@ -20,7 +20,7 @@ const FLAT_KEYS = new Set([
   "Dm", "Gm", "Cm", "Fm", "Bbm", "Ebm", "Abm",
 ]);
 
-export function prefersFlats(key) {
+function prefersFlats(key) {
   if (!key) return false;
   const norm = key.trim().replace(/^[a-g]/, (c) => c.toUpperCase());
   return FLAT_KEYS.has(norm);
@@ -59,7 +59,7 @@ export function transposeChord(symbol, semitones, targetKey) {
   return out;
 }
 
-export function semitonesBetween(fromKey, toKey) {
+function semitonesBetween(fromKey, toKey) {
   const norm = (k) => k.trim().replace(/^[a-g]/, (c) => c.toUpperCase()).replace(/m$/, "");
   const from = NOTE_TO_PC[norm(fromKey)];
   const to = NOTE_TO_PC[norm(toKey)];
@@ -105,7 +105,7 @@ export function keyDelta(fromKey, toKey) {
 const CANON_MAJOR = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const CANON_MINOR = ["Cm", "C#m", "Dm", "Ebm", "Em", "Fm", "F#m", "Gm", "G#m", "Am", "Bbm", "Bm"];
 
-export function canonicalKey(pc, isMinor) {
+function canonicalKey(pc, isMinor) {
   pc = ((pc % 12) + 12) % 12;
   return (isMinor ? CANON_MINOR : CANON_MAJOR)[pc];
 }

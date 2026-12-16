@@ -34,22 +34,16 @@ export function eraForYear(year) {
   return Number.isInteger(value) ? `${Math.floor(value / 10) * 10}s` : null;
 }
 
-export function matchesSongTagFilters(song, selected = [], legacyNames = []) {
+export function matchesSongTagFilters(song, selected = []) {
   const have = new Set();
-  const names = new Set();
   for (const genre of song.genres || []) {
-    const name = String(genre.name || genre).toLocaleLowerCase();
-    have.add(`Genre:${name}`); names.add(name);
+    have.add(`Genre:${String(genre.name || genre).toLocaleLowerCase()}`);
   }
   for (const vibe of song.vibes || []) {
-    const name = String(vibe).toLocaleLowerCase();
-    have.add(`Feel:${name}`); names.add(name);
+    have.add(`Feel:${String(vibe).toLocaleLowerCase()}`);
   }
   const era = eraForYear(song.release_year);
-  if (era) {
-    const name = era.toLocaleLowerCase();
-    have.add(`Era:${name}`); names.add(name);
-  }
+  if (era) have.add(`Era:${era.toLocaleLowerCase()}`);
   const byCategory = new Map();
   for (const tag of selected) {
     const category = tag.category === 'Vibe' ? 'Feel' : tag.category;
@@ -59,8 +53,7 @@ export function matchesSongTagFilters(song, selected = [], legacyNames = []) {
   // A selected category matches any one of its selected values; distinct
   // categories still combine with AND. This mirrors the online SQL filters.
   return [...byCategory].every(([category, values]) =>
-    values.some(name => have.has(`${category}:${name}`)))
-    && legacyNames.every(name => names.has(name.toLocaleLowerCase()));
+    values.some(name => have.has(`${category}:${name}`)));
 }
 
 // Build the list view from an unfiltered server snapshot plus only local rows
@@ -80,9 +73,7 @@ export function mergePendingSongProjections(serverSongs = [], cachedSongs = []) 
 }
 
 export function filterSongList(songs = [], filters = {}) {
-  const text = String(filters.q ?? filters.query ?? '').trim().toLocaleLowerCase();
-  const legacyNames = (typeof filters.tags === 'string' ? filters.tags.split(',') : (filters.tags || []))
-    .map(tag => String(tag).trim().toLocaleLowerCase()).filter(Boolean);
+  const text = String(filters.q ?? '').trim().toLocaleLowerCase();
   const selected = filters.tag_filters
     ? (typeof filters.tag_filters === 'string' ? JSON.parse(filters.tag_filters) : filters.tag_filters)
     : [];
@@ -90,7 +81,7 @@ export function filterSongList(songs = [], filters = {}) {
     if (song?._sync?.operation === 'delete') return false;
     if (text && !String(song.title || '').toLocaleLowerCase().includes(text)
         && !String(song.artist || '').toLocaleLowerCase().includes(text)) return false;
-    return matchesSongTagFilters(song, selected, legacyNames);
+    return matchesSongTagFilters(song, selected);
   });
 }
 

@@ -4,11 +4,6 @@
  * All API calls to the Express server.
  * Centralised here so the server URL is in one place,
  * and offline detection is handled consistently.
- *
- * NOTE for Claude Code:
- *   Set VITE_API_URL in .env.local:
- *     VITE_API_URL=http://192.168.1.X:3001   ← your server's LAN IP
- *   The tablet needs to reach this address over wifi.
  */
 
 // Relative by default so the app works same-origin behind HTTPS (Caddy /

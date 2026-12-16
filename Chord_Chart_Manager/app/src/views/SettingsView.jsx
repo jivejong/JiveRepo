@@ -167,22 +167,6 @@ export default function SettingsView({
             </div>
           </div>
         )}
-
-        {/* Server config reminder */}
-        <div style={{ marginBottom: 24 }}>
-          <div className="form-label" style={{ marginBottom: 12 }}>Server</div>
-          <div style={{
-            background: 'var(--bg-raised)', borderRadius: 'var(--radius)',
-            border: '1px solid var(--border)', padding: '12px 16px',
-            fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6,
-          }}>
-            Set <code style={{ color: 'var(--text-chord)', fontFamily: 'var(--font-chord)' }}>
-              VITE_API_URL
-            </code> in <code style={{ color: 'var(--text-chord)', fontFamily: 'var(--font-chord)' }}>
-              .env.local
-            </code> to your server's LAN IP address so the tablet can reach it over wifi.
-          </div>
-        </div>
       </div>
     </div>
   );
