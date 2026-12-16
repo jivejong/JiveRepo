@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEMPEST OF BUGS — Neon Vector Call-Stack Defense (Console of Cringe #09)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #05070c;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #04060b;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #05070e;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .spinner-cluster {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pad-key {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 13px;
+            padding: 12px 16px;
+            background: #22293b;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .deck-legend {
+            font-size: 10.5px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 340px;
+        }
+
+        .action-cluster {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .big-arcade-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11.5px;
+            padding: 13px 16px;
+            border-radius: 999px;
+            border: 4px solid #fff;
+            cursor: pointer;
+            text-shadow: 1px 1px 0 #000;
+            box-shadow: 0 5px 0 #000;
+            transition: transform 0.05s;
+        }
+
+        .big-arcade-btn:active, .big-arcade-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        .btn-fire {
+            background: radial-gradient(circle at 35% 35%, #3cbcfc, #0A66C2);
+            color: #fff;
+        }
+
+        .btn-zapper {
+            background: radial-gradient(circle at 35% 35%, #f8d820, #b88a00);
+            color: #000;
+            text-shadow: none;
+        }
+
+        /* End-of-Run LinkedIn Call-Stack Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>TEMPEST OF BUGS</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #09</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Call-Stack Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">CALL STACK CLEAN!</div>
+                    <div id="scBanner" class="status-banner win">
+                        ALL 3 VECTOR TUBES DEFENDED! ZERO UNHANDLED EXCEPTIONS!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>VECTOR SCORE: <span id="scScore" class="stat-val">0</span></div>
+                        <div>BUGS VAPORIZED: <span id="scKills" class="stat-val">0</span></div>
+                        <div>SPIKES CLEARED: <span id="scSpikes" class="stat-val">0</span></div>
+                        <div>GIT REVERTS USED: <span id="scZaps" class="stat-val">0</span></div>
+                        <div>TUBES CLEARED: <span id="scTubes" class="stat-val">0/3</span></div>
+                        <div>STACK STATUS: <span id="scStatus" class="stat-val">200 OK</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">NEXT TRACE [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Arcade Control Deck -->
+    <section class="arcade-deck" aria-label="Tempest of Bugs Vector Controls">
+        <div class="spinner-cluster">
+            <button id="btnLeft" class="pad-key" data-key="ArrowLeft">◄ CCW</button>
+            <button id="btnRight" class="pad-key" data-key="ArrowRight">CW ►</button>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">API RIM CLAW:</strong> [◄ / ►] OR [A / D] SPIN • [SPACE] FIRE</div>
+            <div><strong style="color:#f8d820">GIT REVERT [SHIFT / X]:</strong> 1x SUPERZAPPER BOARD WIPE!</div>
+            <div><strong style="color:#ff5954">STOP:</strong> RACE FLIPPERS • MEMORY TANKERS • SPIKERS!</div>
+        </div>
+
+        <div class="action-cluster">
+            <button id="btnZapper" class="big-arcade-btn btn-zapper">GIT REVERT<br>[SHIFT / X]</button>
+            <button id="btnFire" class="big-arcade-btn btn-fire">ASSERT BOLT<br>[SPACE]</button>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * TEMPEST OF BUGS — NEON VECTOR CALL-STACK DEFENSE
+         * Console of Cringe Cabinet #09 (1981 Tempest 3D Vector Tube Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // UI Elements
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const btnLeft = document.getElementById('btnLeft');
+        const btnRight = document.getElementById('btnRight');
+        const btnFire = document.getElementById('btnFire');
+        const btnZapper = document.getElementById('btnZapper');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT VECTOR WEB AUDIO SYNTHESIZER ---
+        class VectorAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'sawtooth', duration = 0.08, vol = 0.10, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.22, vol = 0.18) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxStart() {
+                const notes = [220, 277.18, 329.63, 440, 659.25];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.08, 0.12), i * 55));
+            }
+
+            sfxStep() {
+                this.playTone(320, 'triangle', 0.03, 0.07, 460);
+            }
+
+            sfxLaser() {
+                this.playTone(960, 'sawtooth', 0.06, 0.09, 210);
+            }
+
+            sfxBugZap() {
+                this.playNoise(0.09, 0.15);
+                this.playTone(580, 'square', 0.09, 0.12, 130);
+            }
+
+            sfxTankerSplit() {
+                this.playTone(340, 'square', 0.11, 0.14, 680);
+            }
+
+            sfxFlipperStep() {
+                this.playTone(175, 'triangle', 0.04, 0.06, 135);
+            }
+
+            sfxSuperzapper() {
+                this.playNoise(0.45, 0.26);
+                const notes = [1174.66, 880, 659.25, 440, 220];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.12, 0.16), i * 55));
+            }
+
+            sfxTubeWarp() {
+                const notes = [330, 440, 554.37, 659.25, 880, 1108.73];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.10, 0.14), i * 60));
+            }
+
+            sfxPlayerHit() {
+                this.playNoise(0.38, 0.25);
+                this.playTone(210, 'sawtooth', 0.42, 0.22, 38);
+            }
+        }
+
+        const audio = new VectorAudio();
+
+        // --- 3D VECTOR CALL-STACK TUBE GEOMETRY (16 LANES) ---
+        const LANES = 16;
+        const CENTER_X = 400;
+        const CENTER_Y = 266;
+
+        // 3 Distinct Tempest Web Shapes across the 3 Tubes!
+        const TUBE_SHAPES = [
+            {
+                name: 'REST API CIRCLE',
+                color: '#0A66C2',
+                rimColor: '#3cbcfc',
+                closed: true,
+                pointFn: (idx, total) => {
+                    const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
+                    return { x: Math.cos(ang), y: Math.sin(ang) };
+                }
+            },
+            {
+                name: 'MICROSERVICE STAR',
+                color: '#7c3aed',
+                rimColor: '#c05cff',
+                closed: true,
+                pointFn: (idx, total) => {
+                    const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
+                    const r = idx % 2 === 0 ? 1.06 : 0.78;
+                    return { x: Math.cos(ang) * r, y: Math.sin(ang) * r };
+                }
+            },
+            {
+                name: 'GRAPHQL INFINITY',
+                color: '#059669',
+                rimColor: '#00d26a',
+                closed: true,
+                pointFn: (idx, total) => {
+                    const ang = (idx / total) * Math.PI * 2 - Math.PI / 2;
+                    const rx = 1.18 + Math.cos(ang * 2) * 0.14;
+                    const ry = 0.88 - Math.cos(ang * 2) * 0.12;
+                    return { x: Math.cos(ang) * rx, y: Math.sin(ang) * ry };
+                }
+            }
+        ];
+
+        // Project depth z in [0..1] (0 = Core DB Pit at center, 1 = Outer API Rim)
+        function projectTubeVertex(shape, vertexIdx, z) {
+            const pt = shape.pointFn(vertexIdx % LANES, LANES);
+            // Perspective scaling from inner pit (0.20) to outer rim (1.0)
+            const scale = 0.20 + Math.pow(z, 1.25) * 0.80;
+            const rx = 250 * scale;
+            const ry = 192 * scale;
+            return {
+                x: CENTER_X + pt.x * rx,
+                y: CENTER_Y + pt.y * ry
+            };
+        }
+
+        function projectLanePoint(shape, laneIdx, z) {
+            const v0 = projectTubeVertex(shape, laneIdx, z);
+            const v1 = projectTubeVertex(shape, (laneIdx + 1) % LANES, z);
+            return {
+                x: (v0.x + v1.x) * 0.5,
+                y: (v0.y + v1.y) * 0.5
+            };
+        }
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'TUBE_WARP' | 'GAME_OVER'
+            tube: 1,
+            maxTubes: 3,
+            score: 0,
+            lives: 3,
+            matchTimeRemaining: 55.0, // Fast 55-second vector call-stack sprint!
+            warpTimer: 0,
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+
+            // Telemetry for LinkedIn Scorecard
+            bugsVaporized: 0,
+            spikesCleared: 0,
+            gitRevertsUsed: 0,
+            tubesCleared: 0,
+
+            // API Gateway Claw (Player on Outer Rim z = 1.0)
+            player: {
+                lane: 8, // Bottom center lane
+                moveAccum: 0,
+                fireCooldown: 0,
+                invulnTimer: 0,
+                zapperAvailable: true // 1x Git Revert Superzapper per Tube!
+            },
+
+            // Entities
+            bolts: [],       // Player Assertion Bolts traveling z: 1.0 -> 0.0
+            enemies: [],     // 'FLIPPER' (Race Condition), 'TANKER' (Memory Leak), 'SPIKER' (Regression)
+            laneSpikes: new Float32Array(LANES), // Spike length z in [0..0.85] growing from Core DB pit!
+            enemiesToSpawn: 0,
+            spawnTimer: 0,
+            particles: [],
+            popups: []
+        };
+
+        // --- TUBE INITIALIZATION ---
+        function startTube(tubeNum) {
+            state.tube = tubeNum;
+            state.phase = 'PLAYING';
+            state.bolts = [];
+            state.enemies = [];
+            state.laneSpikes.fill(0);
+
+            const p = state.player;
+            p.lane = 8;
+            p.moveAccum = 0;
+            p.fireCooldown = 0;
+            p.invulnTimer = 1.3;
+            p.zapperAvailable = true;
+
+            state.enemiesToSpawn = 12 + tubeNum * 5; // 17, 22, 27 bugs per tube
+            state.spawnTimer = 0.4;
+        }
+
+        function startNewGame() {
+            audio.init();
+            audio.sfxStart();
+            scorecardOverlay.classList.remove('active');
+
+            state.score = 0;
+            state.lives = 3;
+            state.matchTimeRemaining = 55.0;
+            state.bugsVaporized = 0;
+            state.spikesCleared = 0;
+            state.gitRevertsUsed = 0;
+            state.tubesCleared = 0;
+            state.particles = [];
+            state.popups = [];
+
+            for (const k in keys) keys[k] = false;
+            startTube(1);
+        }
+
+        function spawnCallStackBug() {
+            if (state.enemiesToSpawn <= 0) return;
+            state.enemiesToSpawn--;
+
+            const lane = Math.floor(Math.random() * LANES);
+            const roll = Math.random();
+            let type = 'FLIPPER';
+            let speed = 0.24 + state.tube * 0.04;
+            let color = '#ff5954';
+            let pts = 150;
+
+            if (roll < 0.26) {
+                type = 'TANKER'; // Memory Leak Tanker -> Splits into 2 Race Condition Flippers when shot!
+                speed = 0.19 + state.tube * 0.03;
+                color = '#c05cff';
+                pts = 200;
+            } else if (roll < 0.48 && state.tube >= 2) {
+                type = 'SPIKER'; // Regression Spiker -> Leaves a green spike line in the lane!
+                speed = 0.22 + state.tube * 0.03;
+                color = '#00d26a';
+                pts = 100;
+            }
+
+            state.enemies.push({
+                type,
+                lane,
+                z: 0.02, // Emerges from Core DB pit at center!
+                speed,
+                color,
+                pts,
+                flipTimer: 0.9 + Math.random() * 0.8,
+                flipDir: Math.random() < 0.5 ? 1 : -1,
+                rimPatrolTimer: 0
+            });
+        }
+
+        // --- INPUT HANDLING (SPINNER STEPPING + FIRE + GIT REVERT SUPERZAPPER) ---
+        const keys = {};
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            highlightDeck(e.code, true);
+
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                scorecardOverlay.classList.remove('active');
+                startNewGame();
+                return;
+            }
+
+            if (!e.repeat && state.phase === 'PLAYING') {
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                    stepClaw(1);
+                } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                    stepClaw(-1);
+                } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX' || e.code === 'KeyZ') {
+                    triggerGitRevertSuperzapper();
+                }
+            }
+
+            keys[e.code] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            highlightDeck(e.code, false);
+        });
+
+        window.addEventListener('blur', () => {
+            for (const k in keys) keys[k] = false;
+            document.querySelectorAll('.pad-key, .big-arcade-btn').forEach((el) => el.classList.remove('pressed'));
+        });
+
+        function highlightDeck(code, active) {
+            if (code === 'ArrowLeft' || code === 'KeyA') btnLeft.classList.toggle('pressed', active);
+            if (code === 'ArrowRight' || code === 'KeyD') btnRight.classList.toggle('pressed', active);
+            if (code === 'Space') btnFire.classList.toggle('pressed', active);
+            if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX') btnZapper.classList.toggle('pressed', active);
+        }
+
+        btnLeft.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            stepClaw(1);
+            keys['ArrowLeft'] = true;
+        });
+        btnLeft.addEventListener('mouseup', () => { keys['ArrowLeft'] = false; });
+        btnLeft.addEventListener('mouseleave', () => { keys['ArrowLeft'] = false; });
+        btnLeft.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            stepClaw(1);
+            keys['ArrowLeft'] = true;
+        }, { passive: false });
+        btnLeft.addEventListener('touchend', (e) => { e.preventDefault(); keys['ArrowLeft'] = false; }, { passive: false });
+
+        btnRight.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            stepClaw(-1);
+            keys['ArrowRight'] = true;
+        });
+        btnRight.addEventListener('mouseup', () => { keys['ArrowRight'] = false; });
+        btnRight.addEventListener('mouseleave', () => { keys['ArrowRight'] = false; });
+        btnRight.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            stepClaw(-1);
+            keys['ArrowRight'] = true;
+        }, { passive: false });
+        btnRight.addEventListener('touchend', (e) => { e.preventDefault(); keys['ArrowRight'] = false; }, { passive: false });
+
+        btnFire.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            keys['Space'] = true;
+        });
+        btnFire.addEventListener('mouseup', () => { keys['Space'] = false; });
+        btnFire.addEventListener('mouseleave', () => { keys['Space'] = false; });
+        btnFire.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            keys['Space'] = true;
+        }, { passive: false });
+        btnFire.addEventListener('touchend', (e) => { e.preventDefault(); keys['Space'] = false; }, { passive: false });
+
+        btnZapper.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            triggerGitRevertSuperzapper();
+        });
+        btnZapper.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            triggerGitRevertSuperzapper();
+        }, { passive: false });
+
+        canvas.addEventListener('mousedown', () => {
+            audio.init();
+            if (state.phase === 'TITLE') startNewGame();
+        });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const shareText =
+`TEMPEST OF BUGS ⚡🌀 (Console of Cringe #09)
+🏆 Vector Score: ${state.score.toLocaleString()}
+💥 Call-Stack Bugs Vaporized: ${state.bugsVaporized}
+🟩 Regression Spikes Cleared: ${state.spikesCleared}
+⏪ Git Revert Superzappers: ${state.gitRevertsUsed}
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR VECTOR TRACE ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxTubeWarp();
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- PLAYER ACTIONS & EFFECTS ---
+        function stepClaw(dir) {
+            if (state.phase !== 'PLAYING') return;
+            state.player.lane = (state.player.lane + dir + LANES) % LANES;
+            audio.sfxStep();
+        }
+
+        function fireAssertionBolt() {
+            const p = state.player;
+            if (p.fireCooldown > 0) return;
+            p.fireCooldown = 0.11;
+            audio.sfxLaser();
+            state.bolts.push({
+                lane: p.lane,
+                z: 0.96,
+                vz: -1.75 // Travels rapidly down the call-stack toward Core DB pit (z=0)
+            });
+        }
+
+        function triggerGitRevertSuperzapper() {
+            if (state.phase !== 'PLAYING') return;
+            const p = state.player;
+            if (!p.zapperAvailable) {
+                spawnPopup(400, 120, 'GIT REVERT ALREADY USED THIS TUBE!', '#ff5954');
+                return;
+            }
+
+            p.zapperAvailable = false;
+            state.gitRevertsUsed++;
+            state.screenShake = 22;
+            audio.sfxSuperzapper();
+
+            const shape = TUBE_SHAPES[(state.tube - 1) % TUBE_SHAPES.length];
+            let zapped = 0;
+            state.enemies.forEach((en) => {
+                const pos = projectLanePoint(shape, en.lane, en.z);
+                spawnSparks(pos.x, pos.y, en.color, 8);
+                zapped++;
+            });
+            state.bugsVaporized += zapped;
+            state.score += zapped * 100;
+            state.enemies = [];
+
+            spawnPopup(400, 140, `GIT REVERT --HARD! (${zapped} BUGS WIPED)`, '#f8d820');
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(110, Math.min(LOGICAL_W - 110, x)),
+                y: Math.max(76, Math.min(LOGICAL_H - 35, y)),
+                text,
+                color,
+                life: 1.05
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 190;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        function damageApiClaw(reason) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+
+            audio.sfxPlayerHit();
+            state.screenShake = 20;
+            state.lives--;
+            const shape = TUBE_SHAPES[(state.tube - 1) % TUBE_SHAPES.length];
+            const pos = projectLanePoint(shape, p.lane, 1.0);
+            spawnSparks(pos.x, pos.y, '#e52521', 22);
+            spawnPopup(400, 150, reason, '#ff5954');
+
+            // Clear enemies hugging the outer rim so player recovers fairly
+            state.enemies = state.enemies.filter((e) => e.z < 0.72);
+
+            if (state.lives <= 0) {
+                endGame(false, 'CRASH');
+            } else {
+                p.invulnTimer = 2.0;
+            }
+        }
+
+        function endGame(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                scHeader.textContent = 'CALL STACK CLEAN!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = 'ALL 3 VECTOR TUBES DEFENDED! ZERO UNHANDLED EXCEPTIONS!';
+                document.getElementById('scStatus').textContent = '200 OK';
+            } else {
+                scHeader.textContent = reason === 'TIME' ? '55s TIMEOUT!' : 'STACK OVERFLOW!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? 'THE VECTOR CALL STACK EXCEEDED THE 55-SECOND SLA!'
+                    : 'RACE CONDITIONS BREACHED THE OUTER API GATEWAY RIM!';
+                document.getElementById('scStatus').textContent = '500 ERROR';
+            }
+
+            document.getElementById('scScore').textContent = state.score.toLocaleString();
+            document.getElementById('scKills').textContent = state.bugsVaporized;
+            document.getElementById('scSpikes').textContent = state.spikesCleared;
+            document.getElementById('scZaps').textContent = state.gitRevertsUsed;
+            document.getElementById('scTubes').textContent = `${state.tubesCleared}/${state.maxTubes}`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- SIMULATION STEP ---
+        function updatePlaying(dt) {
+            const p = state.player;
+            const shape = TUBE_SHAPES[(state.tube - 1) % TUBE_SHAPES.length];
+
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                endGame(state.tubesCleared >= 1, 'TIME');
+                return;
+            }
+
+            if (p.fireCooldown > 0) p.fireCooldown -= dt;
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+
+            // Continuous Spinner Rotation when holding Left/Right
+            let spinDir = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) spinDir = 1;
+            else if (keys['ArrowRight'] || keys['KeyD']) spinDir = -1;
+
+            if (spinDir !== 0) {
+                p.moveAccum += dt * 13.5;
+                while (p.moveAccum >= 1) {
+                    p.moveAccum -= 1;
+                    stepClaw(spinDir);
+                }
+            } else {
+                p.moveAccum = 0;
+            }
+
+            if (keys['Space']) {
+                fireAssertionBolt();
+            }
+
+            // Spawn Call-Stack Bugs from Core DB Pit
+            if (state.enemiesToSpawn > 0) {
+                state.spawnTimer -= dt;
+                if (state.spawnTimer <= 0) {
+                    state.spawnTimer = Math.max(0.75, 1.35 - state.tube * 0.18);
+                    spawnCallStackBug();
+                }
+            }
+
+            // Update Player Assertion Bolts
+            for (let i = state.bolts.length - 1; i >= 0; i--) {
+                const b = state.bolts[i];
+                const prevZ = b.z;
+                b.z += b.vz * dt;
+
+                if (b.z <= 0.02) {
+                    state.bolts.splice(i, 1);
+                    continue;
+                }
+
+                let consumed = false;
+
+                // 1. Check Enemy Hit in Same Lane
+                for (let j = state.enemies.length - 1; j >= 0; j--) {
+                    const en = state.enemies[j];
+                    if (en.lane === b.lane && Math.abs(en.z - b.z) < 0.09) {
+                        const pos = projectLanePoint(shape, en.lane, en.z);
+                        state.bugsVaporized++;
+                        state.score += en.pts;
+                        spawnSparks(pos.x, pos.y, en.color, 10);
+
+                        // Memory Leak Tanker splits into 2 Race Condition Flippers in adjacent lanes!
+                        if (en.type === 'TANKER') {
+                            audio.sfxTankerSplit();
+                            spawnPopup(pos.x, pos.y - 10, 'MEMORY LEAK SPLIT!', '#c05cff');
+                            [-1, 1].forEach((offset) => {
+                                state.enemies.push({
+                                    type: 'FLIPPER',
+                                    lane: (en.lane + offset + LANES) % LANES,
+                                    z: en.z,
+                                    speed: en.speed * 1.3,
+                                    color: '#ff5954',
+                                    pts: 150,
+                                    flipTimer: 0.7,
+                                    flipDir: offset,
+                                    rimPatrolTimer: 0
+                                });
+                            });
+                        } else {
+                            audio.sfxBugZap();
+                        }
+
+                        state.enemies.splice(j, 1);
+                        consumed = true;
+                        break;
+                    }
+                }
+                if (consumed) {
+                    state.bolts.splice(i, 1);
+                    continue;
+                }
+
+                // 2. Check Regression Spike Hit in Same Lane (Chips down green spike lines!)
+                const spikeZ = state.laneSpikes[b.lane];
+                if (spikeZ > 0 && b.z <= spikeZ && prevZ >= spikeZ - 0.1) {
+                    state.laneSpikes[b.lane] = Math.max(0, spikeZ - 0.16);
+                    state.score += 50;
+                    if (state.laneSpikes[b.lane] === 0) state.spikesCleared++;
+                    const pos = projectLanePoint(shape, b.lane, spikeZ);
+                    spawnSparks(pos.x, pos.y, '#00d26a', 5);
+                    audio.sfxStep();
+                    state.bolts.splice(i, 1);
+                }
+            }
+
+            // Update Call-Stack Enemies
+            for (let i = state.enemies.length - 1; i >= 0; i--) {
+                const en = state.enemies[i];
+
+                if (en.z < 1.0) {
+                    en.z = Math.min(1.0, en.z + en.speed * dt);
+
+                    // Regression Spiker leaves a growing green spike line behind it
+                    if (en.type === 'SPIKER' && en.z <= 0.82 && en.z > state.laneSpikes[en.lane]) {
+                        state.laneSpikes[en.lane] = en.z;
+                    }
+
+                    // Race Condition Flipper flips into adjacent lanes mid-climb!
+                    if (en.type === 'FLIPPER') {
+                        en.flipTimer -= dt;
+                        if (en.flipTimer <= 0) {
+                            en.flipTimer = Math.max(0.65, 1.25 - state.tube * 0.15);
+                            en.lane = (en.lane + en.flipDir + LANES) % LANES;
+                            audio.sfxFlipperStep();
+                        }
+                    }
+                } else {
+                    // Reached Outer API Rim (z === 1.0): patrols toward Player's lane!
+                    en.rimPatrolTimer -= dt;
+                    if (en.rimPatrolTimer <= 0) {
+                        en.rimPatrolTimer = 0.34;
+                        const diff = (p.lane - en.lane + LANES) % LANES;
+                        const step = diff === 0 ? 0 : (diff <= LANES / 2 ? 1 : -1);
+                        en.lane = (en.lane + step + LANES) % LANES;
+                        audio.sfxFlipperStep();
+                    }
+                }
+
+                // Check Player Collision on Outer Rim
+                if (en.z >= 0.93 && en.lane === p.lane) {
+                    state.enemies.splice(i, 1);
+                    damageApiClaw(`UNHANDLED ${en.type} AT RIM!`);
+                    return;
+                }
+            }
+
+            // Update Particles & Popups
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 24 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+
+            // Tube Clear Check: All bugs spawned & vaporized!
+            if (state.enemiesToSpawn === 0 && state.enemies.length === 0) {
+                state.tubesCleared++;
+                const tubeBonus = state.tube * 1500;
+                state.score += tubeBonus;
+                audio.sfxTubeWarp();
+                spawnPopup(400, 150, `TUBE ${state.tube} CLEAN! +${tubeBonus}`, '#00d26a');
+
+                if (state.tube >= state.maxTubes) {
+                    endGame(true, 'CLEAN');
+                } else {
+                    state.phase = 'TUBE_WARP';
+                    state.warpTimer = 1.65;
+                }
+            }
+        }
+
+        // --- RENDERING (CRISP 1981 COLOR VECTOR WIREFRAME) ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#080b14';
+            ctx.fillRect(0, 0, LOGICAL_W, 48);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 46, LOGICAL_W, 3);
+
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`SCORE: ${state.score.toLocaleString()}`, 20, 20);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`CLAWS: ${'♦ '.repeat(Math.max(0, state.lives))}`, 20, 38);
+
+            // Center 55s Vector Clock
+            ctx.textAlign = 'center';
+            const urgent = state.matchTimeRemaining <= 10.0;
+            ctx.fillStyle = urgent ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 22);
+
+            const shape = TUBE_SHAPES[(state.tube - 1) % TUBE_SHAPES.length];
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText(`TUBE ${state.tube}/${state.maxTubes}: ${shape.name}`, 400, 38);
+
+            // Right Telemetry (Git Revert Superzapper & Remaining Bugs)
+            ctx.textAlign = 'right';
+            ctx.fillStyle = state.player.zapperAvailable ? '#00d26a' : '#64748b';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(state.player.zapperAvailable ? 'GIT REVERT: READY' : 'GIT REVERT: USED', LOGICAL_W - 20, 20);
+
+            const rem = state.enemiesToSpawn + state.enemies.length;
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText(`STACK BUGS: ${rem}`, LOGICAL_W - 20, 38);
+        }
+
+        function drawVectorTube() {
+            const shape = TUBE_SHAPES[(state.tube - 1) % TUBE_SHAPES.length];
+            const p = state.player;
+
+            // Deep Space Vector Void
+            ctx.fillStyle = '#05070e';
+            ctx.fillRect(0, 49, LOGICAL_W, LOGICAL_H - 49);
+
+            // 1. Draw Depth Rings (Core DB Pit z=0.0, Mid Stack z=0.5, Outer API Rim z=1.0)
+            [0.0, 0.35, 0.70, 1.0].forEach((zVal) => {
+                ctx.strokeStyle = zVal === 1.0 ? shape.rimColor : shape.color;
+                ctx.lineWidth = zVal === 1.0 ? 3 : 1.2;
+                ctx.beginPath();
+                for (let i = 0; i <= LANES; i++) {
+                    const pt = projectTubeVertex(shape, i, zVal);
+                    if (i === 0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
+                }
+                ctx.stroke();
+            });
+
+            // 2. Draw 16 Radial Call-Stack Lane Rails (Highlighting Player's Active Lane!)
+            for (let i = 0; i < LANES; i++) {
+                const inner = projectTubeVertex(shape, i, 0.0);
+                const outer = projectTubeVertex(shape, i, 1.0);
+                const isPlayerEdge = (i === p.lane || i === (p.lane + 1) % LANES);
+
+                ctx.strokeStyle = isPlayerEdge ? '#f8d820' : shape.color;
+                ctx.lineWidth = isPlayerEdge ? 2.5 : 1.4;
+                ctx.beginPath();
+                ctx.moveTo(inner.x, inner.y);
+                ctx.lineTo(outer.x, outer.y);
+                ctx.stroke();
+            }
+
+            // Core DB Pit Label at Center
+            ctx.font = 'bold 9px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('CORE DB', CENTER_X, CENTER_Y + 3);
+
+            // 3. Draw Regression Spike Lines in Lanes
+            for (let lane = 0; lane < LANES; lane++) {
+                const sz = state.laneSpikes[lane];
+                if (sz > 0) {
+                    const base = projectLanePoint(shape, lane, 0.0);
+                    const tip = projectLanePoint(shape, lane, sz);
+                    ctx.strokeStyle = '#00d26a';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(base.x, base.y);
+                    ctx.lineTo(tip.x, tip.y);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(tip.x - 2, tip.y - 2, 4, 4);
+                }
+            }
+
+            // 4. Draw Player Assertion Bolts
+            state.bolts.forEach((b) => {
+                const head = projectLanePoint(shape, b.lane, b.z);
+                const tail = projectLanePoint(shape, b.lane, Math.min(1.0, b.z + 0.08));
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(tail.x, tail.y);
+                ctx.lineTo(head.x, head.y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(head.x, head.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 5. Draw Call-Stack Enemies (Scaled by Perspective z!)
+            state.enemies.forEach((en) => {
+                const pos = projectLanePoint(shape, en.lane, en.z);
+                const size = 5 + en.z * 11;
+
+                ctx.save();
+                ctx.translate(pos.x, pos.y);
+
+                if (en.type === 'FLIPPER') {
+                    // Classic Tempest Bowtie Flipper Vector
+                    ctx.rotate(Math.sin(state.globalTimer * 10 + en.lane) * 0.4);
+                    ctx.strokeStyle = '#ff5954';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-size, -size * 0.6);
+                    ctx.lineTo(size, size * 0.6);
+                    ctx.lineTo(size, -size * 0.6);
+                    ctx.lineTo(-size, size * 0.6);
+                    ctx.closePath();
+                    ctx.stroke();
+                } else if (en.type === 'TANKER') {
+                    // Purple Memory Leak Diamond Tanker
+                    ctx.rotate(state.globalTimer * 3);
+                    ctx.strokeStyle = '#c05cff';
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(-size * 0.85, -size * 0.85, size * 1.7, size * 1.7);
+                    ctx.fillStyle = '#f8d820';
+                    ctx.fillRect(-3, -3, 6, 6);
+                } else if (en.type === 'SPIKER') {
+                    // Green Spiral Regression Spiker
+                    ctx.rotate(state.globalTimer * 8);
+                    ctx.strokeStyle = '#00d26a';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -size);
+                    ctx.lineTo(size, 0);
+                    ctx.lineTo(0, size);
+                    ctx.lineTo(-size, 0);
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            });
+
+            // 6. Draw API Gateway Claw (Player on Outer Rim)
+            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 22) % 2 === 0)) {
+                const v0 = projectTubeVertex(shape, p.lane, 1.0);
+                const v1 = projectTubeVertex(shape, (p.lane + 1) % LANES, 1.0);
+                const mid = projectLanePoint(shape, p.lane, 1.0);
+                const inward = projectLanePoint(shape, p.lane, 0.88);
+
+                // Classic Yellow Vector Claw Straddling the Outer Lane Segment
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(v0.x, v0.y);
+                ctx.lineTo(inward.x, inward.y);
+                ctx.lineTo(v1.x, v1.y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#3cbcfc';
+                ctx.beginPath();
+                ctx.arc(mid.x, mid.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Particles & Popups
+            state.particles.forEach((pt) => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+            });
+
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 12px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            ctx.fillStyle = '#05070e';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // Animated Background Vector Web
+            const previewShape = TUBE_SHAPES[Math.floor(state.globalTimer * 0.5) % TUBE_SHAPES.length];
+            [0.15, 0.45, 0.75, 1.0].forEach((z) => {
+                ctx.strokeStyle = 'rgba(10, 102, 194, 0.32)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                for (let i = 0; i <= LANES; i++) {
+                    const pt = projectTubeVertex(previewShape, i, z);
+                    if (i === 0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
+                }
+                ctx.stroke();
+            });
+
+            ctx.fillStyle = 'rgba(10, 15, 29, 0.92)';
+            ctx.fillRect(60, 28, 680, 100);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 28, 680, 100);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('TEMPEST OF BUGS', 400, 72);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('NEON 3D VECTOR CALL-STACK DEFENSE (API RIM -> CORE DB)', 400, 106);
+
+            // Briefing Box
+            ctx.fillStyle = 'rgba(11, 16, 29, 0.94)';
+            ctx.fillRect(75, 152, 650, 240);
+            ctx.strokeStyle = '#c05cff';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(75, 152, 650, 240);
+
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('CONTROLS: [◄ / ►] OR [A / D] SPIN RIM • [SPACE] FIRE BOLTS', 400, 188);
+
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText('⋈ RACE CONDITION FLIPPERS (150 PTS): FLIP ACROSS CALL LANES', 400, 224);
+
+            ctx.fillStyle = '#c05cff';
+            ctx.fillText('◆ MEMORY LEAK TANKERS (200 PTS): SPLIT INTO 2 FLIPPERS ON HIT', 400, 258);
+
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('✦ REGRESSION SPIKERS (100 PTS): LEAVE SPIKE LINES IN LANES', 400, 292);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('⏪ PRESS [SHIFT / X] FOR 1x GIT REVERT SUPERZAPPER WIPE!', 400, 328);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('DEFEND ALL 3 VECTOR TUBES WITHIN THE 55-SECOND CLOCK!', 400, 366);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#00d26a';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText('PRESS SPACE OR CLICK TO ENTER CALL STACK', 400, 446);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            } else if (state.phase === 'TUBE_WARP') {
+                state.warpTimer -= dt;
+                if (state.warpTimer <= 0) {
+                    startTube(state.tube + 1);
+                }
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#04060b';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawVectorTube();
+
+                if (state.phase === 'TUBE_WARP') {
+                    ctx.fillStyle = 'rgba(6, 18, 12, 0.86)';
+                    ctx.fillRect(190, 208, 420, 88);
+                    ctx.strokeStyle = '#00d26a';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(190, 208, 420, 88);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#00d26a';
+                    ctx.font = 'bold 20px "Courier New", monospace';
+                    ctx.fillText(`TUBE ${state.tube} DEFENDED!`, 400, 246);
+                    ctx.fillStyle = '#f8d820';
+                    ctx.font = 'bold 13px "Courier New", monospace';
+                    ctx.fillText('WARPING TO NEXT CALL STACK...', 400, 276);
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMASH KPI — "BIG EQUITY! BIG EXITS!" (Console of Cringe #04)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #06080e;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #05070c;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #070a12;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Twin-Stick Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .stick-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stick-label {
+            font-size: 9px;
+            color: #9aa6c7;
+            letter-spacing: 0.5px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 40px);
+            grid-template-rows: repeat(2, 36px);
+            gap: 4px;
+        }
+
+        .pad-key {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 12px;
+            background: #22293b;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+        }
+
+        .pad-key.aim-key {
+            border-color: #e52521;
+            color: #ff8c89;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .pad-key.aim-key:active, .pad-key.aim-key.pressed {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        .deck-legend {
+            font-size: 10.5px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 350px;
+            text-align: center;
+        }
+
+        /* End-of-Run LinkedIn Game Show Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>SMASH KPI</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #04</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Game Show Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">IPO EXIT ACHIEVED!</div>
+                    <div id="scBanner" class="status-banner win">
+                        BIG EQUITY! BIG EXITS! MUTOID BOARD MEMBER DEFEATED!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>VALUATION SCORE: <span id="scScore" class="stat-val">$0M</span></div>
+                        <div>PRIZES GRABBED: <span id="scPrizes" class="stat-val">0</span></div>
+                        <div>REPLY-GUYS BLASTED: <span id="scKills" class="stat-val">0</span></div>
+                        <div>LINKEDIN VIEWERS: <span id="scViewers" class="stat-val">1.0M</span></div>
+                        <div>SHOW TIME: <span id="scTime" class="stat-val">0.0s</span></div>
+                        <div>EXIT STATUS: <span id="scStatus" class="stat-val">UNICORN</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">NEXT EPISODE [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Twin-Stick Arcade Control Deck -->
+    <section class="arcade-deck" aria-label="Smash KPI Twin-Stick Controls">
+        <div class="stick-group">
+            <span class="stick-label">LEFT STICK: MOVE [WASD]</span>
+            <div class="dpad-cluster">
+                <div></div>
+                <button class="pad-key" data-bind="KeyW">W</button>
+                <div></div>
+                <button class="pad-key" data-bind="KeyA">A</button>
+                <button class="pad-key" data-bind="KeyS">S</button>
+                <button class="pad-key" data-bind="KeyD">D</button>
+            </div>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">TWIN-STICK:</strong> [WASD] MOVE • [ARROWS / MOUSE] FIRE</div>
+            <div><strong style="color:#f8d820">GRAB LOOT:</strong> TERM SHEETS • H100s • PATAGONIA VESTS</div>
+            <div><strong style="color:#ff5954">4-DOOR ARENA:</strong> SURVIVE WAVES &amp; SMASH THE BOARD BOSS!</div>
+        </div>
+
+        <div class="stick-group">
+            <span class="stick-label" style="color:#ff8c89">RIGHT STICK: FIRE [ARROWS / MOUSE]</span>
+            <div class="dpad-cluster">
+                <div></div>
+                <button class="pad-key aim-key" data-bind="ArrowUp">▲</button>
+                <div></div>
+                <button class="pad-key aim-key" data-bind="ArrowLeft">◄</button>
+                <button class="pad-key aim-key" data-bind="ArrowDown">▼</button>
+                <button class="pad-key aim-key" data-bind="ArrowRight">►</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * SMASH KPI — "BIG EQUITY! BIG EXITS! I LOVE IT!"
+         * Console of Cringe Cabinet #04 (1990 Smash TV Arena Game-Show Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // Smash TV 4-Door Studio Arena Bounds
+        const ARENA = {
+            x: 56,
+            y: 62,
+            w: 688,
+            h: 404
+        };
+
+        // 4 Studio Doors (Top, Bottom, Left, Right)
+        const DOORS = [
+            { id: 'TOP', x: 400, y: ARENA.y, w: 96, h: 12, spawnX: 400, spawnY: ARENA.y + 18 },
+            { id: 'BOTTOM', x: 400, y: ARENA.y + ARENA.h, w: 96, h: 12, spawnX: 400, spawnY: ARENA.y + ARENA.h - 18 },
+            { id: 'LEFT', x: ARENA.x, y: 264, w: 12, h: 86, spawnX: ARENA.x + 18, spawnY: 264 },
+            { id: 'RIGHT', x: ARENA.x + ARENA.w, y: 264, w: 12, h: 86, spawnX: ARENA.x + ARENA.w - 18, spawnY: 264 }
+        ];
+
+        // UI Elements
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class SmashAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.08, vol = 0.10, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.16, vol = 0.16) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxShowStart() {
+                const notes = [330, 440, 554.37, 659.25, 880];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.09, 0.14), i * 55));
+            }
+
+            sfxFire(weapon) {
+                if (weapon === 'OKR_LASER') {
+                    this.playTone(980, 'sawtooth', 0.06, 0.09, 320);
+                } else if (weapon === 'SPREAD_10X') {
+                    this.playTone(620, 'square', 0.06, 0.09, 190);
+                } else {
+                    this.playTone(740, 'square', 0.05, 0.08, 260);
+                }
+            }
+
+            sfxPrizeGrab() {
+                this.playTone(587.33, 'triangle', 0.07, 0.15, 880);
+                setTimeout(() => this.playTone(1174.66, 'square', 0.11, 0.14), 55);
+            }
+
+            sfxWeaponUp() {
+                const notes = [440, 554.37, 659.25, 880];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.07, 0.14), i * 45));
+            }
+
+            sfxEnemyPop() {
+                this.playNoise(0.07, 0.12);
+                this.playTone(230, 'sawtooth', 0.07, 0.10, 80);
+            }
+
+            sfxBossHit() {
+                this.playNoise(0.09, 0.15);
+                this.playTone(140, 'square', 0.08, 0.14, 70);
+            }
+
+            sfxBossExplode() {
+                this.playNoise(0.55, 0.28);
+                const notes = [220, 330, 440, 554.37, 659.25, 880];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.14, 0.16), i * 70));
+            }
+
+            sfxPlayerHit() {
+                this.playNoise(0.32, 0.24);
+                this.playTone(200, 'sawtooth', 0.36, 0.22, 42);
+            }
+        }
+
+        const audio = new SmashAudio();
+
+        // --- GAME SHOW LOOT & WEAPON DEFINITIONS ---
+        const PRIZE_DEFS = [
+            { type: 'TERM_SHEET', label: 'TERM SHEET +$5M', pts: 500, color: '#00d26a', isWeapon: false },
+            { type: 'H100_GPU', label: 'NVIDIA H100 +$8M', pts: 800, color: '#3cbcfc', isWeapon: false },
+            { type: 'VEST', label: 'PATAGONIA VEST +$3M', pts: 300, color: '#f8d820', isWeapon: false },
+            { type: 'SPREAD_10X', label: '10X SPREAD-SHOT!', pts: 400, color: '#ff5954', isWeapon: true, weapon: 'SPREAD_10X' },
+            { type: 'OKR_LASER', label: 'OKR PIERCE LASER!', pts: 400, color: '#c05cff', isWeapon: true, weapon: 'OKR_LASER' }
+        ];
+
+        const HOST_QUOTES = [
+            'BIG EQUITY! BIG EXITS! I LOVE IT!',
+            'GOOD LUCK! YOU WILL NEED IT!',
+            'LIVE ON THE LINKEDIN FEED!',
+            'SMASH THOSE Q4 KPIs!',
+            'MUTOID BOARD MEMBER INBOUND!'
+        ];
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'BOSS_INTRO' | 'GAME_OVER'
+            stage: 1, // 1 = Door Wave 1, 2 = Door Wave 2, 3 = MUTOID BOARD MEMBER BOSS
+            score: 0, // Displayed as Valuation ($M)
+            lives: 3,
+            matchTimeRemaining: 55.0, // Fast 55-second game-show episode!
+            showElapsed: 0,
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+            hitStop: 0,
+
+            // Game Show Host Ticker
+            hostBanner: 'BIG EQUITY! BIG EXITS! I LOVE IT!',
+            hostBannerTimer: 3.0,
+            bossIntroTimer: 0,
+
+            // Telemetry for LinkedIn Scorecard
+            prizesGrabbed: 0,
+            replyGuysBlasted: 0,
+            viewersMillions: 1.0,
+            bossDefeated: false,
+
+            // Founder / PM Contestant
+            player: {
+                x: 400,
+                y: 264,
+                radius: 11,
+                speed: 225,
+                weapon: 'STANDARD', // 'STANDARD' | 'SPREAD_10X' | 'OKR_LASER'
+                weaponTimer: 0,
+                fireCooldown: 0,
+                invulnTimer: 0,
+                aimX: 1,
+                aimY: 0
+            },
+
+            // Entities
+            bolts: [],
+            enemyBolts: [],
+            enemies: [],
+            loot: [],
+            boss: null,
+            particles: [],
+            popups: [],
+
+            // 4-Door Spawn Scheduler
+            waveEnemiesRemaining: 0,
+            doorSpawnTimer: 0,
+            lootSpawnTimer: 2.2
+        };
+
+        // --- STAGE & BOSS SETUP ---
+        function startStage(stageNum) {
+            state.stage = stageNum;
+            state.enemyBolts = [];
+
+            if (stageNum === 1) {
+                state.phase = 'PLAYING';
+                state.waveEnemiesRemaining = 24;
+                state.doorSpawnTimer = 0.3;
+                triggerHostCallout('BIG EQUITY! BIG EXITS! I LOVE IT!');
+            } else if (stageNum === 2) {
+                state.phase = 'PLAYING';
+                state.waveEnemiesRemaining = 32;
+                state.doorSpawnTimer = 0.25;
+                triggerHostCallout('DOUBLE SYNERGY ROUND! GRAB THE LOOT!');
+            } else if (stageNum === 3) {
+                state.phase = 'BOSS_INTRO';
+                state.bossIntroTimer = 1.4;
+                triggerHostCallout('TOTAL CARNAGE! MUTOID BOARD MEMBER!');
+                state.boss = {
+                    x: 400,
+                    y: 145,
+                    vx: 125,
+                    vy: 55,
+                    radius: 34,
+                    hp: 95,
+                    maxHp: 95,
+                    fireTimer: 1.1,
+                    patternToggle: 0,
+                    hitFlash: 0
+                };
+            }
+        }
+
+        function triggerHostCallout(text) {
+            state.hostBanner = text;
+            state.hostBannerTimer = 2.6;
+        }
+
+        function startNewShow() {
+            audio.init();
+            audio.sfxShowStart();
+            scorecardOverlay.classList.remove('active');
+
+            state.score = 0;
+            state.lives = 3;
+            state.matchTimeRemaining = 55.0;
+            state.showElapsed = 0;
+            state.prizesGrabbed = 0;
+            state.replyGuysBlasted = 0;
+            state.viewersMillions = 1.0;
+            state.bossDefeated = false;
+
+            const p = state.player;
+            p.x = 400;
+            p.y = 280;
+            p.weapon = 'STANDARD';
+            p.weaponTimer = 0;
+            p.fireCooldown = 0;
+            p.invulnTimer = 1.4;
+
+            state.bolts = [];
+            state.enemyBolts = [];
+            state.enemies = [];
+            state.loot = [];
+            state.boss = null;
+            state.particles = [];
+            state.popups = [];
+            state.lootSpawnTimer = 1.4;
+
+            for (const k in keys) keys[k] = false;
+            mouse.down = false;
+
+            startStage(1);
+            // Drop immediate opening prizes on studio floor!
+            spawnStudioLoot();
+            spawnStudioLoot();
+        }
+
+        function spawnDoorBurst() {
+            if (state.waveEnemiesRemaining <= 0) return;
+            // Pick 2 active doors to flood contestants from
+            const shuffled = [...DOORS].sort(() => Math.random() - 0.5);
+            const activeDoors = shuffled.slice(0, 2);
+
+            activeDoors.forEach((door) => {
+                const count = Math.min(state.waveEnemiesRemaining, 2 + Math.floor(Math.random() * 2));
+                for (let i = 0; i < count; i++) {
+                    state.waveEnemiesRemaining--;
+                    const roll = Math.random();
+                    let type = 'REPLY_GUY';
+                    let hp = 1;
+                    let speed = 88 + state.stage * 14 + Math.random() * 22;
+                    let radius = 10;
+                    let color = '#ff5954';
+                    let pts = 100;
+
+                    if (roll < 0.28) {
+                        type = 'THOUGHT_LEADER';
+                        hp = 1;
+                        speed = 122 + state.stage * 12;
+                        color = '#c05cff';
+                        pts = 150;
+                    } else if (roll < 0.44) {
+                        type = 'MICROMANAGER';
+                        hp = 3;
+                        speed = 66 + state.stage * 8;
+                        radius = 14;
+                        color = '#f8d820';
+                        pts = 300;
+                    }
+
+                    state.enemies.push({
+                        type,
+                        x: door.spawnX + (Math.random() - 0.5) * 24,
+                        y: door.spawnY + (Math.random() - 0.5) * 24,
+                        hp,
+                        speed,
+                        radius,
+                        color,
+                        pts,
+                        wobble: Math.random() * 6.28
+                    });
+                }
+            });
+        }
+
+        function spawnStudioLoot() {
+            if (state.loot.length >= 6) return;
+            const tpl = PRIZE_DEFS[Math.floor(Math.random() * PRIZE_DEFS.length)];
+            const lx = ARENA.x + 70 + Math.random() * (ARENA.w - 140);
+            const ly = ARENA.y + 60 + Math.random() * (ARENA.h - 120);
+            state.loot.push({
+                ...tpl,
+                x: lx,
+                y: ly,
+                life: 11.0,
+                spin: Math.random() * 6.28
+            });
+        }
+
+        // --- INPUT HANDLING (TWIN-STICK: WASD MOVE + ARROWS OR MOUSE AIM/FIRE) ---
+        const keys = {};
+        const mouse = { x: 400, y: 264, down: false };
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+            highlightDeck(e.code, true);
+
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                startNewShow();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            highlightDeck(e.code, false);
+        });
+
+        window.addEventListener('blur', () => {
+            for (const k in keys) keys[k] = false;
+            mouse.down = false;
+            document.querySelectorAll('.pad-key').forEach((el) => el.classList.remove('pressed'));
+        });
+
+        function highlightDeck(code, active) {
+            const btn = document.querySelector(`.pad-key[data-bind="${code}"]`);
+            if (btn) btn.classList.toggle('pressed', active);
+        }
+
+        document.querySelectorAll('.pad-key').forEach((btn) => {
+            const code = btn.dataset.bind;
+            const down = (e) => {
+                e.preventDefault();
+                audio.init();
+                if (state.phase === 'TITLE') startNewShow();
+                keys[code] = true;
+                btn.classList.add('pressed');
+            };
+            const up = (e) => {
+                e.preventDefault();
+                keys[code] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('mousedown', down);
+            btn.addEventListener('mouseup', up);
+            btn.addEventListener('mouseleave', up);
+            btn.addEventListener('touchstart', down, { passive: false });
+            btn.addEventListener('touchend', up, { passive: false });
+        });
+
+        function updateMouseCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = (clientX - rect.left) * (LOGICAL_W / rect.width);
+            mouse.y = (clientY - rect.top) * (LOGICAL_H / rect.height);
+        }
+
+        canvas.addEventListener('mousemove', (e) => updateMouseCoords(e.clientX, e.clientY));
+
+        canvas.addEventListener('mousedown', (e) => {
+            audio.init();
+            updateMouseCoords(e.clientX, e.clientY);
+            if (state.phase === 'TITLE') {
+                startNewShow();
+                return;
+            }
+            mouse.down = true;
+        });
+
+        window.addEventListener('mouseup', () => { mouse.down = false; });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            audio.init();
+            if (e.touches.length > 0) updateMouseCoords(e.touches[0].clientX, e.touches[0].clientY);
+            if (state.phase === 'TITLE') {
+                startNewShow();
+                return;
+            }
+            mouse.down = true;
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) updateMouseCoords(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => { mouse.down = false; });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewShow();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewShow();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const valM = (state.score / 100).toFixed(1);
+            const shareText =
+`SMASH KPI 📺💰 (Console of Cringe #04)
+"BIG EQUITY! BIG EXITS! I LOVE IT!"
+🦄 Exit Valuation: $${valM}M
+🎁 Prizes Grabbed: ${state.prizesGrabbed}
+💥 Reply-Guys Blasted: ${state.replyGuysBlasted}
+👀 Live Feed Viewers: ${state.viewersMillions.toFixed(1)}M
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR EXIT ANNOUNCEMENT ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxPrizeGrab();
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- WEAPONS & EFFECTS ---
+        function fireStudioWeapon(ax, ay) {
+            const p = state.player;
+            if (p.fireCooldown > 0) return;
+
+            const w = p.weapon;
+            p.fireCooldown = w === 'OKR_LASER' ? 0.09 : (w === 'SPREAD_10X' ? 0.11 : 0.12);
+            audio.sfxFire(w);
+
+            const baseAng = Math.atan2(ay, ax);
+            if (w === 'SPREAD_10X') {
+                [-0.22, -0.11, 0, 0.11, 0.22].forEach((offset) => {
+                    const ang = baseAng + offset;
+                    state.bolts.push({
+                        x: p.x + Math.cos(ang) * 14,
+                        y: p.y + Math.sin(ang) * 14,
+                        vx: Math.cos(ang) * 580,
+                        vy: Math.sin(ang) * 580,
+                        damage: 1,
+                        pierce: false,
+                        color: '#ff5954',
+                        life: 1.2
+                    });
+                });
+            } else if (w === 'OKR_LASER') {
+                state.bolts.push({
+                    x: p.x + Math.cos(baseAng) * 14,
+                    y: p.y + Math.sin(baseAng) * 14,
+                    vx: Math.cos(baseAng) * 680,
+                    vy: Math.sin(baseAng) * 680,
+                    damage: 2,
+                    pierce: true,
+                    color: '#c05cff',
+                    life: 1.3
+                });
+            } else {
+                state.bolts.push({
+                    x: p.x + Math.cos(baseAng) * 14,
+                    y: p.y + Math.sin(baseAng) * 14,
+                    vx: Math.cos(baseAng) * 560,
+                    vy: Math.sin(baseAng) * 560,
+                    damage: 1,
+                    pierce: false,
+                    color: '#3cbcfc',
+                    life: 1.3
+                });
+            }
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(105, Math.min(LOGICAL_W - 105, x)),
+                y: Math.max(82, Math.min(LOGICAL_H - 38, y)),
+                text,
+                color,
+                life: 1.05
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 70 + Math.random() * 190;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        function damageContestant(reason) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+
+            audio.sfxPlayerHit();
+            state.screenShake = 18;
+            state.hitStop = 0.12;
+            state.lives--;
+            p.weapon = 'STANDARD';
+            p.weaponTimer = 0;
+
+            spawnSparks(p.x, p.y, '#e52521', 20);
+            spawnPopup(p.x, p.y - 18, reason, '#ff5954');
+
+            if (state.lives <= 0) {
+                endShow(false, 'ELIMINATED');
+            } else {
+                p.invulnTimer = 2.0;
+                state.enemies = state.enemies.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) > 90);
+                state.enemyBolts = [];
+            }
+        }
+
+        function endShow(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+
+            const valM = (state.score / 100).toFixed(1);
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                scHeader.textContent = 'IPO EXIT ACHIEVED!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = 'BIG EQUITY! BIG EXITS! MUTOID BOARD MEMBER DEFEATED!';
+                document.getElementById('scStatus').textContent = 'UNICORN EXIT';
+            } else {
+                scHeader.textContent = reason === 'TIME' ? '55s BROADCAST CUT!' : 'ACQUI-HIRED (DEFEAT)!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? 'THE LINKEDIN LIVE BROADCAST ENDED BEFORE YOUR EXIT!'
+                    : 'CONTESTANT ELIMINATED ON LIVE TELEVISION!';
+                document.getElementById('scStatus').textContent = 'PIVOTING';
+            }
+
+            document.getElementById('scScore').textContent = `$${valM}M`;
+            document.getElementById('scPrizes').textContent = state.prizesGrabbed;
+            document.getElementById('scKills').textContent = state.replyGuysBlasted;
+            document.getElementById('scViewers').textContent = `${state.viewersMillions.toFixed(1)}M`;
+            document.getElementById('scTime').textContent = `${state.showElapsed.toFixed(1)}s`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- UPDATE SIMULATION ---
+        function updatePlaying(dt) {
+            const p = state.player;
+
+            state.showElapsed += dt;
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                endShow(state.bossDefeated, 'TIME');
+                return;
+            }
+
+            if (state.hostBannerTimer > 0) state.hostBannerTimer -= dt;
+            if (p.fireCooldown > 0) p.fireCooldown -= dt;
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+            if (p.weaponTimer > 0) {
+                p.weaponTimer -= dt;
+                if (p.weaponTimer <= 0) p.weapon = 'STANDARD';
+            }
+
+            // Left Stick: 8-Way Movement (WASD)
+            let mx = 0, my = 0;
+            if (keys['KeyA']) mx -= 1;
+            if (keys['KeyD']) mx += 1;
+            if (keys['KeyW']) my -= 1;
+            if (keys['KeyS']) my += 1;
+
+            if (mx !== 0 || my !== 0) {
+                const len = Math.hypot(mx, my);
+                p.x += (mx / len) * p.speed * dt;
+                p.y += (my / len) * p.speed * dt;
+                p.x = Math.max(ARENA.x + p.radius, Math.min(ARENA.x + ARENA.w - p.radius, p.x));
+                p.y = Math.max(ARENA.y + p.radius, Math.min(ARENA.y + ARENA.h - p.radius, p.y));
+            }
+
+            // Right Stick: Arrow Keys or Mouse Aim & Fire
+            let ax = 0, ay = 0;
+            if (keys['ArrowLeft']) ax -= 1;
+            if (keys['ArrowRight']) ax += 1;
+            if (keys['ArrowUp']) ay -= 1;
+            if (keys['ArrowDown']) ay += 1;
+
+            if (ax !== 0 || ay !== 0) {
+                const len = Math.hypot(ax, ay);
+                p.aimX = ax / len;
+                p.aimY = ay / len;
+                fireStudioWeapon(p.aimX, p.aimY);
+            } else if (mouse.down) {
+                const dx = mouse.x - p.x;
+                const dy = mouse.y - p.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                p.aimX = dx / dist;
+                p.aimY = dy / dist;
+                fireStudioWeapon(p.aimX, p.aimY);
+            } else if (keys['Space']) {
+                fireStudioWeapon(p.aimX, p.aimY);
+            }
+
+            // Periodic Loot Spawner
+            state.lootSpawnTimer -= dt;
+            if (state.lootSpawnTimer <= 0) {
+                state.lootSpawnTimer = 2.6;
+                spawnStudioLoot();
+            }
+
+            // Update Studio Loot Pickups
+            for (let i = state.loot.length - 1; i >= 0; i--) {
+                const lt = state.loot[i];
+                lt.spin += dt * 5;
+                lt.life -= dt;
+                if (lt.life <= 0) {
+                    state.loot.splice(i, 1);
+                    continue;
+                }
+                if (Math.hypot(p.x - lt.x, p.y - lt.y) < p.radius + 14) {
+                    state.prizesGrabbed++;
+                    state.score += lt.pts;
+                    state.viewersMillions += 0.3;
+                    if (lt.isWeapon) {
+                        p.weapon = lt.weapon;
+                        p.weaponTimer = 7.5;
+                        audio.sfxWeaponUp();
+                        triggerHostCallout(`${lt.label} I LOVE IT!`);
+                    } else {
+                        audio.sfxPrizeGrab();
+                    }
+                    spawnSparks(lt.x, lt.y, lt.color, 10);
+                    spawnPopup(lt.x, lt.y - 12, lt.label, lt.color);
+                    state.loot.splice(i, 1);
+                }
+            }
+
+            // Update Player Projectiles
+            for (let i = state.bolts.length - 1; i >= 0; i--) {
+                const b = state.bolts[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+
+                if (
+                    b.life <= 0 ||
+                    b.x < ARENA.x || b.x > ARENA.x + ARENA.w ||
+                    b.y < ARENA.y || b.y > ARENA.y + ARENA.h
+                ) {
+                    state.bolts.splice(i, 1);
+                    continue;
+                }
+
+                let consumed = false;
+
+                // Check Enemy Collision
+                for (let j = state.enemies.length - 1; j >= 0; j--) {
+                    const e = state.enemies[j];
+                    if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 5) {
+                        e.hp -= b.damage;
+                        spawnSparks(b.x, b.y, e.color, 5);
+                        if (e.hp <= 0) {
+                            state.replyGuysBlasted++;
+                            state.score += e.pts;
+                            state.viewersMillions += 0.1;
+                            audio.sfxEnemyPop();
+                            spawnSparks(e.x, e.y, e.color, 9);
+                            state.enemies.splice(j, 1);
+                        }
+                        if (!b.pierce) {
+                            consumed = true;
+                            break;
+                        }
+                    }
+                }
+                if (consumed) {
+                    state.bolts.splice(i, 1);
+                    continue;
+                }
+
+                // Check Mutoid Board Member Boss Collision
+                if (state.boss && Math.hypot(b.x - state.boss.x, b.y - state.boss.y) < state.boss.radius + 6) {
+                    state.boss.hp -= b.damage;
+                    state.boss.hitFlash = 0.08;
+                    state.score += 50;
+                    audio.sfxBossHit();
+                    spawnSparks(b.x, b.y, '#f8d820', 6);
+                    state.bolts.splice(i, 1);
+
+                    if (state.boss.hp <= 0) {
+                        const bx = state.boss.x;
+                        const by = state.boss.y;
+                        state.boss = null;
+                        state.bossDefeated = true;
+                        state.score += 3500;
+                        state.viewersMillions += 5.0;
+                        state.screenShake = 24;
+                        audio.sfxBossExplode();
+                        spawnSparks(bx, by, '#f8d820', 36);
+                        spawnPopup(bx, by, 'BOARD DEFEATED! +$35M EXIT!', '#00d26a');
+                        endShow(true, 'IPO');
+                        return;
+                    }
+                }
+            }
+
+            // Stage 1 & 2: 4-Door Contestant Wave Spawning
+            if (state.stage <= 2) {
+                if (state.waveEnemiesRemaining > 0) {
+                    state.doorSpawnTimer -= dt;
+                    if (state.doorSpawnTimer <= 0) {
+                        state.doorSpawnTimer = Math.max(1.15, 1.85 - state.stage * 0.25);
+                        spawnDoorBurst();
+                    }
+                } else if (state.enemies.length === 0) {
+                    // Advance to next studio round!
+                    state.score += 1000;
+                    startStage(state.stage + 1);
+                    return;
+                }
+            }
+
+            // Stage 3: Mutoid Board Member Boss AI
+            if (state.boss) {
+                const boss = state.boss;
+                if (boss.hitFlash > 0) boss.hitFlash -= dt;
+
+                boss.x += boss.vx * dt;
+                boss.y += boss.vy * dt;
+                if (boss.x < ARENA.x + 56 || boss.x > ARENA.x + ARENA.w - 56) boss.vx *= -1;
+                if (boss.y < ARENA.y + 48 || boss.y > ARENA.y + 210) boss.vy *= -1;
+
+                // Fire OKR Radial Burst or Aimed Golden Parachute Orbs
+                boss.fireTimer -= dt;
+                if (boss.fireTimer <= 0) {
+                    boss.fireTimer = 1.35;
+                    boss.patternToggle = (boss.patternToggle + 1) % 2;
+                    if (boss.patternToggle === 0) {
+                        // 8-way OKR laser ring
+                        for (let k = 0; k < 8; k++) {
+                            const ang = (Math.PI * 2 * k) / 8 + state.globalTimer;
+                            state.enemyBolts.push({
+                                x: boss.x,
+                                y: boss.y,
+                                vx: Math.cos(ang) * 195,
+                                vy: Math.sin(ang) * 195,
+                                color: '#ff5954'
+                            });
+                        }
+                    } else {
+                        // 3-way aimed spread toward player
+                        const base = Math.atan2(p.y - boss.y, p.x - boss.x);
+                        [-0.24, 0, 0.24].forEach((off) => {
+                            state.enemyBolts.push({
+                                x: boss.x,
+                                y: boss.y,
+                                vx: Math.cos(base + off) * 235,
+                                vy: Math.sin(base + off) * 235,
+                                color: '#f8d820'
+                            });
+                        });
+                    }
+                }
+
+                if (Math.hypot(p.x - boss.x, p.y - boss.y) < p.radius + boss.radius - 4) {
+                    damageContestant('CRUSHED BY BOARD MEMBER!');
+                    return;
+                }
+            }
+
+            // Update Boss Enemy Bolts
+            for (let i = state.enemyBolts.length - 1; i >= 0; i--) {
+                const eb = state.enemyBolts[i];
+                eb.x += eb.vx * dt;
+                eb.y += eb.vy * dt;
+
+                if (
+                    eb.x < ARENA.x || eb.x > ARENA.x + ARENA.w ||
+                    eb.y < ARENA.y || eb.y > ARENA.y + ARENA.h
+                ) {
+                    state.enemyBolts.splice(i, 1);
+                    continue;
+                }
+
+                if (Math.hypot(p.x - eb.x, p.y - eb.y) < p.radius + 5) {
+                    state.enemyBolts.splice(i, 1);
+                    damageContestant('HIT BY Q4 OKR LASER!');
+                    return;
+                }
+            }
+
+            // Update Studio Enemies
+            for (let i = state.enemies.length - 1; i >= 0; i--) {
+                const e = state.enemies[i];
+                e.wobble += dt * 11;
+                const dx = p.x - e.x;
+                const dy = p.y - e.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                e.x += (dx / dist) * e.speed * dt;
+                e.y += (dy / dist) * e.speed * dt;
+
+                if (dist < p.radius + e.radius - 2) {
+                    damageContestant(`SWARMED BY ${e.type.replace('_', ' ')}!`);
+                    return;
+                }
+            }
+
+            // Update Particles & Popups
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 24 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 50);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 48, LOGICAL_W, 3);
+
+            const valM = (state.score / 100).toFixed(1);
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText(`VALUATION: $${valM}M`, 20, 20);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`FOUNDERS: ${'♦ '.repeat(Math.max(0, state.lives))}`, 20, 39);
+
+            // Center 55s Live Show Clock & Host Banner
+            ctx.textAlign = 'center';
+            const urgent = state.matchTimeRemaining <= 10.0;
+            ctx.fillStyle = urgent ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 22);
+
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(state.hostBanner, 400, 39);
+
+            // Right Live Feed Viewers & Round
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ff5954';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(`● LIVE ${state.viewersMillions.toFixed(1)}M`, LOGICAL_W - 20, 20);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText(state.stage === 3 ? 'FINAL: BOARD BOSS' : `ROUND ${state.stage}/3`, LOGICAL_W - 20, 39);
+        }
+
+        function drawStudioArena() {
+            // Game Show Studio Floor
+            ctx.fillStyle = '#0a0e1a';
+            ctx.fillRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+
+            // Checkered TV Studio Floor Tiles
+            const tileW = 43;
+            const tileH = 40.4;
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 16; c++) {
+                    if ((r + c) % 2 === 0) {
+                        ctx.fillStyle = '#0f1628';
+                        ctx.fillRect(ARENA.x + c * tileW, ARENA.y + r * tileH, tileW, tileH);
+                    }
+                }
+            }
+
+            // Center LinkedIn "SMASH KPI" Studio Emblem
+            ctx.strokeStyle = 'rgba(10, 102, 194, 0.35)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(400, 264, 72, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(10, 102, 194, 0.16)';
+            ctx.font = 'bold 28px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('KPI TV', 400, 273);
+
+            // Neon Studio Perimeter Walls
+            ctx.strokeStyle = '#0A66C2';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+
+            // 4 Contestant Entry Doors (Top, Bottom, Left, Right)
+            DOORS.forEach((d) => {
+                ctx.fillStyle = '#f8d820';
+                if (d.id === 'TOP' || d.id === 'BOTTOM') {
+                    ctx.fillRect(d.x - d.w / 2, d.y - 4, d.w, 8);
+                } else {
+                    ctx.fillRect(d.x - 4, d.y - d.h / 2, 8, d.h);
+                }
+            });
+
+            // Studio Loot Pickups
+            state.loot.forEach((lt) => {
+                const pulse = Math.sin(lt.spin) * 2;
+                ctx.fillStyle = lt.color;
+                ctx.fillRect(lt.x - 11 - pulse * 0.5, lt.y - 11 - pulse * 0.5, 22 + pulse, 22 + pulse);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(lt.x - 11, lt.y - 11, 22, 22);
+
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = lt.color;
+                ctx.fillText(lt.label, lt.x, lt.y - 15);
+            });
+
+            // Studio Enemies
+            state.enemies.forEach((e) => {
+                const bob = Math.sin(e.wobble) * 2;
+                if (e.type === 'REPLY_GUY') {
+                    ctx.fillStyle = '#e52521';
+                    ctx.fillRect(e.x - 9, e.y - 9 + bob, 18, 18);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(e.x - 9, e.y - 9 + bob, 18, 18);
+                } else if (e.type === 'THOUGHT_LEADER') {
+                    ctx.save();
+                    ctx.translate(e.x, e.y + bob);
+                    ctx.rotate(Math.PI / 4);
+                    ctx.fillStyle = '#c05cff';
+                    ctx.fillRect(-9, -9, 18, 18);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-9, -9, 18, 18);
+                    ctx.restore();
+                } else if (e.type === 'MICROMANAGER') {
+                    ctx.fillStyle = '#f8d820';
+                    ctx.fillRect(e.x - 13, e.y - 13 + bob, 26, 26);
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(e.x - 13, e.y - 13 + bob, 26, 26);
+                }
+            });
+
+            // Mutoid Board Member Boss (Stage 3)
+            if (state.boss) {
+                const b = state.boss;
+                ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : '#b81410';
+                ctx.fillRect(b.x - 32, b.y - 28, 64, 56);
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(b.x - 32, b.y - 28, 64, 56);
+
+                // Golden Parachute Shoulder Cannons
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(b.x - 42, b.y - 12, 10, 24);
+                ctx.fillRect(b.x + 32, b.y - 12, 10, 24);
+
+                // Glowing Visor
+                ctx.fillStyle = '#000';
+                ctx.fillRect(b.x - 20, b.y - 14, 40, 12);
+                ctx.fillStyle = '#3cbcfc';
+                ctx.fillRect(b.x - 14, b.y - 11, 28, 6);
+
+                // Boss HP Bar
+                ctx.fillStyle = '#000';
+                ctx.fillRect(b.x - 36, b.y - 40, 72, 7);
+                ctx.fillStyle = '#00d26a';
+                ctx.fillRect(b.x - 36, b.y - 40, 72 * Math.max(0, b.hp / b.maxHp), 7);
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#f8d820';
+                ctx.fillText('MUTOID BOARD MEMBER', b.x, b.y - 44);
+            }
+
+            // Boss Projectiles
+            state.enemyBolts.forEach((eb) => {
+                ctx.fillStyle = eb.color;
+                ctx.beginPath();
+                ctx.arc(eb.x, eb.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Player Bolts
+            state.bolts.forEach((b) => {
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = b.pierce ? 5 : 3.5;
+                ctx.beginPath();
+                ctx.moveTo(b.x, b.y);
+                ctx.lineTo(b.x - b.vx * 0.025, b.y - b.vy * 0.025);
+                ctx.stroke();
+            });
+
+            // Founder / PM Contestant
+            const p = state.player;
+            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 22) % 2 === 0)) {
+                ctx.fillStyle = p.weapon === 'STANDARD' ? '#3cbcfc' : (p.weapon === 'SPREAD_10X' ? '#ff5954' : '#c05cff');
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Aim Indicator
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p.x + p.aimX * 18, p.y + p.aimY * 18);
+                ctx.stroke();
+            }
+
+            // Particles & Popups
+            state.particles.forEach((pt) => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+            });
+
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 11px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            ctx.fillStyle = '#071326';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(60, 26, 680, 102);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 26, 680, 102);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('SMASH KPI', 400, 70);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('"BIG EQUITY! BIG EXITS! I LOVE IT!" — LIVE ON LINKEDIN', 400, 104);
+
+            // Game Show Rules Box
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(75, 150, 650, 242);
+            ctx.strokeStyle = '#f8d820';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(75, 150, 650, 242);
+
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('TWIN-STICK ARENA: [WASD] MOVE • [ARROWS / MOUSE] FIRE', 400, 186);
+
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText('■ SURVIVE 4-DOOR WAVES OF REPLY-GUYS & THOUGHT LEADERS', 400, 222);
+
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('★ GRAB SERIES A TERM SHEETS, H100 GPUs & PATAGONIA VESTS!', 400, 258);
+
+            ctx.fillStyle = '#c05cff';
+            ctx.fillText('⚡ UNLOCK 10X SPREAD-SHOT & PIERCING OKR LASERS!', 400, 294);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('👑 DEFEAT THE MUTOID BOARD MEMBER IN ROUND 3 BEFORE 55s!', 400, 332);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('GOOD LUCK! YOU WILL NEED IT!', 400, 368);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#00d26a';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText('PRESS SPACE OR CLICK TO ENTER THE ARENA', 400, 446);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.hitStop > 0) {
+                state.hitStop -= dt;
+            } else if (state.phase === 'BOSS_INTRO') {
+                state.bossIntroTimer -= dt;
+                if (state.bossIntroTimer <= 0) {
+                    state.phase = 'PLAYING';
+                }
+            } else if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawStudioArena();
+                if (state.phase === 'BOSS_INTRO') {
+                    ctx.fillStyle = 'rgba(18, 6, 10, 0.86)';
+                    ctx.fillRect(150, 204, 500, 92);
+                    ctx.strokeStyle = '#ff5954';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(150, 204, 500, 92);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#f8d820';
+                    ctx.font = 'bold 20px "Courier New", monospace';
+                    ctx.fillText('ROUND 3: TOTAL CARNAGE!', 400, 242);
+                    ctx.fillStyle = '#ff5954';
+                    ctx.font = 'bold 14px "Courier New", monospace';
+                    ctx.fillText('DESTROY THE MUTOID BOARD MEMBER!', 400, 274);
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONTEXT CRAWLER — Agentic Swarm Orchestrator (Console of Cringe #03)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #07090e;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #b84dff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #06080d;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #080b12;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(2, 40px);
+            gap: 4px;
+        }
+
+        .pad-key {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 14px;
+            background: #22293b;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .deck-legend {
+            font-size: 11px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 340px;
+        }
+
+        .action-cluster {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .big-arcade-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 13px 16px;
+            border-radius: 999px;
+            border: 4px solid #fff;
+            cursor: pointer;
+            text-shadow: 1px 1px 0 #000;
+            box-shadow: 0 5px 0 #000;
+            transition: transform 0.05s;
+        }
+
+        .big-arcade-btn:active, .big-arcade-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        .btn-fire {
+            background: radial-gradient(circle at 35% 35%, #3cbcfc, #0A66C2);
+            color: #fff;
+        }
+
+        .btn-purge {
+            background: radial-gradient(circle at 35% 35%, #f8d820, #b88a00);
+            color: #000;
+            text-shadow: none;
+        }
+
+        /* End-of-Run LinkedIn Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>CONTEXT CRAWLER</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #03</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Orchestrator Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">PROD DEPLOYED!</div>
+                    <div id="scBanner" class="status-banner win">
+                        AGENTIC SWARM CONTAINED &amp; FEATURE SHIPPED TO PROD!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>ORCHESTRATOR CLASS: <span id="scClass" class="stat-val">PROMPT WIZARD</span></div>
+                        <div>TOTAL SCORE: <span id="scScore" class="stat-val">0</span></div>
+                        <div>SPAWNERS SMASHED: <span id="scSpawners" class="stat-val">0</span></div>
+                        <div>ROGUE BOTS PURGED: <span id="scKills" class="stat-val">0</span></div>
+                        <div>RUN TIME: <span id="scTime" class="stat-val">0.0s</span></div>
+                        <div>PEAK CONTEXT: <span id="scContext" class="stat-val">128K</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">DEPLOY AGAIN [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Physical Arcade Deck -->
+    <section class="arcade-deck" aria-label="Arcade Controls">
+        <div class="dpad-cluster">
+            <div></div>
+            <button class="pad-key" data-key="ArrowUp">▲</button>
+            <div></div>
+            <button class="pad-key" data-key="ArrowLeft">◄</button>
+            <button class="pad-key" data-key="ArrowDown">▼</button>
+            <button class="pad-key" data-key="ArrowRight">►</button>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">MOVE:</strong> ARROWS / WASD • <strong style="color:#3cbcfc">FIRE:</strong> [SPACE]</div>
+            <div><strong style="color:#f8d820">SMART PURGE:</strong> [SHIFT / X] CLEAR ROOM</div>
+            <div><strong style="color:#ff5954">GOAL:</strong> SMASH SPAWNERS + REACH PROD EXIT!</div>
+        </div>
+
+        <div class="action-cluster">
+            <button id="btnPurge" class="big-arcade-btn btn-purge">PURGE POTION<br>[SHIFT / X]</button>
+            <button id="btnFire" class="big-arcade-btn btn-fire">GUARDRAIL BOLT<br>[SPACE]</button>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * CONTEXT CRAWLER — AGENTIC SWARM ORCHESTRATOR
+         * Console of Cringe Cabinet #03 (Gauntlet Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // UI References
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const btnFire = document.getElementById('btnFire');
+        const btnPurge = document.getElementById('btnPurge');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class GauntletAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.09, vol = 0.11, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.18, vol = 0.16) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxStart() {
+                const notes = [293.66, 369.99, 440.0, 587.33];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.1, 0.13), i * 70));
+            }
+
+            sfxShoot() {
+                this.playTone(680, 'square', 0.06, 0.09, 260);
+            }
+
+            sfxSpawnerHit() {
+                this.playNoise(0.08, 0.14);
+                this.playTone(190, 'sawtooth', 0.1, 0.13, 85);
+            }
+
+            sfxSpawnerDestroy() {
+                this.playNoise(0.24, 0.22);
+                this.playTone(320, 'square', 0.14, 0.16, 640);
+            }
+
+            sfxPickup(isDanger = false) {
+                if (isDanger) {
+                    this.playNoise(0.2, 0.2);
+                    this.playTone(150, 'sawtooth', 0.28, 0.18, 55);
+                } else {
+                    this.playTone(523.25, 'triangle', 0.08, 0.14, 783.99);
+                    setTimeout(() => this.playTone(1046.5, 'triangle', 0.12, 0.14), 65);
+                }
+            }
+
+            sfxDoorOpen() {
+                this.playTone(240, 'triangle', 0.18, 0.15, 480);
+            }
+
+            sfxSmartPurge() {
+                this.playNoise(0.32, 0.24);
+                const notes = [880, 659.25, 523.25, 392.0];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.12, 0.16), i * 55));
+            }
+
+            sfxDamage() {
+                this.playTone(140, 'sawtooth', 0.14, 0.16, 60);
+            }
+
+            sfxVictory() {
+                const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.14, 0.16), i * 85));
+            }
+
+            sfxGameOver() {
+                const notes = [329.63, 293.66, 261.63, 196.0];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.18, 0.16), i * 120));
+            }
+        }
+
+        const audio = new GauntletAudio();
+
+        // --- ORCHESTRATOR CLASSES (GAUNTLET ARCHETYPES) ---
+        const CLASSES = {
+            WIZARD: {
+                id: 'WIZARD',
+                key: '1',
+                label: 'PROMPT WIZARD',
+                subtitle: 'FAST BOLTS • HIGH PURGE',
+                color: '#3cbcfc',
+                accent: '#b84dff',
+                speed: 195,
+                fireRate: 0.16,
+                shotSpeed: 490,
+                shotDamage: 2,
+                startPotions: 2
+            },
+            VALKYRIE: {
+                id: 'VALKYRIE',
+                key: '2',
+                label: 'STAFF VALKYRIE',
+                subtitle: 'BALANCED ARMOR • SWIFT',
+                color: '#f8d820',
+                accent: '#0A66C2',
+                speed: 215,
+                fireRate: 0.20,
+                shotSpeed: 450,
+                shotDamage: 2,
+                startPotions: 1
+            },
+            WARRIOR: {
+                id: 'WARRIOR',
+                key: '3',
+                label: 'DEVOPS WARRIOR',
+                subtitle: 'HEAVY RAILGUN • TANKY',
+                color: '#00d26a',
+                accent: '#e52521',
+                speed: 180,
+                fireRate: 0.24,
+                shotSpeed: 430,
+                shotDamage: 3,
+                startPotions: 1
+            }
+        };
+
+        const CLASS_KEYS = ['WIZARD', 'VALKYRIE', 'WARRIOR'];
+
+        // --- DUNGEON TILE MAP (20 COLS x 12 ROWS @ 36x36px -> 720x432 PLAYFIELD) ---
+        const TILE = 36;
+        const COLS = 20;
+        const ROWS = 12;
+        const MAP_X = 40;
+        const MAP_Y = 58;
+
+        // Tile Types:
+        // '#' = Server Rack Wall
+        // '.' = Floor
+        // 'D' = Locked Firewall Door (requires API Key)
+        // 'E' = PROD DEPLOY Exit Portal
+        const STACK_MAPS = [
+            // Stack 1: Staging Cluster
+            [
+                '####################',
+                '#P....#......#.....#',
+                '#.S...#..R...D..S..#',
+                '#.....#......#.....#',
+                '###.###..##..###.###',
+                '#...K....##....B...#',
+                '#.R......##......R.#',
+                '###.###..##..###.###',
+                '#.....#......#.....#',
+                '#.S...D..U...#..E..#',
+                '#.....#......#.....#',
+                '####################'
+            ],
+            // Stack 2: Production Core
+            [
+                '####################',
+                '#P..#....R....#...E#',
+                '#...#..#####..D....#',
+                '#.S....#...#..#..S.#',
+                '#####..#.U.#..#....#',
+                '#...K..#...#..###D##',
+                '#.R....###D#.......#',
+                '#..........#..B..R.#',
+                '#.S..####..#.......#',
+                '#....#..R..####..S.#',
+                '#..................#',
+                '####################'
+            ]
+        ];
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'STAGE_CLEAR' | 'GAME_OVER'
+            selectedClass: 'WIZARD',
+            stage: 1,
+            score: 0,
+            contextTokens: 128.0, // Drains continuously like Gauntlet health! ("128.0K")
+            maxContextSeen: 128.0,
+            matchTimeRemaining: 60.0,
+            runElapsed: 0,
+            spawnersDestroyed: 0,
+            botsPurged: 0,
+            keysHeld: 0,
+            potionsHeld: 1,
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+            stageClearTimer: 0,
+            warnCooldown: 0,
+
+            grid: [], // 2D array of chars
+            player: {
+                x: 80,
+                y: 95,
+                radius: 12,
+                dirX: 1,
+                dirY: 0,
+                fireCooldown: 0,
+                invulnTimer: 0
+            },
+            spawners: [],
+            agents: [],
+            projectiles: [],
+            items: [],
+            popups: [],
+            particles: []
+        };
+
+        // --- STAGE INITIALIZATION ---
+        function loadStage(stageNum) {
+            state.stage = stageNum;
+            const template = STACK_MAPS[(stageNum - 1) % STACK_MAPS.length];
+            state.grid = [];
+            state.spawners = [];
+            state.agents = [];
+            state.projectiles = [];
+            state.items = [];
+            state.popups = [];
+            state.particles = [];
+
+            const spawnerTypes = [
+                { name: 'AUTOGPT NEST', color: '#e52521', botType: 'AUTOGPT', hp: 6 },
+                { name: 'SLACK THREAD', color: '#b84dff', botType: 'SLACK_PING', hp: 5 },
+                { name: 'HALLUCINATOR', color: '#f8d820', botType: 'HALLUCINATION', hp: 7 }
+            ];
+            let spawnerIdx = 0;
+
+            for (let r = 0; r < ROWS; r++) {
+                const row = [];
+                for (let c = 0; c < COLS; c++) {
+                    const ch = template[r][c];
+                    const cx = MAP_X + c * TILE + TILE / 2;
+                    const cy = MAP_Y + r * TILE + TILE / 2;
+
+                    if (ch === '#' || ch === 'D' || ch === 'E') {
+                        row.push(ch);
+                    } else {
+                        row.push('.');
+                        if (ch === 'P') {
+                            state.player.x = cx;
+                            state.player.y = cy;
+                            state.player.dirX = 1;
+                            state.player.dirY = 0;
+                            state.player.invulnTimer = 1.0;
+                        } else if (ch === 'S') {
+                            const tpl = spawnerTypes[spawnerIdx % spawnerTypes.length];
+                            spawnerIdx++;
+                            state.spawners.push({
+                                x: cx,
+                                y: cy,
+                                radius: 14,
+                                name: tpl.name,
+                                color: tpl.color,
+                                botType: tpl.botType,
+                                hp: tpl.hp + (stageNum - 1) * 2,
+                                maxHp: tpl.hp + (stageNum - 1) * 2,
+                                spawnTimer: 1.1 + Math.random() * 1.2,
+                                hitFlash: 0
+                            });
+                        } else if (ch === 'R') {
+                            state.items.push({ x: cx, y: cy, type: 'RAG_SNACK', label: '+28K RAG', color: '#00d26a' });
+                        } else if (ch === 'K') {
+                            state.items.push({ x: cx, y: cy, type: 'API_KEY', label: 'API KEY', color: '#3cbcfc' });
+                        } else if (ch === 'U') {
+                            state.items.push({ x: cx, y: cy, type: 'PURGE_POTION', label: 'PURGE', color: '#f8d820' });
+                        } else if (ch === 'B') {
+                            state.items.push({ x: cx, y: cy, type: 'API_BUDGET', label: 'BUDGET!', color: '#ff5954' });
+                        }
+                    }
+                }
+                state.grid.push(row);
+            }
+
+            // Spawn initial swarm scouts around each spawner so action starts immediately
+            state.spawners.forEach((sp) => {
+                spawnAgentFrom(sp);
+                spawnAgentFrom(sp);
+            });
+        }
+
+        function spawnAgentFrom(spawner) {
+            if (state.agents.length >= 28) return;
+            const ang = Math.random() * Math.PI * 2;
+            const px = spawner.x + Math.cos(ang) * 20;
+            const py = spawner.y + Math.sin(ang) * 20;
+            if (!isWalkableCircle(px, py, 9)) return;
+
+            const specs = {
+                AUTOGPT: { speed: 92 + state.stage * 10, hp: 1, drain: 9, color: '#ff5954', tag: 'BOT' },
+                SLACK_PING: { speed: 122 + state.stage * 10, hp: 1, drain: 7, color: '#d580ff', tag: '@here' },
+                HALLUCINATION: { speed: 78 + state.stage * 8, hp: 2, drain: 12, color: '#f8d820', tag: 'LIE' }
+            };
+            const s = specs[spawner.botType] || specs.AUTOGPT;
+
+            state.agents.push({
+                x: px,
+                y: py,
+                radius: 9,
+                speed: s.speed,
+                hp: s.hp,
+                drain: s.drain,
+                color: s.color,
+                tag: s.tag,
+                wobble: Math.random() * 6.28
+            });
+        }
+
+        // --- COLLISION & TILE HELPERS ---
+        function isWalkableCircle(x, y, rad, canUnlockDoors = false) {
+            const minC = Math.floor((x - rad - MAP_X) / TILE);
+            const maxC = Math.floor((x + rad - MAP_X) / TILE);
+            const minR = Math.floor((y - rad - MAP_Y) / TILE);
+            const maxR = Math.floor((y + rad - MAP_Y) / TILE);
+
+            for (let r = minR; r <= maxR; r++) {
+                for (let c = minC; c <= maxC; c++) {
+                    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+                    const cell = state.grid[r][c];
+                    if (cell === '#') return false;
+                    if (cell === 'D') {
+                        if (canUnlockDoors && state.keysHeld > 0) {
+                            state.keysHeld--;
+                            state.grid[r][c] = '.';
+                            audio.sfxDoorOpen();
+                            const dx = MAP_X + c * TILE + TILE / 2;
+                            const dy = MAP_Y + r * TILE + TILE / 2;
+                            spawnPopup(dx, dy, 'FIREWALL UNLOCKED!', '#3cbcfc');
+                        } else {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        function checkExitPortal(x, y) {
+            const c = Math.floor((x - MAP_X) / TILE);
+            const r = Math.floor((y - MAP_Y) / TILE);
+            if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+                return state.grid[r][c] === 'E';
+            }
+            return false;
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(110, Math.min(LOGICAL_W - 110, x)),
+                y: Math.max(85, Math.min(LOGICAL_H - 30, y)),
+                text,
+                color,
+                life: 1.15
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 160;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        // --- INPUT HANDLING ---
+        const keys = {};
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            highlightDeck(e.code, true);
+
+            if (state.phase === 'TITLE') {
+                if (e.code === 'Digit1' || e.code === 'Numpad1') { selectClass('WIZARD'); return; }
+                if (e.code === 'Digit2' || e.code === 'Numpad2') { selectClass('VALKYRIE'); return; }
+                if (e.code === 'Digit3' || e.code === 'Numpad3') { selectClass('WARRIOR'); return; }
+                if (e.code === 'ArrowLeft') { cycleClass(-1); return; }
+                if (e.code === 'ArrowRight') { cycleClass(1); return; }
+                if (e.code === 'Space' || e.code === 'Enter') { startNewRun(); return; }
+            }
+
+            if (state.phase === 'GAME_OVER' && (e.code === 'Enter' || e.code === 'Space')) {
+                scorecardOverlay.classList.remove('active');
+                startNewRun();
+                return;
+            }
+
+            keys[e.code] = true;
+
+            if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX' || e.code === 'KeyB')) {
+                triggerSmartPurge();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            highlightDeck(e.code, false);
+        });
+
+        window.addEventListener('blur', () => {
+            for (const k in keys) keys[k] = false;
+            document.querySelectorAll('.pad-key, .big-arcade-btn').forEach((el) => el.classList.remove('pressed'));
+        });
+
+        function highlightDeck(code, active) {
+            const pad = document.querySelector(`.pad-key[data-key="${code}"]`);
+            if (pad) pad.classList.toggle('pressed', active);
+            if (code === 'Space' || code === 'KeyZ') btnFire.classList.toggle('pressed', active);
+            if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX') btnPurge.classList.toggle('pressed', active);
+        }
+
+        function selectClass(key) {
+            if (!CLASSES[key]) return;
+            state.selectedClass = key;
+            audio.init();
+            audio.playTone(540, 'triangle', 0.07, 0.12);
+        }
+
+        function cycleClass(dir) {
+            const idx = CLASS_KEYS.indexOf(state.selectedClass);
+            const next = (idx + dir + CLASS_KEYS.length) % CLASS_KEYS.length;
+            selectClass(CLASS_KEYS[next]);
+        }
+
+        // Virtual Deck Controls
+        document.querySelectorAll('.pad-key').forEach((btn) => {
+            const k = btn.dataset.key;
+            const down = (e) => {
+                e.preventDefault();
+                if (state.phase === 'TITLE') {
+                    if (k === 'ArrowLeft') cycleClass(-1);
+                    if (k === 'ArrowRight') cycleClass(1);
+                    return;
+                }
+                keys[k] = true;
+                btn.classList.add('pressed');
+            };
+            const up = (e) => {
+                e.preventDefault();
+                keys[k] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('mousedown', down);
+            btn.addEventListener('mouseup', up);
+            btn.addEventListener('mouseleave', up);
+            btn.addEventListener('touchstart', down, { passive: false });
+            btn.addEventListener('touchend', up, { passive: false });
+        });
+
+        btnFire.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewRun(); return; }
+            keys['Space'] = true;
+            btnFire.classList.add('pressed');
+        });
+        const releaseFire = () => { keys['Space'] = false; btnFire.classList.remove('pressed'); };
+        btnFire.addEventListener('mouseup', releaseFire);
+        btnFire.addEventListener('mouseleave', releaseFire);
+        btnFire.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewRun(); return; }
+            keys['Space'] = true;
+            btnFire.classList.add('pressed');
+        }, { passive: false });
+        btnFire.addEventListener('touchend', (e) => { e.preventDefault(); releaseFire(); }, { passive: false });
+
+        btnPurge.addEventListener('mousedown', (e) => { e.preventDefault(); triggerSmartPurge(); });
+        btnPurge.addEventListener('touchstart', (e) => { e.preventDefault(); triggerSmartPurge(); }, { passive: false });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (state.phase === 'TITLE') {
+                const rect = canvas.getBoundingClientRect();
+                const cx = (e.clientX - rect.left) * (LOGICAL_W / rect.width);
+                const cy = (e.clientY - rect.top) * (LOGICAL_H / rect.height);
+                if (cy >= 165 && cy <= 245) {
+                    if (cx >= 65 && cx <= 275) { selectClass('WIZARD'); return; }
+                    if (cx >= 295 && cx <= 505) { selectClass('VALKYRIE'); return; }
+                    if (cx >= 525 && cx <= 735) { selectClass('WARRIOR'); return; }
+                }
+                startNewRun();
+            }
+        });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewRun();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewRun();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const cls = CLASSES[state.selectedClass];
+            const shareText =
+`CONTEXT CRAWLER 🧙‍♂️🤖 (Console of Cringe #03)
+🛡️ Orchestrator: ${cls.label}
+🏆 Score: ${state.score.toLocaleString()}
+💥 Spawners Smashed: ${state.spawnersDestroyed}
+🤖 Rogue Bots Purged: ${state.botsPurged}
+⏱️ Run Time: ${state.runElapsed.toFixed(1)}s
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR ORCHESTRATOR REPORT ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxPickup(false);
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- CORE GAMEPLAY ACTIONS ---
+        function startNewRun() {
+            audio.init();
+            audio.sfxStart();
+            scorecardOverlay.classList.remove('active');
+
+            const cls = CLASSES[state.selectedClass];
+            state.phase = 'PLAYING';
+            state.stage = 1;
+            state.score = 0;
+            state.contextTokens = 128.0;
+            state.maxContextSeen = 128.0;
+            state.matchTimeRemaining = 60.0;
+            state.runElapsed = 0;
+            state.spawnersDestroyed = 0;
+            state.botsPurged = 0;
+            state.keysHeld = 0;
+            state.potionsHeld = cls.startPotions;
+            state.warnCooldown = 0;
+
+            for (const k in keys) keys[k] = false;
+            loadStage(1);
+        }
+
+        function fireGuardrailBolt() {
+            const cls = CLASSES[state.selectedClass];
+            const p = state.player;
+            if (p.fireCooldown > 0) return;
+
+            p.fireCooldown = cls.fireRate;
+            audio.sfxShoot();
+
+            const len = Math.hypot(p.dirX, p.dirY) || 1;
+            const nx = p.dirX / len;
+            const ny = p.dirY / len;
+
+            state.projectiles.push({
+                x: p.x + nx * 14,
+                y: p.y + ny * 14,
+                vx: nx * cls.shotSpeed,
+                vy: ny * cls.shotSpeed,
+                damage: cls.shotDamage,
+                color: cls.color
+            });
+        }
+
+        function triggerSmartPurge() {
+            if (state.phase !== 'PLAYING') return;
+            if (state.potionsHeld <= 0) {
+                audio.sfxDamage();
+                spawnPopup(state.player.x, state.player.y - 18, 'NO PURGE POTIONS!', '#ff5954');
+                return;
+            }
+
+            state.potionsHeld--;
+            state.screenShake = 16;
+            audio.sfxSmartPurge();
+
+            let cleared = 0;
+            state.agents.forEach((ag) => {
+                spawnSparks(ag.x, ag.y, ag.color, 6);
+                cleared++;
+            });
+            state.botsPurged += cleared;
+            state.score += cleared * 75;
+            state.agents = [];
+
+            // Also damage all active spawners
+            for (let i = state.spawners.length - 1; i >= 0; i--) {
+                const sp = state.spawners[i];
+                sp.hp -= 3;
+                sp.hitFlash = 0.2;
+                spawnSparks(sp.x, sp.y, sp.color, 8);
+                if (sp.hp <= 0) {
+                    destroySpawner(i);
+                }
+            }
+
+            spawnPopup(state.player.x, state.player.y - 22, `CONTEXT PURGED! (${cleared} BOTS)`, '#f8d820');
+        }
+
+        function destroySpawner(index) {
+            const sp = state.spawners[index];
+            state.spawnersDestroyed++;
+            state.score += 500;
+            state.screenShake = 10;
+            audio.sfxSpawnerDestroy();
+            spawnSparks(sp.x, sp.y, sp.color, 16);
+            spawnPopup(sp.x, sp.y - 14, `${sp.name} DESTROYED! +500`, '#00d26a');
+            state.spawners.splice(index, 1);
+        }
+
+        function finishRun(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+            const cls = CLASSES[state.selectedClass];
+
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                audio.sfxVictory();
+                scHeader.textContent = 'PROD DEPLOYED!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = 'AGENTIC SWARM CONTAINED & FEATURE SHIPPED TO PROD!';
+            } else {
+                audio.sfxGameOver();
+                scHeader.textContent = reason === 'TIME' ? 'SPRINT EXPIRED!' : 'CONTEXT WINDOW EXHAUSTED!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? '60-SECOND DEPLOY WINDOW CLOSED BEFORE PROD RELEASE!'
+                    : 'AGENT SWARM HALLUCINATED THROUGH YOUR ENTIRE 128K CONTEXT!';
+            }
+
+            document.getElementById('scClass').textContent = cls.label;
+            document.getElementById('scScore').textContent = state.score.toLocaleString();
+            document.getElementById('scSpawners').textContent = state.spawnersDestroyed;
+            document.getElementById('scKills').textContent = state.botsPurged;
+            document.getElementById('scTime').textContent = `${state.runElapsed.toFixed(1)}s`;
+            document.getElementById('scContext').textContent = `${Math.round(state.maxContextSeen)}K`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- SIMULATION UPDATE ---
+        function updatePlaying(dt) {
+            const cls = CLASSES[state.selectedClass];
+            const p = state.player;
+
+            state.runElapsed += dt;
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                finishRun(false, 'TIME');
+                return;
+            }
+
+            // Gauntlet-style continuous Context Window drain (~2.1K tokens/sec)
+            state.contextTokens = Math.max(0, state.contextTokens - 2.1 * dt);
+            if (state.contextTokens <= 25 && state.warnCooldown <= 0) {
+                state.warnCooldown = 2.8;
+                spawnPopup(p.x, p.y - 24, 'CONTEXT WINDOW LOW!', '#ff5954');
+            }
+            if (state.warnCooldown > 0) state.warnCooldown -= dt;
+
+            if (state.contextTokens <= 0) {
+                finishRun(false, 'CONTEXT');
+                return;
+            }
+
+            if (p.fireCooldown > 0) p.fireCooldown -= dt;
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+
+            // Player 8-way Movement with Wall Sliding
+            let mx = 0, my = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+            if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+            if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+            if (mx !== 0 || my !== 0) {
+                p.dirX = mx;
+                p.dirY = my;
+                const len = Math.hypot(mx, my);
+                const vx = (mx / len) * cls.speed * dt;
+                const vy = (my / len) * cls.speed * dt;
+
+                if (isWalkableCircle(p.x + vx, p.y, p.radius, true)) p.x += vx;
+                if (isWalkableCircle(p.x, p.y + vy, p.radius, true)) p.y += vy;
+            }
+
+            if (keys['Space'] || keys['KeyZ']) {
+                fireGuardrailBolt();
+            }
+
+            // Check Exit Portal ('E')
+            if (checkExitPortal(p.x, p.y)) {
+                const timeBonus = Math.round(state.matchTimeRemaining * 25);
+                state.score += 1000 + timeBonus;
+                if (state.stage >= STACK_MAPS.length) {
+                    finishRun(true, 'DEPLOYED');
+                } else {
+                    state.phase = 'STAGE_CLEAR';
+                    state.stageClearTimer = 1.6;
+                    audio.sfxVictory();
+                    spawnPopup(400, 240, `STAGING CLEARED! +${1000 + timeBonus}`, '#00d26a');
+                }
+                return;
+            }
+
+            // Item Pickups (and don't shoot the API Budget!)
+            for (let i = state.items.length - 1; i >= 0; i--) {
+                const it = state.items[i];
+                if (Math.hypot(p.x - it.x, p.y - it.y) < p.radius + 14) {
+                    if (it.type === 'RAG_SNACK') {
+                        state.contextTokens = Math.min(160, state.contextTokens + 28);
+                        if (state.contextTokens > state.maxContextSeen) state.maxContextSeen = state.contextTokens;
+                        state.score += 150;
+                        audio.sfxPickup(false);
+                        spawnPopup(it.x, it.y - 10, '+28K RAG CONTEXT!', '#00d26a');
+                    } else if (it.type === 'API_KEY') {
+                        state.keysHeld++;
+                        state.score += 200;
+                        audio.sfxPickup(false);
+                        spawnPopup(it.x, it.y - 10, 'API KEY ACQUIRED!', '#3cbcfc');
+                    } else if (it.type === 'PURGE_POTION') {
+                        state.potionsHeld++;
+                        state.score += 250;
+                        audio.sfxPickup(false);
+                        spawnPopup(it.x, it.y - 10, '+1 PURGE POTION!', '#f8d820');
+                    } else if (it.type === 'API_BUDGET') {
+                        state.score += 600;
+                        audio.sfxPickup(false);
+                        spawnPopup(it.x, it.y - 10, 'API BUDGET SAVED! +600', '#f8d820');
+                    }
+                    state.items.splice(i, 1);
+                }
+            }
+
+            // Update Guardrail Projectiles
+            for (let i = state.projectiles.length - 1; i >= 0; i--) {
+                const pr = state.projectiles[i];
+                pr.x += pr.vx * dt;
+                pr.y += pr.vy * dt;
+
+                // Wall / Door collision
+                if (!isWalkableCircle(pr.x, pr.y, 4, false)) {
+                    spawnSparks(pr.x, pr.y, pr.color, 4);
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // Check Spawner hit
+                let hitSomething = false;
+                for (let s = state.spawners.length - 1; s >= 0; s--) {
+                    const sp = state.spawners[s];
+                    if (Math.hypot(pr.x - sp.x, pr.y - sp.y) < sp.radius + 5) {
+                        sp.hp -= pr.damage;
+                        sp.hitFlash = 0.12;
+                        spawnSparks(pr.x, pr.y, sp.color, 5);
+                        if (sp.hp <= 0) {
+                            destroySpawner(s);
+                        } else {
+                            audio.sfxSpawnerHit();
+                        }
+                        hitSomething = true;
+                        break;
+                    }
+                }
+                if (hitSomething) {
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // Check Rogue Agent hit
+                for (let a = state.agents.length - 1; a >= 0; a--) {
+                    const ag = state.agents[a];
+                    if (Math.hypot(pr.x - ag.x, pr.y - ag.y) < ag.radius + 5) {
+                        ag.hp -= pr.damage;
+                        spawnSparks(ag.x, ag.y, ag.color, 5);
+                        if (ag.hp <= 0) {
+                            state.botsPurged++;
+                            state.score += 100;
+                            state.agents.splice(a, 1);
+                        }
+                        hitSomething = true;
+                        break;
+                    }
+                }
+                if (hitSomething) {
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // Classic Gauntlet Trope: Shooting the API Budget destroys it!
+                for (let k = state.items.length - 1; k >= 0; k--) {
+                    const it = state.items[k];
+                    if (it.type === 'API_BUDGET' && Math.hypot(pr.x - it.x, pr.y - it.y) < 15) {
+                        audio.sfxPickup(true);
+                        spawnSparks(it.x, it.y, '#ff5954', 12);
+                        spawnPopup(it.x, it.y - 12, 'YOU SHOT THE API BUDGET!', '#ff5954');
+                        state.items.splice(k, 1);
+                        hitSomething = true;
+                        break;
+                    }
+                }
+                if (hitSomething) {
+                    state.projectiles.splice(i, 1);
+                }
+            }
+
+            // Update Spawners
+            state.spawners.forEach((sp) => {
+                if (sp.hitFlash > 0) sp.hitFlash -= dt;
+                sp.spawnTimer -= dt;
+                if (sp.spawnTimer <= 0) {
+                    sp.spawnTimer = Math.max(1.5, 2.7 - state.stage * 0.35);
+                    spawnAgentFrom(sp);
+                }
+            });
+
+            // Update Rogue Agent Swarm chasing Orchestrator
+            for (let i = state.agents.length - 1; i >= 0; i--) {
+                const ag = state.agents[i];
+                ag.wobble += dt * 10;
+                const dx = p.x - ag.x;
+                const dy = p.y - ag.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const vx = (dx / dist) * ag.speed * dt;
+                const vy = (dy / dist) * ag.speed * dt;
+
+                if (isWalkableCircle(ag.x + vx, ag.y, ag.radius, false)) ag.x += vx;
+                if (isWalkableCircle(ag.x, ag.y + vy, ag.radius, false)) ag.y += vy;
+
+                // Touching Orchestrator drains Context Window!
+                if (dist < p.radius + ag.radius) {
+                    if (p.invulnTimer <= 0) {
+                        state.contextTokens = Math.max(0, state.contextTokens - ag.drain);
+                        p.invulnTimer = 0.55;
+                        state.screenShake = 8;
+                        audio.sfxDamage();
+                        spawnPopup(p.x, p.y - 16, `-${ag.drain}K CONTEXT!`, '#ff5954');
+                    }
+                    spawnSparks(ag.x, ag.y, ag.color, 6);
+                    state.agents.splice(i, 1);
+                }
+            }
+
+            // Update Popups & Particles
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 24 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            const cls = CLASSES[state.selectedClass];
+
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 50);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 48, LOGICAL_W, 3);
+
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = cls.color;
+            ctx.fillText(`${cls.label}  SCORE:${state.score}`, 20, 20);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`KEYS:${state.keysHeld}  PURGE:${state.potionsHeld}  STAGE:${state.stage}/2`, 20, 39);
+
+            // Center 60s Deploy Clock
+            ctx.textAlign = 'center';
+            ctx.fillStyle = state.matchTimeRemaining <= 12 ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 430, 23);
+            ctx.font = 'bold 11px "Courier New", monospace';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText('DEPLOY CLOCK', 430, 39);
+
+            // Context Window Health Bar (Right)
+            ctx.textAlign = 'right';
+            const lowCtx = state.contextTokens <= 30;
+            ctx.fillStyle = lowCtx ? '#ff5954' : '#00d26a';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(`CONTEXT: ${Math.ceil(state.contextTokens)}K`, LOGICAL_W - 20, 20);
+
+            ctx.fillStyle = '#1b2236';
+            ctx.fillRect(LOGICAL_W - 210, 26, 190, 14);
+            const ratio = Math.min(1, state.contextTokens / 128);
+            ctx.fillStyle = lowCtx ? '#e52521' : '#00d26a';
+            ctx.fillRect(LOGICAL_W - 210, 26, ratio * 190, 14);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(LOGICAL_W - 210, 26, 190, 14);
+        }
+
+        function drawDungeon() {
+            // Render Grid Tiles
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = MAP_X + c * TILE;
+                    const y = MAP_Y + r * TILE;
+                    const cell = state.grid[r][c];
+
+                    if (cell === '#') {
+                        ctx.fillStyle = '#142442';
+                        ctx.fillRect(x, y, TILE, TILE);
+                        ctx.strokeStyle = '#0A66C2';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+                        // Server rack LEDs
+                        ctx.fillStyle = ((r + c) % 2 === 0) ? '#3cbcfc' : '#004182';
+                        ctx.fillRect(x + 7, y + 10, 8, 4);
+                        ctx.fillRect(x + 20, y + 22, 8, 4);
+                    } else {
+                        ctx.fillStyle = ((r + c) % 2 === 0) ? '#0a0e18' : '#0d121f';
+                        ctx.fillRect(x, y, TILE, TILE);
+
+                        if (cell === 'D') {
+                            ctx.fillStyle = '#b88a00';
+                            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+                            ctx.strokeStyle = '#f8d820';
+                            ctx.lineWidth = 2;
+                            ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+                            ctx.fillStyle = '#000';
+                            ctx.font = 'bold 10px "Courier New", monospace';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('KEY', x + TILE / 2, y + 21);
+                        } else if (cell === 'E') {
+                            const pulse = Math.sin(state.globalTimer * 8) * 3;
+                            ctx.fillStyle = '#007a3d';
+                            ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+                            ctx.strokeStyle = '#00d26a';
+                            ctx.lineWidth = 3;
+                            ctx.strokeRect(x + 3 - pulse * 0.4, y + 3 - pulse * 0.4, TILE - 6 + pulse * 0.8, TILE - 6 + pulse * 0.8);
+                            ctx.fillStyle = '#ffffff';
+                            ctx.font = 'bold 10px "Courier New", monospace';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('PROD', x + TILE / 2, y + 21);
+                        }
+                    }
+                }
+            }
+
+            // Items
+            state.items.forEach((it) => {
+                ctx.fillStyle = it.color;
+                ctx.fillRect(it.x - 10, it.y - 10, 20, 20);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(it.x - 10, it.y - 10, 20, 20);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(it.label, it.x, it.y - 13);
+            });
+
+            // Spawners (Monster Generators)
+            state.spawners.forEach((sp) => {
+                ctx.fillStyle = sp.hitFlash > 0 ? '#ffffff' : sp.color;
+                ctx.fillRect(sp.x - 14, sp.y - 14, 28, 28);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(sp.x - 14, sp.y - 14, 28, 28);
+
+                // HP bar above spawner
+                const hpRatio = Math.max(0, sp.hp / sp.maxHp);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(sp.x - 14, sp.y - 21, 28, 4);
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(sp.x - 14, sp.y - 21, 28 * hpRatio, 4);
+            });
+
+            // Rogue AI Agents
+            state.agents.forEach((ag) => {
+                const bob = Math.sin(ag.wobble) * 2;
+                ctx.fillStyle = ag.color;
+                ctx.beginPath();
+                ctx.arc(ag.x, ag.y + bob, ag.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(ag.x - 5, ag.y - 3 + bob, 3, 3);
+                ctx.fillRect(ag.x + 2, ag.y - 3 + bob, 3, 3);
+            });
+
+            // Player Orchestrator Avatar
+            const p = state.player;
+            const cls = CLASSES[state.selectedClass];
+            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 20) % 2 === 0)) {
+                ctx.fillStyle = cls.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Aim indicator
+                const len = Math.hypot(p.dirX, p.dirY) || 1;
+                ctx.fillStyle = '#f8d820';
+                ctx.beginPath();
+                ctx.arc(p.x + (p.dirX / len) * 11, p.y + (p.dirY / len) * 11, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Projectiles
+            state.projectiles.forEach((pr) => {
+                ctx.fillStyle = pr.color;
+                ctx.beginPath();
+                ctx.arc(pr.x, pr.y, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(pr.x - 2, pr.y - 2, 4, 4);
+            });
+
+            // Particles & Popups
+            state.particles.forEach((pt) => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+            });
+
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 12px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            const cls = CLASSES[state.selectedClass];
+
+            ctx.fillStyle = '#071326';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(60, 26, 680, 96);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 26, 680, 96);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('CONTEXT CRAWLER', 400, 68);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('ORCHESTRATE YOUR WAY OUT OF THE AGENTIC SWARM', 400, 102);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText('SELECT ORCHESTRATOR CLASS (CLICK OR PRESS 1 / 2 / 3):', 400, 148);
+
+            CLASS_KEYS.forEach((ck, i) => {
+                const c = CLASSES[ck];
+                const selected = state.selectedClass === ck;
+                const x = 65 + i * 230;
+                const y = 165;
+                const w = 210;
+                const h = 80;
+
+                ctx.fillStyle = selected ? '#132647' : '#0c111f';
+                ctx.fillRect(x, y, w, h);
+                ctx.strokeStyle = selected ? '#f8d820' : '#4a5568';
+                ctx.lineWidth = selected ? 4 : 2;
+                ctx.strokeRect(x, y, w, h);
+
+                ctx.fillStyle = selected ? '#f8d820' : '#7c7c7c';
+                ctx.font = 'bold 13px "Courier New", monospace';
+                ctx.fillText(`[${c.key}]`, x + w / 2, y + 22);
+
+                ctx.fillStyle = selected ? c.color : '#cbd5e1';
+                ctx.font = 'bold 15px "Courier New", monospace';
+                ctx.fillText(c.label, x + w / 2, y + 46);
+
+                ctx.fillStyle = '#9aa6c7';
+                ctx.font = 'bold 10px "Courier New", monospace';
+                ctx.fillText(c.subtitle, x + w / 2, y + 67);
+            });
+
+            // Gauntlet Rules Card
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(85, 272, 630, 128);
+            ctx.strokeStyle = cls.color;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(85, 272, 630, 128);
+
+            ctx.fillStyle = '#fcfcfc';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText('• SMASH AUTOGPT & SLACK SPAWNERS BEFORE THEY FLOOD PROD', 400, 302);
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('• GRAB +28K RAG SNACKS BEFORE YOUR CONTEXT WINDOW HITS 0K', 400, 330);
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText('• WARNING: DO NOT SHOOT THE API BUDGET!', 400, 358);
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('• UNLOCK FIREWALL DOORS WITH API KEYS & REACH [PROD] EXIT', 400, 386);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText(`PRESS SPACE TO DEPLOY AS ${cls.label}`, 400, 455);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            } else if (state.phase === 'STAGE_CLEAR') {
+                state.stageClearTimer -= dt;
+                if (state.stageClearTimer <= 0) {
+                    state.phase = 'PLAYING';
+                    loadStage(state.stage + 1);
+                }
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#06080d';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawDungeon();
+                if (state.phase === 'STAGE_CLEAR') {
+                    ctx.fillStyle = 'rgba(6, 18, 12, 0.86)';
+                    ctx.fillRect(190, 210, 420, 86);
+                    ctx.strokeStyle = '#00d26a';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(190, 210, 420, 86);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#00d26a';
+                    ctx.font = 'bold 20px "Courier New", monospace';
+                    ctx.fillText('STAGING STACK CLEARED!', 400, 248);
+                    ctx.fillStyle = '#f8d820';
+                    ctx.font = 'bold 13px "Courier New", monospace';
+                    ctx.fillText('PROMOTING TO PRODUCTION CORE...', 400, 276);
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

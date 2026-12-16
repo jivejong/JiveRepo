@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONSOLE OF CRINGE — 12-in-1 LinkedIn &amp; AI Satire Arcade</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #05070c;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 14px;
+            background-color: #04060a;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Cabinet Top Marquee */
+        .cabinet-marquee {
+            width: 100%;
+            max-width: 1060px;
+            background: linear-gradient(180deg, #0A66C2 0%, #00356b 100%);
+            border: 4px solid #fcfcfc;
+            border-radius: 14px 14px 0 0;
+            padding: 14px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 0 32px rgba(10, 102, 194, 0.55);
+        }
+
+        .marquee-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .in-badge {
+            background: #fcfcfc;
+            color: #0A66C2;
+            font-size: 24px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            box-shadow: 3px 3px 0 #000;
+        }
+
+        .marquee-titles h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 2px;
+            color: var(--nes-yellow);
+            text-shadow: 3px 3px 0 #000;
+        }
+
+        .marquee-titles p {
+            margin: 4px 0 0 0;
+            font-size: 11px;
+            color: #dbeafe;
+            letter-spacing: 0.5px;
+        }
+
+        .marquee-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 8px 11px;
+            background: #141926;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #232c42;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main Cabinet Bezel */
+        .cabinet-body {
+            width: 100%;
+            max-width: 1060px;
+            background: #0a0e17;
+            border: 4px solid #fcfcfc;
+            border-top: none;
+            border-radius: 0 0 14px 14px;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Left Column: 12-Game Cartridge / ROM Selector List */
+        .rom-panel {
+            background: #06080f;
+            border: 3px solid #334155;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--nes-cyan);
+            padding: 4px 6px 8px 6px;
+            border-bottom: 2px solid #1e293b;
+        }
+
+        .rom-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 452px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .rom-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .rom-list::-webkit-scrollbar-thumb {
+            background: #0A66C2;
+            border-radius: 3px;
+        }
+
+        .rom-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            background: #0e1422;
+            border: 2px solid #1e293b;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            color: #cbd5e1;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11.5px;
+            transition: background 0.08s, border-color 0.08s;
+        }
+
+        .rom-item:hover {
+            background: #162036;
+            border-color: #3cbcfc;
+        }
+
+        .rom-item.selected {
+            background: #12294d;
+            border-color: var(--nes-yellow);
+            color: #ffffff;
+            box-shadow: inset 3px 0 0 var(--nes-yellow);
+        }
+
+        .rom-num {
+            color: var(--nes-yellow);
+            margin-right: 8px;
+        }
+
+        .rom-era {
+            font-size: 9.5px;
+            color: #94a3b8;
+            background: #070a12;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        /* Right Column: CRT Monitor Preview & Launch Deck */
+        .crt-column {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .crt-screen {
+            position: relative;
+            background: #05070d;
+            border: 4px solid #3cbcfc;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9);
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 4;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        canvas#attractCanvas {
+            display: block;
+            width: 100%;
+            height: 210px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            border-bottom: 3px solid #1e293b;
+        }
+
+        .rom-details {
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .detail-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .detail-badge {
+            font-size: 10.5px;
+            background: #0A66C2;
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid #3cbcfc;
+        }
+
+        .detail-premise {
+            font-size: 12px;
+            color: #e2e8f0;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        .spec-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: #080c16;
+            border: 2px solid #1e293b;
+            border-radius: 6px;
+            padding: 9px 12px;
+            font-size: 11px;
+            line-height: 1.45;
+        }
+
+        .spec-label {
+            color: #94a3b8;
+        }
+
+        .spec-val {
+            color: var(--nes-cyan);
+        }
+
+        /* Launch Action Deck */
+        .launch-deck {
+            background: #131826;
+            border: 3px solid #353f59;
+            border-radius: 10px;
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .path-readout {
+            font-size: 11px;
+            color: #9aa6c7;
+            line-height: 1.5;
+        }
+
+        .path-code {
+            color: var(--nes-green);
+            background: #060911;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #1e293b;
+        }
+
+        .launch-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-insert-coin {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 13px;
+            padding: 13px 20px;
+            border-radius: 999px;
+            border: 4px solid #fff;
+            cursor: pointer;
+            background: radial-gradient(circle at 35% 35%, #00d26a, #007a3d);
+            color: #fff;
+            text-shadow: 2px 2px 0 #000;
+            box-shadow: 0 5px 0 #000;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.05s;
+        }
+
+        .btn-insert-coin:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        .btn-embed-play {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 13px 16px;
+            border-radius: 999px;
+            border: 4px solid #fff;
+            cursor: pointer;
+            background: radial-gradient(circle at 35% 35%, #f8d820, #b88a00);
+            color: #000;
+            box-shadow: 0 5px 0 #000;
+            transition: transform 0.05s;
+        }
+
+        .btn-embed-play:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        /* Embedded Cabinet Theater Modal (Optional Inline Play) */
+        .theater-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 12, 0.95);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .theater-modal.active {
+            display: flex;
+        }
+
+        .theater-bar {
+            width: 100%;
+            max-width: 920px;
+            background: #0A66C2;
+            border: 3px solid #fff;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            padding: 8px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .theater-frame {
+            width: 100%;
+            max-width: 920px;
+            height: 78vh;
+            border: 3px solid #fff;
+            border-radius: 0 0 10px 10px;
+            background: #000;
+        }
+
+        .footer-signoff {
+            margin-top: 12px;
+            font-size: 11px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .footer-signoff strong {
+            color: var(--nes-yellow);
+        }
+
+        @media (max-width: 840px) {
+            .cabinet-body {
+                grid-template-columns: 1fr;
+            }
+            .rom-list {
+                max-height: 220px;
+            }
+            .spec-strip {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Coin-Op Marquee -->
+    <header class="cabinet-marquee">
+        <div class="marquee-left">
+            <span class="in-badge">in</span>
+            <div class="marquee-titles">
+                <h1>CONSOLE OF CRINGE</h1>
+                <p>12-IN-1 LINKEDIN &amp; AGENTIC AI ARCADE CABINET • SELECT YOUR DOPAMINE HIT</p>
+            </div>
+        </div>
+        <div class="marquee-right">
+            <button id="btnRandom" class="retro-btn accent">RANDOM CABINET [R]</button>
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+        </div>
+    </header>
+
+    <!-- Main Arcade Cabinet Body -->
+    <main class="cabinet-body">
+        <!-- Left: 12-Game Cartridge Selector -->
+        <aside class="rom-panel" aria-label="Arcade Cabinet Roster">
+            <div class="panel-header">
+                <span>SELECT CABINET (12 ROMS)</span>
+                <span>[▲/▼ + ENTER]</span>
+            </div>
+            <div id="romList" class="rom-list"></div>
+        </aside>
+
+        <!-- Right: Live CRT Attract Preview & Launch Deck -->
+        <section class="crt-column">
+            <div class="crt-screen">
+                <div id="scanlineOverlay" class="scanlines"></div>
+                <canvas id="attractCanvas" width="620" height="210"></canvas>
+
+                <div class="rom-details">
+                    <div class="detail-top">
+                        <div id="detailTitle" class="detail-title">#00 SANDBOX: QIX-26</div>
+                        <div id="detailInspiration" class="detail-badge">INSPIRED BY: QIX (1981)</div>
+                    </div>
+                    <p id="detailPremise" class="detail-premise">
+                        Draw Guardrail firewalls across a production server cluster to trap rogue AutoGPT agents to 75% containment.
+                    </p>
+                    <div class="spec-strip">
+                        <div><span class="spec-label">CONTROLS:</span> <span id="detailControls" class="spec-val">ARROWS/WASD + SHIFT</span></div>
+                        <div><span class="spec-label">SESSION CLOCK:</span> <span id="detailClock" class="spec-val">45–60 SECONDS</span></div>
+                        <div><span class="spec-label">THREATS:</span> <span id="detailThreats" class="spec-val">AUTOGPT-9 &amp; SLACK SPARX</span></div>
+                        <div><span class="spec-label">MANDATORY SIGN-OFF:</span> <span class="spec-val" style="color:#f8d820">GET BACK TO WORK!</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Launch Action Deck -->
+            <div class="launch-deck">
+                <div class="path-readout">
+                    <div>FOLDER ROUTE: <span id="detailPath" class="path-code">./sandbox_qix_26/index.html</span></div>
+                    <div style="margin-top:4px;">PRESS <strong>[ENTER]</strong> TO LAUNCH FULLSCREEN OR OPEN INLINE THEATER</div>
+                </div>
+                <div class="launch-buttons">
+                    <button id="btnInlinePlay" class="btn-embed-play">CABINET THEATER</button>
+                    <a id="btnLaunchLink" class="btn-insert-coin" href="./sandbox_qix_26/index.html">INSERT COIN [ENTER]</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="footer-signoff">
+        ZERO DEPENDENCIES • PURE HTML5 / CSS / VANILLA JS • <strong>GET BACK TO WORK!</strong>
+    </div>
+
+    <!-- Inline Cabinet Theater Modal (Plays ./{game_name}/index.html inside the cabinet) -->
+    <div id="theaterModal" class="theater-modal" role="dialog" aria-modal="true">
+        <div class="theater-bar">
+            <span id="theaterTitle">NOW PLAYING: SANDBOX: QIX-26</span>
+            <div style="display:flex; gap:8px;">
+                <a id="theaterNewTab" class="retro-btn accent" href="./sandbox_qix_26/index.html" target="_blank" rel="noopener">OPEN FULL TAB</a>
+                <button id="btnCloseTheater" class="retro-btn">EXIT TO MENU [ESC]</button>
+            </div>
+        </div>
+        <iframe id="theaterFrame" class="theater-frame" title="Console of Cringe Cabinet Viewport"></iframe>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * CONSOLE OF CRINGE — 12-IN-1 ARCADE CABINET LAUNCHER
+         * Folder Structure Contract:
+         *   console_of_cringe/
+         *   ├── index.html
+         *   └── {game_name}/index.html
+         * ============================================================================
+         */
+
+        const CABINETS = [
+            {
+                num: '00',
+                folder: 'sandbox_qix',
+                title: 'SANDBOX: QIX-26',
+                inspiration: 'QIX (1981)',
+                clock: 'OPEN / ~50s CLUSTER',
+                controls: 'ARROWS/WASD + [SHIFT] 2X GOLD',
+                threats: 'AUTOGPT-9, SCRAPER-X, SLACK SPARX',
+                color: '#3cbcfc',
+                premise: 'Draw Guardrail firewalls across a 140x80 production server grid to trap rogue multi-threaded AI agents to 75% SOC2 containment without letting them sever your open line.'
+            },
+            {
+                num: '01',
+                folder: 'blades_of_linkedin',
+                title: 'BLADES OF LINKEDIN',
+                inspiration: 'BLADES OF STEEL (1987)',
+                clock: '45.0s MATCH CLOCK',
+                controls: '[SPACE] PASS/MASH • [SHIFT/X] SHOOT',
+                threats: 'ATS FILTER MECH & WORKDAY PENALTY',
+                color: '#0A66C2',
+                premise: 'Pick Candidate, Recruiter, or Hiring Manager in a 45-second rink and button-mashing packet brawl. Two body-check bumps trigger a close-up Rock \'Em Sock \'Em head-popping fight!'
+            },
+            {
+                num: '02',
+                folder: 'guardrail_2027',
+                title: 'GUARDRAIL: 2027',
+                inspiration: 'ROBOTRON: 2084 (1982)',
+                clock: '50.0s INCIDENT SLA',
+                controls: '[WASD] MOVE • [ARROWS / MOUSE] FIRE',
+                threats: 'PR MUTATORS & PR DISASTER HULKS',
+                color: '#c05cff',
+                premise: 'Twin-stick 360-degree swarm defense! Blast runaway sub-agents while sprinting to rescue The CEO, Legal, and Prod DB before PR Mutators turn them into unstoppable PR Disasters.'
+            },
+            {
+                num: '03',
+                folder: 'context_crawler',
+                title: 'CONTEXT CRAWLER',
+                inspiration: 'GAUNTLET (1985)',
+                clock: '60.0s DEPLOY CLOCK',
+                controls: 'ARROWS/WASD • [SPACE] FIRE • [X] PURGE',
+                threats: 'AUTOGPT NESTS & 128K TOKEN DRAIN',
+                color: '#00d26a',
+                premise: 'Choose Prompt Wizard, Staff Valkyrie, or DevOps Warrior to crawl an enterprise stack maze, smash agent spawners, grab +28K RAG snacks, and never shoot the API Budget!'
+            },
+            {
+                num: '04',
+                folder: 'smash_kpi',
+                title: 'SMASH KPI',
+                inspiration: 'SMASH TV (1990)',
+                clock: '55.0s LIVE BROADCAST',
+                controls: '[WASD] MOVE • [ARROWS / MOUSE] FIRE',
+                threats: '4-DOOR REPLY-GUYS & BOARD BOSS',
+                color: '#f8d820',
+                premise: '"BIG EQUITY! BIG EXITS! I LOVE IT!" Survive 4-door studio waves, grab Term Sheets, H100 GPUs, and 10X Spread-Shots, and defeat the cybernetic Mutoid Board Member.'
+            },
+            {
+                num: '05',
+                folder: 'jira_command',
+                title: 'JIRA COMMAND',
+                inspiration: 'MISSILE COMMAND (1980)',
+                clock: '50.0s SPRINT CLOCK',
+                controls: 'CLICK SKY • [1/2/3] OR [Q/W/E] TURRETS',
+                threats: 'P0 BUGS, SCOPE MIRVs & AGILE UFOs',
+                color: '#ff5954',
+                premise: 'Command BACKLOG, high-speed STAGING, and HOTFIX flak batteries to intercept Friday 4:55 PM P0 Bug streaks and splitting Scope Creep MIRVs before your weekend is wiped out.'
+            },
+            {
+                num: '07',
+                folder: 'contextipede',
+                title: 'CONTEXTIPEDE',
+                inspiration: 'CENTIPEDE (1981)',
+                clock: '55.0s PRUNING CLOCK',
+                controls: 'ARROWS/WASD/MOUSE • [SPACE] BEAM',
+                threats: 'HALLUCINATION SPIDERS & FLEAS',
+                color: '#00d26a',
+                premise: 'Prune an overflowing LLM context window! Blast winding Contextipede token chains into Summarized Token Mushrooms while dodging Hallucination Spiders and Prompt Injection Scorpions.'
+            },
+            {
+                num: '08',
+                folder: 'systemtime',
+                title: 'SYSTEMTIME: STACK BUILDER',
+                inspiration: 'BURGERTIME (1982)',
+                clock: '60.0s DEPLOY CLOCK',
+                controls: 'ARROWS/WASD CLIMB • [SPACE] PEPPER',
+                threats: 'TECH DEBT HOTDOGS & 0-DAY CVEs',
+                color: '#e09f3e',
+                premise: 'Climb ladders across a system architecture diagram as Chef Architect to walk over and drop Frontend, Gateway, Vector DB, and Postgres layers onto three Prod Cluster Trays.'
+            },
+            {
+                num: '09',
+                folder: 'tempest_of_bugs',
+                title: 'TEMPEST OF BUGS',
+                inspiration: 'TEMPEST (1981)',
+                clock: '55.0s VECTOR CLOCK',
+                controls: '[◄/►] SPIN RIM • [SPACE] FIRE • [X] REVERT',
+                threats: 'RACE FLIPPERS & MEMORY TANKERS',
+                color: '#3cbcfc',
+                premise: 'Spin your API Gateway Claw around a 16-lane neon 3D vector call-stack web (API Rim to Core DB pit) and save your single Git Revert Superzapper for emergency board wipes.'
+            },
+            {
+                num: '10',
+                folder: 'buggy',
+                title: 'BUGGY: BUG FINDER',
+                inspiration: 'MAPPY (1983)',
+                clock: '60.0s AUDIT CLOCK',
+                controls: '[◄/►] RUN/EXIT • [SPACE] SLAM DOORS',
+                threats: '500 BUG MEOWKIES & CHIEF GORO',
+                color: '#c05cff',
+                premise: 'Bounce between 5 microservice floors on color-degrading Load-Balancer Trampolines (max 4 bounces!) to collect paired telemetry evidence and sweep bugs with Microwave Trace Doors.'
+            },
+            {
+                num: '11',
+                folder: 'jobber',
+                title: 'JOBBER: ATS GAUNTLET',
+                inspiration: 'FROGGER (1981)',
+                clock: '55.0s REQUISITION CLOCK',
+                controls: '[ARROWS / WASD / SWIPE] HOP GRID',
+                threats: 'REGEX TRUCKS & KEEP-ON-FILE TURTLES',
+                color: '#00d26a',
+                premise: 'Hop a raw Resume.pdf across five lanes of Keyword Regex Trucks and Auto-Reject Buzzsaws, then ride drifting Recruiter InMail Logs and diving turtles into 5 Hiring Manager bays.'
+            },
+            {
+                num: '12',
+                folder: 'tap_out',
+                title: 'TAP OUT: DEPLOY FRIDAY',
+                inspiration: 'TAPPER (1983)',
+                clock: '55.0s FRIDAY SHIFT',
+                controls: '[▲/▼] BARS • [◄/►] MUGS • [SPACE] POUR',
+                threats: '404 MUG SHATTERS & OUTAGE BUS',
+                color: '#f8d820',
+                premise: 'Tend four microservice bars at 4:55 PM on Friday! Slide Hotfix Pitchers to thirsty On-Call SREs, dash to catch returning empty 404 Mugs, and survive the Shift 2 Incident Outage Bus.'
+            }
+        ];
+
+        // --- PROCEDURAL WEB AUDIO SYNTH ---
+        class CabinetAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                document.getElementById('btnMute').textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.07, vol = 0.10, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            sfxSelect() {
+                this.playTone(440, 'triangle', 0.05, 0.11, 660);
+            }
+
+            sfxInsertCoin() {
+                this.playTone(987.77, 'square', 0.08, 0.15);
+                setTimeout(() => this.playTone(1318.51, 'square', 0.24, 0.15), 75);
+            }
+        }
+
+        const audio = new CabinetAudio();
+
+        // --- DOM REFERENCES & STATE ---
+        const romListEl = document.getElementById('romList');
+        const attractCanvas = document.getElementById('attractCanvas');
+        const ctx = attractCanvas.getContext('2d');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const theaterModal = document.getElementById('theaterModal');
+        const theaterFrame = document.getElementById('theaterFrame');
+        const theaterTitle = document.getElementById('theaterTitle');
+        const theaterNewTab = document.getElementById('theaterNewTab');
+
+        let selectedIndex = 0;
+        let animTimer = 0;
+
+        // --- BUILD ROM ROSTER LIST ---
+        function renderRomList() {
+            romListEl.innerHTML = '';
+            CABINETS.forEach((cab, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'rom-item' + (idx === selectedIndex ? ' selected' : '');
+                btn.innerHTML = `
+                    <span><span class="rom-num">#${cab.num}</span>${cab.title}</span>
+                    <span class="rom-era">${cab.inspiration.split(' ')[0]}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    selectCabinet(idx, true);
+                });
+                btn.addEventListener('dblclick', () => {
+                    window.location.href = `./${cab.folder}/index.html`;
+                });
+                romListEl.appendChild(btn);
+            });
+        }
+
+        function selectCabinet(idx, playSound = true) {
+            selectedIndex = (idx + CABINETS.length) % CABINETS.length;
+            const cab = CABINETS[selectedIndex];
+            const route = `./${cab.folder}/index.html`;
+
+            if (playSound) audio.sfxSelect();
+
+            // Update list highlight & scroll into view
+            const items = romListEl.querySelectorAll('.rom-item');
+            items.forEach((el, i) => {
+                el.classList.toggle('selected', i === selectedIndex);
+                if (i === selectedIndex) {
+                    el.scrollIntoView({ block: 'nearest' });
+                }
+            });
+
+            // Update right-hand CRT details
+            document.getElementById('detailTitle').textContent = `#${cab.num} ${cab.title}`;
+            document.getElementById('detailTitle').style.color = cab.color;
+            document.getElementById('detailInspiration').textContent = `INSPIRED BY: ${cab.inspiration}`;
+            document.getElementById('detailPremise').textContent = cab.premise;
+            document.getElementById('detailControls').textContent = cab.controls;
+            document.getElementById('detailClock').textContent = cab.clock;
+            document.getElementById('detailThreats').textContent = cab.threats;
+            document.getElementById('detailPath').textContent = route;
+
+            const launchLink = document.getElementById('btnLaunchLink');
+            launchLink.href = route;
+        }
+
+        // --- INLINE CABINET THEATER ---
+        function openCabinetTheater() {
+            const cab = CABINETS[selectedIndex];
+            const route = `./${cab.folder}/index.html`;
+            audio.sfxInsertCoin();
+            theaterTitle.textContent = `NOW PLAYING: #${cab.num} ${cab.title} (${route})`;
+            theaterNewTab.href = route;
+            theaterFrame.src = route;
+            theaterModal.classList.add('active');
+        }
+
+        function closeCabinetTheater() {
+            theaterModal.classList.remove('active');
+            theaterFrame.src = 'about:blank';
+        }
+
+        document.getElementById('btnInlinePlay').addEventListener('click', openCabinetTheater);
+        document.getElementById('btnCloseTheater').addEventListener('click', closeCabinetTheater);
+
+        document.getElementById('btnLaunchLink').addEventListener('click', () => {
+            audio.sfxInsertCoin();
+        });
+
+        document.getElementById('btnRandom').addEventListener('click', () => {
+            const next = Math.floor(Math.random() * CABINETS.length);
+            selectCabinet(next, true);
+        });
+
+        document.getElementById('btnScanlines').addEventListener('click', (e) => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            e.target.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        document.getElementById('btnMute').addEventListener('click', () => audio.toggleMute());
+
+        // --- KEYBOARD NAVIGATION ---
+        window.addEventListener('keydown', (e) => {
+            if (theaterModal.classList.contains('active')) {
+                if (e.code === 'Escape') {
+                    e.preventDefault();
+                    closeCabinetTheater();
+                }
+                return;
+            }
+
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                selectCabinet(selectedIndex - 1, true);
+            } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                e.preventDefault();
+                selectCabinet(selectedIndex + 1, true);
+            } else if (e.code === 'KeyR') {
+                selectCabinet(Math.floor(Math.random() * CABINETS.length), true);
+            } else if (e.code === 'Enter') {
+                e.preventDefault();
+                const cab = CABINETS[selectedIndex];
+                audio.sfxInsertCoin();
+                window.location.href = `./${cab.folder}/index.html`;
+            }
+        });
+
+        // --- LIVE CRT ATTRACT-MODE CANVAS PREVIEW ---
+        function drawAttractPreview(now) {
+            const dt = 0.016;
+            animTimer += dt;
+            const cab = CABINETS[selectedIndex];
+            const W = attractCanvas.width;
+            const H = attractCanvas.height;
+
+            ctx.fillStyle = '#050811';
+            ctx.fillRect(0, 0, W, H);
+
+            // Retro Perspective Grid Floor
+            ctx.strokeStyle = 'rgba(10, 102, 194, 0.25)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= W; x += 31) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= H; y += 30) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+
+            // Custom Animated Pixel Diorama per Selected Cabinet!
+            ctx.save();
+            if (cab.num === '00') {
+                // QIX-26 Vector Polygon + Guardrail Box
+                ctx.fillStyle = 'rgba(10, 102, 194, 0.35)';
+                ctx.fillRect(70, 30, 180, 150);
+                ctx.strokeStyle = '#3cbcfc';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(70, 30, 480, 150);
+                const qx = 390 + Math.sin(animTimer * 2.5) * 90;
+                const qy = 105 + Math.cos(animTimer * 3.1) * 40;
+                ctx.save();
+                ctx.translate(qx, qy);
+                ctx.rotate(animTimer * 3);
+                ctx.strokeStyle = '#f8d820';
+                ctx.strokeRect(-22, -22, 44, 44);
+                ctx.rotate(Math.PI / 4);
+                ctx.strokeStyle = '#c05cff';
+                ctx.strokeRect(-22, -22, 44, 44);
+                ctx.restore();
+            } else if (cab.num === '01') {
+                // Blades of LinkedIn Tug-of-War Beam
+                const beamX = 310 + Math.sin(animTimer * 5) * 45;
+                ctx.fillStyle = '#0A66C2';
+                ctx.fillRect(140, 96, beamX - 140, 18);
+                ctx.fillStyle = '#e52521';
+                ctx.fillRect(beamX, 96, 480 - beamX, 18);
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(beamX, 105, 16, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (cab.num === '02' || cab.num === '04') {
+                // Twin-Stick Arena Swarm & VIPs
+                ctx.strokeStyle = cab.color;
+                ctx.lineWidth = 3;
+                ctx.strokeRect(110, 26, 400, 158);
+                for (let i = 0; i < 8; i++) {
+                    const ang = animTimer * 1.4 + i * 0.8;
+                    const ex = 310 + Math.cos(ang) * 120;
+                    const ey = 105 + Math.sin(ang * 1.3) * 52;
+                    ctx.fillStyle = i % 2 === 0 ? '#ff5954' : '#c05cff';
+                    ctx.fillRect(ex - 8, ey - 8, 16, 16);
+                }
+                ctx.fillStyle = '#3cbcfc';
+                ctx.beginPath();
+                ctx.arc(310, 105, 10, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (cab.num === '05') {
+                // Jira Command Incoming Streaks & Flak Blast
+                ctx.strokeStyle = '#ff5954';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(160, 20);
+                ctx.lineTo(280, 145);
+                ctx.moveTo(460, 20);
+                ctx.lineTo(340, 130);
+                ctx.stroke();
+                const blastR = 14 + Math.abs(Math.sin(animTimer * 3)) * 24;
+                ctx.fillStyle = 'rgba(248, 216, 32, 0.75)';
+                ctx.beginPath();
+                ctx.arc(310, 105, blastR, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (cab.num === '07') {
+                // Contextipede Winding Segments
+                for (let s = 0; s < 10; s++) {
+                    const sx = 170 + s * 28 + Math.sin(animTimer * 4 + s * 0.5) * 14;
+                    const sy = 95 + Math.cos(animTimer * 3 + s * 0.6) * 24;
+                    ctx.fillStyle = s === 0 ? '#e52521' : '#00d26a';
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (cab.num === '09') {
+                // Tempest 3D Vector Call-Stack Tube
+                for (let r = 0.25; r <= 1.0; r += 0.25) {
+                    ctx.strokeStyle = r === 1.0 ? '#3cbcfc' : '#0A66C2';
+                    ctx.lineWidth = r === 1.0 ? 2.5 : 1.2;
+                    ctx.beginPath();
+                    for (let i = 0; i <= 16; i++) {
+                        const a = (i / 16) * Math.PI * 2 + animTimer * 0.3;
+                        const vx = 310 + Math.cos(a) * 140 * r;
+                        const vy = 105 + Math.sin(a) * 84 * r;
+                        if (i === 0) ctx.moveTo(vx, vy);
+                        else ctx.lineTo(vx, vy);
+                    }
+                    ctx.stroke();
+                }
+            } else {
+                // Multi-Tier / Lane Arcade Preview (Stack Builder, Mappy, Frogger, Tapper)
+                for (let row = 0; row < 4; row++) {
+                    const y = 42 + row * 40;
+                    ctx.fillStyle = '#0A66C2';
+                    ctx.fillRect(110, y, 400, 6);
+                    const sliderX = 130 + ((animTimer * (90 + row * 25) + row * 90) % 340);
+                    ctx.fillStyle = row % 2 === 0 ? '#f8d820' : '#00d26a';
+                    ctx.fillRect(sliderX, y - 14, 32, 12);
+                }
+            }
+            ctx.restore();
+
+            // Top-Left & Top-Right CRT Telemetry Stamps
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`ROM #${cab.num} READY`, 16, 22);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('1 CREDIT • FREE PLAY', W - 16, 22);
+
+            if (Math.floor(animTimer * 2.5) % 2 === 0) {
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 13px "Courier New", monospace';
+                ctx.fillText(`PRESS [ENTER] TO LAUNCH ./${cab.folder}/index.html`, W / 2, H - 12);
+            }
+
+            requestAnimationFrame(drawAttractPreview);
+        }
+
+        // Boot Cabinet Launcher
+        renderRomList();
+        selectCabinet(0, false);
+        requestAnimationFrame(drawAttractPreview);
+    </script>
+</body>
+</html>

@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JIRA COMMAND — Sprint Defense Protocol (Console of Cringe #05)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #06080e;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #05070c;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #070a12;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .turret-cluster {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .turret-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 10.5px;
+            padding: 10px 12px;
+            background: #1d2538;
+            color: #fff;
+            border: 2px solid #3cbcfc;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+            text-align: center;
+            line-height: 1.35;
+        }
+
+        .turret-btn:active, .turret-btn.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .turret-btn.center-turret {
+            border-color: #f8d820;
+            color: #f8d820;
+        }
+
+        .deck-legend {
+            font-size: 10.5px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 390px;
+        }
+
+        /* End-of-Run LinkedIn Sprint Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>JIRA COMMAND</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #05</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Sprint Velocity Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">SPRINT SURVIVED!</div>
+                    <div id="scBanner" class="status-banner win">
+                        WEEKEND PLANS &amp; PROD SERVER DEFENDED!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>SPRINT VELOCITY: <span id="scScore" class="stat-val">0</span></div>
+                        <div>SANCTUARIES SAVED: <span id="scCities" class="stat-val">6/6</span></div>
+                        <div>TICKETS CLOSED: <span id="scKills" class="stat-val">0</span></div>
+                        <div>FLAK LAUNCHED: <span id="scShots" class="stat-val">0</span></div>
+                        <div>SPRINTS CLEARED: <span id="scWaves" class="stat-val">0/3</span></div>
+                        <div>BURNOUT STATUS: <span id="scStatus" class="stat-val">ALIGNED</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">NEW SPRINT [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Arcade Control Deck -->
+    <section class="arcade-deck" aria-label="Sprint Defense Turret Controls">
+        <div class="turret-cluster">
+            <button id="btnTurret0" class="turret-btn">BACKLOG<br>[1 / Q]</button>
+            <button id="btnTurret1" class="turret-btn center-turret">STAGING<br>[2 / W]</button>
+            <button id="btnTurret2" class="turret-btn">HOTFIX<br>[3 / E]</button>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">FIRE FLAK:</strong> CLICK / TAP SKY (OR [1/2/3] / [Q/W/E])</div>
+            <div><strong style="color:#ff5954">INTERCEPT:</strong> P0 BUGS • SCOPE CREEP MIRVs • AGILE UFOs</div>
+            <div><strong style="color:#00d26a">DEFEND:</strong> PROD SERVER • WEEKEND • PTO • SANITY</div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * JIRA COMMAND — SPRINT DEFENSE PROTOCOL
+         * Console of Cringe Cabinet #05 (Missile Command Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+        const GROUND_Y = 448;
+
+        // UI Elements
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const btnTurret0 = document.getElementById('btnTurret0');
+        const btnTurret1 = document.getElementById('btnTurret1');
+        const btnTurret2 = document.getElementById('btnTurret2');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class MissileAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.1, vol = 0.11, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.25, vol = 0.18) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxStart() {
+                const notes = [261.63, 329.63, 392.0, 523.25];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.09, 0.13), i * 65));
+            }
+
+            sfxLaunch(isCenter) {
+                const startF = isCenter ? 640 : 480;
+                this.playTone(startF, 'triangle', 0.11, 0.10, 180);
+            }
+
+            sfxDetonate() {
+                this.playNoise(0.22, 0.15);
+                this.playTone(150, 'sawtooth', 0.18, 0.12, 48);
+            }
+
+            sfxMirvSplit() {
+                this.playTone(880, 'square', 0.08, 0.11, 440);
+            }
+
+            sfxUfoHum() {
+                this.playTone(310, 'triangle', 0.12, 0.07, 370);
+            }
+
+            sfxSanctuaryHit() {
+                this.playNoise(0.45, 0.26);
+                this.playTone(130, 'sawtooth', 0.48, 0.24, 36);
+            }
+
+            sfxEmptyClick() {
+                this.playTone(190, 'square', 0.05, 0.08, 120);
+            }
+
+            sfxSprintClear() {
+                const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.12, 0.15), i * 75));
+            }
+        }
+
+        const audio = new MissileAudio();
+
+        // --- CORPORATE SANCTUARIES ("CITIES") & DEFENSE BATTERIES ---
+        const SANCTUARY_DEFS = [
+            { x: 145, label: 'PROD SERVER', color: '#3cbcfc' },
+            { x: 235, label: 'WEEKEND', color: '#00d26a' },
+            { x: 325, label: 'BALANCE', color: '#f8d820' },
+            { x: 475, label: 'PTO REQ', color: '#3cbcfc' },
+            { x: 565, label: 'SANITY', color: '#00d26a' },
+            { x: 655, label: 'DEEP WORK', color: '#f8d820' }
+        ];
+
+        const BATTERY_DEFS = [
+            { x: 65, name: 'BACKLOG', speed: 620, color: '#3cbcfc' },
+            { x: 400, name: 'STAGING', speed: 840, color: '#f8d820' }, // Fast center ABM!
+            { x: 735, name: 'HOTFIX', speed: 620, color: '#3cbcfc' }
+        ];
+
+        const FLAK_WORDS = ['LGTM!', 'WONTFIX', 'BLOCKED', 'ASAP!', 'CLOSED', 'ICEBOX', 'SYNCED'];
+        const TICKET_LABELS = ['P0 BUG', 'URGENT!', 'QUICK Q?', 'SCOPE+', 'HOTFIX', 'PING!'];
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'SPRINT_TALLY' | 'GAME_OVER'
+            sprint: 1,
+            maxSprints: 3,
+            score: 0,
+            matchTimeRemaining: 50.0, // Fast 50-second arcade defense!
+            tallyTimer: 0,
+            tallySummary: { ammoBonus: 0, cityBonus: 0 },
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+
+            // Telemetry for LinkedIn Scorecard
+            ticketsClosed: 0,
+            flakLaunched: 0,
+            sprintsCleared: 0,
+
+            // Crosshair
+            aimX: 400,
+            aimY: 220,
+
+            // Entities
+            sanctuaries: [],
+            batteries: [],
+            incoming: [],    // Red P0 missiles, Purple Scope Creep MIRVs, Yellow Smart Bombs
+            interceptors: [], // Player counter-flak missiles
+            explosions: [],   // Expanding chain-reaction blast spheres
+            ufos: [],         // "Agile Coach" & "CEO's Nephew" cruisers
+            popups: [],
+            particles: [],
+
+            // Wave Spawn Scheduler
+            ticketsToSpawn: 0,
+            spawnTimer: 0,
+            ufoSpawnTimer: 6.0,
+            ufoHumTimer: 0
+        };
+
+        // --- INITIALIZATION ---
+        function initSanctuaries() {
+            state.sanctuaries = SANCTUARY_DEFS.map((d) => ({
+                x: d.x,
+                y: GROUND_Y,
+                label: d.label,
+                color: d.color,
+                alive: true
+            }));
+        }
+
+        function startSprint(sprintNum) {
+            state.sprint = sprintNum;
+            state.phase = 'PLAYING';
+            state.incoming = [];
+            state.interceptors = [];
+            state.explosions = [];
+            state.ufos = [];
+
+            // Replenish all 3 Sprint Defense Batteries at start of each Sprint
+            state.batteries = BATTERY_DEFS.map((b) => ({
+                x: b.x,
+                y: GROUND_Y - 12,
+                name: b.name,
+                speed: b.speed,
+                color: b.color,
+                ammo: 12,
+                maxAmmo: 12,
+                alive: true
+            }));
+
+            state.ticketsToSpawn = 11 + sprintNum * 5; // 16, 21, 26 tickets per sprint
+            state.spawnTimer = 0.5;
+            state.ufoSpawnTimer = 4.5;
+        }
+
+        function startNewGame() {
+            audio.init();
+            audio.sfxStart();
+            scorecardOverlay.classList.remove('active');
+
+            state.score = 0;
+            state.matchTimeRemaining = 50.0;
+            state.ticketsClosed = 0;
+            state.flakLaunched = 0;
+            state.sprintsCleared = 0;
+            state.popups = [];
+            state.particles = [];
+
+            initSanctuaries();
+            startSprint(1);
+        }
+
+        // --- INPUT HANDLING ---
+        function updateAim(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            state.aimX = Math.max(20, Math.min(LOGICAL_W - 20, (clientX - rect.left) * (LOGICAL_W / rect.width)));
+            state.aimY = Math.max(54, Math.min(GROUND_Y - 28, (clientY - rect.top) * (LOGICAL_H / rect.height)));
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            updateAim(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            audio.init();
+            updateAim(e.clientX, e.clientY);
+            if (state.phase === 'TITLE') {
+                startNewGame();
+                return;
+            }
+            if (state.phase === 'PLAYING') {
+                fireNearestBattery(state.aimX, state.aimY);
+            }
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            audio.init();
+            if (e.touches.length > 0) {
+                updateAim(e.touches[0].clientX, e.touches[0].clientY);
+            }
+            if (state.phase === 'TITLE') {
+                startNewGame();
+                return;
+            }
+            if (state.phase === 'PLAYING') {
+                fireNearestBattery(state.aimX, state.aimY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (e.repeat) return;
+
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                scorecardOverlay.classList.remove('active');
+                startNewGame();
+                return;
+            }
+
+            if (state.phase !== 'PLAYING') return;
+
+            if (e.code === 'Digit1' || e.code === 'KeyQ') {
+                flashTurretBtn(btnTurret0);
+                fireSpecificBattery(0, state.aimX, state.aimY);
+            } else if (e.code === 'Digit2' || e.code === 'KeyW') {
+                flashTurretBtn(btnTurret1);
+                fireSpecificBattery(1, state.aimX, state.aimY);
+            } else if (e.code === 'Digit3' || e.code === 'KeyE') {
+                flashTurretBtn(btnTurret2);
+                fireSpecificBattery(2, state.aimX, state.aimY);
+            } else if (e.code === 'Space') {
+                fireNearestBattery(state.aimX, state.aimY);
+            }
+        });
+
+        function flashTurretBtn(btn) {
+            btn.classList.add('pressed');
+            setTimeout(() => btn.classList.remove('pressed'), 120);
+        }
+
+        btnTurret0.addEventListener('mousedown', (e) => { e.preventDefault(); fireSpecificBattery(0, state.aimX, state.aimY); });
+        btnTurret1.addEventListener('mousedown', (e) => { e.preventDefault(); fireSpecificBattery(1, state.aimX, state.aimY); });
+        btnTurret2.addEventListener('mousedown', (e) => { e.preventDefault(); fireSpecificBattery(2, state.aimX, state.aimY); });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const aliveCount = state.sanctuaries.filter((s) => s.alive).length;
+            const shareText =
+`JIRA COMMAND 🚀📋 (Console of Cringe #05)
+🏆 Sprint Velocity: ${state.score.toLocaleString()} pts
+🛡️ Sanctuaries Saved: ${aliveCount}/6
+✅ Tickets Closed: ${state.ticketsClosed}
+💥 Flak Launched: ${state.flakLaunched}
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR SPRINT REPORT ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxLaunch(true);
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- COUNTER-FLAK LAUNCHING ---
+        function fireNearestBattery(tx, ty) {
+            let bestIdx = -1;
+            let bestDist = Infinity;
+            state.batteries.forEach((b, idx) => {
+                if (b.alive && b.ammo > 0) {
+                    const d = Math.abs(b.x - tx);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestIdx = idx;
+                    }
+                }
+            });
+
+            if (bestIdx === -1) {
+                audio.sfxEmptyClick();
+                spawnPopup(tx, ty, 'OUT OF FLAK!', '#ff5954');
+                return;
+            }
+            fireSpecificBattery(bestIdx, tx, ty);
+        }
+
+        function fireSpecificBattery(idx, tx, ty) {
+            if (state.phase !== 'PLAYING') return;
+            const b = state.batteries[idx];
+            if (!b || !b.alive || b.ammo <= 0) {
+                audio.sfxEmptyClick();
+                return;
+            }
+
+            b.ammo--;
+            state.flakLaunched++;
+            audio.sfxLaunch(idx === 1);
+
+            const targetY = Math.min(GROUND_Y - 26, Math.max(54, ty));
+            const dx = tx - b.x;
+            const dy = targetY - b.y;
+            const dist = Math.hypot(dx, dy) || 1;
+
+            state.interceptors.push({
+                startX: b.x,
+                startY: b.y,
+                x: b.x,
+                y: b.y,
+                targetX: tx,
+                targetY: targetY,
+                vx: (dx / dist) * b.speed,
+                vy: (dy / dist) * b.speed,
+                color: b.color
+            });
+        }
+
+        function createFlakExplosion(x, y, isEnemy = false) {
+            audio.sfxDetonate();
+            const word = FLAK_WORDS[Math.floor(Math.random() * FLAK_WORDS.length)];
+            state.explosions.push({
+                x,
+                y,
+                radius: 6,
+                maxRadius: isEnemy ? 36 : 46,
+                timer: 0,
+                duration: 0.92,
+                isEnemy,
+                word: isEnemy ? 'P0 HIT!' : word
+            });
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(95, Math.min(LOGICAL_W - 95, x)),
+                y: Math.max(72, Math.min(GROUND_Y - 25, y)),
+                text,
+                color,
+                life: 1.15
+            });
+        }
+
+        // --- INCOMING TICKET & UFO SPAWNING ---
+        function pickTargetX() {
+            const targets = [];
+            state.sanctuaries.forEach((s) => { if (s.alive) targets.push(s.x); });
+            state.batteries.forEach((b) => { if (b.alive) targets.push(b.x); });
+            if (targets.length === 0) return 100 + Math.random() * 600;
+            return targets[Math.floor(Math.random() * targets.length)];
+        }
+
+        function spawnIncomingWaveBatch() {
+            const batchSize = Math.min(state.ticketsToSpawn, 2 + Math.floor(Math.random() * 2));
+            for (let i = 0; i < batchSize; i++) {
+                state.ticketsToSpawn--;
+                const startX = 50 + Math.random() * (LOGICAL_W - 100);
+                const targetX = pickTargetX();
+                const roll = Math.random();
+
+                let kind = 'P0_BUG';
+                let speed = 56 + state.sprint * 14 + Math.random() * 18;
+                let color = '#ff5954';
+                let label = TICKET_LABELS[Math.floor(Math.random() * TICKET_LABELS.length)];
+                let splitY = -1;
+
+                if (roll < 0.28) {
+                    kind = 'SCOPE_MIRV';
+                    color = '#c05cff';
+                    label = 'SCOPE CREEP';
+                    splitY = 145 + Math.random() * 75;
+                    speed *= 0.92;
+                } else if (roll < 0.44 && state.sprint >= 2) {
+                    kind = 'SMART_BOMB';
+                    color = '#f8d820';
+                    label = 'PER MY EMAIL';
+                    speed *= 1.05;
+                }
+
+                const dx = targetX - startX;
+                const dy = GROUND_Y - 52;
+                const dist = Math.hypot(dx, dy) || 1;
+
+                state.incoming.push({
+                    kind,
+                    startX,
+                    startY: 52,
+                    x: startX,
+                    y: 52,
+                    vx: (dx / dist) * speed,
+                    vy: (dy / dist) * speed,
+                    speed,
+                    color,
+                    label,
+                    splitY
+                });
+            }
+        }
+
+        function spawnUfo() {
+            const fromLeft = Math.random() < 0.5;
+            const isCoach = Math.random() < 0.55;
+            state.ufos.push({
+                x: fromLeft ? 20 : LOGICAL_W - 20,
+                y: 88 + Math.random() * 48,
+                vx: (fromLeft ? 1 : -1) * (105 + state.sprint * 15),
+                label: isCoach ? 'AGILE COACH' : "CEO'S NEPHEW",
+                dropTimer: 1.6
+            });
+        }
+
+        // --- SIMULATION UPDATE ---
+        function updatePlaying(dt) {
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                endGame(state.sanctuaries.some((s) => s.alive), 'TIME');
+                return;
+            }
+
+            // Spawn incoming Jira tickets
+            if (state.ticketsToSpawn > 0) {
+                state.spawnTimer -= dt;
+                if (state.spawnTimer <= 0) {
+                    spawnIncomingWaveBatch();
+                    state.spawnTimer = Math.max(1.45, 2.6 - state.sprint * 0.35);
+                }
+            }
+
+            // Spawn Agile Coach / CEO's Nephew UFOs
+            state.ufoSpawnTimer -= dt;
+            if (state.ufoSpawnTimer <= 0 && state.ticketsToSpawn > 2) {
+                state.ufoSpawnTimer = 8.5;
+                spawnUfo();
+            }
+
+            // Update UFOs
+            if (state.ufos.length > 0) {
+                state.ufoHumTimer -= dt;
+                if (state.ufoHumTimer <= 0) {
+                    state.ufoHumTimer = 0.28;
+                    audio.sfxUfoHum();
+                }
+            }
+            for (let i = state.ufos.length - 1; i >= 0; i--) {
+                const u = state.ufos[i];
+                u.x += u.vx * dt;
+                u.dropTimer -= dt;
+
+                // Drop a fresh Jira Epic mid-flight
+                if (u.dropTimer <= 0) {
+                    u.dropTimer = 2.4;
+                    const tx = pickTargetX();
+                    const dx = tx - u.x;
+                    const dy = GROUND_Y - u.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    const spd = 64 + state.sprint * 12;
+                    state.incoming.push({
+                        kind: 'P0_BUG',
+                        startX: u.x,
+                        startY: u.y,
+                        x: u.x,
+                        y: u.y,
+                        vx: (dx / dist) * spd,
+                        vy: (dy / dist) * spd,
+                        speed: spd,
+                        color: '#ff5954',
+                        label: 'NEW EPIC!',
+                        splitY: -1
+                    });
+                }
+
+                // Check if caught in flak explosion
+                let destroyed = false;
+                for (const ex of state.explosions) {
+                    if (!ex.isEnemy && Math.hypot(u.x - ex.x, u.y - ex.y) <= ex.radius + 16) {
+                        state.score += 500;
+                        state.ticketsClosed++;
+                        spawnPopup(u.x, u.y - 10, `${u.label} MUTED! +500`, '#f8d820');
+                        destroyed = true;
+                        break;
+                    }
+                }
+                if (destroyed || u.x < -40 || u.x > LOGICAL_W + 40) {
+                    state.ufos.splice(i, 1);
+                }
+            }
+
+            // Update Player Counter-Flak Missiles
+            for (let i = state.interceptors.length - 1; i >= 0; i--) {
+                const m = state.interceptors[i];
+                const stepX = m.vx * dt;
+                const stepY = m.vy * dt;
+                const remDist = Math.hypot(m.targetX - m.x, m.targetY - m.y);
+                const stepDist = Math.hypot(stepX, stepY);
+
+                if (stepDist >= remDist) {
+                    createFlakExplosion(m.targetX, m.targetY, false);
+                    state.interceptors.splice(i, 1);
+                } else {
+                    m.x += stepX;
+                    m.y += stepY;
+                }
+            }
+
+            // Update Expanding Flak Explosions
+            for (let i = state.explosions.length - 1; i >= 0; i--) {
+                const ex = state.explosions[i];
+                ex.timer += dt;
+                const progress = ex.timer / ex.duration;
+                if (progress >= 1) {
+                    state.explosions.splice(i, 1);
+                    continue;
+                }
+                // Expand fast in first 45%, linger, then shrink
+                if (progress < 0.45) {
+                    ex.radius = 6 + (ex.maxRadius - 6) * (progress / 0.45);
+                } else if (progress < 0.78) {
+                    ex.radius = ex.maxRadius;
+                } else {
+                    ex.radius = ex.maxRadius * (1 - (progress - 0.78) / 0.22);
+                }
+            }
+
+            // Update Incoming Jira Tickets
+            for (let i = state.incoming.length - 1; i >= 0; i--) {
+                const t = state.incoming[i];
+
+                // Smart Bomb ("PER MY LAST EMAIL") steers away from active flak clouds!
+                if (t.kind === 'SMART_BOMB') {
+                    for (const ex of state.explosions) {
+                        if (!ex.isEnemy) {
+                            const d = Math.hypot(t.x - ex.x, t.y - ex.y);
+                            if (d < ex.radius + 34 && d > 1) {
+                                t.vx += ((t.x - ex.x) / d) * 190 * dt;
+                            }
+                        }
+                    }
+                }
+
+                t.x += t.vx * dt;
+                t.y += t.vy * dt;
+
+                // Scope Creep MIRV splits into 3 warheads mid-air!
+                if (t.kind === 'SCOPE_MIRV' && t.splitY > 0 && t.y >= t.splitY) {
+                    t.splitY = -1;
+                    audio.sfxMirvSplit();
+                    spawnPopup(t.x, t.y - 8, 'SCOPE CREEP SPLIT!', '#c05cff');
+                    for (let k = -1; k <= 1; k += 2) {
+                        const tx = pickTargetX();
+                        const dx = tx - t.x;
+                        const dy = GROUND_Y - t.y;
+                        const dist = Math.hypot(dx, dy) || 1;
+                        state.incoming.push({
+                            kind: 'P0_BUG',
+                            startX: t.x,
+                            startY: t.y,
+                            x: t.x,
+                            y: t.y,
+                            vx: (dx / dist) * (t.speed * 1.04),
+                            vy: (dy / dist) * (t.speed * 1.04),
+                            speed: t.speed * 1.04,
+                            color: '#ff5954',
+                            label: 'FOLLOW-UP',
+                            splitY: -1
+                        });
+                    }
+                }
+
+                // Check Flak Blast Interception
+                let intercepted = false;
+                for (const ex of state.explosions) {
+                    if (!ex.isEnemy && Math.hypot(t.x - ex.x, t.y - ex.y) <= ex.radius + 5) {
+                        state.ticketsClosed++;
+                        const pts = t.kind === 'SMART_BOMB' ? 250 : 125;
+                        state.score += pts;
+                        // Chain reaction micro-pop
+                        state.explosions.push({
+                            x: t.x,
+                            y: t.y,
+                            radius: 8,
+                            maxRadius: 28,
+                            timer: 0,
+                            duration: 0.55,
+                            isEnemy: false,
+                            word: `+${pts}`
+                        });
+                        intercepted = true;
+                        break;
+                    }
+                }
+                if (intercepted) {
+                    state.incoming.splice(i, 1);
+                    continue;
+                }
+
+                // Ground Impact Check!
+                if (t.y >= GROUND_Y) {
+                    createFlakExplosion(t.x, GROUND_Y - 4, true);
+                    state.screenShake = 14;
+
+                    // Check Sanctuary damage
+                    state.sanctuaries.forEach((s) => {
+                        if (s.alive && Math.abs(s.x - t.x) < 34) {
+                            s.alive = false;
+                            audio.sfxSanctuaryHit();
+                            spawnPopup(s.x, GROUND_Y - 34, `${s.label} DESTROYED!`, '#ff5954');
+                        }
+                    });
+
+                    // Check Battery damage
+                    state.batteries.forEach((b) => {
+                        if (b.alive && Math.abs(b.x - t.x) < 32) {
+                            b.alive = false;
+                            b.ammo = 0;
+                            audio.sfxSanctuaryHit();
+                            spawnPopup(b.x, GROUND_Y - 34, `${b.name} OFFLINE!`, '#ff5954');
+                        }
+                    });
+
+                    state.incoming.splice(i, 1);
+                }
+            }
+
+            // Update Floating Popups
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 22 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+
+            // Check All 6 Sanctuaries Lost -> Instant Burnout Game Over!
+            const aliveSanctuaries = state.sanctuaries.filter((s) => s.alive).length;
+            if (aliveSanctuaries === 0) {
+                endGame(false, 'BURNOUT');
+                return;
+            }
+
+            // Check Sprint Wave Cleared!
+            if (state.ticketsToSpawn === 0 && state.incoming.length === 0 && state.ufos.length === 0) {
+                state.sprintsCleared++;
+                const remainingAmmo = state.batteries.reduce((sum, b) => sum + (b.alive ? b.ammo : 0), 0);
+                const ammoBonus = remainingAmmo * 25;
+                const cityBonus = aliveSanctuaries * 200;
+                state.score += ammoBonus + cityBonus;
+                state.tallySummary = { ammoBonus, cityBonus };
+                audio.sfxSprintClear();
+
+                if (state.sprint >= state.maxSprints) {
+                    endGame(true, 'VICTORY');
+                } else {
+                    state.phase = 'SPRINT_TALLY';
+                    state.tallyTimer = 2.0;
+                }
+            }
+        }
+
+        function endGame(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+
+            const aliveCount = state.sanctuaries.filter((s) => s.alive).length;
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                scHeader.textContent = 'SPRINT SURVIVED!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = `Q4 ROADMAP DEFENDED! ${aliveCount}/6 SANCTUARIES INTACT!`;
+                document.getElementById('scStatus').textContent = 'INBOX ZERO';
+            } else {
+                scHeader.textContent = reason === 'TIME' ? '50s SPRINT BELL!' : 'TOTAL BURNOUT!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? 'THE BACKLOG OUTLASTED THE 50-SECOND SPRINT WINDOW!'
+                    : 'ALL 6 SANCTUARIES CRUSHED BY FRIDAY 4:55 PM P0 BUGS!';
+                document.getElementById('scStatus').textContent = 'PAGERDUTY';
+            }
+
+            document.getElementById('scScore').textContent = state.score.toLocaleString();
+            document.getElementById('scCities').textContent = `${aliveCount}/6`;
+            document.getElementById('scKills').textContent = state.ticketsClosed;
+            document.getElementById('scShots').textContent = state.flakLaunched;
+            document.getElementById('scWaves').textContent = `${state.sprintsCleared}/${state.maxSprints}`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 48);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 46, LOGICAL_W, 3);
+
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`VELOCITY: ${state.score.toLocaleString()}`, 20, 20);
+
+            const aliveCities = state.sanctuaries.filter((s) => s.alive).length;
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`SANCTUARIES: ${aliveCities}/6`, 20, 38);
+
+            // Center 50s Sprint Clock
+            ctx.textAlign = 'center';
+            const urgent = state.matchTimeRemaining <= 10.0;
+            ctx.fillStyle = urgent ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 22);
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText(`SPRINT ${state.sprint}/${state.maxSprints} • DEFENSE CLOCK`, 400, 38);
+
+            // Right Telemetry
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#00d26a';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(`CLOSED: ${state.ticketsClosed}`, LOGICAL_W - 20, 20);
+
+            const rem = state.ticketsToSpawn + state.incoming.length;
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText(`INCOMING: ${rem}`, LOGICAL_W - 20, 38);
+        }
+
+        function drawGroundAndBases() {
+            // Corporate Terrain Floor
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
+            ctx.fillStyle = '#0A66C2';
+            ctx.fillRect(0, GROUND_Y, LOGICAL_W, 4);
+
+            // Draw 6 Corporate Sanctuaries ("Cities")
+            state.sanctuaries.forEach((s) => {
+                if (s.alive) {
+                    // Pixel Skyline Dome
+                    ctx.fillStyle = s.color;
+                    ctx.fillRect(s.x - 18, GROUND_Y - 14, 10, 14);
+                    ctx.fillRect(s.x - 6, GROUND_Y - 22, 12, 22);
+                    ctx.fillRect(s.x + 8, GROUND_Y - 12, 10, 12);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(s.x - 6, GROUND_Y - 22, 12, 22);
+                } else {
+                    // Smoking Crater
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(s.x - 16, GROUND_Y - 4, 32, 4);
+                }
+
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = s.alive ? '#ffffff' : '#64748b';
+                ctx.fillText(s.label, s.x, GROUND_Y + 16);
+            });
+
+            // Draw 3 Sprint Defense Batteries (Missile Silos)
+            state.batteries.forEach((b) => {
+                // Silo Mound
+                ctx.fillStyle = b.alive ? '#1e293b' : '#334155';
+                ctx.beginPath();
+                ctx.moveTo(b.x - 26, GROUND_Y);
+                ctx.lineTo(b.x - 14, GROUND_Y - 18);
+                ctx.lineTo(b.x + 14, GROUND_Y - 18);
+                ctx.lineTo(b.x + 26, GROUND_Y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = b.alive ? b.color : '#64748b';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Remaining Flak Missiles Pips
+                if (b.alive) {
+                    for (let a = 0; a < b.ammo; a++) {
+                        const row = Math.floor(a / 6);
+                        const col = a % 6;
+                        ctx.fillStyle = b.color;
+                        ctx.fillRect(b.x - 16 + col * 6, GROUND_Y + 24 + row * 7, 4, 5);
+                    }
+                }
+
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = b.alive ? b.color : '#ff5954';
+                ctx.fillText(b.alive ? b.name : 'OFFLINE', b.x, GROUND_Y + 14);
+            });
+        }
+
+        function drawSkyEntities() {
+            // Incoming Jira Ticket Streaks
+            state.incoming.forEach((t) => {
+                ctx.strokeStyle = t.color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(t.startX, t.startY);
+                ctx.lineTo(t.x, t.y);
+                ctx.stroke();
+
+                // Warhead Diamond
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(t.x - 3, t.y - 3, 6, 6);
+
+                // Ticket Tag
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = t.color;
+                ctx.fillText(t.label, t.x, t.y - 7);
+            });
+
+            // Agile Coach / CEO's Nephew UFOs
+            state.ufos.forEach((u) => {
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(u.x - 18, u.y - 6, 36, 12);
+                ctx.fillStyle = '#3cbcfc';
+                ctx.fillRect(u.x - 10, u.y - 12, 20, 6);
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#f8d820';
+                ctx.fillText(u.label, u.x, u.y - 16);
+            });
+
+            // Player Counter-Flak Missiles
+            state.interceptors.forEach((m) => {
+                ctx.strokeStyle = m.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(m.startX, m.startY);
+                ctx.lineTo(m.x, m.y);
+                ctx.stroke();
+
+                // Target X marker
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(m.targetX - 4, m.targetY - 4);
+                ctx.lineTo(m.targetX + 4, m.targetY + 4);
+                ctx.moveTo(m.targetX + 4, m.targetY - 4);
+                ctx.lineTo(m.targetX - 4, m.targetY + 4);
+                ctx.stroke();
+            });
+
+            // Expanding Flak Chain-Reaction Explosions
+            state.explosions.forEach((ex) => {
+                const hue = (state.globalTimer * 240) % 360;
+                ctx.fillStyle = ex.isEnemy
+                    ? 'rgba(229, 37, 33, 0.75)'
+                    : `hsla(${hue}, 95%, 60%, 0.78)`;
+                ctx.beginPath();
+                ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                if (ex.radius > 18) {
+                    ctx.font = 'bold 10px "Courier New", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillText(ex.word, ex.x, ex.y + 4);
+                }
+            });
+
+            // Crosshair Reticle
+            if (state.phase === 'PLAYING') {
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(state.aimX - 11, state.aimY);
+                ctx.lineTo(state.aimX + 11, state.aimY);
+                ctx.moveTo(state.aimX, state.aimY - 11);
+                ctx.lineTo(state.aimX, state.aimY + 11);
+                ctx.stroke();
+            }
+
+            // Floating Popups
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 11px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            ctx.fillStyle = '#071326';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(60, 28, 680, 100);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 28, 680, 100);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('JIRA COMMAND', 400, 72);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('DEFEND YOUR WEEKEND FROM FRIDAY 4:55 PM P0 BUGS', 400, 106);
+
+            // Briefing Box
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(75, 152, 650, 240);
+            ctx.strokeStyle = '#3cbcfc';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(75, 152, 650, 240);
+
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('CLICK / TAP SKY TO FIRE COUNTER-FLAK ("LGTM!", "WONTFIX")', 400, 188);
+
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText('■ P0 BUGS (125 PTS): DIRECT STREAKS TARGETING YOUR SANITY', 400, 224);
+
+            ctx.fillStyle = '#c05cff';
+            ctx.fillText('◆ SCOPE CREEP MIRVs: SPLIT MID-AIR INTO 3 FOLLOW-UPS!', 400, 258);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('★ PER MY LAST EMAIL (250 PTS): DODGES ACTIVE BLAST CLOUDS!', 400, 292);
+
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('▲ STAGING BATTERY [2/W] FIRES HIGH-VELOCITY INTERCEPTORS!', 400, 328);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('SURVIVE ALL 3 SPRINTS WITHIN THE 50-SECOND DEFENSE CLOCK!', 400, 366);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#00d26a';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText('CLICK SKY OR PRESS SPACE TO START SPRINT 1', 400, 446);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            } else if (state.phase === 'SPRINT_TALLY') {
+                state.tallyTimer -= dt;
+                if (state.tallyTimer <= 0) {
+                    startSprint(state.sprint + 1);
+                }
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawGroundAndBases();
+                drawSkyEntities();
+
+                if (state.phase === 'SPRINT_TALLY') {
+                    ctx.fillStyle = 'rgba(6, 18, 12, 0.88)';
+                    ctx.fillRect(175, 195, 450, 112);
+                    ctx.strokeStyle = '#00d26a';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(175, 195, 450, 112);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#00d26a';
+                    ctx.font = 'bold 20px "Courier New", monospace';
+                    ctx.fillText(`SPRINT ${state.sprint} CLEARED!`, 400, 232);
+                    ctx.fillStyle = '#f8d820';
+                    ctx.font = 'bold 13px "Courier New", monospace';
+                    ctx.fillText(`UNUSED FLAK BONUS: +${state.tallySummary.ammoBonus}`, 400, 260);
+                    ctx.fillStyle = '#3cbcfc';
+                    ctx.fillText(`SANCTUARIES BONUS: +${state.tallySummary.cityBonus}`, 400, 286);
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

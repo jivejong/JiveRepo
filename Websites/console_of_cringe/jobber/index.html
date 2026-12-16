@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JOBBER: ATS GAUNTLET — Resume.pdf Crossing (Console of Cringe #11)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #06080e;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #05070c;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #070a12;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(2, 42px);
+            gap: 4px;
+        }
+
+        .pad-key {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 15px;
+            background: #22293b;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .deck-legend {
+            font-size: 10.5px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 520px;
+        }
+
+        /* End-of-Run LinkedIn Hiring Funnel Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>JOBBER: ATS GAUNTLET</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #11</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Hiring Funnel Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">REACHED HUMAN RECRUITER!</div>
+                    <div id="scBanner" class="status-banner win">
+                        ALL 5 RESUME.PDF COPIES BYPASSED THE ATS BLACK HOLE!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>APPLICANT SCORE: <span id="scScore" class="stat-val">0</span></div>
+                        <div>HIRING BAYS FILLED: <span id="scBays" class="stat-val">0/5</span></div>
+                        <div>FORWARD HOPS: <span id="scHops" class="stat-val">0</span></div>
+                        <div>REFERRALS ESCORTED: <span id="scReferrals" class="stat-val">0</span></div>
+                        <div>SPRINT TIME: <span id="scTime" class="stat-val">0.0s</span></div>
+                        <div>ATS STATUS: <span id="scStatus" class="stat-val">ONSITE LOOP</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">RE-APPLY [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Arcade Control Deck -->
+    <section class="arcade-deck" aria-label="Jobber ATS Gauntlet Controls">
+        <div class="dpad-cluster">
+            <div></div>
+            <button class="pad-key" data-hop="UP">▲</button>
+            <div></div>
+            <button class="pad-key" data-hop="LEFT">◄</button>
+            <button class="pad-key" data-hop="DOWN">▼</button>
+            <button class="pad-key" data-hop="RIGHT">►</button>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">HOP RESUME.PDF:</strong> [ARROWS / WASD] OR SWIPE/TAP D-PAD</div>
+            <div><strong style="color:#ff5954">ATS HIGHWAY:</strong> DODGE REGEX TRUCKS, 10+ YRS SEMIS &amp; BUZZSAWS</div>
+            <div><strong style="color:#00d26a">INMAIL RIVER:</strong> RIDE LOGS &amp; DIVING TURTLES TO ALL 5 HIRING BAYS!</div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * JOBBER: ATS GAUNTLET — RESUME.PDF CROSSING
+         * Console of Cringe Cabinet #11 (1981 Frogger Grid-Hopping Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // UI Elements
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class FroggerAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.08, vol = 0.10, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.22, vol = 0.18) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxStart() {
+                const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.08, 0.13), i * 55));
+            }
+
+            sfxHop() {
+                this.playTone(380, 'triangle', 0.06, 0.12, 640);
+            }
+
+            sfxReferral() {
+                this.playTone(587.33, 'triangle', 0.08, 0.15, 880);
+                setTimeout(() => this.playTone(1174.66, 'square', 0.11, 0.14), 55);
+            }
+
+            sfxBayDocked() {
+                const notes = [440, 554.37, 659.25, 880];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.10, 0.15), i * 65));
+            }
+
+            sfxAllBaysClear() {
+                const notes = [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.12, 0.16), i * 70));
+            }
+
+            sfxReject() {
+                this.playNoise(0.32, 0.24);
+                this.playTone(210, 'sawtooth', 0.36, 0.22, 42);
+            }
+        }
+
+        const audio = new FroggerAudio();
+
+        // --- 13-ROW FROGGER GRID ARCHITECTURE ---
+        // Row 0: 5 Hiring Manager Goal Bays (Human Recruiters!)
+        // Rows 1..5: Recruiter InMail River (Logs, Diving "Keep On File" Turtles, Hiring Freeze Gator)
+        // Row 6: Safe Median ("TALENT POOL SAFE ZONE")
+        // Rows 7..11: 5-Lane Automated ATS Highway (Regex Trucks, 10+ Yrs Semis, Buzzsaws, Ghost Jobs)
+        // Row 12: Starting Curb ("EASY APPLY LAUNCHPAD")
+        const ROW_H = 33;
+        const GRID_TOP = 56;
+        const FIELD_LEFT = 40;
+        const FIELD_RIGHT = 760;
+        const STEP_X = 48; // 15 horizontal hop columns across 720px
+
+        // 5 Hiring Manager Goal Bays in Row 0
+        const GOAL_BAYS = [
+            { id: 0, x: 112, label: 'ENG MGR', filled: false, hasGator: false },
+            { id: 1, x: 256, label: 'VP PROD', filled: false, hasGator: false },
+            { id: 2, x: 400, label: 'STAFF TL', filled: false, hasGator: false },
+            { id: 3, x: 544, label: 'FOUNDER', filled: false, hasGator: false },
+            { id: 4, x: 688, label: 'CTO BAY', filled: false, hasGator: false }
+        ];
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'GAME_OVER'
+            score: 0,
+            lives: 4,
+            matchTimeRemaining: 55.0, // Fast 55-second ATS gauntlet!
+            sprintElapsed: 0,
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+
+            // Telemetry for LinkedIn Scorecard
+            baysFilled: 0,
+            forwardHops: 0,
+            referralsEscorted: 0,
+
+            // Resume.pdf Avatar (Player)
+            player: {
+                x: 400,
+                row: 12,
+                highestRowThisLife: 12,
+                carryingReferral: false,
+                hopAnim: 0,
+                invulnTimer: 0
+            },
+
+            // Entities
+            bays: [],
+            lanes: [],        // Highway traffic (rows 7..11) + River platforms (rows 1..5)
+            referralItem: null,
+            gatorTimer: 4.5,
+            particles: [],
+            popups: []
+        };
+
+        function rowCenterY(row) {
+            return GRID_TOP + row * ROW_H + ROW_H * 0.5;
+        }
+
+        // --- LANE & LEVEL INITIALIZATION ---
+        function initGauntlet() {
+            state.bays = GOAL_BAYS.map((b) => ({ ...b, filled: false, hasGator: false }));
+            state.lanes = [];
+
+            // RIVER LANES (Rows 1..5) — Drifting InMail Logs & Diving "Keep On File" Turtles
+            const riverSpecs = [
+                { row: 1, kind: 'LOG', speed: 92, count: 3, width: 148, label: 'INMAIL LOG', color: '#8d5524', accent: '#f8d820' },
+                { row: 2, kind: 'TURTLE', speed: -108, count: 4, width: 96, diving: true, label: 'ON FILE', color: '#00d26a', accent: '#3cbcfc' },
+                { row: 3, kind: 'LOG', speed: 124, count: 3, width: 175, label: 'WARM INTRO', color: '#8d5524', accent: '#00d26a' },
+                { row: 4, kind: 'LOG', speed: -78, count: 4, width: 126, label: 'LINKEDIN DM', color: '#8d5524', accent: '#3cbcfc' },
+                { row: 5, kind: 'TURTLE', speed: 96, count: 4, width: 104, diving: true, label: 'KEEP FILE', color: '#00d26a', accent: '#f8d820' }
+            ];
+
+            riverSpecs.forEach((spec) => {
+                const span = 880;
+                const spacing = span / spec.count;
+                for (let i = 0; i < spec.count; i++) {
+                    state.lanes.push({
+                        zone: 'RIVER',
+                        row: spec.row,
+                        kind: spec.kind,
+                        x: i * spacing,
+                        width: spec.width,
+                        speed: spec.speed,
+                        label: spec.label,
+                        color: spec.color,
+                        accent: spec.accent,
+                        diving: Boolean(spec.diving && i === 0), // 1 diving group per turtle row!
+                        divePhase: i * 1.7
+                    });
+                }
+            });
+
+            // ATS HIGHWAY LANES (Rows 7..11) — High-Speed Rejection Hazards
+            const roadSpecs = [
+                { row: 7, kind: 'SEMI', speed: -138, count: 2, width: 136, label: '10+ YRS EXP', color: '#e52521', accent: '#ffffff' },
+                { row: 8, kind: 'BUZZSAW', speed: 178, count: 3, width: 68, label: 'AUTO-REJECT', color: '#f8d820', accent: '#ff5954' },
+                { row: 9, kind: 'TRUCK', speed: -115, count: 3, width: 98, label: 'REGEX FILTER', color: '#c05cff', accent: '#ffffff' },
+                { row: 10, kind: 'GHOST', speed: 146, count: 3, width: 84, label: 'GHOST JOB', color: '#3cbcfc', accent: '#000000' },
+                { row: 11, kind: 'TRUCK', speed: -96, count: 3, width: 94, label: 'AI SCREENER', color: '#ff5954', accent: '#f8d820' }
+            ];
+
+            roadSpecs.forEach((spec) => {
+                const span = 880;
+                const spacing = span / spec.count;
+                for (let i = 0; i < spec.count; i++) {
+                    state.lanes.push({
+                        zone: 'ROAD',
+                        row: spec.row,
+                        kind: spec.kind,
+                        x: i * spacing + 40,
+                        width: spec.width,
+                        speed: spec.speed,
+                        label: spec.label,
+                        color: spec.color,
+                        accent: spec.accent
+                    });
+                }
+            });
+
+            spawnReferralBadge();
+            resetPlayerToCurb();
+        }
+
+        function spawnReferralBadge() {
+            // Place a golden "REFERRAL!" badge on one of the Row 3 InMail logs
+            const row3Logs = state.lanes.filter((l) => l.row === 3);
+            if (row3Logs.length > 0) {
+                const host = row3Logs[0];
+                state.referralItem = {
+                    hostLog: host,
+                    collected: false
+                };
+            }
+        }
+
+        function resetPlayerToCurb() {
+            const p = state.player;
+            p.x = 400;
+            p.row = 12;
+            p.highestRowThisLife = 12;
+            p.carryingReferral = false;
+            p.hopAnim = 0;
+            p.invulnTimer = 0.6;
+        }
+
+        function startNewGame() {
+            audio.init();
+            audio.sfxStart();
+            scorecardOverlay.classList.remove('active');
+
+            state.phase = 'PLAYING';
+            state.score = 0;
+            state.lives = 4;
+            state.matchTimeRemaining = 55.0;
+            state.sprintElapsed = 0;
+            state.baysFilled = 0;
+            state.forwardHops = 0;
+            state.referralsEscorted = 0;
+            state.gatorTimer = 4.0;
+            state.particles = [];
+            state.popups = [];
+
+            initGauntlet();
+        }
+
+        // --- INPUT HANDLING (DISCRETE GRID HOPPING + SWIPE/TAP) ---
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (e.repeat) return;
+
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                scorecardOverlay.classList.remove('active');
+                startNewGame();
+                return;
+            }
+
+            if (state.phase !== 'PLAYING') return;
+
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') hopPlayer(0, -1);
+            else if (e.code === 'ArrowDown' || e.code === 'KeyS') hopPlayer(0, 1);
+            else if (e.code === 'ArrowLeft' || e.code === 'KeyA') hopPlayer(-1, 0);
+            else if (e.code === 'ArrowRight' || e.code === 'KeyD') hopPlayer(1, 0);
+        });
+
+        document.querySelectorAll('.pad-key').forEach((btn) => {
+            const dir = btn.dataset.hop;
+            const trigger = (e) => {
+                e.preventDefault();
+                audio.init();
+                if (state.phase === 'TITLE') {
+                    startNewGame();
+                    return;
+                }
+                if (state.phase !== 'PLAYING') return;
+                btn.classList.add('pressed');
+                setTimeout(() => btn.classList.remove('pressed'), 110);
+                if (dir === 'UP') hopPlayer(0, -1);
+                else if (dir === 'DOWN') hopPlayer(0, 1);
+                else if (dir === 'LEFT') hopPlayer(-1, 0);
+                else if (dir === 'RIGHT') hopPlayer(1, 0);
+            };
+            btn.addEventListener('mousedown', trigger);
+            btn.addEventListener('touchstart', trigger, { passive: false });
+        });
+
+        // Touch swipe or tap on canvas for mobile convenience
+        let touchStartX = 0;
+        let touchStartY = 0;
+        canvas.addEventListener('mousedown', () => {
+            audio.init();
+            if (state.phase === 'TITLE') startNewGame();
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            audio.init();
+            if (state.phase === 'TITLE') {
+                startNewGame();
+                return;
+            }
+            if (e.touches.length > 0) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (state.phase !== 'PLAYING' || e.changedTouches.length === 0) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.hypot(dx, dy) < 16) {
+                hopPlayer(0, -1); // Tap defaults to hop forward
+            } else if (Math.abs(dx) > Math.abs(dy)) {
+                hopPlayer(dx > 0 ? 1 : -1, 0);
+            } else {
+                hopPlayer(0, dy > 0 ? 1 : -1);
+            }
+        });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const shareText =
+`JOBBER: ATS GAUNTLET 📄🐸 (Console of Cringe #11)
+🏆 Applicant Score: ${state.score.toLocaleString()}
+👔 Hiring Manager Bays Reached: ${state.baysFilled}/5
+🤝 Referrals Escorted: ${state.referralsEscorted}
+⏱️ Gauntlet Time: ${state.sprintElapsed.toFixed(1)}s
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR APPLICATION FUNNEL ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxBayDocked();
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- PLAYER HOPPING & COLLISION LOGIC ---
+        function hopPlayer(dCol, dRow) {
+            const p = state.player;
+            const targetRow = p.row + dRow;
+            if (targetRow < 0 || targetRow > 12) return;
+
+            // Row 0 = Hiring Manager Goal Bays! Check if hopping into an open bay
+            if (targetRow === 0) {
+                let matchedBay = null;
+                state.bays.forEach((b) => {
+                    if (Math.abs(p.x - b.x) <= 34) {
+                        matchedBay = b;
+                    }
+                });
+
+                if (!matchedBay) {
+                    rejectResume('HIT ATS FIREWALL! AIM FOR A BAY!');
+                    return;
+                }
+                if (matchedBay.filled) {
+                    rejectResume('POSITION ALREADY FILLED!');
+                    return;
+                }
+                if (matchedBay.hasGator) {
+                    rejectResume('HIRING FREEZE GATOR IN BAY!');
+                    return;
+                }
+
+                // Successfully docked Resume.pdf into a Hiring Manager Inbox Bay!
+                matchedBay.filled = true;
+                state.baysFilled++;
+                let pts = 500;
+                if (p.carryingReferral) {
+                    pts += 500;
+                    state.referralsEscorted++;
+                }
+                state.score += pts;
+                audio.sfxBayDocked();
+                spawnSparks(matchedBay.x, rowCenterY(0), '#00d26a', 16);
+                spawnPopup(
+                    matchedBay.x,
+                    rowCenterY(0) + 18,
+                    p.carryingReferral ? `${matchedBay.label} + REFERRAL! +${pts}` : `${matchedBay.label} REACHED! +${pts}`,
+                    '#00d26a'
+                );
+
+                // Check All 5 Hiring Bays Filled -> Instant Victory!
+                if (state.baysFilled >= 5) {
+                    const timeBonus = Math.round(state.matchTimeRemaining * 35);
+                    state.score += timeBonus;
+                    endGame(true, 'HIRED');
+                    return;
+                }
+
+                resetPlayerToCurb();
+                return;
+            }
+
+            // Standard Grid Hop (Rows 1..12)
+            p.row = targetRow;
+            p.x = Math.max(FIELD_LEFT + 18, Math.min(FIELD_RIGHT - 18, p.x + dCol * STEP_X));
+            p.hopAnim = 1.0;
+            audio.sfxHop();
+
+            if (p.row < p.highestRowThisLife) {
+                p.highestRowThisLife = p.row;
+                state.forwardHops++;
+                state.score += 20;
+            }
+        }
+
+        function rejectResume(reason) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+
+            audio.sfxReject();
+            state.screenShake = 18;
+            state.lives--;
+            spawnSparks(p.x, rowCenterY(p.row), '#e52521', 20);
+            spawnPopup(p.x, rowCenterY(p.row) - 12, reason, '#ff5954');
+
+            if (state.lives <= 0) {
+                endGame(false, 'REJECTED');
+            } else {
+                resetPlayerToCurb();
+            }
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(115, Math.min(LOGICAL_W - 115, x)),
+                y: Math.max(76, Math.min(LOGICAL_H - 32, y)),
+                text,
+                color,
+                life: 1.05
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 170;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        function endGame(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                audio.sfxAllBaysClear();
+                scHeader.textContent = 'REACHED HUMAN RECRUITER!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = 'ALL 5 RESUME.PDF COPIES BYPASSED THE ATS BLACK HOLE!';
+                document.getElementById('scStatus').textContent = 'ONSITE LOOP';
+            } else {
+                scHeader.textContent = reason === 'TIME' ? '55s REQUISITION CLOSED!' : 'AUTO-REJECTED!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? 'THE JOB POSTING WAS CLOSED BEFORE ALL 5 RESUMES LANDED!'
+                    : 'RESUME.PDF SHREDDED BY KEYWORD REGEX & GHOST JOBS!';
+                document.getElementById('scStatus').textContent = 'TALENT POOL';
+            }
+
+            document.getElementById('scScore').textContent = state.score.toLocaleString();
+            document.getElementById('scBays').textContent = `${state.baysFilled}/5`;
+            document.getElementById('scHops').textContent = state.forwardHops;
+            document.getElementById('scReferrals').textContent = state.referralsEscorted;
+            document.getElementById('scTime').textContent = `${state.sprintElapsed.toFixed(1)}s`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- SIMULATION STEP ---
+        function updatePlaying(dt) {
+            const p = state.player;
+
+            state.sprintElapsed += dt;
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                endGame(state.baysFilled >= 3, 'TIME');
+                return;
+            }
+
+            if (p.hopAnim > 0) p.hopAnim = Math.max(0, p.hopAnim - dt * 6);
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+
+            // Rotate Hiring Freeze Gator hazard across unfilled Goal Bays
+            state.gatorTimer -= dt;
+            if (state.gatorTimer <= 0) {
+                state.gatorTimer = 3.6;
+                state.bays.forEach((b) => { b.hasGator = false; });
+                const openBays = state.bays.filter((b) => !b.filled);
+                if (openBays.length > 1) {
+                    const pick = openBays[Math.floor(Math.random() * openBays.length)];
+                    pick.hasGator = true;
+                }
+            }
+
+            // Update Highway Vehicles & River Logs/Turtles
+            const wrapSpan = 880;
+            state.lanes.forEach((item) => {
+                item.x += item.speed * dt;
+                if (item.speed > 0 && item.x > FIELD_RIGHT + 80) {
+                    item.x -= wrapSpan;
+                } else if (item.speed < 0 && item.x + item.width < FIELD_LEFT - 80) {
+                    item.x += wrapSpan;
+                }
+
+                if (item.diving) {
+                    item.divePhase += dt * 1.55;
+                }
+            });
+
+            // Check Row-Specific Hazards & River Log Riding
+            if (p.row >= 7 && p.row <= 11) {
+                // Automated ATS Highway: Check collision with Regex Trucks / Semis / Buzzsaws
+                for (const veh of state.lanes) {
+                    if (veh.row === p.row) {
+                        if (p.x + 10 > veh.x + 4 && p.x - 10 < veh.x + veh.width - 4) {
+                            rejectResume(`SHREDDED BY ${veh.label}!`);
+                            return;
+                        }
+                    }
+                }
+            } else if (p.row >= 1 && p.row <= 5) {
+                // Recruiter InMail River: Must be standing on a surface log or non-submerged turtle!
+                let ridingPlatform = null;
+                for (const plat of state.lanes) {
+                    if (plat.row === p.row) {
+                        const isSubmerged = plat.diving && Math.sin(plat.divePhase) > 0.78;
+                        if (!isSubmerged && p.x >= plat.x - 6 && p.x <= plat.x + plat.width + 6) {
+                            ridingPlatform = plat;
+                            break;
+                        }
+                    }
+                }
+
+                if (!ridingPlatform) {
+                    rejectResume('LOST IN RECRUITER GHOST RIVER!');
+                    return;
+                }
+
+                // Carry Resume.pdf horizontally with the drifting log/turtle
+                p.x += ridingPlatform.speed * dt;
+                if (p.x < FIELD_LEFT + 8 || p.x > FIELD_RIGHT - 8) {
+                    rejectResume('DRIFTED OUT OF HIRING FUNNEL!');
+                    return;
+                }
+
+                // Pick up Referral Badge if riding its host log
+                if (state.referralItem && !state.referralItem.collected && ridingPlatform === state.referralItem.hostLog) {
+                    state.referralItem.collected = true;
+                    p.carryingReferral = true;
+                    state.score += 200;
+                    audio.sfxReferral();
+                    spawnPopup(p.x, rowCenterY(p.row) - 14, 'REFERRAL ATTACHED! +200', '#f8d820');
+                }
+            }
+
+            // Update Particles & Popups
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 24 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 48);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 46, LOGICAL_W, 3);
+
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`SCORE: ${state.score.toLocaleString()}`, 20, 20);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`RESUMES: ${'📄'.repeat(Math.max(0, state.lives))}`, 20, 38);
+
+            // Center 55s Requisition Clock
+            ctx.textAlign = 'center';
+            const urgent = state.matchTimeRemaining <= 10.0;
+            ctx.fillStyle = urgent ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 22);
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText('REQUISITION CLOSING CLOCK', 400, 38);
+
+            // Right Telemetry
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#00d26a';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(`HIRING BAYS: ${state.baysFilled}/5`, LOGICAL_W - 20, 20);
+
+            ctx.fillStyle = state.player.carryingReferral ? '#f8d820' : '#9aa6c7';
+            ctx.fillText(state.player.carryingReferral ? 'REFERRAL: ATTACHED!' : 'REFERRAL: +500 BONUS', LOGICAL_W - 20, 38);
+        }
+
+        function drawGauntletBoard() {
+            // Row 0: Hiring Manager Goal Wall
+            ctx.fillStyle = '#0f2619';
+            ctx.fillRect(FIELD_LEFT, GRID_TOP, FIELD_RIGHT - FIELD_LEFT, ROW_H);
+
+            // Rows 1..5: Recruiter InMail River
+            ctx.fillStyle = '#071b34';
+            ctx.fillRect(FIELD_LEFT, GRID_TOP + ROW_H, FIELD_RIGHT - FIELD_LEFT, ROW_H * 5);
+
+            // Row 6: Safe Median ("TALENT POOL")
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(FIELD_LEFT, GRID_TOP + ROW_H * 6, FIELD_RIGHT - FIELD_LEFT, ROW_H);
+            ctx.font = 'bold 11px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillText('--- TALENT POOL SAFE MEDIAN (NO REGEX FILTERS) ---', 400, rowCenterY(6) + 4);
+
+            // Rows 7..11: Automated ATS Highway
+            ctx.fillStyle = '#11131a';
+            ctx.fillRect(FIELD_LEFT, GRID_TOP + ROW_H * 7, FIELD_RIGHT - FIELD_LEFT, ROW_H * 5);
+            ctx.strokeStyle = '#334155';
+            ctx.setLineDash([12, 12]);
+            ctx.lineWidth = 1.5;
+            for (let r = 8; r <= 11; r++) {
+                const ly = GRID_TOP + r * ROW_H;
+                ctx.beginPath();
+                ctx.moveTo(FIELD_LEFT, ly);
+                ctx.lineTo(FIELD_RIGHT, ly);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // Row 12: Starting Curb ("EASY APPLY LAUNCHPAD")
+            ctx.fillStyle = '#0a2540';
+            ctx.fillRect(FIELD_LEFT, GRID_TOP + ROW_H * 12, FIELD_RIGHT - FIELD_LEFT, ROW_H);
+            ctx.font = 'bold 11px "Courier New", monospace';
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText('EASY APPLY LAUNCHPAD — HOP UPWARD [▲ / W]', 400, rowCenterY(12) + 4);
+
+            // Draw 5 Hiring Manager Goal Bays in Row 0
+            state.bays.forEach((b) => {
+                const by = GRID_TOP + 3;
+                const bh = ROW_H - 6;
+                ctx.fillStyle = b.filled ? '#00d26a' : (b.hasGator ? '#e52521' : '#081220');
+                ctx.fillRect(b.x - 32, by, 64, bh);
+                ctx.strokeStyle = b.filled ? '#ffffff' : '#00d26a';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(b.x - 32, by, 64, bh);
+
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = b.filled ? '#000000' : (b.hasGator ? '#f8d820' : '#00d26a');
+                ctx.fillText(b.filled ? 'HIRED!' : (b.hasGator ? 'FREEZE!' : b.label), b.x, by + 17);
+            });
+
+            // Draw River Logs/Turtles & Highway Vehicles
+            state.lanes.forEach((item) => {
+                const cy = rowCenterY(item.row);
+                const h = ROW_H - 8;
+                const top = cy - h / 2;
+
+                if (item.zone === 'RIVER') {
+                    const diveVal = item.diving ? Math.sin(item.divePhase) : -1;
+                    if (diveVal > 0.78) {
+                        // Submerged ripple ring warning
+                        ctx.strokeStyle = 'rgba(60, 188, 252, 0.45)';
+                        ctx.setLineDash([4, 4]);
+                        ctx.strokeRect(item.x + 4, top + 2, item.width - 8, h - 4);
+                        ctx.setLineDash([]);
+                        return;
+                    }
+
+                    ctx.fillStyle = diveVal > 0.45 ? '#e52521' : item.color;
+                    ctx.fillRect(item.x, top, item.width, h);
+                    ctx.strokeStyle = item.accent;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(item.x, top, item.width, h);
+
+                    ctx.font = 'bold 9px "Courier New", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillText(diveVal > 0.45 ? 'DIVING!' : item.label, item.x + item.width / 2, cy + 3);
+                } else {
+                    // Highway ATS Vehicles
+                    ctx.fillStyle = item.color;
+                    ctx.fillRect(item.x, top, item.width, h);
+                    ctx.strokeStyle = item.accent;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(item.x, top, item.width, h);
+
+                    ctx.font = 'bold 9px "Courier New", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = item.kind === 'BUZZSAW' ? '#000000' : '#ffffff';
+                    ctx.fillText(item.label, item.x + item.width / 2, cy + 3);
+                }
+            });
+
+            // Draw Referral Bonus Badge on Row 3 Log
+            if (state.referralItem && !state.referralItem.collected) {
+                const log = state.referralItem.hostLog;
+                const rx = log.x + log.width / 2;
+                const ry = rowCenterY(3);
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(rx - 12, ry - 9, 24, 18);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(rx - 12, ry - 9, 24, 18);
+                ctx.font = 'bold 8px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000000';
+                ctx.fillText('REF', rx, ry + 3);
+            }
+
+            // Draw Resume.pdf Avatar (Player)
+            const p = state.player;
+            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 22) % 2 === 0)) {
+                const py = rowCenterY(p.row) - p.hopAnim * 6;
+                const scale = 1 + p.hopAnim * 0.18;
+                const w = 22 * scale;
+                const h = 26 * scale;
+
+                // Crisp White Resume Document with Dog-Ear Fold & Red PDF Header!
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(p.x - w / 2, py - h / 2, w, h);
+                ctx.strokeStyle = p.carryingReferral ? '#f8d820' : '#0A66C2';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(p.x - w / 2, py - h / 2, w, h);
+
+                ctx.fillStyle = '#e52521';
+                ctx.fillRect(p.x - w / 2 + 2, py - h / 2 + 2, w - 4, 6);
+
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(p.x - 7, py - 2, 14, 2);
+                ctx.fillRect(p.x - 7, py + 3, 10, 2);
+                ctx.fillRect(p.x - 7, py + 8, 12, 2);
+            }
+
+            // Outer Frame Border
+            ctx.strokeStyle = '#0A66C2';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(FIELD_LEFT, GRID_TOP, FIELD_RIGHT - FIELD_LEFT, ROW_H * 13);
+
+            // Particles & Popups
+            state.particles.forEach((pt) => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+            });
+
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 11px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            ctx.fillStyle = '#071326';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(60, 28, 680, 100);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 28, 680, 100);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#00d26a';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('JOBBER: ATS GAUNTLET', 400, 72);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('GUIDE RESUME.PDF ACROSS THE AUTOMATED HIRING GAUNTLET', 400, 106);
+
+            // Briefing Box
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(75, 152, 650, 240);
+            ctx.strokeStyle = '#3cbcfc';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(75, 152, 650, 240);
+
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('CONTROLS: [ARROWS / WASD / SWIPE] HOP ONE LANE AT A TIME', 400, 188);
+
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText('■ DODGE KEYWORD REGEX TRUCKS, 10+ YRS SEMIS & AUTO-REJECTS', 400, 224);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText('≈ RIDE RECRUITER INMAIL LOGS & DIVING "KEEP ON FILE" TURTLES', 400, 258);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('★ GRAB THE GOLDEN REFERRAL BADGE FOR +500 ESCORT BONUS!', 400, 292);
+
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('👔 FILL ALL 5 HIRING MANAGER BAYS BEFORE THE 55s BELL!', 400, 328);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('WATCH OUT FOR HIRING FREEZE GATORS POPPING INTO GOAL BAYS!', 400, 366);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#00d26a';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText('PRESS SPACE OR CLICK TO SUBMIT RESUME.PDF', 400, 446);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawGauntletBoard();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

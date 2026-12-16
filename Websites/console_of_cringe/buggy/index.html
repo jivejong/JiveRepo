@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BUGGY: BUG FINDER — Observability Tower (Console of Cringe #10)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #06080e;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #05070c;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #070a12;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(2, 40px);
+            gap: 4px;
+        }
+
+        .pad-key {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 14px;
+            background: #22293b;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .deck-legend {
+            font-size: 10.5px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 360px;
+        }
+
+        .big-arcade-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 14px 18px;
+            border-radius: 999px;
+            border: 4px solid #fff;
+            cursor: pointer;
+            background: radial-gradient(circle at 35% 35%, #3cbcfc, #0A66C2);
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+            box-shadow: 0 5px 0 #000;
+            transition: transform 0.05s;
+        }
+
+        .big-arcade-btn:active, .big-arcade-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        /* End-of-Run LinkedIn Observability Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>BUGGY: BUG FINDER</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #10</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Observability Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">POSTMORTEM COMPLETE!</div>
+                    <div id="scBanner" class="status-banner win">
+                        ALL INCIDENT EVIDENCE COLLECTED ACROSS THE MICROSERVICE TOWER!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>OBSERVABILITY SCORE: <span id="scScore" class="stat-val">0</span></div>
+                        <div>EVIDENCE FOUND: <span id="scLoot" class="stat-val">0</span></div>
+                        <div>PAIRED BONUS SETS: <span id="scPairs" class="stat-val">0</span></div>
+                        <div>BUGS BLASTED (DOORS): <span id="scStunned" class="stat-val">0</span></div>
+                        <div>TOWERS CLEARED: <span id="scTowers" class="stat-val">0/2</span></div>
+                        <div>RCA STATUS: <span id="scStatus" class="stat-val">RESOLVED</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">NEW AUDIT [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Arcade Control Deck -->
+    <section class="arcade-deck" aria-label="Buggy Bug Finder Controls">
+        <div class="dpad-cluster">
+            <div></div>
+            <button class="pad-key" data-key="ArrowUp">▲</button>
+            <div></div>
+            <button class="pad-key" data-key="ArrowLeft">◄</button>
+            <button class="pad-key" data-key="ArrowDown">▼</button>
+            <button class="pad-key" data-key="ArrowRight">►</button>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">MOVE &amp; STEP OFF:</strong> [◄ / ►] RUN • [▲ / ▼] EXIT TRAMPOLINES</div>
+            <div><strong style="color:#00d26a">LOAD BALANCERS:</strong> MAX 4 CONSECUTIVE BOUNCES BEFORE SNAP!</div>
+            <div><strong style="color:#3cbcfc">CIRCUIT BREAKERS [SPACE]:</strong> SLAM DOORS TO STUN &amp; PULSE BUGS!</div>
+        </div>
+
+        <div>
+            <button id="btnDoor" class="big-arcade-btn">SLAM BREAKER<br>[SPACE]</button>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * BUGGY: BUG FINDER — MICROSERVICE OBSERVABILITY TOWER
+         * Console of Cringe Cabinet #10 (1983 Mappy Trampoline & Door Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // UI Elements
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const btnDoor = document.getElementById('btnDoor');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class MappyAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.08, vol = 0.10, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.18, vol = 0.16) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxStart() {
+                const notes = [329.63, 392.0, 493.88, 659.25];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.09, 0.14), i * 60));
+            }
+
+            sfxTrampoline(bounceCount) {
+                const base = 280 + bounceCount * 95;
+                this.playTone(base, 'triangle', 0.14, 0.14, base * 1.45);
+            }
+
+            sfxTrampolineSnap() {
+                this.playNoise(0.2, 0.2);
+                this.playTone(220, 'sawtooth', 0.24, 0.18, 55);
+            }
+
+            sfxEvidence(isPair) {
+                if (isPair) {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.08, 0.14), i * 45));
+                } else {
+                    this.playTone(587.33, 'triangle', 0.08, 0.14, 880);
+                }
+            }
+
+            sfxDoorSlam() {
+                this.playNoise(0.08, 0.14);
+                this.playTone(240, 'square', 0.09, 0.13, 140);
+            }
+
+            sfxMicrowavePulse() {
+                this.playTone(640, 'sawtooth', 0.28, 0.14, 980);
+                setTimeout(() => this.playTone(980, 'square', 0.22, 0.14, 480), 90);
+            }
+
+            sfxPlayerHit() {
+                this.playNoise(0.32, 0.24);
+                this.playTone(200, 'sawtooth', 0.36, 0.22, 42);
+            }
+
+            sfxTowerClear() {
+                const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.12, 0.16), i * 70));
+            }
+        }
+
+        const audio = new MappyAudio();
+
+        // --- MICROSERVICE TOWER ARCHITECTURE (5 FLOORS + 3 TRAMPOLINE SHAFTS) ---
+        // Floor Y coordinates (0 = Top Penthouse, 4 = Ground Lobby)
+        const FLOOR_Y = [116, 194, 272, 350, 428];
+        const TOWER_LEFT = 54;
+        const TOWER_RIGHT = 746;
+
+        // 3 Vertical Trampoline Shafts cutting across all floors!
+        // Shaft centers: X = 180, X = 400, X = 620 (each 56px wide -> gap +/- 28px)
+        const SHAFTS = [
+            { id: 0, x: 180, halfW: 28, bounces: 0, broken: false },
+            { id: 1, x: 400, halfW: 28, bounces: 0, broken: false },
+            { id: 2, x: 620, halfW: 28, bounces: 0, broken: false }
+        ];
+
+        // Solid Floor Walkways (broken cleanly by the 3 vertical trampoline shafts!)
+        const PLATFORMS = [];
+        for (let f = 0; f < 5; f++) {
+            PLATFORMS.push({ floor: f, x1: TOWER_LEFT, x2: 152 });
+            PLATFORMS.push({ floor: f, x1: 208, x2: 372 });
+            PLATFORMS.push({ floor: f, x1: 428, x2: 592 });
+            PLATFORMS.push({ floor: f, x1: 648, x2: TOWER_RIGHT });
+        }
+
+        // Evidence Collectibles (Classic Mappy Paired Items!)
+        const EVIDENCE_TYPES = [
+            { kind: 'UNIT_TEST', label: 'UNIT TEST', pts: 200, color: '#00d26a' },
+            { kind: 'TELEMETRY', label: 'TELEMETRY', pts: 300, color: '#3cbcfc' },
+            { kind: 'STACK_TRACE', label: 'TRACE LOG', pts: 400, color: '#f8d820' },
+            { kind: 'ROOT_CAUSE', label: 'ROOT CAUSE', pts: 500, color: '#c05cff' }
+        ];
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'TOWER_CLEAR' | 'GAME_OVER'
+            tower: 1,
+            maxTowers: 2,
+            score: 0,
+            lives: 3,
+            matchTimeRemaining: 60.0, // Fast 60-second observability sweep!
+            clearTimer: 0,
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+
+            // Telemetry for LinkedIn Scorecard
+            evidenceFound: 0,
+            pairedSets: 0,
+            bugsBlasted: 0,
+            towersCleared: 0,
+            lastCollectedKind: null,
+
+            // Buggy the Observability Mouse (Player)
+            player: {
+                x: 400,
+                y: FLOOR_Y[4],
+                vx: 0,
+                vy: 0,
+                facing: 1,
+                inShaft: false,
+                shaftId: -1,
+                shaftExitCooldown: 0,
+                invulnTimer: 0,
+                walkAnim: 0
+            },
+
+            // Entities
+            shafts: [],
+            doors: [],       // Circuit Breaker Doors & Microwave Pulse Doors
+            pulses: [],      // Sweeping Microwave Pulse waves across floors!
+            evidence: [],    // 8 collectible evidence items (4 pairs)
+            enemies: [],     // Production Bug Meowkies + Chief Incident Goro
+            particles: [],
+            popups: []
+        };
+
+        // --- TOWER INITIALIZATION ---
+        function loadTower(towerNum) {
+            state.tower = towerNum;
+            state.phase = 'PLAYING';
+            state.lastCollectedKind = null;
+            state.pulses = [];
+
+            // Reset 3 Load-Balancer Trampolines (4 consecutive bounces max before snapping!)
+            state.shafts = SHAFTS.map((s) => ({
+                ...s,
+                bounces: 0,
+                broken: false,
+                springAnim: 0
+            }));
+
+            // Place Player safely in bottom lobby between shafts
+            const p = state.player;
+            p.x = 290;
+            p.y = FLOOR_Y[4];
+            p.vx = 0;
+            p.vy = 0;
+            p.inShaft = false;
+            p.shaftId = -1;
+            p.shaftExitCooldown = 0;
+            p.invulnTimer = 1.4;
+
+            // Place Circuit Breaker & Microwave Pulse Doors on floors
+            state.doors = [
+                { floor: 0, x: 290, openDir: 0, isMicrowave: true, used: false },
+                { floor: 1, x: 510, openDir: 0, isMicrowave: true, used: false },
+                { floor: 2, x: 290, openDir: 0, isMicrowave: false, used: false },
+                { floor: 2, x: 510, openDir: 0, isMicrowave: true, used: false },
+                { floor: 3, x: 290, openDir: 0, isMicrowave: false, used: false },
+                { floor: 3, x: 510, openDir: 0, isMicrowave: false, used: false }
+            ];
+
+            // Place 8 Evidence Items (4 Pairs) across the 5 microservice floors
+            const slots = [
+                { floor: 0, x: 100 }, { floor: 0, x: 700 },
+                { floor: 1, x: 100 }, { floor: 1, x: 700 },
+                { floor: 2, x: 100 }, { floor: 2, x: 700 },
+                { floor: 3, x: 100 }, { floor: 3, x: 700 }
+            ];
+            state.evidence = slots.map((sl, idx) => {
+                const tpl = EVIDENCE_TYPES[Math.floor(idx / 2)];
+                return {
+                    x: sl.x,
+                    y: FLOOR_Y[sl.floor],
+                    floor: sl.floor,
+                    kind: tpl.kind,
+                    label: tpl.label,
+                    pts: tpl.pts,
+                    color: tpl.color,
+                    collected: false
+                };
+            });
+
+            // Spawn Production Bug Meowkies + Chief Incident Goro
+            state.enemies = [
+                { type: 'MEOWKY', label: '500 BUG', x: 100, y: FLOOR_Y[0], vx: 115, vy: 0, inShaft: false, shaftId: -1, stunTimer: 0, sweptTimer: 0, color: '#ff5954' },
+                { type: 'MEOWKY', label: 'NULL PTR', x: 700, y: FLOOR_Y[0], vx: -115, vy: 0, inShaft: false, shaftId: -1, stunTimer: 0, sweptTimer: 0, color: '#ff5954' },
+                { type: 'MEOWKY', label: 'RACE BUG', x: 510, y: FLOOR_Y[1], vx: -120, vy: 0, inShaft: false, shaftId: -1, stunTimer: 0, sweptTimer: 0, color: '#c05cff' },
+                { type: 'GORO', label: 'CHIEF GORO', x: 700, y: FLOOR_Y[2], vx: -135, vy: 0, inShaft: false, shaftId: -1, stunTimer: 0, sweptTimer: 0, color: '#f8d820' }
+            ];
+
+            if (towerNum >= 2) {
+                state.enemies.push({
+                    type: 'MEOWKY',
+                    label: 'DEADLOCK',
+                    x: 100,
+                    y: FLOOR_Y[2],
+                    vx: 128,
+                    vy: 0,
+                    inShaft: false,
+                    shaftId: -1,
+                    stunTimer: 0,
+                    sweptTimer: 0,
+                    color: '#ff5954'
+                });
+            }
+        }
+
+        function startNewGame() {
+            audio.init();
+            audio.sfxStart();
+            scorecardOverlay.classList.remove('active');
+
+            state.score = 0;
+            state.lives = 3;
+            state.matchTimeRemaining = 60.0;
+            state.evidenceFound = 0;
+            state.pairedSets = 0;
+            state.bugsBlasted = 0;
+            state.towersCleared = 0;
+            state.particles = [];
+            state.popups = [];
+
+            for (const k in keys) keys[k] = false;
+            loadTower(1);
+        }
+
+        // --- INPUT HANDLING ---
+        const keys = {};
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+            highlightDeck(e.code, true);
+
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                scorecardOverlay.classList.remove('active');
+                startNewGame();
+                return;
+            }
+
+            if (!e.repeat && (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'KeyX') && state.phase === 'PLAYING') {
+                slamNearestBreakerDoor();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            highlightDeck(e.code, false);
+        });
+
+        window.addEventListener('blur', () => {
+            for (const k in keys) keys[k] = false;
+            document.querySelectorAll('.pad-key, .big-arcade-btn').forEach((el) => el.classList.remove('pressed'));
+        });
+
+        function highlightDeck(code, active) {
+            const pad = document.querySelector(`.pad-key[data-key="${code}"]`);
+            if (pad) pad.classList.toggle('pressed', active);
+            if (code === 'Space') btnDoor.classList.toggle('pressed', active);
+        }
+
+        document.querySelectorAll('.pad-key').forEach((btn) => {
+            const k = btn.dataset.key;
+            const down = (e) => {
+                e.preventDefault();
+                audio.init();
+                if (state.phase === 'TITLE') startNewGame();
+                keys[k] = true;
+                btn.classList.add('pressed');
+            };
+            const up = (e) => {
+                e.preventDefault();
+                keys[k] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('mousedown', down);
+            btn.addEventListener('mouseup', up);
+            btn.addEventListener('mouseleave', up);
+            btn.addEventListener('touchstart', down, { passive: false });
+            btn.addEventListener('touchend', up, { passive: false });
+        });
+
+        btnDoor.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            slamNearestBreakerDoor();
+        });
+        btnDoor.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            slamNearestBreakerDoor();
+        }, { passive: false });
+
+        canvas.addEventListener('mousedown', () => {
+            audio.init();
+            if (state.phase === 'TITLE') startNewGame();
+        });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const shareText =
+`BUGGY: BUG FINDER 🐭🔍 (Console of Cringe #10)
+🏆 Observability Score: ${state.score.toLocaleString()}
+📂 Evidence Collected: ${state.evidenceFound} (${state.pairedSets} Paired Sets)
+⚡ Bugs Blasted via Circuit Breakers: ${state.bugsBlasted}
+🏢 Towers Audited: ${state.towersCleared}/${state.maxTowers}
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR POSTMORTEM ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxEvidence(true);
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- CIRCUIT BREAKER & MICROWAVE PULSE DOORS ---
+        function slamNearestBreakerDoor() {
+            const p = state.player;
+            if (p.inShaft) return;
+
+            const floorIdx = nearestFloorIndex(p.y);
+            if (Math.abs(p.y - FLOOR_Y[floorIdx]) > 10) return;
+
+            let targetDoor = null;
+            let bestDist = 42;
+            state.doors.forEach((d) => {
+                if (d.floor === floorIdx) {
+                    const dist = Math.abs(d.x - p.x);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        targetDoor = d;
+                    }
+                }
+            });
+
+            if (!targetDoor) return;
+
+            const dir = p.x <= targetDoor.x ? 1 : -1;
+            targetDoor.openDir = dir;
+
+            if (targetDoor.isMicrowave && !targetDoor.used) {
+                // Classic Mappy Microwave Door -> Launches a sweeping rainbow pulse wave across the floor!
+                targetDoor.used = true;
+                audio.sfxMicrowavePulse();
+                state.screenShake = 8;
+                state.pulses.push({
+                    floor: floorIdx,
+                    x: targetDoor.x,
+                    y: FLOOR_Y[floorIdx] - 14,
+                    vx: dir * 360
+                });
+                spawnPopup(targetDoor.x, FLOOR_Y[floorIdx] - 28, 'TRACE PULSE!', '#f8d820');
+            } else {
+                // Standard Circuit Breaker Slam -> Stuns bugs right on the other side of the door!
+                audio.sfxDoorSlam();
+                state.enemies.forEach((en) => {
+                    if (!en.inShaft && Math.abs(en.y - FLOOR_Y[floorIdx]) < 12 && Math.abs(en.x - targetDoor.x) < 46) {
+                        en.stunTimer = 3.0;
+                        en.x += dir * 24;
+                        state.bugsBlasted++;
+                        state.score += 150;
+                        spawnPopup(en.x, en.y - 16, 'BREAKER STUN! +150', '#3cbcfc');
+                    }
+                });
+            }
+        }
+
+        function nearestFloorIndex(y) {
+            let best = 0;
+            let bestDiff = Infinity;
+            FLOOR_Y.forEach((fy, idx) => {
+                const d = Math.abs(y - fy);
+                if (d < bestDiff) {
+                    bestDiff = d;
+                    best = idx;
+                }
+            });
+            return best;
+        }
+
+        function findShaftAt(x) {
+            for (const s of state.shafts) {
+                if (Math.abs(x - s.x) <= s.halfW + 2) return s;
+            }
+            return null;
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(105, Math.min(LOGICAL_W - 105, x)),
+                y: Math.max(76, Math.min(LOGICAL_H - 35, y)),
+                text,
+                color,
+                life: 1.05
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 170;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        function damageBuggy(reason) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+
+            audio.sfxPlayerHit();
+            state.screenShake = 18;
+            state.lives--;
+            spawnSparks(p.x, p.y, '#e52521', 20);
+            spawnPopup(p.x, p.y - 18, reason, '#ff5954');
+
+            if (state.lives <= 0) {
+                endGame(false, 'INCIDENT');
+            } else {
+                p.x = 290;
+                p.y = FLOOR_Y[4];
+                p.inShaft = false;
+                p.vx = 0;
+                p.vy = 0;
+                p.invulnTimer = 2.2;
+            }
+        }
+
+        function endGame(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                audio.sfxTowerClear();
+                scHeader.textContent = 'POSTMORTEM COMPLETE!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = 'ALL INCIDENT EVIDENCE COLLECTED ACROSS THE MICROSERVICE TOWER!';
+                document.getElementById('scStatus').textContent = 'RCA RESOLVED';
+            } else {
+                scHeader.textContent = reason === 'TIME' ? '60s SLA BREACHED!' : 'BUGGY CAUGHT IN PROD!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? 'THE 60-SECOND INCIDENT WINDOW CLOSED BEFORE RCA COMPLETION!'
+                    : 'BUGGY WAS CORNERED BY PRODUCTION BUGS & CHIEF INCIDENT GORO!';
+                document.getElementById('scStatus').textContent = 'SEV-1 OPEN';
+            }
+
+            document.getElementById('scScore').textContent = state.score.toLocaleString();
+            document.getElementById('scLoot').textContent = state.evidenceFound;
+            document.getElementById('scPairs').textContent = state.pairedSets;
+            document.getElementById('scStunned').textContent = state.bugsBlasted;
+            document.getElementById('scTowers').textContent = `${state.towersCleared}/${state.maxTowers}`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- SIMULATION UPDATE ---
+        function updatePlaying(dt) {
+            const p = state.player;
+
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                endGame(state.towersCleared >= 1, 'TIME');
+                return;
+            }
+
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+            if (p.shaftExitCooldown > 0) p.shaftExitCooldown -= dt;
+
+            state.shafts.forEach((s) => {
+                if (s.springAnim > 0) s.springAnim = Math.max(0, s.springAnim - dt * 4);
+            });
+
+            // 1. Player Movement: Floor Running vs. Load-Balancer Trampoline Bouncing!
+            let mx = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) mx = -1;
+            else if (keys['ArrowRight'] || keys['KeyD']) mx = 1;
+
+            if (!p.inShaft) {
+                // Running horizontally along a microservice floor
+                if (mx !== 0) {
+                    p.facing = mx;
+                    p.x += mx * 215 * dt;
+                    p.x = Math.max(TOWER_LEFT + 12, Math.min(TOWER_RIGHT - 12, p.x));
+                    p.walkAnim += dt * 15;
+                }
+
+                // Check if Buggy stepped off into one of the 3 vertical trampoline shafts!
+                const shaft = findShaftAt(p.x);
+                if (shaft) {
+                    p.inShaft = true;
+                    p.shaftId = shaft.id;
+                    p.shaftExitCooldown = 0.24;
+                    p.x = shaft.x;
+                    p.vy = 220; // Drop into the trampoline shaft
+                }
+            } else {
+                // Bouncing vertically inside a Load-Balancer Trampoline Shaft!
+                const shaft = state.shafts[p.shaftId];
+                p.x = shaft.x;
+                p.vy += 680 * dt; // Gravity
+                p.y += p.vy * dt;
+
+                // Allow stepping off onto any passing floor when pressing Left/Right after clearing entry!
+                if (mx !== 0 && p.shaftExitCooldown <= 0) {
+                    const fl = nearestFloorIndex(p.y);
+                    if (Math.abs(p.y - FLOOR_Y[fl]) <= 24) {
+                        p.y = FLOOR_Y[fl];
+                        p.inShaft = false;
+                        p.shaftId = -1;
+                        p.vy = 0;
+                        p.x = shaft.x + mx * (shaft.halfW + 6);
+                        p.facing = mx;
+                        // Stepping onto solid floor resets consecutive trampoline bounce counter!
+                        shaft.bounces = 0;
+                    }
+                }
+
+                // Clamp top ceiling
+                if (p.y < 76) {
+                    p.y = 76;
+                    p.vy = Math.abs(p.vy) * 0.6;
+                }
+
+                // Bottom Trampoline Bounce at y = 456!
+                if (p.y >= 456) {
+                    if (shaft.broken) {
+                        // Snapped trampoline = fatal fall!
+                        damageBuggy('LOAD BALANCER SNAPPED!');
+                        return;
+                    }
+                    p.y = 456;
+                    shaft.bounces++;
+                    shaft.springAnim = 1.0;
+
+                    if (shaft.bounces >= 4) {
+                        // 4th consecutive bounce snaps the Load Balancer Trampoline!
+                        shaft.broken = true;
+                        audio.sfxTrampolineSnap();
+                        state.screenShake = 12;
+                        spawnSparks(shaft.x, 456, '#ff5954', 16);
+                        spawnPopup(shaft.x, 420, 'LOAD BALANCER SNAPPED!', '#ff5954');
+                        p.vy = -730; // Launches Buggy up to top penthouse safety on the final snap!
+                    } else {
+                        audio.sfxTrampoline(shaft.bounces);
+                        // High upward launch reaching above the top penthouse floor (y=116)!
+                        p.vy = -730;
+                    }
+                }
+            }
+
+            // 2. Collect Observability Evidence (Classic Mappy Paired Bonus!)
+            state.evidence.forEach((ev) => {
+                if (ev.collected) return;
+                if (Math.hypot(p.x - ev.x, p.y - ev.y) < 22) {
+                    ev.collected = true;
+                    state.evidenceFound++;
+
+                    const isPair = state.lastCollectedKind === ev.kind;
+                    const awarded = isPair ? ev.pts * 2 : ev.pts;
+                    state.score += awarded;
+
+                    if (isPair) {
+                        state.pairedSets++;
+                        state.lastCollectedKind = null;
+                        audio.sfxEvidence(true);
+                        spawnPopup(ev.x, ev.y - 16, `PAIRED ${ev.label}! 2X (+${awarded})`, '#f8d820');
+                    } else {
+                        state.lastCollectedKind = ev.kind;
+                        audio.sfxEvidence(false);
+                        spawnPopup(ev.x, ev.y - 16, `${ev.label} +${awarded}`, ev.color);
+                    }
+                    spawnSparks(ev.x, ev.y, ev.color, 10);
+                }
+            });
+
+            // 3. Update Microwave Trace Pulses
+            for (let i = state.pulses.length - 1; i >= 0; i--) {
+                const pl = state.pulses[i];
+                pl.x += pl.vx * dt;
+
+                // Sweep any enemies on that floor!
+                state.enemies.forEach((en) => {
+                    if (!en.inShaft && Math.abs(en.y - FLOOR_Y[pl.floor]) < 14 && Math.abs(en.x - pl.x) < 20) {
+                        if (en.sweptTimer <= 0) {
+                            en.sweptTimer = 3.2;
+                            state.bugsBlasted++;
+                            const pts = en.type === 'GORO' ? 500 : 250;
+                            state.score += pts;
+                            spawnSparks(en.x, en.y, '#f8d820', 12);
+                            spawnPopup(en.x, en.y - 16, `${en.label} SWEPT! +${pts}`, '#00d26a');
+                        }
+                    }
+                });
+
+                if (pl.x < TOWER_LEFT || pl.x > TOWER_RIGHT) {
+                    state.pulses.splice(i, 1);
+                }
+            }
+
+            // 4. Update Chasing Production Bugs & Chief Incident Goro
+            state.enemies.forEach((en) => {
+                if (en.sweptTimer > 0) {
+                    en.sweptTimer -= dt;
+                    if (en.sweptTimer <= 0) {
+                        en.x = en.vx > 0 ? TOWER_LEFT + 20 : TOWER_RIGHT - 20;
+                        en.y = FLOOR_Y[0];
+                        en.inShaft = false;
+                    }
+                    return;
+                }
+
+                if (en.stunTimer > 0) {
+                    en.stunTimer -= dt;
+                    return;
+                }
+
+                if (!en.inShaft) {
+                    // Chase horizontally toward Buggy on the same floor, or enter a shaft to change floors!
+                    const fl = nearestFloorIndex(en.y);
+                    en.y = FLOOR_Y[fl];
+                    const speed = (en.type === 'GORO' ? 132 : 114) + state.tower * 12;
+
+                    if (Math.abs(p.y - en.y) < 12) {
+                        en.vx = p.x >= en.x ? speed : -speed;
+                    }
+
+                    en.x += en.vx * dt;
+                    if (en.x <= TOWER_LEFT + 14) { en.x = TOWER_LEFT + 14; en.vx = Math.abs(en.vx); }
+                    if (en.x >= TOWER_RIGHT - 14) { en.x = TOWER_RIGHT - 14; en.vx = -Math.abs(en.vx); }
+
+                    // Enter trampoline shaft if Buggy is on a different floor
+                    const shaft = findShaftAt(en.x);
+                    if (shaft && !shaft.broken && Math.abs(p.y - en.y) > 20 && Math.random() < 0.04) {
+                        en.inShaft = true;
+                        en.shaftId = shaft.id;
+                        en.x = shaft.x;
+                        en.vy = 160;
+                    }
+                } else {
+                    const shaft = state.shafts[en.shaftId];
+                    en.x = shaft.x;
+                    en.vy += 650 * dt;
+                    en.y += en.vy * dt;
+
+                    // Exit shaft onto Buggy's floor when passing by!
+                    const fl = nearestFloorIndex(en.y);
+                    if (Math.abs(en.y - FLOOR_Y[fl]) <= 14 && Math.abs(FLOOR_Y[fl] - p.y) < 16) {
+                        en.y = FLOOR_Y[fl];
+                        en.inShaft = false;
+                        en.vy = 0;
+                        const dir = p.x >= shaft.x ? 1 : -1;
+                        en.x = shaft.x + dir * (shaft.halfW + 6);
+                        const speed = (en.type === 'GORO' ? 132 : 114) + state.tower * 12;
+                        en.vx = dir * speed;
+                    }
+
+                    if (en.y >= 456) {
+                        en.y = 456;
+                        en.vy = -650;
+                    }
+                }
+
+                // Classic Mappy Rule: Enemies CANNOT hurt Buggy while bouncing mid-air inside a shaft!
+                if (!p.inShaft && !en.inShaft && Math.hypot(p.x - en.x, p.y - en.y) < 18) {
+                    damageBuggy(`CAUGHT BY ${en.label}!`);
+                }
+            });
+
+            // 5. Update Particles & Popups
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 24 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+
+            // 6. Tower Clear Check: All 8 Evidence Items Collected!
+            if (state.evidence.every((ev) => ev.collected)) {
+                state.towersCleared++;
+                const bonus = state.tower * 1500;
+                state.score += bonus;
+                audio.sfxTowerClear();
+                spawnPopup(400, 240, `TOWER ${state.tower} AUDITED! +${bonus}`, '#00d26a');
+
+                if (state.tower >= state.maxTowers) {
+                    endGame(true, 'AUDITED');
+                } else {
+                    state.phase = 'TOWER_CLEAR';
+                    state.clearTimer = 1.65;
+                }
+            }
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 48);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 46, LOGICAL_W, 3);
+
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`SCORE: ${state.score.toLocaleString()}`, 20, 20);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`BUGGIES: ${'♦ '.repeat(Math.max(0, state.lives))}`, 20, 38);
+
+            // Center 60s Incident Clock
+            ctx.textAlign = 'center';
+            const urgent = state.matchTimeRemaining <= 12.0;
+            ctx.fillStyle = urgent ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 22);
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText(`TOWER ${state.tower}/${state.maxTowers} • OBSERVABILITY AUDIT`, 400, 38);
+
+            // Right Telemetry
+            ctx.textAlign = 'right';
+            const collectedCount = state.evidence.filter((e) => e.collected).length;
+            ctx.fillStyle = '#00d26a';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(`EVIDENCE: ${collectedCount}/8`, LOGICAL_W - 20, 20);
+
+            ctx.fillStyle = state.lastCollectedKind ? '#f8d820' : '#9aa6c7';
+            ctx.fillText(state.lastCollectedKind ? `PAIRING: ${state.lastCollectedKind}` : 'PAIR FOR 2X PTS!', LOGICAL_W - 20, 38);
+        }
+
+        function drawMicroserviceTower() {
+            // Tower Interior Backdrop
+            ctx.fillStyle = '#070b14';
+            ctx.fillRect(TOWER_LEFT, 54, TOWER_RIGHT - TOWER_LEFT, 422);
+
+            // Outer Tower Roof & Walls
+            ctx.strokeStyle = '#0A66C2';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(TOWER_LEFT, 54, TOWER_RIGHT - TOWER_LEFT, 422);
+
+            // Draw Solid Microservice Floors
+            PLATFORMS.forEach((pl) => {
+                const fy = FLOOR_Y[pl.floor];
+                ctx.fillStyle = '#0A66C2';
+                ctx.fillRect(pl.x1, fy, pl.x2 - pl.x1, 7);
+                ctx.fillStyle = '#3cbcfc';
+                ctx.fillRect(pl.x1, fy, pl.x2 - pl.x1, 2);
+            });
+
+            // Draw 3 Load-Balancer Trampolines at Base of Shafts (Color-Degrading: Green -> Cyan -> Yellow -> Red!)
+            const trampColors = ['#00d26a', '#3cbcfc', '#f8d820', '#e52521'];
+            state.shafts.forEach((s) => {
+                if (s.broken) {
+                    ctx.font = 'bold 9px "Courier New", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#ff5954';
+                    ctx.fillText('503 DOWN', s.x, 464);
+                    return;
+                }
+                const col = trampColors[Math.min(3, s.bounces)];
+                const dip = s.springAnim * 6;
+                ctx.fillStyle = col;
+                ctx.fillRect(s.x - s.halfW + 3, 456 + dip, (s.halfW - 3) * 2, 7);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(s.x - s.halfW + 3, 456 + dip, (s.halfW - 3) * 2, 7);
+
+                ctx.font = 'bold 8px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = col;
+                ctx.fillText(`LB ${4 - s.bounces}/4`, s.x, 473);
+            });
+
+            // Draw Circuit Breaker & Microwave Pulse Doors
+            state.doors.forEach((d) => {
+                const fy = FLOOR_Y[d.floor];
+                const isHighlight = state.lastCollectedKind && state.evidence.some((e) => !e.collected && e.kind === state.lastCollectedKind && e.floor === d.floor);
+                ctx.fillStyle = d.isMicrowave ? (d.used ? '#475569' : '#f8d820') : (isHighlight ? '#00d26a' : '#3cbcfc');
+                if (d.openDir === 0) {
+                    ctx.fillRect(d.x - 4, fy - 34, 8, 34);
+                } else {
+                    ctx.fillRect(d.x + (d.openDir > 0 ? 0 : -22), fy - 34, 22, 6);
+                }
+            });
+
+            // Draw Evidence Collectibles
+            state.evidence.forEach((ev) => {
+                if (ev.collected) return;
+                const isNextPair = state.lastCollectedKind === ev.kind;
+                const blink = isNextPair && Math.floor(state.globalTimer * 12) % 2 === 0;
+
+                ctx.fillStyle = blink ? '#ffffff' : ev.color;
+                ctx.fillRect(ev.x - 10, ev.y - 20, 20, 18);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(ev.x - 10, ev.y - 20, 20, 18);
+
+                ctx.font = 'bold 8px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = blink ? '#f8d820' : ev.color;
+                ctx.fillText(ev.label, ev.x, ev.y - 24);
+            });
+
+            // Draw Sweeping Microwave Trace Pulses
+            state.pulses.forEach((pl) => {
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(pl.x - 8, pl.y - 14, 16, 28);
+                ctx.strokeStyle = '#3cbcfc';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(pl.x - 11, pl.y - 16, 22, 32);
+            });
+
+            // Draw Production Bug Meowkies & Chief Incident Goro
+            state.enemies.forEach((en) => {
+                if (en.sweptTimer > 0) return;
+                const ey = en.y - 12;
+                ctx.fillStyle = en.stunTimer > 0 ? '#64748b' : en.color;
+                ctx.fillRect(en.x - 10, ey - 10, 20, 20);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(en.x - 10, ey - 10, 20, 20);
+
+                // Cat / Bug Ears
+                ctx.fillStyle = en.color;
+                ctx.fillRect(en.x - 9, ey - 14, 4, 4);
+                ctx.fillRect(en.x + 5, ey - 14, 4, 4);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(en.x - 5, ey - 4, 3, 3);
+                ctx.fillRect(en.x + 2, ey - 4, 3, 3);
+            });
+
+            // Draw Buggy the Observability Mouse (Player)
+            const p = state.player;
+            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 22) % 2 === 0)) {
+                const bob = p.inShaft ? 0 : Math.sin(p.walkAnim) * 2;
+                const py = p.y - 12 + bob;
+
+                // Observability Police Blue Uniform
+                ctx.fillStyle = '#3cbcfc';
+                ctx.fillRect(p.x - 9, py - 8, 18, 18);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x - 9, py - 8, 18, 18);
+
+                // Round Mouse Ears!
+                ctx.fillStyle = '#f8d820';
+                ctx.beginPath();
+                ctx.arc(p.x - 8, py - 11, 5, 0, Math.PI * 2);
+                ctx.arc(p.x + 8, py - 11, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Particles & Popups
+            state.particles.forEach((pt) => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+            });
+
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 11px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            ctx.fillStyle = '#071326';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(60, 28, 680, 100);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 28, 680, 100);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('BUGGY: BUG FINDER', 400, 72);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('BOUNCE THE MICROSERVICE TOWER TO GATHER INCIDENT EVIDENCE', 400, 106);
+
+            // Briefing Box
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(75, 152, 650, 240);
+            ctx.strokeStyle = '#3cbcfc';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(75, 152, 650, 240);
+
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('CONTROLS: [◄ / ►] RUN FLOORS • [SPACE] SLAM CIRCUIT BREAKERS', 400, 188);
+
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('▲ BOUNCE ON LOAD-BALANCER TRAMPOLINES (MAX 4x BEFORE SNAP!)', 400, 224);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('★ COLLECT MATCHING EVIDENCE PAIRS BACK-TO-BACK FOR 2X PTS!', 400, 258);
+
+            ctx.fillStyle = '#c05cff';
+            ctx.fillText('⚡ SLAM GOLD MICROWAVE DOORS TO SWEEP BUGS & CHIEF GORO!', 400, 292);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText('🛡️ BUGGY IS SAFE FROM BUGS WHILE BOUNCING MID-AIR IN SHAFTS!', 400, 328);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('COLLECT ALL 8 EVIDENCE ITEMS IN BOTH TOWERS WITHIN 60s!', 400, 366);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#00d26a';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText('PRESS SPACE OR CLICK TO START AUDIT', 400, 446);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            } else if (state.phase === 'TOWER_CLEAR') {
+                state.clearTimer -= dt;
+                if (state.clearTimer <= 0) {
+                    loadTower(state.tower + 1);
+                }
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawMicroserviceTower();
+
+                if (state.phase === 'TOWER_CLEAR') {
+                    ctx.fillStyle = 'rgba(6, 18, 12, 0.86)';
+                    ctx.fillRect(190, 208, 420, 88);
+                    ctx.strokeStyle = '#00d26a';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(190, 208, 420, 88);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#00d26a';
+                    ctx.font = 'bold 20px "Courier New", monospace';
+                    ctx.fillText(`TOWER ${state.tower} AUDITED!`, 400, 246);
+                    ctx.fillStyle = '#f8d820';
+                    ctx.font = 'bold 13px "Courier New", monospace';
+                    ctx.fillText('ASCENDING TO MULTI-REGION CLUSTER...', 400, 276);
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

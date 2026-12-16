@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GUARDRAIL: 2027 — Runaway Swarm Containment (Console of Cringe #02)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #06080e;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #05070c;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #070a12;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Twin-Stick Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .stick-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stick-label {
+            font-size: 9px;
+            color: #9aa6c7;
+            letter-spacing: 0.5px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 40px);
+            grid-template-rows: repeat(2, 36px);
+            gap: 4px;
+        }
+
+        .pad-key {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 12px;
+            background: #22293b;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+        }
+
+        .pad-key.aim-key {
+            border-color: #e52521;
+            color: #ff8c89;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .pad-key.aim-key:active, .pad-key.aim-key.pressed {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        .deck-legend {
+            font-size: 10.5px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 340px;
+            text-align: center;
+        }
+
+        /* End-of-Run LinkedIn Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>GUARDRAIL: 2027</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #02</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Incident Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">SWARM CONTAINED!</div>
+                    <div id="scBanner" class="status-banner win">
+                        PRODUCTION SAVED! HUMAN-IN-THE-LOOP PREVAILS!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>CONTAINMENT SCORE: <span id="scScore" class="stat-val">0</span></div>
+                        <div>MAX VIP STREAK: <span id="scStreak" class="stat-val">1x</span></div>
+                        <div>AGENTS TERMINATED: <span id="scKills" class="stat-val">0</span></div>
+                        <div>VIPS RESCUED: <span id="scVips" class="stat-val">0</span></div>
+                        <div>SURVIVAL TIME: <span id="scTime" class="stat-val">0.0s</span></div>
+                        <div>WAVES CLEARED: <span id="scWaves" class="stat-val">0</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">DEPLOY AGAIN [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Twin-Stick Arcade Control Deck -->
+    <section class="arcade-deck" aria-label="Twin-Stick Arcade Controls">
+        <div class="stick-group">
+            <span class="stick-label">LEFT STICK: MOVE [WASD]</span>
+            <div class="dpad-cluster">
+                <div></div>
+                <button class="pad-key" data-bind="KeyW">W</button>
+                <div></div>
+                <button class="pad-key" data-bind="KeyA">A</button>
+                <button class="pad-key" data-bind="KeyS">S</button>
+                <button class="pad-key" data-bind="KeyD">D</button>
+            </div>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">TWIN-STICK:</strong> [WASD] MOVE • [ARROWS / MOUSE] FIRE</div>
+            <div><strong style="color:#00d26a">RESCUE VIPS:</strong> CEO • LEGAL • PROD DB (UP TO 5X!)</div>
+            <div><strong style="color:#ff5954">STOP MUTATORS:</strong> DON'T LET VIPS BECOME PR DISASTERS!</div>
+        </div>
+
+        <div class="stick-group">
+            <span class="stick-label" style="color:#ff8c89">RIGHT STICK: FIRE [ARROWS / MOUSE]</span>
+            <div class="dpad-cluster">
+                <div></div>
+                <button class="pad-key aim-key" data-bind="ArrowUp">▲</button>
+                <div></div>
+                <button class="pad-key aim-key" data-bind="ArrowLeft">◄</button>
+                <button class="pad-key aim-key" data-bind="ArrowDown">▼</button>
+                <button class="pad-key aim-key" data-bind="ArrowRight">►</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * GUARDRAIL: 2027 — RUNAWAY SWARM CONTAINMENT
+         * Console of Cringe Cabinet #02 (Robotron: 2084 Twin-Stick Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // Playable Server Arena Bounds (Open Robotron Grid with Zero Internal Walls)
+        const ARENA = {
+            x: 36,
+            y: 56,
+            w: 728,
+            h: 416
+        };
+
+        // UI Elements
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class RobotronAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.08, vol = 0.10, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.16, vol = 0.16) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxStart() {
+                const notes = [220, 330, 440, 659.25];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.09, 0.13), i * 60));
+            }
+
+            sfxLaser() {
+                const base = 760 + Math.random() * 140;
+                this.playTone(base, 'square', 0.055, 0.08, 240);
+            }
+
+            sfxBotPop() {
+                this.playNoise(0.07, 0.12);
+                this.playTone(260, 'sawtooth', 0.07, 0.10, 90);
+            }
+
+            sfxHulkClang() {
+                this.playTone(130, 'triangle', 0.06, 0.14, 105);
+            }
+
+            sfxVipRescue(chain) {
+                const root = 440 + Math.min(4, chain - 1) * 110;
+                this.playTone(root, 'triangle', 0.09, 0.16, root * 1.5);
+                setTimeout(() => this.playTone(root * 1.5, 'square', 0.13, 0.15), 70);
+            }
+
+            sfxMutate() {
+                this.playNoise(0.22, 0.20);
+                this.playTone(180, 'sawtooth', 0.28, 0.18, 62);
+            }
+
+            sfxPowerup() {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.08, 0.14), i * 50));
+            }
+
+            sfxPlayerHit() {
+                this.playNoise(0.32, 0.24);
+                this.playTone(210, 'sawtooth', 0.38, 0.22, 42);
+            }
+
+            sfxWaveClear() {
+                const notes = [392.0, 523.25, 659.25, 783.99];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.11, 0.15), i * 75));
+            }
+        }
+
+        const audio = new RobotronAudio();
+
+        // --- VIP STAKEHOLDER DEFINITIONS ("LAST HUMAN FAMILY" PARODY) ---
+        const VIP_TYPES = [
+            { id: 'CEO', label: 'THE CEO', color: '#f8d820', shirt: '#0A66C2' },
+            { id: 'LEGAL', label: 'LEGAL', color: '#3cbcfc', shirt: '#7c3aed' },
+            { id: 'PROD_DB', label: 'PROD DB', color: '#00d26a', shirt: '#059669' }
+        ];
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'WAVE_INTRO' | 'PLAYING' | 'GAME_OVER'
+            wave: 1,
+            maxWaves: 3,
+            score: 0,
+            lives: 3,
+            matchTimeRemaining: 50.0, // Tight 50s arcade sprint!
+            survivalElapsed: 0,
+            waveIntroTimer: 0,
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+            hitStop: 0,
+            borderPulse: 0,
+
+            // Telemetry for LinkedIn Scorecard
+            agentsTerminated: 0,
+            vipsRescued: 0,
+            vipChain: 0,
+            maxVipChain: 1,
+            wavesCleared: 0,
+
+            // Human-in-the-Loop Player
+            player: {
+                x: 400,
+                y: 264,
+                radius: 11,
+                speed: 225,
+                fireCooldown: 0,
+                invulnTimer: 0,
+                overclockTimer: 0, // 3-way spread-shot guardrail pickup
+                aimX: 1,
+                aimY: 0
+            },
+
+            // Entities
+            bolts: [],
+            enemies: [],   // 'GRUNT' (AutoGPT), 'MUTATOR' (PR Hijacker), 'PR_DISASTER' (Hulk), 'SPAWNER_NODE'
+            vips: [],
+            pickups: [],
+            particles: [],
+            popups: []
+        };
+
+        // --- WAVE SPAWNING (AUTHENTIC ROBOTRON 360° PERIMETER SURROUND) ---
+        function startWave(waveNum) {
+            state.wave = waveNum;
+            state.phase = 'WAVE_INTRO';
+            state.waveIntroTimer = 1.15;
+            state.vipChain = 0;
+
+            const p = state.player;
+            p.x = 400;
+            p.y = 264;
+            p.invulnTimer = 1.6;
+            p.fireCooldown = 0;
+
+            state.bolts = [];
+            state.enemies = [];
+            state.vips = [];
+            state.pickups = [];
+
+            // Spawn VIP Stakeholders safely inside inner zone
+            const vipCount = 3 + waveNum; // 4, 5, 6 VIPs
+            for (let i = 0; i < vipCount; i++) {
+                const tpl = VIP_TYPES[i % VIP_TYPES.length];
+                let vx, vy;
+                do {
+                    vx = ARENA.x + 90 + Math.random() * (ARENA.w - 180);
+                    vy = ARENA.y + 70 + Math.random() * (ARENA.h - 140);
+                } while (Math.hypot(vx - p.x, vy - p.y) < 110);
+
+                state.vips.push({
+                    x: vx,
+                    y: vy,
+                    vx: (Math.random() - 0.5) * 44,
+                    vy: (Math.random() - 0.5) * 44,
+                    radius: 10,
+                    label: tpl.label,
+                    color: tpl.color,
+                    shirt: tpl.shirt,
+                    wanderTimer: 0.8 + Math.random() * 1.2
+                });
+            }
+
+            // Spawn Runaway Agent Swarm around outer perimeter (keeping center safe zone clear!)
+            const gruntCount = 12 + waveNum * 6; // 18, 24, 30
+            for (let i = 0; i < gruntCount; i++) {
+                const pos = randomPerimeterPoint(p.x, p.y, 185);
+                state.enemies.push({
+                    type: 'GRUNT',
+                    x: pos.x,
+                    y: pos.y,
+                    radius: 10,
+                    speed: 78 + waveNum * 12 + Math.random() * 22,
+                    hp: 1,
+                    color: '#ff5954',
+                    wobble: Math.random() * 6.28
+                });
+            }
+
+            // Spawn PR Mutator Bots that hunt VIPs to turn them into PR Disasters!
+            const mutatorCount = 2 + waveNum; // 3, 4, 5
+            for (let i = 0; i < mutatorCount; i++) {
+                const pos = randomPerimeterPoint(p.x, p.y, 210);
+                state.enemies.push({
+                    type: 'MUTATOR',
+                    x: pos.x,
+                    y: pos.y,
+                    radius: 11,
+                    speed: 96 + waveNum * 10,
+                    hp: 2,
+                    color: '#c05cff',
+                    wobble: Math.random() * 6.28
+                });
+            }
+
+            // Spawn 1-2 Pre-Existing "PR DISASTER" Hulks (Indestructible, knockback-only!)
+            const hulkCount = waveNum;
+            for (let i = 0; i < hulkCount; i++) {
+                const pos = randomPerimeterPoint(p.x, p.y, 220);
+                state.enemies.push({
+                    type: 'PR_DISASTER',
+                    x: pos.x,
+                    y: pos.y,
+                    vx: 0,
+                    vy: 0,
+                    radius: 15,
+                    speed: 56 + waveNum * 6,
+                    hp: 999,
+                    color: '#00d26a',
+                    wobble: Math.random() * 6.28
+                });
+            }
+
+            // Spawn an "RLHF OVERCLOCK" spread-shot powerup on Wave 2+
+            if (waveNum >= 2) {
+                state.pickups.push({
+                    x: ARENA.x + 140 + Math.random() * (ARENA.w - 280),
+                    y: ARENA.y + 100 + Math.random() * (ARENA.h - 200),
+                    type: 'RLHF_SPREAD',
+                    label: 'RLHF 3-WAY!',
+                    color: '#f8d820',
+                    life: 14.0
+                });
+            }
+        }
+
+        function randomPerimeterPoint(safeX, safeY, minDist) {
+            let x, y, tries = 0;
+            do {
+                const edge = Math.floor(Math.random() * 4);
+                if (edge === 0) {
+                    x = ARENA.x + 16 + Math.random() * (ARENA.w - 32);
+                    y = ARENA.y + 16 + Math.random() * 36;
+                } else if (edge === 1) {
+                    x = ARENA.x + 16 + Math.random() * (ARENA.w - 32);
+                    y = ARENA.y + ARENA.h - 16 - Math.random() * 36;
+                } else if (edge === 2) {
+                    x = ARENA.x + 16 + Math.random() * 44;
+                    y = ARENA.y + 16 + Math.random() * (ARENA.h - 32);
+                } else {
+                    x = ARENA.x + ARENA.w - 16 - Math.random() * 44;
+                    y = ARENA.y + 16 + Math.random() * (ARENA.h - 32);
+                }
+                tries++;
+            } while (Math.hypot(x - safeX, y - safeY) < minDist && tries < 25);
+            return { x, y };
+        }
+
+        // --- INPUT HANDLING (TWIN-STICK: WASD MOVE + ARROWS OR MOUSE AIM/FIRE) ---
+        const keys = {};
+        const mouse = {
+            x: 400,
+            y: 264,
+            down: false,
+            active: false
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+            highlightDeck(e.code, true);
+
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                startNewGame();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            highlightDeck(e.code, false);
+        });
+
+        window.addEventListener('blur', () => {
+            for (const k in keys) keys[k] = false;
+            mouse.down = false;
+            document.querySelectorAll('.pad-key').forEach((el) => el.classList.remove('pressed'));
+        });
+
+        function highlightDeck(code, active) {
+            const btn = document.querySelector(`.pad-key[data-bind="${code}"]`);
+            if (btn) btn.classList.toggle('pressed', active);
+        }
+
+        // Virtual Twin-Stick Deck Touch/Mouse Bindings
+        document.querySelectorAll('.pad-key').forEach((btn) => {
+            const code = btn.dataset.bind;
+            const down = (e) => {
+                e.preventDefault();
+                audio.init();
+                if (state.phase === 'TITLE') startNewGame();
+                keys[code] = true;
+                btn.classList.add('pressed');
+            };
+            const up = (e) => {
+                e.preventDefault();
+                keys[code] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('mousedown', down);
+            btn.addEventListener('mouseup', up);
+            btn.addEventListener('mouseleave', up);
+            btn.addEventListener('touchstart', down, { passive: false });
+            btn.addEventListener('touchend', up, { passive: false });
+        });
+
+        // Mouse / Touch Aiming & Firing directly on Canvas
+        function updateMouseCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = (clientX - rect.left) * (LOGICAL_W / rect.width);
+            mouse.y = (clientY - rect.top) * (LOGICAL_H / rect.height);
+            mouse.active = true;
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            updateMouseCoords(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            audio.init();
+            updateMouseCoords(e.clientX, e.clientY);
+            if (state.phase === 'TITLE') {
+                startNewGame();
+                return;
+            }
+            mouse.down = true;
+        });
+
+        window.addEventListener('mouseup', () => {
+            mouse.down = false;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            audio.init();
+            if (e.touches.length > 0) {
+                updateMouseCoords(e.touches[0].clientX, e.touches[0].clientY);
+            }
+            if (state.phase === 'TITLE') {
+                startNewGame();
+                return;
+            }
+            mouse.down = true;
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (e.touches.length > 0) {
+                updateMouseCoords(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            mouse.down = false;
+        });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const shareText =
+`GUARDRAIL: 2027 🛡️🤖 (Console of Cringe #02)
+🏆 Containment Score: ${state.score.toLocaleString()}
+💥 Rogue Agents Terminated: ${state.agentsTerminated}
+👔 VIPs Rescued: ${state.vipsRescued} (Max Streak: ${state.maxVipChain}x)
+⏱️ Survival Time: ${state.survivalElapsed.toFixed(1)}s
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR INCIDENT REPORT ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxPowerup();
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- GAME FLOW & SIMULATION ---
+        function startNewGame() {
+            audio.init();
+            audio.sfxStart();
+            scorecardOverlay.classList.remove('active');
+
+            state.score = 0;
+            state.lives = 3;
+            state.matchTimeRemaining = 50.0;
+            state.survivalElapsed = 0;
+            state.agentsTerminated = 0;
+            state.vipsRescued = 0;
+            state.vipChain = 0;
+            state.maxVipChain = 1;
+            state.wavesCleared = 0;
+            state.player.overclockTimer = 0;
+            state.particles = [];
+            state.popups = [];
+
+            for (const k in keys) keys[k] = false;
+            mouse.down = false;
+            startWave(1);
+        }
+
+        function fireGuardrailBolts(ax, ay) {
+            const p = state.player;
+            if (p.fireCooldown > 0) return;
+
+            const isOverclocked = p.overclockTimer > 0;
+            p.fireCooldown = isOverclocked ? 0.085 : 0.115;
+            audio.sfxLaser();
+
+            const baseAngle = Math.atan2(ay, ax);
+            const speed = 560;
+            const angles = isOverclocked
+                ? [baseAngle - 0.16, baseAngle, baseAngle + 0.16]
+                : [baseAngle];
+
+            angles.forEach((ang) => {
+                state.bolts.push({
+                    x: p.x + Math.cos(ang) * 14,
+                    y: p.y + Math.sin(ang) * 14,
+                    vx: Math.cos(ang) * speed,
+                    vy: Math.sin(ang) * speed,
+                    color: isOverclocked ? '#f8d820' : '#3cbcfc',
+                    life: 1.4
+                });
+            });
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(95, Math.min(LOGICAL_W - 95, x)),
+                y: Math.max(78, Math.min(LOGICAL_H - 35, y)),
+                text,
+                color,
+                life: 1.05
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 70 + Math.random() * 190;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        function damageHumanInTheLoop(reason) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+
+            audio.sfxPlayerHit();
+            state.screenShake = 18;
+            state.hitStop = 0.12;
+            state.vipChain = 0;
+            state.lives--;
+
+            spawnSparks(p.x, p.y, '#e52521', 20);
+            spawnPopup(p.x, p.y - 18, reason, '#ff5954');
+
+            if (state.lives <= 0) {
+                endGame(false, 'BREACH');
+            } else {
+                // Brief invulnerability + clear immediate enemies hugging player spawn
+                p.invulnTimer = 2.0;
+                state.enemies = state.enemies.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) > 95);
+            }
+        }
+
+        function endGame(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                audio.sfxWaveClear();
+                scHeader.textContent = 'SWARM CONTAINED!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = 'ALL ROGUE AGENT WAVES NEUTRALIZED! PRODUCTION SAFE!';
+            } else {
+                scHeader.textContent = reason === 'TIME' ? '50s SLA WINDOW CLOSED!' : 'PRODUCTION BREACHED!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? 'THE SWARM OUTLASTED THE 50-SECOND INCIDENT SLA!'
+                    : 'HUMAN-IN-THE-LOOP OVERWHELMED BY RUNAWAY SUB-AGENTS!';
+            }
+
+            document.getElementById('scScore').textContent = state.score.toLocaleString();
+            document.getElementById('scStreak').textContent = `${state.maxVipChain}x`;
+            document.getElementById('scKills').textContent = state.agentsTerminated;
+            document.getElementById('scVips').textContent = state.vipsRescued;
+            document.getElementById('scTime').textContent = `${state.survivalElapsed.toFixed(1)}s`;
+            document.getElementById('scWaves').textContent = `${state.wavesCleared}/${state.maxWaves}`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        function updatePlaying(dt) {
+            const p = state.player;
+
+            state.survivalElapsed += dt;
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                endGame(state.wavesCleared >= 1, 'TIME');
+                return;
+            }
+
+            if (p.fireCooldown > 0) p.fireCooldown -= dt;
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+            if (p.overclockTimer > 0) p.overclockTimer -= dt;
+            state.borderPulse += dt * 4;
+
+            // Left Stick: 8-Way Movement (WASD)
+            let mx = 0, my = 0;
+            if (keys['KeyA']) mx -= 1;
+            if (keys['KeyD']) mx += 1;
+            if (keys['KeyW']) my -= 1;
+            if (keys['KeyS']) my += 1;
+
+            if (mx !== 0 || my !== 0) {
+                const len = Math.hypot(mx, my);
+                p.x += (mx / len) * p.speed * dt;
+                p.y += (my / len) * p.speed * dt;
+                p.x = Math.max(ARENA.x + p.radius, Math.min(ARENA.x + ARENA.w - p.radius, p.x));
+                p.y = Math.max(ARENA.y + p.radius, Math.min(ARENA.y + ARENA.h - p.radius, p.y));
+            }
+
+            // Right Stick: 8-Way Arrow Keys OR Mouse Cursor Aim & Fire
+            let ax = 0, ay = 0;
+            if (keys['ArrowLeft']) ax -= 1;
+            if (keys['ArrowRight']) ax += 1;
+            if (keys['ArrowUp']) ay -= 1;
+            if (keys['ArrowDown']) ay += 1;
+
+            if (ax !== 0 || ay !== 0) {
+                const len = Math.hypot(ax, ay);
+                p.aimX = ax / len;
+                p.aimY = ay / len;
+                fireGuardrailBolts(p.aimX, p.aimY);
+            } else if (mouse.down) {
+                const dx = mouse.x - p.x;
+                const dy = mouse.y - p.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                p.aimX = dx / dist;
+                p.aimY = dy / dist;
+                fireGuardrailBolts(p.aimX, p.aimY);
+            } else if (keys['Space']) {
+                fireGuardrailBolts(p.aimX, p.aimY);
+            }
+
+            // Update Guardrail Laser Bolts
+            for (let i = state.bolts.length - 1; i >= 0; i--) {
+                const b = state.bolts[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+
+                if (
+                    b.life <= 0 ||
+                    b.x < ARENA.x || b.x > ARENA.x + ARENA.w ||
+                    b.y < ARENA.y || b.y > ARENA.y + ARENA.h
+                ) {
+                    state.bolts.splice(i, 1);
+                    continue;
+                }
+
+                // Check Enemy Collision
+                for (let j = state.enemies.length - 1; j >= 0; j--) {
+                    const e = state.enemies[j];
+                    if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 5) {
+                        if (e.type === 'PR_DISASTER') {
+                            // Classic Robotron Hulk behavior: indestructible, pushed back by gunfire!
+                            const push = 16;
+                            const blen = Math.hypot(b.vx, b.vy) || 1;
+                            e.x = Math.max(ARENA.x + e.radius, Math.min(ARENA.x + ARENA.w - e.radius, e.x + (b.vx / blen) * push));
+                            e.y = Math.max(ARENA.y + e.radius, Math.min(ARENA.y + ARENA.h - e.radius, e.y + (b.vy / blen) * push));
+                            audio.sfxHulkClang();
+                            spawnSparks(b.x, b.y, '#00d26a', 4);
+                        } else {
+                            e.hp--;
+                            spawnSparks(b.x, b.y, e.color, 6);
+                            if (e.hp <= 0) {
+                                state.agentsTerminated++;
+                                state.score += e.type === 'MUTATOR' ? 250 : 100;
+                                audio.sfxBotPop();
+                                spawnSparks(e.x, e.y, e.color, 10);
+                                if (e.type === 'MUTATOR') {
+                                    spawnPopup(e.x, e.y - 10, 'MUTATOR BLOCKED! +250', '#c05cff');
+                                }
+                                state.enemies.splice(j, 1);
+                            }
+                        }
+                        state.bolts.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+
+            // Update VIP Stakeholders (CEO, Legal, Prod DB)
+            for (let i = state.vips.length - 1; i >= 0; i--) {
+                const v = state.vips[i];
+                v.wanderTimer -= dt;
+                if (v.wanderTimer <= 0) {
+                    v.wanderTimer = 0.9 + Math.random() * 1.4;
+                    const ang = Math.random() * Math.PI * 2;
+                    v.vx = Math.cos(ang) * 42;
+                    v.vy = Math.sin(ang) * 42;
+                }
+
+                v.x += v.vx * dt;
+                v.y += v.vy * dt;
+                if (v.x < ARENA.x + 18) { v.x = ARENA.x + 18; v.vx = Math.abs(v.vx); }
+                if (v.x > ARENA.x + ARENA.w - 18) { v.x = ARENA.x + ARENA.w - 18; v.vx = -Math.abs(v.vx); }
+                if (v.y < ARENA.y + 18) { v.y = ARENA.y + 18; v.vy = Math.abs(v.vy); }
+                if (v.y > ARENA.y + ARENA.h - 18) { v.y = ARENA.y + ARENA.h - 18; v.vy = -Math.abs(v.vy); }
+
+                // Player rescues VIP -> Robotron Escalating Chain Multiplier (1000, 2000, 3000, 4000, 5000)!
+                if (Math.hypot(p.x - v.x, p.y - v.y) < p.radius + v.radius + 4) {
+                    state.vipsRescued++;
+                    state.vipChain = Math.min(5, state.vipChain + 1);
+                    if (state.vipChain > state.maxVipChain) state.maxVipChain = state.vipChain;
+                    const pts = state.vipChain * 1000;
+                    state.score += pts;
+                    audio.sfxVipRescue(state.vipChain);
+                    spawnSparks(v.x, v.y, v.color, 12);
+                    spawnPopup(v.x, v.y - 12, `${v.label} SAVED! +${pts} (${state.vipChain}X)`, v.color);
+                    state.vips.splice(i, 1);
+                }
+            }
+
+            // Update Enemies
+            for (let i = state.enemies.length - 1; i >= 0; i--) {
+                const e = state.enemies[i];
+                e.wobble += dt * 11;
+
+                let targetX = p.x;
+                let targetY = p.y;
+
+                // PR Mutators prioritize chasing the nearest VIP Stakeholder!
+                if (e.type === 'MUTATOR' && state.vips.length > 0) {
+                    let bestDist = Infinity;
+                    for (const v of state.vips) {
+                        const d = Math.hypot(v.x - e.x, v.y - e.y);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            targetX = v.x;
+                            targetY = v.y;
+                        }
+                    }
+                }
+
+                const dx = targetX - e.x;
+                const dy = targetY - e.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                e.x += (dx / dist) * e.speed * dt;
+                e.y += (dy / dist) * e.speed * dt;
+
+                // Check if Mutator or Hulk reaches a VIP -> Mutates VIP into an unstoppable PR DISASTER!
+                if ((e.type === 'MUTATOR' || e.type === 'PR_DISASTER') && state.vips.length > 0) {
+                    for (let vIdx = state.vips.length - 1; vIdx >= 0; vIdx--) {
+                        const v = state.vips[vIdx];
+                        if (Math.hypot(e.x - v.x, e.y - v.y) < e.radius + v.radius) {
+                            audio.sfxMutate();
+                            state.screenShake = 12;
+                            spawnSparks(v.x, v.y, '#00d26a', 14);
+                            spawnPopup(v.x, v.y - 14, `${v.label} -> PR DISASTER!`, '#ff5954');
+                            state.enemies.push({
+                                type: 'PR_DISASTER',
+                                x: v.x,
+                                y: v.y,
+                                radius: 15,
+                                speed: 62 + state.wave * 6,
+                                hp: 999,
+                                color: '#00d26a',
+                                wobble: 0
+                            });
+                            state.vips.splice(vIdx, 1);
+                            break;
+                        }
+                    }
+                }
+
+                // Check Player Collision
+                if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius - 2) {
+                    damageHumanInTheLoop(e.type === 'PR_DISASTER' ? 'CRUSHED BY PR DISASTER!' : 'SWARMED BY ROGUE BOT!');
+                    return;
+                }
+            }
+
+            // Update Pickups
+            for (let i = state.pickups.length - 1; i >= 0; i--) {
+                const pk = state.pickups[i];
+                pk.life -= dt;
+                if (pk.life <= 0) {
+                    state.pickups.splice(i, 1);
+                    continue;
+                }
+                if (Math.hypot(p.x - pk.x, p.y - pk.y) < p.radius + 14) {
+                    p.overclockTimer = 7.0;
+                    state.score += 500;
+                    audio.sfxPowerup();
+                    spawnPopup(pk.x, pk.y - 14, 'RLHF 3-WAY SPREAD! (7s)', '#f8d820');
+                    state.pickups.splice(i, 1);
+                }
+            }
+
+            // Update Particles & Popups
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 24 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+
+            // Wave Clear Check: All destructible agents (GRUNT & MUTATOR) eliminated!
+            const remainingDestructible = state.enemies.filter((e) => e.type !== 'PR_DISASTER').length;
+            if (remainingDestructible === 0) {
+                state.wavesCleared++;
+                const waveBonus = state.wave * 1500;
+                state.score += waveBonus;
+                audio.sfxWaveClear();
+                spawnPopup(400, 240, `WAVE ${state.wave} CONTAINED! +${waveBonus}`, '#00d26a');
+
+                if (state.wave >= state.maxWaves) {
+                    endGame(true, 'VICTORY');
+                } else {
+                    startWave(state.wave + 1);
+                }
+            }
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 48);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 46, LOGICAL_W, 3);
+
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`SCORE: ${state.score.toLocaleString()}`, 20, 20);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`HUMANS: ${'♦ '.repeat(Math.max(0, state.lives))}`, 20, 38);
+
+            // Center 50s SLA Countdown Clock
+            ctx.textAlign = 'center';
+            const urgent = state.matchTimeRemaining <= 10.0;
+            ctx.fillStyle = urgent ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 22);
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText(`WAVE ${state.wave}/${state.maxWaves} • SLA CLOCK`, 400, 38);
+
+            // Right Telemetry (VIP Chain & Remaining Swarm)
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#00d26a';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(`VIP CHAIN: ${Math.max(1, state.vipChain)}X`, LOGICAL_W - 20, 20);
+
+            const leftBots = state.enemies.filter((e) => e.type !== 'PR_DISASTER').length;
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText(`ROGUE BOTS: ${leftBots}`, LOGICAL_W - 20, 38);
+        }
+
+        function drawArena() {
+            // Classic Robotron Pulsing Neon Perimeter Border
+            ctx.fillStyle = '#070a12';
+            ctx.fillRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+
+            // Subtle Production Cluster Grid
+            ctx.strokeStyle = '#10182b';
+            ctx.lineWidth = 1;
+            for (let x = ARENA.x; x <= ARENA.x + ARENA.w; x += 36) {
+                ctx.beginPath();
+                ctx.moveTo(x, ARENA.y);
+                ctx.lineTo(x, ARENA.y + ARENA.h);
+                ctx.stroke();
+            }
+            for (let y = ARENA.y; y <= ARENA.y + ARENA.h; y += 36) {
+                ctx.beginPath();
+                ctx.moveTo(ARENA.x, y);
+                ctx.lineTo(ARENA.x + ARENA.w, y);
+                ctx.stroke();
+            }
+
+            const hue = (state.borderPulse * 45) % 360;
+            ctx.strokeStyle = `hsl(${hue}, 90%, 58%)`;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+
+            // Pickups
+            state.pickups.forEach((pk) => {
+                ctx.fillStyle = pk.color;
+                ctx.fillRect(pk.x - 11, pk.y - 11, 22, 22);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(pk.x - 11, pk.y - 11, 22, 22);
+                ctx.font = 'bold 10px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#f8d820';
+                ctx.fillText(pk.label, pk.x, pk.y - 15);
+            });
+
+            // VIP Stakeholders (CEO, Legal, Prod DB)
+            state.vips.forEach((v) => {
+                ctx.fillStyle = v.shirt;
+                ctx.fillRect(v.x - 8, v.y - 6, 16, 14);
+                ctx.fillStyle = v.color;
+                ctx.beginPath();
+                ctx.arc(v.x, v.y - 10, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = v.color;
+                ctx.fillText(v.label, v.x, v.y - 19);
+            });
+
+            // Enemies
+            state.enemies.forEach((e) => {
+                const bob = Math.sin(e.wobble) * 2;
+                if (e.type === 'GRUNT') {
+                    // Red AutoGPT Sub-Agent
+                    ctx.fillStyle = '#e52521';
+                    ctx.fillRect(e.x - 9, e.y - 9 + bob, 18, 18);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(e.x - 9, e.y - 9 + bob, 18, 18);
+                    ctx.fillStyle = '#f8d820';
+                    ctx.fillRect(e.x - 5, e.y - 4 + bob, 3, 3);
+                    ctx.fillRect(e.x + 2, e.y - 4 + bob, 3, 3);
+                } else if (e.type === 'MUTATOR') {
+                    // Purple PR Hijacker Diamond
+                    ctx.save();
+                    ctx.translate(e.x, e.y + bob);
+                    ctx.rotate(Math.PI / 4);
+                    ctx.fillStyle = '#c05cff';
+                    ctx.fillRect(-9, -9, 18, 18);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-9, -9, 18, 18);
+                    ctx.restore();
+                } else if (e.type === 'PR_DISASTER') {
+                    // Giant Green Indestructible Hulk ("PR DISASTER")
+                    ctx.fillStyle = '#00a800';
+                    ctx.fillRect(e.x - 14, e.y - 14 + bob, 28, 28);
+                    ctx.strokeStyle = '#7dff9b';
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(e.x - 14, e.y - 14 + bob, 28, 28);
+                    ctx.font = 'bold 8px "Courier New", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#7dff9b';
+                    ctx.fillText('PR HULK', e.x, e.y - 18);
+                }
+            });
+
+            // Guardrail Laser Bolts
+            state.bolts.forEach((b) => {
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(b.x, b.y);
+                ctx.lineTo(b.x - b.vx * 0.025, b.y - b.vy * 0.025);
+                ctx.stroke();
+            });
+
+            // Human-in-the-Loop Player
+            const p = state.player;
+            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 22) % 2 === 0)) {
+                ctx.fillStyle = p.overclockTimer > 0 ? '#f8d820' : '#3cbcfc';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Twin-stick Aim Reticle Indicator
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p.x + p.aimX * 18, p.y + p.aimY * 18);
+                ctx.stroke();
+            }
+
+            // Particles & Popups
+            state.particles.forEach((pt) => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+            });
+
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 11px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            ctx.fillStyle = '#071326';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(60, 28, 680, 100);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 28, 680, 100);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('GUARDRAIL: 2027', 400, 72);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('HUMAN-IN-THE-LOOP vs. THE RUNAWAY AGENT SWARM', 400, 106);
+
+            // Cast Showcase Box
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(75, 152, 650, 240);
+            ctx.strokeStyle = '#3cbcfc';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(75, 152, 650, 240);
+
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('TWIN-STICK CONTROLS: [WASD] MOVE • [ARROWS / MOUSE] FIRE', 400, 188);
+
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText('■ AUTOGPT GRUNTS (100 PTS): SWARM FROM ALL 360 DEGREES', 400, 226);
+
+            ctx.fillStyle = '#c05cff';
+            ctx.fillText('◆ PR MUTATORS (250 PTS): HUNT VIPS TO CREATE PR DISASTERS', 400, 260);
+
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('■ PR DISASTER HULKS: INDESTRUCTIBLE — PUSH BACK WITH FIRE!', 400, 294);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('★ RESCUE THE CEO, LEGAL & PROD DB FOR UP TO 5X BONUS!', 400, 332);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('CLEAR ALL 3 WAVES WITHIN THE 50-SECOND INCIDENT SLA!', 400, 368);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#00d26a';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText('PRESS SPACE OR CLICK TO DEPLOY GUARDRAIL', 400, 446);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.hitStop > 0) {
+                state.hitStop -= dt;
+            } else if (state.phase === 'WAVE_INTRO') {
+                state.waveIntroTimer -= dt;
+                if (state.waveIntroTimer <= 0) {
+                    state.phase = 'PLAYING';
+                }
+            } else if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawArena();
+                if (state.phase === 'WAVE_INTRO') {
+                    ctx.fillStyle = 'rgba(6, 10, 20, 0.84)';
+                    ctx.fillRect(190, 208, 420, 88);
+                    ctx.strokeStyle = '#f8d820';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(190, 208, 420, 88);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#f8d820';
+                    ctx.font = 'bold 22px "Courier New", monospace';
+                    ctx.fillText(`WAVE ${state.wave} / ${state.maxWaves}`, 400, 246);
+                    ctx.fillStyle = '#3cbcfc';
+                    ctx.font = 'bold 13px "Courier New", monospace';
+                    ctx.fillText('PROTECT THE CEO, LEGAL & PROD DB!', 400, 276);
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

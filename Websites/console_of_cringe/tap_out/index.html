@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAP OUT: DEPLOY FRIDAY — 4:55 PM Hotfix Bar (Console of Cringe #12)</title>
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #06080e;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00d26a;
+            --nes-purple: #c05cff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #05070c;
+            color: var(--nes-white);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console of Cringe Marquee Header */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-size: 15px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .cabinet-tag {
+            font-size: 10px;
+            color: var(--nes-yellow);
+            background: rgba(0, 0, 0, 0.45);
+            padding: 4px 7px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 10px;
+            background: #161b29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #252e45;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+        }
+
+        /* Main CRT Viewport */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.9), 0 0 32px rgba(60, 188, 252, 0.25);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #070a12;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.3) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Arcade Control Deck */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #131724;
+            border: 3px solid #353f59;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(2, 40px);
+            gap: 4px;
+        }
+
+        .pad-key {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 14px;
+            background: #22293b;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #090b10;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090b10;
+        }
+
+        .deck-legend {
+            font-size: 10.5px;
+            color: #9aa6c7;
+            line-height: 1.55;
+            max-width: 365px;
+        }
+
+        .big-arcade-btn {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 14px 18px;
+            border-radius: 999px;
+            border: 4px solid #fff;
+            cursor: pointer;
+            background: radial-gradient(circle at 35% 35%, #f8d820, #b88a00);
+            color: #000;
+            box-shadow: 0 5px 0 #000;
+            transition: transform 0.05s;
+        }
+
+        .big-arcade-btn:active, .big-arcade-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        /* End-of-Run LinkedIn Friday Deploy Scorecard Modal */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 9, 16, 0.94);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #101524;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 630px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 18px;
+            color: var(--nes-yellow);
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .status-banner {
+            background: #241218;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 12px;
+            padding: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .status-banner.win {
+            background: #0f2619;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .work-signoff {
+            font-size: 18px;
+            color: #f8d820;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0 #e52521;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 14px;
+            text-align: left;
+            font-size: 12px;
+            background: #080b12;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 11px;
+            color: var(--nes-yellow);
+            height: 15px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 11px; }
+            .cabinet-tag { display: none; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Console of Cringe Marquee Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>TAP OUT: DEPLOY FRIDAY</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #12</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+            <button id="btnReset" class="retro-btn">RESET</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- End-of-Run LinkedIn Friday Deploy Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">5:00 PM! WEEKEND SAVED!</div>
+                    <div id="scBanner" class="status-banner win">
+                        FRIDAY 4:55 PM DEPLOY &amp; OUTAGE BUS SURVIVED! ZERO 404 MUGS SHATTERED!
+                    </div>
+                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div class="stats-grid">
+                        <div>ON-CALL SCORE: <span id="scScore" class="stat-val">0</span></div>
+                        <div>SRES PACIFIED: <span id="scServed" class="stat-val">0</span></div>
+                        <div>404 MUGS CAUGHT: <span id="scMugs" class="stat-val">0</span></div>
+                        <div>LGTM TIPS COLLECTED: <span id="scTips" class="stat-val">0</span></div>
+                        <div>SHIFTS CLEARED: <span id="scShifts" class="stat-val">0/2</span></div>
+                        <div>WEEKEND STATUS: <span id="scStatus" class="stat-val">LOGGED OFF</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnPlayAgain" class="retro-btn">NEXT FRIDAY [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Arcade Control Deck -->
+    <section class="arcade-deck" aria-label="Tap Out Deploy Friday Controls">
+        <div class="dpad-cluster">
+            <div></div>
+            <button class="pad-key" data-key="ArrowUp">▲</button>
+            <div></div>
+            <button class="pad-key" data-key="ArrowLeft">◄</button>
+            <button class="pad-key" data-key="ArrowDown">▼</button>
+            <button class="pad-key" data-key="ArrowRight">►</button>
+        </div>
+
+        <div class="deck-legend">
+            <div><strong style="color:#fff">BARHOP:</strong> [▲ / ▼] SWITCH BARS • [◄ / ►] CATCH 404 MUGS</div>
+            <div><strong style="color:#f8d820">POUR &amp; SLIDE [SPACE]:</strong> SERVE HOTFIX PITCHERS TO ON-CALL SREs</div>
+            <div><strong style="color:#ff5954">WATCH OUT:</strong> DON'T POUR EMPTY LANES OR LET MUGS SHATTER!</div>
+        </div>
+
+        <div>
+            <button id="btnPour" class="big-arcade-btn">POUR HOTFIX<br>[SPACE]</button>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * TAP OUT: DEPLOY FRIDAY — 4:55 PM HOTFIX BAR
+         * Console of Cringe Cabinet #12 (1983 Tapper 4-Lane Bartender Engine)
+         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * ============================================================================
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // UI Elements
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const btnReset = document.getElementById('btnReset');
+        const btnPour = document.getElementById('btnPour');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnPlayAgain = document.getElementById('btnPlayAgain');
+        const copyToast = document.getElementById('copyToast');
+
+        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
+        class TapperAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+            }
+
+            playTone(freq, type = 'square', duration = 0.08, vol = 0.10, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.22, vol = 0.18) {
+                if (this.muted) return;
+                this.init();
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                src.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+            }
+
+            sfxStart() {
+                const notes = [329.63, 392.0, 493.88, 659.25];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.08, 0.13), i * 60));
+            }
+
+            sfxLaneSwitch() {
+                this.playTone(420, 'triangle', 0.04, 0.09, 560);
+            }
+
+            sfxPourSlide() {
+                this.playTone(580, 'triangle', 0.09, 0.13, 340);
+            }
+
+            sfxSlurpServe() {
+                this.playTone(260, 'square', 0.07, 0.12, 520);
+                setTimeout(() => this.playTone(520, 'triangle', 0.08, 0.12, 780), 55);
+            }
+
+            sfxMugCatch() {
+                this.playTone(660, 'square', 0.06, 0.13, 990);
+            }
+
+            sfxTipGrab() {
+                const notes = [587.33, 880, 1174.66];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.07, 0.14), i * 45));
+            }
+
+            sfxBusHonk() {
+                this.playTone(146.83, 'sawtooth', 0.22, 0.18, 138);
+                setTimeout(() => this.playTone(146.83, 'sawtooth', 0.28, 0.18, 138), 260);
+            }
+
+            sfxCrash() {
+                this.playNoise(0.32, 0.24);
+                this.playTone(220, 'sawtooth', 0.36, 0.22, 44);
+            }
+
+            sfxShiftClear() {
+                const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.12, 0.16), i * 70));
+            }
+        }
+
+        const audio = new TapperAudio();
+
+        // --- 4 MICROSERVICE BARS GEOMETRY (CLASSIC 1983 TAPPER PERSPECTIVE) ---
+        // Left side (x = doorX) = SRE Doorway; Right side (x = tapX) = Hotfix Keg Tap
+        const BARS = [
+            { lane: 0, y: 122, doorX: 145, tapX: 675, label: 'AUTH-SVC', color: '#0A66C2' },
+            { lane: 1, y: 214, doorX: 125, tapX: 695, label: 'API-GW',   color: '#0A66C2' },
+            { lane: 2, y: 306, doorX: 105, tapX: 715, label: 'BILLING',  color: '#0A66C2' },
+            { lane: 3, y: 398, doorX: 85,  tapX: 735, label: 'PROD-DB',  color: '#0A66C2' }
+        ];
+
+        const SRE_ARCHETYPES = [
+            { kind: 'ONCALL', label: 'ON-CALL SRE', speed: 62, pushback: 145, color: '#ff5954', pts: 150 },
+            { kind: 'STAFF',  label: 'STAFF ENG',   speed: 78, pushback: 120, color: '#c05cff', pts: 250 },
+            { kind: 'VP_OPS', label: 'VP OF OPS',   speed: 52, pushback: 175, color: '#f8d820', pts: 300 }
+        ];
+
+        // --- GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'SHIFT_CLEAR' | 'GAME_OVER'
+            shift: 1,       // Shift 1: 4:55 PM Rush; Shift 2: INCIDENT OUTAGE BUS!
+            maxShifts: 2,
+            score: 0,
+            lives: 3,
+            matchTimeRemaining: 55.0, // Fast 55-second Friday 4:55 PM shift!
+            clearTimer: 0,
+            globalTimer: 0,
+            lastTime: 0,
+            screenShake: 0,
+
+            // Telemetry for LinkedIn Scorecard
+            sresPacified: 0,
+            mugsCaught: 0,
+            tipsCollected: 0,
+            shiftsCleared: 0,
+
+            // Bartender Architect (Player)
+            player: {
+                lane: 1,
+                x: 695, // Starts at tapX of lane 1; can run left down the bar to catch mugs/tips!
+                pourAnim: 0,
+                invulnTimer: 0
+            },
+
+            // Entities
+            customers: [], // Thirsty On-Call SREs advancing Left -> Right toward tapX
+            pitchers: [],  // Full Hotfix Pitchers sliding Right -> Left from tapX
+            mugs: [],      // Empty 404 Mugs sliding Left -> Right back toward tapX!
+            tips: [],      // LGTM Tip Jars left on the bar by satisfied SREs
+            sresToSpawn: 0,
+            spawnTimer: 0,
+            busBannerTimer: 0,
+            particles: [],
+            popups: []
+        };
+
+        // --- SHIFT INITIALIZATION ---
+        function startShift(shiftNum) {
+            state.shift = shiftNum;
+            state.phase = 'PLAYING';
+            state.customers = [];
+            state.pitchers = [];
+            state.mugs = [];
+            state.tips = [];
+
+            const p = state.player;
+            p.lane = 1;
+            p.x = BARS[1].tapX;
+            p.pourAnim = 0;
+            p.invulnTimer = 1.2;
+
+            if (shiftNum === 1) {
+                state.sresToSpawn = 14;
+                state.spawnTimer = 0.3;
+                // Spawn 3 immediate opening SREs so action starts on frame 1
+                spawnCustomerInLane(0);
+                spawnCustomerInLane(2);
+                spawnCustomerInLane(3);
+                state.sresToSpawn -= 3;
+            } else {
+                // Shift 2: INCIDENT OUTAGE BUS! Dumps 3 SREs on EVERY bar at once!
+                audio.sfxBusHonk();
+                state.busBannerTimer = 2.6;
+                state.sresToSpawn = 8;
+                state.spawnTimer = 2.2;
+                for (let l = 0; l < 4; l++) {
+                    spawnCustomerInLane(l, 0);
+                    spawnCustomerInLane(l, -46);
+                    spawnCustomerInLane(l, -92);
+                }
+            }
+        }
+
+        function startNewGame() {
+            audio.init();
+            audio.sfxStart();
+            scorecardOverlay.classList.remove('active');
+
+            state.score = 0;
+            state.lives = 3;
+            state.matchTimeRemaining = 55.0;
+            state.sresPacified = 0;
+            state.mugsCaught = 0;
+            state.tipsCollected = 0;
+            state.shiftsCleared = 0;
+            state.busBannerTimer = 0;
+            state.particles = [];
+            state.popups = [];
+
+            for (const k in keys) keys[k] = false;
+            startShift(1);
+        }
+
+        function spawnCustomerInLane(laneIdx, offsetX = 0) {
+            const bar = BARS[laneIdx];
+            const tpl = SRE_ARCHETYPES[Math.floor(Math.random() * SRE_ARCHETYPES.length)];
+            state.customers.push({
+                lane: laneIdx,
+                x: bar.doorX + offsetX,
+                kind: tpl.kind,
+                label: tpl.label,
+                speed: tpl.speed + (state.shift - 1) * 8,
+                pushback: tpl.pushback,
+                color: tpl.color,
+                pts: tpl.pts,
+                slurpTimer: 0, // > 0 while drinking & sliding backward!
+                wobble: Math.random() * 6.28
+            });
+        }
+
+        // --- INPUT HANDLING (CLASSIC TAPPER LANE TELEPORT + RUN + POUR) ---
+        const keys = {};
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            highlightDeck(e.code, true);
+
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                scorecardOverlay.classList.remove('active');
+                startNewGame();
+                return;
+            }
+
+            if (!e.repeat && state.phase === 'PLAYING') {
+                if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+                    switchBarLane(-1);
+                } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                    switchBarLane(1);
+                } else if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'KeyX') {
+                    pourAndSlidePitcher();
+                }
+            }
+
+            keys[e.code] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            highlightDeck(e.code, false);
+        });
+
+        window.addEventListener('blur', () => {
+            for (const k in keys) keys[k] = false;
+            document.querySelectorAll('.pad-key, .big-arcade-btn').forEach((el) => el.classList.remove('pressed'));
+        });
+
+        function highlightDeck(code, active) {
+            const pad = document.querySelector(`.pad-key[data-key="${code}"]`);
+            if (pad) pad.classList.toggle('pressed', active);
+            if (code === 'Space') btnPour.classList.toggle('pressed', active);
+        }
+
+        document.querySelectorAll('.pad-key').forEach((btn) => {
+            const k = btn.dataset.key;
+            const down = (e) => {
+                e.preventDefault();
+                audio.init();
+                if (state.phase === 'TITLE') { startNewGame(); return; }
+                btn.classList.add('pressed');
+                if (state.phase === 'PLAYING') {
+                    if (k === 'ArrowUp') switchBarLane(-1);
+                    else if (k === 'ArrowDown') switchBarLane(1);
+                }
+                keys[k] = true;
+            };
+            const up = (e) => {
+                e.preventDefault();
+                keys[k] = false;
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('mousedown', down);
+            btn.addEventListener('mouseup', up);
+            btn.addEventListener('mouseleave', up);
+            btn.addEventListener('touchstart', down, { passive: false });
+            btn.addEventListener('touchend', up, { passive: false });
+        });
+
+        btnPour.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            pourAndSlidePitcher();
+        });
+        btnPour.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (state.phase === 'TITLE') { startNewGame(); return; }
+            pourAndSlidePitcher();
+        }, { passive: false });
+
+        canvas.addEventListener('mousedown', () => {
+            audio.init();
+            if (state.phase === 'TITLE') startNewGame();
+        });
+
+        btnScanlines.addEventListener('click', () => {
+            const hidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = hidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => audio.toggleMute());
+
+        btnReset.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnPlayAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewGame();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const shareText =
+`TAP OUT: DEPLOY FRIDAY 🍺🚀 (Console of Cringe #12)
+🏆 On-Call Score: ${state.score.toLocaleString()}
+🧑‍💻 Thirsty SREs Pacified: ${state.sresPacified}
+🏺 Empty 404 Mugs Caught: ${state.mugsCaught}
+💰 LGTM Tips Collected: ${state.tipsCollected}
+💼 GET BACK TO WORK!`;
+
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED! PASTE YOUR FRIDAY DEPLOY LOG ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED';
+            }
+            document.body.removeChild(ta);
+            audio.sfxTipGrab();
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- BARTENDER ACTIONS & PENALTY LOGIC ---
+        function switchBarLane(dir) {
+            const p = state.player;
+            p.lane = (p.lane + dir + 4) % 4;
+            // Classic Tapper: switching lanes warps bartender straight to that bar's tap!
+            p.x = BARS[p.lane].tapX;
+            audio.sfxLaneSwitch();
+        }
+
+        function pourAndSlidePitcher() {
+            if (state.phase !== 'PLAYING') return;
+            const p = state.player;
+            const bar = BARS[p.lane];
+
+            // Classic Tapper: pressing Space snaps back to the tap & slides a full Hotfix Pitcher!
+            p.x = bar.tapX;
+            p.pourAnim = 0.18;
+            audio.sfxPourSlide();
+
+            state.pitchers.push({
+                lane: p.lane,
+                x: bar.tapX - 18,
+                vx: -430
+            });
+        }
+
+        function failBarShift(reason) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+
+            audio.sfxCrash();
+            state.screenShake = 20;
+            state.lives--;
+            spawnSparks(p.x, BARS[p.lane].y - 14, '#e52521', 22);
+            spawnPopup(400, 150, reason, '#ff5954');
+
+            // Clear spilled pitchers/mugs and push customers back partway so player can recover
+            state.pitchers = [];
+            state.mugs = [];
+            state.customers.forEach((c) => {
+                c.x = Math.min(c.x, BARS[c.lane].doorX + 110);
+                c.slurpTimer = 0;
+            });
+
+            if (state.lives <= 0) {
+                endGame(false, 'OUTAGE');
+            } else {
+                p.invulnTimer = 2.0;
+                p.x = BARS[p.lane].tapX;
+            }
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({
+                x: Math.max(115, Math.min(LOGICAL_W - 115, x)),
+                y: Math.max(76, Math.min(LOGICAL_H - 35, y)),
+                text,
+                color,
+                life: 1.05
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 170;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        function endGame(victory, reason) {
+            if (state.phase === 'GAME_OVER') return;
+            state.phase = 'GAME_OVER';
+
+            const scHeader = document.getElementById('scHeader');
+            const scBanner = document.getElementById('scBanner');
+
+            if (victory) {
+                audio.sfxShiftClear();
+                scHeader.textContent = '5:00 PM! WEEKEND SAVED!';
+                scHeader.style.color = '#f8d820';
+                scBanner.className = 'status-banner win';
+                scBanner.textContent = 'FRIDAY 4:55 PM DEPLOY & OUTAGE BUS SURVIVED!';
+                document.getElementById('scStatus').textContent = 'LOGGED OFF';
+            } else {
+                scHeader.textContent = reason === 'TIME' ? '55s CLOCK EXPIRED!' : 'DEPLOY ROLLED BACK!';
+                scHeader.style.color = '#ff5954';
+                scBanner.className = 'status-banner';
+                scBanner.textContent = reason === 'TIME'
+                    ? 'THE FRIDAY INCIDENT QUEUE RAN PAST 5:00 PM!'
+                    : 'AN UNCAUGHT 404 MUG OR THIRSTY SRE BROKE PRODUCTION!';
+                document.getElementById('scStatus').textContent = 'ON-CALL ALERT';
+            }
+
+            document.getElementById('scScore').textContent = state.score.toLocaleString();
+            document.getElementById('scServed').textContent = state.sresPacified;
+            document.getElementById('scMugs').textContent = state.mugsCaught;
+            document.getElementById('scTips').textContent = state.tipsCollected;
+            document.getElementById('scShifts').textContent = `${state.shiftsCleared}/${state.maxShifts}`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- SIMULATION STEP ---
+        function updatePlaying(dt) {
+            const p = state.player;
+            const currentBar = BARS[p.lane];
+
+            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+            if (state.matchTimeRemaining <= 0) {
+                endGame(state.shiftsCleared >= 1, 'TIME');
+                return;
+            }
+
+            if (p.pourAnim > 0) p.pourAnim = Math.max(0, p.pourAnim - dt);
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+            if (state.busBannerTimer > 0) state.busBannerTimer -= dt;
+
+            // Player Horizontal Dash along the Active Bar (to catch 404 Mugs & grab LGTM Tips!)
+            let mx = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) mx = -1;
+            else if (keys['ArrowRight'] || keys['KeyD']) mx = 1;
+
+            if (mx !== 0) {
+                p.x += mx * 330 * dt;
+                p.x = Math.max(currentBar.doorX + 24, Math.min(currentBar.tapX, p.x));
+            }
+
+            // Spawn incoming Thirsty SREs
+            if (state.sresToSpawn > 0) {
+                state.spawnTimer -= dt;
+                if (state.spawnTimer <= 0) {
+                    state.spawnTimer = Math.max(1.25, 2.25 - state.shift * 0.45);
+                    const lane = Math.floor(Math.random() * 4);
+                    spawnCustomerInLane(lane, 0);
+                    state.sresToSpawn--;
+                }
+            }
+
+            // 1. Update Full Hotfix Pitchers (Sliding Right -> Left)
+            for (let i = state.pitchers.length - 1; i >= 0; i--) {
+                const pit = state.pitchers[i];
+                const bar = BARS[pit.lane];
+                pit.x += pit.vx * dt;
+
+                // Check collision with frontmost non-slurping SRE in that lane
+                let served = false;
+                for (let c = 0; c < state.customers.length; c++) {
+                    const cust = state.customers[c];
+                    if (cust.lane === pit.lane && cust.slurpTimer <= 0 && cust.x >= bar.doorX - 10) {
+                        if (Math.abs(pit.x - cust.x) <= 22) {
+                            cust.slurpTimer = 0.42;
+                            state.score += cust.pts;
+                            audio.sfxSlurpServe();
+                            spawnSparks(cust.x, bar.y - 16, '#f8d820', 8);
+
+                            // Chance to leave a golden "LGTM TIP" on the counter!
+                            if (Math.random() < 0.35 && cust.x > bar.doorX + 65) {
+                                state.tips.push({
+                                    lane: pit.lane,
+                                    x: cust.x,
+                                    life: 9.0
+                                });
+                            }
+
+                            served = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (served) {
+                    state.pitchers.splice(i, 1);
+                    continue;
+                }
+
+                // Classic Tapper Rule: Full pitcher reaching the far left doorway with nobody to catch it shatters!
+                if (pit.x <= bar.doorX - 12) {
+                    state.pitchers.splice(i, 1);
+                    failBarShift('WASTED HOTFIX PITCHER AT DOOR!');
+                    return;
+                }
+            }
+
+            // 2. Update Thirsty On-Call SREs
+            for (let i = state.customers.length - 1; i >= 0; i--) {
+                const cust = state.customers[i];
+                const bar = BARS[cust.lane];
+                cust.wobble += dt * 10;
+
+                if (cust.slurpTimer > 0) {
+                    // Sliding backward toward the exit door while chugging the Hotfix!
+                    cust.slurpTimer -= dt;
+                    cust.x -= (cust.pushback / 0.42) * dt;
+
+                    if (cust.slurpTimer <= 0) {
+                        if (cust.x <= bar.doorX + 8) {
+                            // Successfully pushed out the door -> Pacified!
+                            state.sresPacified++;
+                            spawnPopup(bar.doorX + 36, bar.y - 26, 'SRE PACIFIED!', '#00d26a');
+                            state.customers.splice(i, 1);
+                        } else {
+                            // Still inside bar -> Sends empty 404 Mug sliding back toward the tap!
+                            state.mugs.push({
+                                lane: cust.lane,
+                                x: cust.x + 14,
+                                vx: 215 + state.shift * 25
+                            });
+                            spawnPopup(cust.x, bar.y - 26, '404 MUG INBOUND!', '#3cbcfc');
+                        }
+                    }
+                    continue;
+                }
+
+                // Advancing Left -> Right toward the bartender's tap!
+                cust.x += cust.speed * dt;
+                if (cust.x >= bar.tapX - 14) {
+                    failBarShift(`${cust.label} REACHED THE PROD TAP!`);
+                    return;
+                }
+            }
+
+            // 3. Update Returning Empty 404 Mugs (Sliding Left -> Right)
+            for (let i = state.mugs.length - 1; i >= 0; i--) {
+                const mug = state.mugs[i];
+                const bar = BARS[mug.lane];
+                mug.x += mug.vx * dt;
+
+                // Player catches mug if on same lane and within reach!
+                if (p.lane === mug.lane && Math.abs(p.x - mug.x) <= 28) {
+                    state.mugsCaught++;
+                    state.score += 100;
+                    audio.sfxMugCatch();
+                    spawnSparks(mug.x, bar.y - 10, '#3cbcfc', 6);
+                    spawnPopup(mug.x, bar.y - 22, '404 MUG CAUGHT! +100', '#3cbcfc');
+                    state.mugs.splice(i, 1);
+                    continue;
+                }
+
+                // Uncaught mug flying past the right tap end shatters!
+                if (mug.x >= bar.tapX + 16) {
+                    state.mugs.splice(i, 1);
+                    failBarShift('UNCAUGHT 404 MUG SHATTERED!');
+                    return;
+                }
+            }
+
+            // 4. Update LGTM Tips on Counters
+            for (let i = state.tips.length - 1; i >= 0; i--) {
+                const tip = state.tips[i];
+                tip.life -= dt;
+                if (tip.life <= 0) {
+                    state.tips.splice(i, 1);
+                    continue;
+                }
+                if (p.lane === tip.lane && Math.abs(p.x - tip.x) <= 26) {
+                    state.tipsCollected++;
+                    state.score += 500;
+                    audio.sfxTipGrab();
+                    spawnSparks(tip.x, BARS[tip.lane].y - 12, '#f8d820', 10);
+                    spawnPopup(tip.x, BARS[tip.lane].y - 24, 'LGTM TIP! +500', '#f8d820');
+                    state.tips.splice(i, 1);
+                }
+            }
+
+            // 5. Update Particles & Popups
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                state.popups[i].y -= 24 * dt;
+                state.popups[i].life -= dt;
+                if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+            }
+
+            // 6. Shift Clear Check: All SREs pacified & no loose mugs in flight!
+            if (state.sresToSpawn === 0 && state.customers.length === 0 && state.mugs.length === 0) {
+                state.shiftsCleared++;
+                const bonus = state.shift * 1500;
+                state.score += bonus;
+                audio.sfxShiftClear();
+                spawnPopup(400, 240, `SHIFT ${state.shift} CLEARED! +${bonus}`, '#00d26a');
+
+                if (state.shift >= state.maxShifts) {
+                    endGame(true, 'SAVED');
+                } else {
+                    state.phase = 'SHIFT_CLEAR';
+                    state.clearTimer = 1.65;
+                }
+            }
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 48);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 46, LOGICAL_W, 3);
+
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`SCORE: ${state.score.toLocaleString()}`, 20, 20);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`ON-CALL LIVES: ${'♦ '.repeat(Math.max(0, state.lives))}`, 20, 38);
+
+            // Center 55s Friday 4:55 PM Clock
+            ctx.textAlign = 'center';
+            const urgent = state.matchTimeRemaining <= 10.0;
+            ctx.fillStyle = urgent ? '#ff5954' : '#ffffff';
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 415, 22);
+            ctx.font = 'bold 10px "Courier New", monospace';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText(`FRIDAY 4:55 PM • SHIFT ${state.shift}/${state.maxShifts}`, 415, 38);
+
+            // Right Telemetry
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#00d26a';
+            ctx.font = 'bold 13px "Courier New", monospace';
+            ctx.fillText(`PACIFIED: ${state.sresPacified}`, LOGICAL_W - 20, 20);
+
+            const rem = state.sresToSpawn + state.customers.length;
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText(`THIRSTY SREs: ${rem}`, LOGICAL_W - 20, 38);
+        }
+
+        function drawSaloonBars() {
+            // Warm Cyberpunk Saloon Backdrop
+            ctx.fillStyle = '#090d18';
+            ctx.fillRect(0, 49, LOGICAL_W, LOGICAL_H - 49);
+
+            // Draw the 4 Perspective Microservice Bars
+            BARS.forEach((bar) => {
+                const isActiveLane = state.player.lane === bar.lane;
+
+                // Left SRE Entry Door
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(bar.doorX - 24, bar.y - 34, 24, 46);
+                ctx.strokeStyle = '#ff5954';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(bar.doorX - 24, bar.y - 34, 24, 46);
+
+                // Polished Mahogany / LinkedIn Blue Countertop
+                ctx.fillStyle = isActiveLane ? '#143866' : '#0d2240';
+                ctx.fillRect(bar.doorX, bar.y, bar.tapX - bar.doorX, 14);
+                ctx.strokeStyle = isActiveLane ? '#f8d820' : '#3cbcfc';
+                ctx.lineWidth = isActiveLane ? 2.5 : 1.5;
+                ctx.strokeRect(bar.doorX, bar.y, bar.tapX - bar.doorX, 14);
+
+                // Service Label Engraved on Bar
+                ctx.font = 'bold 10px "Courier New", monospace';
+                ctx.textAlign = 'left';
+                ctx.fillStyle = isActiveLane ? '#f8d820' : '#3cbcfc';
+                ctx.fillText(bar.label, bar.doorX + 12, bar.y + 10);
+
+                // Right Hotfix Keg Tap
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(bar.tapX + 8, bar.y - 26, 22, 38);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(bar.tapX + 8, bar.y - 26, 22, 38);
+                ctx.fillStyle = '#e52521';
+                ctx.fillRect(bar.tapX + 2, bar.y - 16, 8, 5);
+            });
+
+            // Draw LGTM Tips on Counters
+            state.tips.forEach((tip) => {
+                const by = BARS[tip.lane].y;
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(tip.x - 10, by - 14, 20, 13);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(tip.x - 10, by - 14, 20, 13);
+                ctx.font = 'bold 8px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText('$$$', tip.x, by - 5);
+            });
+
+            // Draw Full Hotfix Pitchers Sliding Left
+            state.pitchers.forEach((pit) => {
+                const by = BARS[pit.lane].y;
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(pit.x - 8, by - 16, 16, 15);
+                // Foamy Patch Head
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(pit.x - 9, by - 20, 18, 5);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(pit.x - 8, by - 16, 16, 15);
+            });
+
+            // Draw Empty Returning 404 Mugs Sliding Right
+            state.mugs.forEach((mug) => {
+                const by = BARS[mug.lane].y;
+                ctx.strokeStyle = '#3cbcfc';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(mug.x - 7, by - 14, 14, 13);
+                ctx.font = 'bold 8px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ff5954';
+                ctx.fillText('404', mug.x, by - 18);
+            });
+
+            // Draw Thirsty On-Call SREs
+            state.customers.forEach((cust) => {
+                const bar = BARS[cust.lane];
+                if (cust.x < bar.doorX - 18) return;
+                const bob = cust.slurpTimer > 0 ? 0 : Math.sin(cust.wobble) * 2;
+                const cy = bar.y - 16 + bob;
+
+                ctx.fillStyle = cust.slurpTimer > 0 ? '#00d26a' : cust.color;
+                ctx.fillRect(cust.x - 10, cy - 12, 20, 24);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(cust.x - 10, cy - 12, 20, 24);
+
+                ctx.font = 'bold 8px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(cust.slurpTimer > 0 ? 'GULP!' : cust.label, cust.x, cy - 16);
+            });
+
+            // Draw Bartender Architect (Player)
+            const p = state.player;
+            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 22) % 2 === 0)) {
+                const by = BARS[p.lane].y - 18;
+                ctx.fillStyle = '#3cbcfc';
+                ctx.fillRect(p.x - 10, by - 14, 20, 28);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x - 10, by - 14, 20, 28);
+
+                // White Bartender Apron
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(p.x - 7, by - 2, 14, 14);
+            }
+
+            // Incident Outage Bus Banner (Shift 2)
+            if (state.busBannerTimer > 0) {
+                ctx.fillStyle = 'rgba(229, 37, 33, 0.92)';
+                ctx.fillRect(150, 62, 500, 32);
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(150, 62, 500, 32);
+                ctx.font = 'bold 13px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText('⚠️ INCIDENT OUTAGE BUS! 3 SREs PER BAR! ⚠️', 400, 82);
+            }
+
+            // Particles & Popups
+            state.particles.forEach((pt) => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+            });
+
+            state.popups.forEach((pop) => {
+                ctx.font = 'bold 11px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+            });
+        }
+
+        function drawTitleScreen() {
+            ctx.fillStyle = '#071326';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(60, 28, 680, 100);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(60, 28, 680, 100);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#f8d820';
+            ctx.font = 'bold 34px "Courier New", monospace';
+            ctx.fillText('TAP OUT: DEPLOY FRIDAY', 400, 72);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = 'bold 15px "Courier New", monospace';
+            ctx.fillText('SURVIVE THE 4:55 PM FRIDAY HOTFIX BAR ACROSS 4 SERVICES', 400, 106);
+
+            // Briefing Box
+            ctx.fillStyle = '#0b101d';
+            ctx.fillRect(75, 152, 650, 240);
+            ctx.strokeStyle = '#f8d820';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(75, 152, 650, 240);
+
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('CONTROLS: [▲ / ▼] SWITCH BARS • [SPACE] POUR & SLIDE HOTFIX', 400, 188);
+
+            ctx.fillStyle = '#00d26a';
+            ctx.fillText('🍺 SLIDE HOTFIX PITCHERS TO PUSH THIRSTY SREs OUT THE DOOR!', 400, 224);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText('🏺 RUN LEFT/RIGHT [◄ / ►] TO CATCH RETURNING 404 MUGS!', 400, 258);
+
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText('⚠️ NEVER SLIDE AN EMPTY LANE OR LET A 404 MUG SHATTER!', 400, 292);
+
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('🚌 SHIFT 2: SURVIVE THE INCIDENT OUTAGE BUS DUMPING 12 SREs!', 400, 328);
+
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('HOLD THE BAR UNTIL 5:00 PM WITHIN THE 55-SECOND CLOCK!', 400, 366);
+
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#00d26a';
+                ctx.font = 'bold 20px "Courier New", monospace';
+                ctx.fillText('PRESS SPACE OR CLICK TO OPEN THE BAR', 400, 446);
+            }
+        }
+
+        // --- MAIN 60FPS LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            state.lastTime = timestamp;
+            state.globalTimer += dt;
+
+            if (state.phase === 'PLAYING') {
+                updatePlaying(dt);
+            } else if (state.phase === 'SHIFT_CLEAR') {
+                state.clearTimer -= dt;
+                if (state.clearTimer <= 0) {
+                    startShift(state.shift + 1);
+                }
+            }
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            ctx.fillStyle = '#05070c';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else {
+                drawTopHUD();
+                drawSaloonBars();
+
+                if (state.phase === 'SHIFT_CLEAR') {
+                    ctx.fillStyle = 'rgba(6, 18, 12, 0.88)';
+                    ctx.fillRect(175, 204, 450, 92);
+                    ctx.strokeStyle = '#00d26a';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(175, 204, 450, 92);
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#00d26a';
+                    ctx.font = 'bold 20px "Courier New", monospace';
+                    ctx.fillText('4:55 PM RUSH SURVIVED!', 400, 242);
+                    ctx.fillStyle = '#f8d820';
+                    ctx.font = 'bold 13px "Courier New", monospace';
+                    ctx.fillText('BRACE FOR THE INCIDENT OUTAGE BUS...', 400, 274);
+                }
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

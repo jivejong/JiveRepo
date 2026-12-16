@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLADES OF LINKEDIN: Applicant Bot vs. ATS Bot</title>
+    <!-- Retro 8-Bit Arcade Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --li-blue: #0A66C2;
+            --li-dark: #004182;
+            --nes-black: #0f0f14;
+            --nes-white: #fcfcfc;
+            --nes-red: #e52521;
+            --nes-cyan: #3cbcfc;
+            --nes-yellow: #f8d820;
+            --nes-green: #00a800;
+            --nes-gray: #7c7c7c;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #090b10;
+            color: var(--nes-white);
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Top Arcade Marquee Bar */
+        .arcade-header {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, #0A66C2 0%, #004182 100%);
+            border: 4px solid #fcfcfc;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            gap: 8px;
+            box-shadow: 0 0 25px rgba(10, 102, 194, 0.45);
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0px #000;
+        }
+
+        .in-logo {
+            background: #fcfcfc;
+            color: #0A66C2;
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 13px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .retro-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            padding: 8px 10px;
+            background: #1a1d29;
+            color: #fcfcfc;
+            border: 3px solid #fcfcfc;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            transition: transform 0.06s, background 0.1s;
+        }
+
+        .retro-btn:hover {
+            background: #2b3147;
+        }
+
+        .retro-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #000;
+        }
+
+        .retro-btn.accent {
+            background: var(--nes-yellow);
+            color: #000;
+            border-color: #fff;
+        }
+
+        .retro-btn.danger {
+            background: var(--nes-red);
+            color: #fff;
+        }
+
+        /* Main CRT Monitor Container */
+        .crt-frame {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #000;
+            border: 4px solid #fcfcfc;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), 0 0 30px rgba(10, 102, 194, 0.35);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #0c101a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Optional CRT Scanline Overlay */
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.32) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 5;
+        }
+
+        .scanlines.hidden {
+            display: none;
+        }
+
+        /* Arcade Deck Controls Below Screen (Great for Touch & Mouse Mashers) */
+        .arcade-deck {
+            width: 100%;
+            max-width: 860px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #141824;
+            border: 3px solid #3a425c;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .dpad-cluster {
+            display: grid;
+            grid-template-columns: repeat(3, 42px);
+            grid-template-rows: repeat(2, 38px);
+            gap: 4px;
+        }
+
+        .pad-key {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            background: #23293a;
+            color: #fff;
+            border: 2px solid #6b7699;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #0a0c12;
+        }
+
+        .pad-key:active, .pad-key.pressed {
+            background: var(--nes-cyan);
+            color: #000;
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0a0c12;
+        }
+
+        .action-cluster {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
+        .big-arcade-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            padding: 16px 20px;
+            border-radius: 999px;
+            border: 4px solid #fff;
+            cursor: pointer;
+            text-shadow: 2px 2px 0 #000;
+            box-shadow: 0 6px 0 #000, 0 0 15px rgba(255,255,255,0.2);
+            transition: transform 0.04s;
+        }
+
+        .big-arcade-btn:active, .big-arcade-btn.pressed {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        .btn-mash {
+            background: radial-gradient(circle at 35% 35%, #ff5954, #b81410);
+            color: #fff;
+            min-width: 190px;
+        }
+
+        .btn-block {
+            background: radial-gradient(circle at 35% 35%, #3cbcfc, #0A66C2);
+            color: #fff;
+            font-size: 10px;
+            padding: 14px 14px;
+        }
+
+        .btn-shoot {
+            background: radial-gradient(circle at 35% 35%, #f8d820, #c79a00);
+            color: #000;
+            text-shadow: none;
+            font-size: 10px;
+            padding: 14px 14px;
+        }
+
+        /* Scorecard Modal Overlay inside CRT */
+        .scorecard-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 11, 20, 0.92);
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .scorecard-overlay.active {
+            display: flex;
+        }
+
+        .scorecard-box {
+            background: #111625;
+            border: 4px solid #fcfcfc;
+            border-radius: 10px;
+            padding: 18px 22px;
+            max-width: 640px;
+            width: 100%;
+            box-shadow: 8px 8px 0 #0A66C2;
+        }
+
+        .scorecard-title {
+            font-size: 15px;
+            color: var(--nes-yellow);
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .penalty-banner {
+            background: #221319;
+            border: 2px dashed var(--nes-red);
+            color: #ff8c89;
+            font-size: 9px;
+            padding: 8px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .penalty-banner.win {
+            background: #102418;
+            border-color: var(--nes-green);
+            color: #7dff9b;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: left;
+            font-size: 10px;
+            background: #090c14;
+            border: 2px solid #2e3752;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            line-height: 1.6;
+        }
+
+        .stat-val {
+            color: var(--nes-cyan);
+        }
+
+        .scorecard-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .copy-toast {
+            margin-top: 10px;
+            font-size: 9px;
+            color: var(--nes-yellow);
+            height: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .brand-badge { font-size: 9px; }
+            .retro-btn { font-size: 8px; padding: 6px 8px; }
+            .big-arcade-btn { font-size: 10px; padding: 12px 14px; min-width: 140px; }
+            .stats-grid { grid-template-columns: 1fr; font-size: 9px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top LinkedIn Arcade Header -->
+    <header class="arcade-header">
+        <div class="brand-badge">
+            <span class="in-logo">in</span>
+            <span>BLADES OF LINKEDIN</span>
+        </div>
+        <div class="header-controls">
+            <button id="btnForceClash" class="retro-btn danger" title="Jump straight into a 3-bump FIGHT! (Shortcut: C)">FORCE FIGHT [C]</button>
+            <button id="btnScanlines" class="retro-btn">CRT: ON</button>
+            <button id="btnMute" class="retro-btn">SFX: ON</button>
+        </div>
+    </header>
+
+    <!-- Main CRT Game Viewport -->
+    <main class="crt-frame">
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div id="scanlineOverlay" class="scanlines"></div>
+
+            <!-- Post-Fight LinkedIn Penalty Box & Shareable Scorecard -->
+            <div id="scorecardOverlay" class="scorecard-overlay">
+                <div class="scorecard-box">
+                    <div id="scHeader" class="scorecard-title">YOU'RE HIRED! (MATCH WIN)</div>
+                    <div id="scPenalty" class="penalty-banner win">
+                        FINAL SCORE: 3 - 1 (GOALS + KOs)
+                    </div>
+                    <div class="stats-grid">
+                        <div>FINAL SCORE: <span id="scFinalScore" class="stat-val">0 - 0</span></div>
+                        <div>MATCH TIME: <span id="scTime" class="stat-val">45.0s</span></div>
+                        <div>PEAK MASH CPS: <span id="scCps" class="stat-val">0.0/s</span></div>
+                        <div>PACKETS FIRED: <span id="scPackets" class="stat-val">0</span></div>
+                        <div>TOP BUZZWORD: <span id="scBuzzword" class="stat-val">SYNERGY!</span></div>
+                        <div>CAREER RECORD: <span id="scRecord" class="stat-val">0W - 0L</span></div>
+                    </div>
+                    <div class="scorecard-actions">
+                        <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
+                        <button id="btnSkateAgain" class="retro-btn">PLAY AGAIN [ENTER]</button>
+                    </div>
+                    <div id="copyToast" class="copy-toast"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Physical-Style Arcade Deck for Mouse / Touch / Visual Feedback -->
+    <section class="arcade-deck" aria-label="Arcade Controls">
+        <div class="dpad-cluster">
+            <div></div>
+            <button class="pad-key" data-key="ArrowUp">▲</button>
+            <div></div>
+            <button class="pad-key" data-key="ArrowLeft">◄</button>
+            <button class="pad-key" data-key="ArrowDown">▼</button>
+            <button class="pad-key" data-key="ArrowRight">►</button>
+        </div>
+
+        <div style="font-size: 9px; color: #9aa6c7; line-height: 1.6; max-width: 280px;">
+            <div><strong style="color:#fff">45s MATCH:</strong> [1/2/3] PICK ROLE</div>
+            <div><strong style="color:#f8d820">RINK:</strong> [SPACE] PASS • [SHIFT/X] SHOOT</div>
+            <div><strong style="color:#3cbcfc">BRAWL:</strong> MASH SPACE + SHIFT SHIELD</div>
+        </div>
+
+        <div class="action-cluster">
+            <button id="deckBlockBtn" class="big-arcade-btn btn-block">SHIELD / SHOOT<br>[SHIFT / X]</button>
+            <button id="deckMashBtn" class="big-arcade-btn btn-mash">PASS / MASH<br>[SPACE]</button>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * BLADES OF LINKEDIN: APPLICANT BOT vs. ATS BOT
+         * Retro 8-Bit Arcade Game inspired by Blades of Steel & Rock 'Em Sock 'Em
+         * ============================================================================
+         */
+
+        // --- CANVAS & DOM REFERENCES ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 800;
+        const LOGICAL_H = 500;
+
+        // UI Elements
+        const btnForceClash = document.getElementById('btnForceClash');
+        const btnScanlines = document.getElementById('btnScanlines');
+        const btnMute = document.getElementById('btnMute');
+        const scanlineOverlay = document.getElementById('scanlineOverlay');
+        const scorecardOverlay = document.getElementById('scorecardOverlay');
+        const btnCopyShare = document.getElementById('btnCopyShare');
+        const btnSkateAgain = document.getElementById('btnSkateAgain');
+        const copyToast = document.getElementById('copyToast');
+        const deckMashBtn = document.getElementById('deckMashBtn');
+        const deckBlockBtn = document.getElementById('deckBlockBtn');
+
+        // --- 8-BIT WEB AUDIO SYNTHESIZER (NO EXTERNAL FILES REQUIRED) ---
+        class RetroAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
+                return this.muted;
+            }
+
+            playTone(freq, type = 'square', duration = 0.1, vol = 0.12, slideTo = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+
+            playNoise(duration = 0.12, vol = 0.15) {
+                if (this.muted) return;
+                this.init();
+                const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                noise.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            sfxStartFanfare() {
+                this.playTone(330, 'square', 0.08, 0.12);
+                setTimeout(() => this.playTone(440, 'square', 0.08, 0.12), 70);
+                setTimeout(() => this.playTone(554, 'square', 0.08, 0.12), 140);
+                setTimeout(() => this.playTone(659, 'square', 0.22, 0.15), 210);
+            }
+
+            sfxPass() {
+                this.playTone(520, 'triangle', 0.07, 0.12, 740);
+            }
+
+            sfxBump(count) {
+                const base = 160 + count * 70;
+                this.playNoise(0.09, 0.16);
+                this.playTone(base, 'square', 0.11, 0.15, base * 0.65);
+            }
+
+            sfxGoal() {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((n, idx) => {
+                    setTimeout(() => this.playTone(n, 'square', 0.14, 0.15), idx * 95);
+                });
+            }
+
+            // Crisp, loud arcade announcer voice: "FIGHT!" + ring bell chime
+            sfxFightVoice() {
+                if (this.muted) return;
+                this.init();
+
+                // Clean arcade boxing/hockey bell chime (no pitch wobble)
+                this.playTone(587.33, 'triangle', 0.14, 0.12);
+                setTimeout(() => this.playTone(880, 'triangle', 0.22, 0.14), 55);
+
+                // Clear human speech announcer via Web Speech API
+                if ('speechSynthesis' in window) {
+                    try {
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance('Fight!');
+                        utter.lang = 'en-US';
+                        utter.rate = 1.12;
+                        utter.pitch = 1.0; // Natural pitch—no weird distortion
+                        utter.volume = 1.0;
+
+                        const voices = window.speechSynthesis.getVoices();
+                        const preferred = voices.find((v) =>
+                            v.lang.startsWith('en') &&
+                            (v.name.includes('Google US English') ||
+                             v.name.includes('Alex') ||
+                             v.name.includes('Daniel') ||
+                             v.name.includes('David') ||
+                             v.name.includes('Samantha'))
+                        ) || voices.find((v) => v.lang.startsWith('en'));
+
+                        if (preferred) utter.voice = preferred;
+                        window.speechSynthesis.speak(utter);
+                    } catch (e) {
+                        // Fallback clean arcade fanfare if speech synthesis is blocked
+                        this.playTone(440, 'square', 0.12, 0.16);
+                        setTimeout(() => this.playTone(659.25, 'square', 0.25, 0.18), 80);
+                    }
+                }
+            }
+
+            sfxPacketBlue() {
+                const f = 620 + Math.random() * 240;
+                this.playTone(f, 'square', 0.055, 0.09, f * 1.35);
+            }
+
+            sfxPacketRed() {
+                const f = 240 + Math.random() * 80;
+                this.playTone(f, 'sawtooth', 0.065, 0.07, f * 0.7);
+            }
+
+            sfxClashHit() {
+                this.playNoise(0.08, 0.14);
+                this.playTone(130, 'square', 0.09, 0.14, 55);
+            }
+
+            sfxShield() {
+                this.playTone(320, 'triangle', 0.22, 0.16, 980);
+            }
+
+            sfxDeflect() {
+                this.playTone(780, 'square', 0.14, 0.18, 1240);
+                this.playNoise(0.1, 0.18);
+            }
+
+            sfxOverheat() {
+                this.playTone(180, 'sawtooth', 0.35, 0.16, 65);
+            }
+
+            sfxBuzzer() {
+                this.playTone(110, 'sawtooth', 0.55, 0.22, 92);
+                this.playTone(146.8, 'square', 0.55, 0.16, 123.5);
+            }
+
+            // Rock 'Em Sock 'Em Spring Head Pop!
+            sfxSpringBoing() {
+                this.playTone(140, 'triangle', 0.45, 0.22, 620);
+                setTimeout(() => this.playTone(580, 'sine', 0.35, 0.16, 220), 110);
+            }
+        }
+
+        const audio = new RetroAudio();
+
+        // --- ARENA CONSTANTS & BUZZWORD POOLS ---
+        const RINK_OBSTACLES = [
+            { x: 255, y: 120, w: 96, h: 28, label: 'ATS FILTER' },
+            { x: 449, y: 332, w: 96, h: 28, label: 'GHOST JOB' }
+        ];
+
+        // Role Definitions: Candidate, Recruiter, or Hiring Manager
+        const ROLES = {
+            CANDIDATE: {
+                id: 'CANDIDATE',
+                key: '1',
+                label: 'CANDIDATE',
+                shortLabel: 'YOU (CAND)',
+                oppLabel: 'ATS BOT',
+                color: '#3cbcfc',
+                darkColor: '#0A66C2',
+                accent: '#e52521',
+                tagline: 'APPLICANT BOT vs. ATS FILTER',
+                packets: [
+                    'SYNERGY!', '10X DEV', 'GPT-4o', 'THOUGHT LEADER',
+                    'PASSIONATE', 'DISRUPTOR', 'AGILE', 'PROMPT INJECT'
+                ],
+                oppPackets: [
+                    'UNFORTUNATE', 'AUTO-REJECT', '5+ YRS REQ',
+                    'TALENT POOL', 'ROLE FROZEN', 'BAD FORMAT'
+                ]
+            },
+            RECRUITER: {
+                id: 'RECRUITER',
+                key: '2',
+                label: 'RECRUITER',
+                shortLabel: 'YOU (REC)',
+                oppLabel: 'SPAM BOT',
+                color: '#00d26a',
+                darkColor: '#007a3d',
+                accent: '#f8d820',
+                tagline: 'TALENT SCOUT vs. AI SPAM FLOOD',
+                packets: [
+                    'QUICK CHAT?', 'EXCITING OPP!', 'GREAT FIT!', 'INMAIL BLAST',
+                    'CIRCLING BACK', 'ROCKSTAR!', 'CULTURE ADD', 'SCREENING!'
+                ],
+                oppPackets: [
+                    'EASY APPLY x99', 'AI COVER LTR', 'GHOSTED!',
+                    'SALARY??', 'WHITE TEXT', 'COUNTEROFFER'
+                ]
+            },
+            MANAGER: {
+                id: 'MANAGER',
+                key: '3',
+                label: 'HIRING MGR',
+                shortLabel: 'YOU (MGR)',
+                oppLabel: 'HEADCOUNT',
+                color: '#f8d820',
+                darkColor: '#b58900',
+                accent: '#3cbcfc',
+                tagline: 'HIRING MANAGER vs. Q4 FREEZE',
+                packets: [
+                    'LEAN TEAM!', 'HIT GROUND RUN', 'TAKE-HOME TEST', '5TH ROUND!',
+                    'BAR RAISER', 'URGENT REQ!', 'SCOPE CREEP', 'OFFER OUT!'
+                ],
+                oppPackets: [
+                    'REQ FROZEN', 'NO BUDGET', 'RE-ORG!',
+                    'HR VETO', 'VP APPROVAL', 'DECLINED!'
+                ]
+            }
+        };
+
+        const ROLE_KEYS = ['CANDIDATE', 'RECRUITER', 'MANAGER'];
+
+        // --- GLOBAL GAME STATE ---
+        const state = {
+            phase: 'TITLE', // 'TITLE' | 'RINK' | 'FIGHT_INTRO' | 'BRAWL' | 'KO' | 'MATCH_OVER'
+            selectedRole: 'CANDIDATE',
+            lastTime: 0,
+            globalTimer: 0,
+            hitStop: 0,
+            screenShake: 0,
+            flashTimer: 0,
+            flashColor: '#ffffff',
+
+            // 45-Second Match Clock & First-to-3 Win Condition
+            matchTimeRemaining: 45.0,
+            matchElapsed: 0,
+            targetScore: 3,
+
+            // Career Score across matches
+            interviewsWon: 0,
+            rejectionsSuffered: 0,
+            rinkScoreBlue: 0,
+            rinkScoreRed: 0,
+
+            // Workday Penalty Box Power Play (5s stun on loser after a Brawl KO)
+            penaltySide: null, // 'BLUE' | 'RED' | null
+            penaltyTimer: 0,
+            goalBannerText: '',
+            goalBannerTimer: 0,
+
+            // Blades of Steel 2-Bump Clash Counter
+            clashCount: 0,
+            bumpCooldown: 0,
+            clashBannerTimer: 0,
+
+            // Fight Intro ("FIGHT!")
+            fightIntroTimer: 0,
+
+            // Brawl (Rock 'Em Sock 'Em Button Masher) State
+            brawl: {
+                timer: 10.0,
+                blueHP: 100,
+                redHP: 100,
+                // Tug-of-war beam center: 0.5 is dead center, >=0.60 hits Red, <=0.40 hits Blue
+                beamPos: 0.5,
+                blueMomentum: 0,
+                redMomentum: 0,
+                packets: [],
+                sparks: [],
+                floatingTexts: [],
+                // Rate Limit / Overheat gauge (0 to 100)
+                overheat: 0,
+                overheatedTimer: 0,
+                // Cover Letter Shield (Timed Block)
+                shieldTimer: 0,
+                shieldCooldown: 0,
+                // Robot animation offsets
+                blueRecoil: 0,
+                redRecoil: 0,
+                winner: null, // 'BLUE' | 'RED'
+                springExtend: 0,
+                springVel: 0,
+                koTimer: 0,
+                // Cumulative Match Telemetry for LinkedIn Scorecard
+                startTime: 0,
+                duration: 0,
+                totalMashes: 0,
+                clickTimestamps: [],
+                peakCps: 0,
+                buzzwordCounts: {}
+            }
+        };
+
+        // --- RINK ENTITIES (PHASE 1: TOP-DOWN JOB MARKET) ---
+        const rink = {
+            puck: {
+                x: 400,
+                y: 250,
+                vx: 0,
+                vy: 0,
+                owner: null, // reference to bot holding puck
+                pickupCooldown: 0,
+                lastOwner: null,
+                trail: []
+            },
+            bots: []
+        };
+
+        function initRinkEntities() {
+            rink.bots = [
+                // Player: Blue Team Bot #1
+                {
+                    id: 'p1',
+                    team: 'BLUE',
+                    isPlayer: true,
+                    x: 240,
+                    y: 250,
+                    vx: 0,
+                    vy: 0,
+                    radius: 21,
+                    facing: 1,
+                    skateAnim: 0,
+                    stunTimer: 0,
+                    passCooldown: 0
+                },
+                // Teammate: Blue Team Bot #2
+                {
+                    id: 'b2',
+                    team: 'BLUE',
+                    isPlayer: false,
+                    x: 360,
+                    y: 135,
+                    vx: 0,
+                    vy: 0,
+                    radius: 19,
+                    facing: 1,
+                    skateAnim: 0,
+                    aiTimer: 0,
+                    passCooldown: 0,
+                    targetX: 430,
+                    targetY: 135
+                },
+                // Opponent: Red ATS Bot #1 (Heavy Filing Cabinet Mech)
+                {
+                    id: 'r1',
+                    team: 'RED',
+                    isPlayer: false,
+                    x: 520,
+                    y: 250,
+                    vx: 0,
+                    vy: 0,
+                    radius: 23,
+                    facing: -1,
+                    skateAnim: 0,
+                    aiTimer: 0,
+                    passCooldown: 0,
+                    targetX: 460,
+                    targetY: 250
+                },
+                // Opponent: Red ATS Bot #2
+                {
+                    id: 'r2',
+                    team: 'RED',
+                    isPlayer: false,
+                    x: 470,
+                    y: 365,
+                    vx: 0,
+                    vy: 0,
+                    radius: 23,
+                    facing: -1,
+                    skateAnim: 0,
+                    aiTimer: 0,
+                    passCooldown: 0,
+                    targetX: 430,
+                    targetY: 365
+                }
+            ];
+
+            // Give player the Resume Puck at faceoff
+            rink.puck.owner = rink.bots[0];
+            rink.puck.pickupCooldown = 0;
+            rink.puck.lastOwner = null;
+            rink.puck.x = rink.bots[0].x + 18;
+            rink.puck.y = rink.bots[0].y;
+            rink.puck.vx = 0;
+            rink.puck.vy = 0;
+            rink.puck.trail = [];
+        }
+
+        // --- INPUT HANDLING ---
+        const keys = {};
+
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            // Visual highlight on virtual deck
+            highlightDeckKey(e.code, true);
+
+            if (e.repeat) return; // Prevent holding Spacebar to auto-mash! True button masher!
+            keys[e.code] = true;
+
+            // Role Selection Shortcuts (1, 2, 3 or Left/Right on Title Screen)
+            if (state.phase === 'TITLE') {
+                if (e.code === 'Digit1' || e.code === 'Numpad1') { selectRole('CANDIDATE'); return; }
+                if (e.code === 'Digit2' || e.code === 'Numpad2') { selectRole('RECRUITER'); return; }
+                if (e.code === 'Digit3' || e.code === 'Numpad3') { selectRole('MANAGER'); return; }
+                if (e.code === 'ArrowLeft') { cycleRole(-1); return; }
+                if (e.code === 'ArrowRight') { cycleRole(1); return; }
+            }
+
+            if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyZ') {
+                handlePrimaryAction();
+            } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB' || e.code === 'KeyX') {
+                handleSecondaryAction();
+            } else if (e.code === 'KeyC') {
+                if (state.phase === 'RINK' || state.phase === 'TITLE') {
+                    if (state.phase === 'TITLE') startNewMatch();
+                    triggerFightIntro();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            highlightDeckKey(e.code, false);
+        });
+
+        // Clear any held movement keys if browser tab/window loses focus during intense mashing
+        window.addEventListener('blur', () => {
+            for (const k in keys) {
+                keys[k] = false;
+            }
+            document.querySelectorAll('.pad-key, .big-arcade-btn').forEach((el) => el.classList.remove('pressed'));
+        });
+
+        function selectRole(roleKey) {
+            if (!ROLES[roleKey]) return;
+            state.selectedRole = roleKey;
+            audio.init();
+            audio.sfxPass();
+        }
+
+        function cycleRole(dir) {
+            const idx = ROLE_KEYS.indexOf(state.selectedRole);
+            const nextIdx = (idx + dir + ROLE_KEYS.length) % ROLE_KEYS.length;
+            selectRole(ROLE_KEYS[nextIdx]);
+        }
+
+        function highlightDeckKey(code, active) {
+            const pad = document.querySelector(`.pad-key[data-key="${code}"]`);
+            if (pad) pad.classList.toggle('pressed', active);
+            if (code === 'Space' || code === 'KeyZ') deckMashBtn.classList.toggle('pressed', active);
+            if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX' || code === 'KeyB') {
+                deckBlockBtn.classList.toggle('pressed', active);
+            }
+        }
+
+        // Virtual Deck Touch/Mouse Bindings
+        document.querySelectorAll('.pad-key').forEach((btn) => {
+            const k = btn.dataset.key;
+            const down = (e) => {
+                e.preventDefault();
+                if (state.phase === 'TITLE') {
+                    if (k === 'ArrowLeft') cycleRole(-1);
+                    if (k === 'ArrowRight') cycleRole(1);
+                    return;
+                }
+                keys[k] = true;
+                btn.classList.add('pressed');
+            };
+            const up = (e) => { e.preventDefault(); keys[k] = false; btn.classList.remove('pressed'); };
+            btn.addEventListener('mousedown', down);
+            btn.addEventListener('mouseup', up);
+            btn.addEventListener('mouseleave', up);
+            btn.addEventListener('touchstart', down, { passive: false });
+            btn.addEventListener('touchend', up, { passive: false });
+        });
+
+        deckMashBtn.addEventListener('mousedown', (e) => { e.preventDefault(); handlePrimaryAction(); });
+        deckMashBtn.addEventListener('touchstart', (e) => { e.preventDefault(); handlePrimaryAction(); }, { passive: false });
+
+        deckBlockBtn.addEventListener('mousedown', (e) => { e.preventDefault(); handleSecondaryAction(); });
+        deckBlockBtn.addEventListener('touchstart', (e) => { e.preventDefault(); handleSecondaryAction(); }, { passive: false });
+
+        // Canvas click: Role card selection on Title Screen, or Start / Mash
+        canvas.addEventListener('mousedown', (e) => {
+            if (state.phase === 'TITLE') {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = LOGICAL_W / rect.width;
+                const scaleY = LOGICAL_H / rect.height;
+                const cx = (e.clientX - rect.left) * scaleX;
+                const cy = (e.clientY - rect.top) * scaleY;
+
+                // Check if user clicked one of the 3 Role Cards (y: 162..222)
+                if (cy >= 158 && cy <= 226) {
+                    if (cx >= 70 && cx <= 276) { selectRole('CANDIDATE'); return; }
+                    if (cx >= 297 && cx <= 503) { selectRole('RECRUITER'); return; }
+                    if (cx >= 524 && cx <= 730) { selectRole('MANAGER'); return; }
+                }
+                handlePrimaryAction();
+            } else if (state.phase === 'BRAWL') {
+                handlePrimaryAction();
+            }
+        });
+
+        // Header & Scorecard Buttons
+        btnForceClash.addEventListener('click', () => {
+            audio.init();
+            scorecardOverlay.classList.remove('active');
+            if (state.phase === 'TITLE' || state.phase === 'MATCH_OVER') {
+                startNewMatch();
+            }
+            triggerFightIntro();
+        });
+
+        btnScanlines.addEventListener('click', () => {
+            const isHidden = scanlineOverlay.classList.toggle('hidden');
+            btnScanlines.textContent = isHidden ? 'CRT: OFF' : 'CRT: ON';
+        });
+
+        btnMute.addEventListener('click', () => {
+            audio.toggleMute();
+        });
+
+        btnSkateAgain.addEventListener('click', () => {
+            scorecardOverlay.classList.remove('active');
+            startNewMatch();
+        });
+
+        btnCopyShare.addEventListener('click', () => {
+            const b = state.brawl;
+            const role = ROLES[state.selectedRole];
+            const topWord = getTopBuzzword();
+            const blueWon = didBlueWinMatch();
+            const outcome = blueWon
+                ? `VICTORY! (${state.rinkScoreBlue}-${state.rinkScoreRed})`
+                : `DEFEAT (${state.rinkScoreBlue}-${state.rinkScoreRed})`;
+            const shareText =
+`BLADES OF LINKEDIN 🏒🤖
+ROLE: ${role.label} vs ${role.oppLabel}
+🏆 Match Result: ${outcome}
+⏱️ Match Time: ${state.matchElapsed.toFixed(1)}s
+⚡ Peak Mash: ${b.peakCps.toFixed(1)} CPS
+📨 Packets Fired: ${b.totalMashes} ("${topWord}")
+📊 Career Record: ${state.interviewsWon}W - ${state.rejectionsSuffered}L`;
+
+            // Reliable clipboard fallback using textarea + execCommand
+            const ta = document.createElement('textarea');
+            ta.value = shareText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                copyToast.textContent = 'COPIED TO CLIPBOARD! PASTE ON LINKEDIN!';
+            } catch (err) {
+                copyToast.textContent = 'COPY FAILED - SELECT TEXT MANUALLY';
+            }
+            document.body.removeChild(ta);
+            audio.sfxPass();
+            setTimeout(() => { copyToast.textContent = ''; }, 3000);
+        });
+
+        // --- CORE ACTION HANDLERS ---
+        function handlePrimaryAction() {
+            audio.init();
+
+            if (state.phase === 'TITLE') {
+                audio.sfxStartFanfare();
+                startNewMatch();
+                return;
+            }
+
+            if (state.phase === 'MATCH_OVER' || scorecardOverlay.classList.contains('active')) {
+                scorecardOverlay.classList.remove('active');
+                startNewMatch();
+                return;
+            }
+
+            if (state.phase === 'RINK') {
+                // SPACE = Crisp Pass to Teammate (or Shoot if teammate is behind/already near net)
+                passOrShootPuck(false);
+                return;
+            }
+
+            if (state.phase === 'BRAWL') {
+                mashBluePacket();
+            }
+        }
+
+        function handleSecondaryAction() {
+            audio.init();
+
+            if (state.phase === 'RINK') {
+                // SHIFT / X = Direct Slapshot on Net!
+                passOrShootPuck(true);
+                return;
+            }
+
+            if (state.phase !== 'BRAWL' || state.brawl.winner) return;
+            const b = state.brawl;
+            if (b.overheatedTimer > 0) return;
+
+            if (b.shieldCooldown <= 0 && b.shieldTimer <= 0) {
+                b.shieldTimer = 0.65;
+                b.shieldCooldown = 2.2;
+                audio.sfxShield();
+                spawnFloatingText(195, 195, 'POLICY SHIELD!', ROLES[state.selectedRole].color);
+            }
+        }
+
+        function updateDeckLabels() {
+            if (state.phase === 'RINK') {
+                deckMashBtn.innerHTML = 'PASS RESUME<br>[SPACE]';
+                deckBlockBtn.innerHTML = 'SHOOT NET<br>[SHIFT / X]';
+            } else {
+                deckMashBtn.innerHTML = 'MASH PACKETS!<br>[SPACE]';
+                deckBlockBtn.innerHTML = 'SHIELD<br>[SHIFT]';
+            }
+        }
+
+        // --- PHASE TRANSITIONS & MATCH LIFECYCLE ---
+        function startNewMatch() {
+            state.matchTimeRemaining = 45.0;
+            state.matchElapsed = 0;
+            state.rinkScoreBlue = 0;
+            state.rinkScoreRed = 0;
+            state.penaltySide = null;
+            state.penaltyTimer = 0;
+            state.goalBannerTimer = 0;
+
+            // Reset cumulative match telemetry
+            const b = state.brawl;
+            b.totalMashes = 0;
+            b.clickTimestamps = [];
+            b.peakCps = 0;
+            b.buzzwordCounts = {};
+
+            startRinkPhase();
+        }
+
+        function startRinkPhase() {
+            state.phase = 'RINK';
+            state.clashCount = 0;
+            state.bumpCooldown = 0;
+            state.clashBannerTimer = 0;
+            // Reset stuck movement flags so player skates immediately after a brawl
+            for (const k in keys) {
+                if (k.startsWith('Arrow') || k.startsWith('KeyW') || k.startsWith('KeyA') || k.startsWith('KeyS') || k.startsWith('KeyD')) {
+                    keys[k] = false;
+                }
+            }
+            initRinkEntities();
+            updateDeckLabels();
+        }
+
+        function triggerFightIntro() {
+            state.phase = 'FIGHT_INTRO';
+            state.clashCount = 2;
+            state.fightIntroTimer = 1.15;
+            state.screenShake = 14;
+            audio.sfxFightVoice();
+            updateDeckLabels();
+        }
+
+        function startBrawlPhase() {
+            state.phase = 'BRAWL';
+            const b = state.brawl;
+            b.timer = 10.0;
+            b.blueHP = 100;
+            b.redHP = 100;
+            b.beamPos = 0.5;
+            b.blueMomentum = 0;
+            b.redMomentum = 0;
+            b.packets = [];
+            b.sparks = [];
+            b.floatingTexts = [];
+            b.overheat = 0;
+            b.overheatedTimer = 0;
+            b.shieldTimer = 0;
+            b.shieldCooldown = 0;
+            b.blueRecoil = 0;
+            b.redRecoil = 0;
+            b.winner = null;
+            b.springExtend = 0;
+            b.springVel = 0;
+            b.koTimer = 0;
+            b.startTime = performance.now();
+            b.duration = 0;
+            updateDeckLabels();
+        }
+
+        function didBlueWinMatch() {
+            if (state.rinkScoreBlue !== state.rinkScoreRed) {
+                return state.rinkScoreBlue > state.rinkScoreRed;
+            }
+            // Tie-breaker at buzzer: higher brawl HP or total packets fired
+            const b = state.brawl;
+            if (b.blueHP !== b.redHP) {
+                return b.blueHP > b.redHP;
+            }
+            return b.totalMashes >= 20;
+        }
+
+        function endMatch(reason) {
+            if (state.phase === 'MATCH_OVER') return;
+            state.phase = 'MATCH_OVER';
+            const blueWon = didBlueWinMatch();
+            if (blueWon) {
+                state.interviewsWon++;
+                audio.sfxGoal();
+            } else {
+                state.rejectionsSuffered++;
+                audio.sfxBuzzer();
+            }
+            showScorecard(reason, blueWon);
+        }
+
+        // --- PHASE 1: RINK LOGIC (PASSING, SHOOTING & 2-BUMP CLASHES) ---
+        function launchPuck(fromBot, targetX, targetY, speed) {
+            const puck = rink.puck;
+            const angle = Math.atan2(targetY - fromBot.y, targetX - fromBot.x);
+            puck.owner = null;
+            puck.lastOwner = fromBot;
+            // Prevent the passer from immediately re-catching their own shot/pass!
+            puck.pickupCooldown = 0.28;
+            // Spawn puck just clear of the passer's collision radius
+            puck.x = fromBot.x + Math.cos(angle) * (fromBot.radius + 14);
+            puck.y = fromBot.y + Math.sin(angle) * (fromBot.radius + 14);
+            puck.vx = Math.cos(angle) * speed;
+            puck.vy = Math.sin(angle) * speed;
+            fromBot.passCooldown = 0.35;
+            audio.sfxPass();
+        }
+
+        function passOrShootPuck(forceShoot = false) {
+            const player = rink.bots[0];
+            const mate = rink.bots[1];
+            const puck = rink.puck;
+
+            if (puck.owner === player) {
+                if (forceShoot || player.x > 520 || state.penaltySide === 'RED') {
+                    // Direct Slapshot aimed at top or bottom corner of Red Inbox!
+                    const aimY = 250 + (Math.random() < 0.5 ? -28 : 28);
+                    launchPuck(player, 758, aimY, 690);
+                    state.goalBannerText = 'SLAPSHOT!';
+                    state.goalBannerTimer = 0.45;
+                } else {
+                    // Crisp Blades-of-Steel Pass ahead to Blue Teammate!
+                    const leadX = Math.min(690, mate.x + 28);
+                    launchPuck(player, leadX, mate.y, 620);
+                }
+            } else if (puck.owner === mate) {
+                if (forceShoot) {
+                    // Command teammate to immediately shoot on net!
+                    const aimY = 250 + (Math.random() < 0.5 ? -26 : 26);
+                    launchPuck(mate, 758, aimY, 680);
+                } else {
+                    // Call for an instant return pass from teammate!
+                    launchPuck(mate, player.x + player.vx * 0.12, player.y + player.vy * 0.12, 620);
+                }
+            }
+        }
+
+        function updateRink(dt) {
+            if (state.bumpCooldown > 0) state.bumpCooldown -= dt;
+            if (state.clashBannerTimer > 0) state.clashBannerTimer -= dt;
+            if (state.goalBannerTimer > 0) state.goalBannerTimer -= dt;
+            if (rink.puck.pickupCooldown > 0) rink.puck.pickupCooldown -= dt;
+
+            // Workday Penalty Box countdown
+            if (state.penaltyTimer > 0) {
+                state.penaltyTimer -= dt;
+                if (state.penaltyTimer <= 0) {
+                    state.penaltySide = null;
+                }
+            }
+
+            const player = rink.bots[0];
+            const speed = 265;
+
+            // Player movement (WASD or Arrows) — never freeze the human player after a fight!
+            let mx = 0, my = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+            if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+            if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+            if (mx !== 0 || my !== 0) {
+                const len = Math.hypot(mx, my);
+                mx /= len;
+                my /= len;
+                // Slightly slower skate if in Workday Penalty Box instead of a complete control lock
+                const activeSpeed = state.penaltySide === 'BLUE' ? speed * 0.65 : speed;
+                player.vx = mx * activeSpeed;
+                player.vy = my * activeSpeed;
+                if (mx !== 0) player.facing = mx > 0 ? 1 : -1;
+            } else {
+                player.vx *= 0.84;
+                player.vy *= 0.84;
+            }
+
+            // Update all bots
+            rink.bots.forEach((bot) => {
+                if (bot.passCooldown > 0) bot.passCooldown -= dt;
+
+                // Check if AI bot's team is locked in the Workday Penalty Box
+                if (!bot.isPlayer && state.penaltySide === bot.team) {
+                    bot.vx = 0;
+                    bot.vy = 0;
+                    return;
+                }
+
+                if (!bot.isPlayer) {
+                    bot.aiTimer -= dt;
+                    if (bot.aiTimer <= 0) {
+                        bot.aiTimer = 0.25 + Math.random() * 0.25;
+                        if (bot.team === 'BLUE') {
+                            // Stay ahead in an open passing lane in the offensive zone
+                            bot.targetX = Math.max(380, Math.min(640, player.x + 150 + (Math.random() - 0.5) * 90));
+                            bot.targetY = player.y < 250 ? 355 : 145;
+                        } else {
+                            // Tougher Red AI: one bot aggressively pressures puck/player, the other intercepts!
+                            const isPrimaryHunter = bot.id === 'r1';
+                            if (isPrimaryHunter) {
+                                const target = rink.puck.owner ? rink.puck.owner : rink.puck;
+                                bot.targetX = target.x;
+                                bot.targetY = target.y;
+                            } else {
+                                // Guard the slot & hunt loose pucks
+                                if (!rink.puck.owner || rink.puck.owner.team === 'BLUE') {
+                                    bot.targetX = Math.max(460, Math.min(690, rink.puck.x + 60));
+                                    bot.targetY = 250 + (rink.puck.y - 250) * 0.55;
+                                } else {
+                                    // Support offensive rush when Red has the puck
+                                    bot.targetX = 180 + Math.random() * 140;
+                                    bot.targetY = 130 + Math.random() * 240;
+                                }
+                            }
+                        }
+                    }
+
+                    const dx = bot.targetX - bot.x;
+                    const dy = bot.targetY - bot.y;
+                    const d = Math.hypot(dx, dy);
+                    // Dialed-back Red skating speed (198) so crisp passing & dekes reliably open shooting lanes
+                    const botSpeed = bot.team === 'RED' ? 198 : 228;
+                    if (d > 8) {
+                        bot.vx = (dx / d) * botSpeed;
+                        bot.vy = (dy / d) * botSpeed;
+                        if (Math.abs(dx) > 4) bot.facing = dx > 0 ? 1 : -1;
+                    } else {
+                        bot.vx *= 0.85;
+                        bot.vy *= 0.85;
+                    }
+
+                    // AI Teammate holds briefly so player can call for pass or press X to shoot, else shoots!
+                    if (bot.team === 'BLUE' && rink.puck.owner === bot && bot.aiTimer < 0.08 && bot.passCooldown <= 0) {
+                        if (bot.x > 460) {
+                            launchPuck(bot, 758, 250 + (Math.random() - 0.5) * 40, 650);
+                        } else {
+                            launchPuck(bot, player.x, player.y, 580);
+                        }
+                    }
+
+                    // Red ATS Bot passes up-ice or shoots on Applicant Inbox with slight reaction delay
+                    if (bot.team === 'RED' && rink.puck.owner === bot && bot.passCooldown <= 0) {
+                        const otherRed = rink.bots.find(b => b.team === 'RED' && b.id !== bot.id);
+                        if (bot.x < 350 && bot.aiTimer < 0.14) {
+                            const aimY = 250 + (Math.random() < 0.5 ? -34 : 34);
+                            launchPuck(bot, 48, aimY, 585);
+                        } else if (otherRed && otherRed.x < bot.x - 60 && bot.aiTimer < 0.10) {
+                            launchPuck(bot, otherRed.x - 20, otherRed.y, 560);
+                        }
+                    }
+                }
+
+                bot.x += bot.vx * dt;
+                bot.y += bot.vy * dt;
+                bot.skateAnim += Math.hypot(bot.vx, bot.vy) * dt * 0.06;
+
+                // Rink boundaries
+                bot.x = Math.max(66, Math.min(LOGICAL_W - 66, bot.x));
+                bot.y = Math.max(82, Math.min(LOGICAL_H - 42, bot.y));
+
+                // Obstacle bounce
+                RINK_OBSTACLES.forEach((obs) => {
+                    const closestX = Math.max(obs.x, Math.min(bot.x, obs.x + obs.w));
+                    const closestY = Math.max(obs.y, Math.min(bot.y, obs.y + obs.h));
+                    const distX = bot.x - closestX;
+                    const distY = bot.y - closestY;
+                    const dist = Math.hypot(distX, distY);
+                    if (dist < bot.radius && dist > 0) {
+                        const overlap = bot.radius - dist;
+                        bot.x += (distX / dist) * overlap;
+                        bot.y += (distY / dist) * overlap;
+                    }
+                });
+            });
+
+            // Bot-vs-Bot Collisions -> THE BLADES OF STEEL 2-BUMP CLASH MECHANIC!
+            for (let i = 0; i < rink.bots.length; i++) {
+                for (let j = i + 1; j < rink.bots.length; j++) {
+                    const a = rink.bots[i];
+                    const b = rink.bots[j];
+                    if (state.penaltySide === a.team || state.penaltySide === b.team) continue;
+
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = a.radius + b.radius + 4; // Generous clash hitbox
+
+                    if (dist < minDist && dist > 0) {
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        const overlap = (minDist - dist) * 0.55;
+                        a.x -= nx * overlap;
+                        a.y -= ny * overlap;
+                        b.x += nx * overlap;
+                        b.y += ny * overlap;
+
+                        // Elastic bounce
+                        const bounce = 250;
+                        a.vx = -nx * bounce;
+                        a.vy = -ny * bounce;
+                        b.vx = nx * bounce;
+                        b.vy = ny * bounce;
+
+                        // Check if Player clashed with a Red ATS Bot!
+                        const isPlayerVsAts = (a.isPlayer && b.team === 'RED') || (b.isPlayer && a.team === 'RED');
+                        if (isPlayerVsAts && state.bumpCooldown <= 0) {
+                            state.clashCount++;
+                            state.bumpCooldown = 0.35;
+                            state.clashBannerTimer = 1.2;
+                            state.hitStop = 0.06;
+                            state.screenShake = 8;
+                            audio.sfxBump(state.clashCount);
+
+                            // Loose puck pops out on body check
+                            if (rink.puck.owner) {
+                                rink.puck.lastOwner = rink.puck.owner;
+                                rink.puck.owner = null;
+                                rink.puck.pickupCooldown = 0.25;
+                                rink.puck.vx = (Math.random() - 0.5) * 320;
+                                rink.puck.vy = (Math.random() - 0.5) * 320;
+                            }
+
+                            if (state.clashCount >= 2) {
+                                triggerFightIntro();
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Update Resume Puck
+            const puck = rink.puck;
+            if (puck.owner) {
+                puck.x = puck.owner.x + puck.owner.facing * 18;
+                puck.y = puck.owner.y + 6;
+            } else {
+                puck.trail.push({ x: puck.x, y: puck.y, alpha: 0.7 });
+                if (puck.trail.length > 8) puck.trail.shift();
+
+                puck.x += puck.vx * dt;
+                puck.y += puck.vy * dt;
+                puck.vx *= 0.992;
+                puck.vy *= 0.992;
+
+                // Goal Check ("INBOX" nets on Left x=58 and Right x=742 — generous y=190..310)
+                if (puck.y > 190 && puck.y < 310) {
+                    if (puck.x >= 740) {
+                        state.rinkScoreBlue++;
+                        audio.sfxGoal();
+                        state.screenShake = 12;
+                        state.goalBannerText = 'HIRED! +1 GOAL!';
+                        state.goalBannerTimer = 1.4;
+                        if (state.rinkScoreBlue >= state.targetScore) {
+                            endMatch('MERCY');
+                            return;
+                        }
+                        initRinkEntities();
+                        return;
+                    } else if (puck.x <= 60) {
+                        state.rinkScoreRed++;
+                        audio.sfxOverheat();
+                        state.screenShake = 12;
+                        state.goalBannerText = 'REJECTED! +1 OPP!';
+                        state.goalBannerTimer = 1.4;
+                        if (state.rinkScoreRed >= state.targetScore) {
+                            endMatch('MERCY');
+                            return;
+                        }
+                        initRinkEntities();
+                        return;
+                    }
+                }
+
+                // Wall bounces
+                if (puck.x < 56) { puck.x = 56; puck.vx = Math.abs(puck.vx); }
+                if (puck.x > LOGICAL_W - 56) { puck.x = LOGICAL_W - 56; puck.vx = -Math.abs(puck.vx); }
+                if (puck.y < 76) { puck.y = 76; puck.vy = Math.abs(puck.vy); }
+                if (puck.y > LOGICAL_H - 36) { puck.y = LOGICAL_H - 36; puck.vy = -Math.abs(puck.vy); }
+
+                // Bot picks up loose puck (respecting pickupCooldown so passers don't immediately re-grab)
+                rink.bots.forEach((bot) => {
+                    if (state.penaltySide === bot.team) return;
+                    if (puck.pickupCooldown > 0 && puck.lastOwner === bot) return;
+                    if (!puck.owner && Math.hypot(bot.x - puck.x, bot.y - puck.y) < bot.radius + 16) {
+                        puck.owner = bot;
+                        puck.lastOwner = null;
+                        puck.pickupCooldown = 0;
+                    }
+                });
+            }
+        }
+
+        // --- PHASE 3: ROCK 'EM SOCK 'EM PACKET BRAWL LOGIC (10s HIGH-IMPACT BOUT) ---
+        function mashBluePacket() {
+            const b = state.brawl;
+            if (b.winner) return;
+
+            // Check if locked out by Rate Limit Overheat
+            if (b.overheatedTimer > 0) {
+                audio.playTone(110, 'sawtooth', 0.06, 0.1);
+                return;
+            }
+
+            const now = performance.now();
+            b.totalMashes++;
+            b.clickTimestamps.push(now);
+            // Keep timestamps in last 1000ms for real-time & peak CPS
+            while (b.clickTimestamps.length > 0 && now - b.clickTimestamps[0] > 1000) {
+                b.clickTimestamps.shift();
+            }
+            const currentCps = b.clickTimestamps.length;
+            if (currentCps > b.peakCps) b.peakCps = currentCps;
+
+            // Overheat builds above 12 CPS and cools down in 0.7s
+            if (currentCps > 12) {
+                b.overheat += 11;
+                if (b.overheat >= 100) {
+                    b.overheat = 100;
+                    b.overheatedTimer = 0.7;
+                    audio.sfxOverheat();
+                    spawnFloatingText(185, 165, '429 RATE LIMIT!', '#f8d820');
+                    return;
+                }
+            } else {
+                b.overheat = Math.min(100, b.overheat + 2.2);
+            }
+
+            // Pick a role-specific buzzword packet
+            const role = ROLES[state.selectedRole];
+            const word = role.packets[Math.floor(Math.random() * role.packets.length)];
+            b.buzzwordCounts[word] = (b.buzzwordCounts[word] || 0) + 1;
+
+            // Dialed-back push: ~5 CPS steadily pushes back the AI while surges keep it exciting
+            b.blueMomentum += 0.095;
+            b.blueRecoil = 8;
+            audio.sfxPacketBlue();
+
+            b.packets.push({
+                side: 'BLUE',
+                x: 245,
+                y: 255 + (Math.random() - 0.5) * 44,
+                vx: 640 + Math.random() * 120,
+                text: word,
+                color: role.color
+            });
+        }
+
+        function spawnRedPacket(surge = false) {
+            const b = state.brawl;
+            const role = ROLES[state.selectedRole];
+            const word = role.oppPackets[Math.floor(Math.random() * role.oppPackets.length)];
+            b.redMomentum += surge ? 0.072 : 0.052;
+            b.redRecoil = 6;
+            audio.sfxPacketRed();
+
+            b.packets.push({
+                side: 'RED',
+                x: 555,
+                y: 255 + (Math.random() - 0.5) * 44,
+                vx: -(580 + Math.random() * 110),
+                text: word,
+                color: '#ff5954'
+            });
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            state.brawl.floatingTexts.push({
+                x, y, text, color, life: 0.85
+            });
+        }
+
+        function spawnSparks(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 90 + Math.random() * 220;
+                state.brawl.sparks.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    color,
+                    life: 0.25 + Math.random() * 0.2
+                });
+            }
+        }
+
+        let redAiFireAccum = 0;
+        let redSurgeTimer = 3.5;
+
+        function updateBrawl(dt) {
+            const b = state.brawl;
+            b.duration = (performance.now() - b.startTime) / 1000;
+
+            // Spring head animation after Knockout -> returns to Rink with 5s Workday Penalty Box!
+            if (state.phase === 'KO') {
+                b.koTimer += dt;
+                const targetSpring = 95;
+                const force = (targetSpring - b.springExtend) * 90;
+                b.springVel = (b.springVel + force * dt) * 0.86;
+                b.springExtend += b.springVel * dt;
+
+                if (b.koTimer >= 1.35) {
+                    // Check if KO Point hit the First-to-3 Match Win target!
+                    if (state.rinkScoreBlue >= state.targetScore || state.rinkScoreRed >= state.targetScore) {
+                        endMatch('MERCY');
+                        return;
+                    }
+
+                    // Otherwise throw loser into the 5-Second Workday Penalty Box and resume Rink!
+                    state.penaltySide = b.winner === 'BLUE' ? 'RED' : 'BLUE';
+                    state.penaltyTimer = 5.0;
+                    startRinkPhase();
+                    if (b.winner === 'BLUE') {
+                        // Give player the puck right at center ice for an open-net power play!
+                        rink.puck.owner = rink.bots[0];
+                        rink.bots[0].x = 420;
+                        rink.bots[0].y = 250;
+                    } else {
+                        // Give opponent the puck at center ice while player recovers at reduced speed
+                        rink.puck.owner = rink.bots[2];
+                        rink.bots[2].x = 420;
+                        rink.bots[2].y = 250;
+                    }
+                }
+                return;
+            }
+
+            // 10-Second Brawl Countdown Timer
+            b.timer = Math.max(0, b.timer - dt);
+
+            // Cooldowns & Decay
+            if (b.overheatedTimer > 0) {
+                b.overheatedTimer -= dt;
+                b.overheat = Math.max(0, b.overheat - 135 * dt);
+            } else {
+                b.overheat = Math.max(0, b.overheat - 32 * dt);
+            }
+
+            if (b.shieldTimer > 0) b.shieldTimer -= dt;
+            if (b.shieldCooldown > 0) b.shieldCooldown -= dt;
+
+            b.blueRecoil *= 0.82;
+            b.redRecoil *= 0.82;
+
+            // Fun, approachable AI Firing Pattern (~4.6 CPS steady, 6.8 CPS during surges)
+            redSurgeTimer -= dt;
+            const isSurging = redSurgeTimer <= 0 && redSurgeTimer > -0.85;
+            if (redSurgeTimer <= -0.85) {
+                redSurgeTimer = 3.1 + Math.random() * 1.2;
+            }
+
+            const redRate = isSurging ? 6.8 : 4.6;
+            redAiFireAccum += dt * redRate;
+            while (redAiFireAccum >= 1) {
+                redAiFireAccum -= 1;
+                spawnRedPacket(isSurging);
+            }
+
+            // Tug-of-War Beam Physics (snappy response so 4-7s of mashing finishes a brawl)
+            const netForce = (b.blueMomentum - b.redMomentum) * dt * 2.8;
+            b.beamPos = Math.max(0.14, Math.min(0.86, b.beamPos + netForce));
+            b.beamPos += (0.5 - b.beamPos) * dt * 0.45;
+
+            b.blueMomentum *= 0.85;
+            // Continuous Stamina Drain when beam pushes past 52% into opponent's territory!
+            if (b.beamPos >= 0.52) {
+                const intensity = (b.beamPos - 0.50) / 0.36; // 0..1
+                b.redHP = Math.max(0, b.redHP - (16 + intensity * 28) * dt);
+            } else if (b.beamPos <= 0.48) {
+                const intensity = (0.50 - b.beamPos) / 0.36;
+                b.blueHP = Math.max(0, b.blueHP - (18 + intensity * 28) * dt);
+            }
+
+            const clashX = 230 + b.beamPos * 340;
+
+            // Update Packets & Mid-Air Collisions
+            for (let i = b.packets.length - 1; i >= 0; i--) {
+                const p = b.packets[i];
+                p.x += p.vx * dt;
+
+                if (p.side === 'BLUE') {
+                    if (p.x >= clashX) {
+                        spawnSparks(clashX, p.y, ROLES[state.selectedRole].color, 5);
+                        // Every blue packet deals immediate visible HP damage, scaling higher as beam pushes right!
+                        const dmg = b.beamPos >= 0.54 ? 4.2 : 1.6;
+                        b.redHP = Math.max(0, b.redHP - dmg);
+                        b.redRecoil = b.beamPos >= 0.54 ? 14 : 7;
+                        if (b.beamPos >= 0.54) {
+                            state.screenShake = 5;
+                            audio.sfxClashHit();
+                        }
+                        b.packets.splice(i, 1);
+                    }
+                } else {
+                    // Cover Letter Shield Deflection!
+                    if (b.shieldTimer > 0 && p.x <= 255) {
+                        p.side = 'BLUE';
+                        p.vx = 720;
+                        p.color = '#f8d820';
+                        p.text = 'DEFLECTED!';
+                        b.blueMomentum += 0.12;
+                        spawnSparks(255, p.y, '#f8d820', 7);
+                        audio.sfxDeflect();
+                        continue;
+                    }
+
+                    if (p.x <= clashX) {
+                        spawnSparks(clashX, p.y, '#ff5954', 5);
+                        const dmg = b.beamPos <= 0.46 ? 4.5 : 1.5;
+                        b.blueHP = Math.max(0, b.blueHP - dmg);
+                        b.blueRecoil = b.beamPos <= 0.46 ? 14 : 7;
+                        if (b.beamPos <= 0.46) {
+                            state.screenShake = 5;
+                            audio.sfxClashHit();
+                        }
+                        b.packets.splice(i, 1);
+                    }
+                }
+            }
+
+            // Update Sparks & Floating Texts
+            for (let i = b.sparks.length - 1; i >= 0; i--) {
+                const s = b.sparks[i];
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                s.life -= dt;
+                if (s.life <= 0) b.sparks.splice(i, 1);
+            }
+
+            for (let i = b.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = b.floatingTexts[i];
+                ft.y -= 28 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) b.floatingTexts.splice(i, 1);
+            }
+
+            // Check Knockout Condition OR 10-Second Brawl Timer Expiry!
+            if (b.redHP <= 0 || b.blueHP <= 0 || b.timer <= 0) {
+                if (b.redHP <= 0) {
+                    b.winner = 'BLUE';
+                } else if (b.blueHP <= 0) {
+                    b.winner = 'RED';
+                } else {
+                    // Time expired at 10.0s: whoever has more HP (or beam advantage) wins!
+                    b.winner = (b.redHP < b.blueHP || (b.redHP === b.blueHP && b.beamPos >= 0.5)) ? 'BLUE' : 'RED';
+                }
+
+                state.phase = 'KO';
+                state.hitStop = 0.14;
+                state.screenShake = 18;
+                b.springVel = 540;
+                audio.sfxSpringBoing();
+
+                if (b.winner === 'BLUE') {
+                    state.rinkScoreBlue++;
+                    spawnFloatingText(630, 140, '+1 KO POINT!', '#f8d820');
+                } else {
+                    state.rinkScoreRed++;
+                    spawnFloatingText(170, 140, '+1 ATS POINT!', '#ff5954');
+                }
+            }
+        }
+
+        function getTopBuzzword() {
+            const counts = state.brawl.buzzwordCounts;
+            let best = 'SYNERGY!';
+            let max = 0;
+            for (const [k, v] of Object.entries(counts)) {
+                if (v > max) { max = v; best = k; }
+            }
+            return best;
+        }
+
+        function showScorecard(reason, blueWon) {
+            const b = state.brawl;
+            const scHeader = document.getElementById('scHeader');
+            const scPenalty = document.getElementById('scPenalty');
+
+            if (blueWon) {
+                scHeader.textContent = reason === 'MERCY' ? "YOU'RE HIRED! (3-PT MERCY)" : "YOU'RE HIRED! (MATCH WIN)";
+                scHeader.style.color = '#f8d820';
+                scPenalty.className = 'penalty-banner win';
+                scPenalty.textContent = `ATS FILTER BYPASSED! FINAL SCORE: ${state.rinkScoreBlue} - ${state.rinkScoreRed}`;
+            } else {
+                scHeader.textContent = 'AUTO-REJECTED! (DEFEAT)';
+                scHeader.style.color = '#ff5954';
+                scPenalty.className = 'penalty-banner';
+                scPenalty.textContent = `SENT TO WORKDAY PURGATORY! FINAL SCORE: ${state.rinkScoreBlue} - ${state.rinkScoreRed}`;
+            }
+
+            document.getElementById('scFinalScore').textContent = `${state.rinkScoreBlue} - ${state.rinkScoreRed}`;
+            document.getElementById('scTime').textContent = `${state.matchElapsed.toFixed(1)}s`;
+            document.getElementById('scCps').textContent = `${b.peakCps.toFixed(1)}/s`;
+            document.getElementById('scPackets').textContent = b.totalMashes;
+            document.getElementById('scBuzzword').textContent = getTopBuzzword();
+            document.getElementById('scRecord').textContent = `${state.interviewsWon}W - ${state.rejectionsSuffered}L`;
+
+            scorecardOverlay.classList.add('active');
+        }
+
+        // --- RENDERING PIPELINE (CRISP 8-BIT PIXEL ART ON CANVAS) ---
+        function drawTitleScreen() {
+            const activeRole = ROLES[state.selectedRole];
+
+            // Classic LinkedIn Deep Blue Gradient Grid
+            ctx.fillStyle = '#071930';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // Retro Perspective Grid Floor
+            ctx.strokeStyle = '#0A66C2';
+            ctx.lineWidth = 2;
+            for (let x = 0; x <= LOGICAL_W; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 355);
+                ctx.lineTo((x - 400) * 1.8 + 400, 500);
+                ctx.stroke();
+            }
+            for (let y = 355; y <= 500; y += 26) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(LOGICAL_W, y);
+                ctx.stroke();
+            }
+
+            // Title Marquee Box
+            ctx.fillStyle = '#000';
+            ctx.fillRect(68, 22, 664, 96);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(68, 22, 664, 96);
+
+            ctx.fillStyle = '#3cbcfc';
+            ctx.font = '25px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillText('BLADES OF LINKEDIN', 400, 64);
+
+            ctx.fillStyle = activeRole.color;
+            ctx.font = '12px "Press Start 2P"';
+            ctx.fillText(activeRole.tagline, 400, 98);
+
+            // Role Selection Cards ([1] CANDIDATE, [2] RECRUITER, [3] HIRING MGR)
+            ctx.fillStyle = '#9aa6c7';
+            ctx.font = '9px "Press Start 2P"';
+            ctx.fillText('CHOOSE YOUR ROLE (CLICK OR PRESS 1 / 2 / 3):', 400, 144);
+
+            ROLE_KEYS.forEach((rk, i) => {
+                const r = ROLES[rk];
+                const isSelected = state.selectedRole === rk;
+                const cardX = 70 + i * 227;
+                const cardY = 158;
+                const cardW = 206;
+                const cardH = 62;
+
+                ctx.fillStyle = isSelected ? '#132442' : '#0b101d';
+                ctx.fillRect(cardX, cardY, cardW, cardH);
+                ctx.strokeStyle = isSelected ? '#f8d820' : '#4a5568';
+                ctx.lineWidth = isSelected ? 4 : 2;
+                ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+                ctx.fillStyle = isSelected ? '#f8d820' : '#7c7c7c';
+                ctx.font = '9px "Press Start 2P"';
+                ctx.fillText(`[${r.key}]`, cardX + cardW / 2, cardY + 22);
+
+                ctx.fillStyle = isSelected ? r.color : '#cbd5e1';
+                ctx.font = '11px "Press Start 2P"';
+                ctx.fillText(r.label, cardX + cardW / 2, cardY + 46);
+            });
+
+            // Animated Preview Bots Facing Off
+            const bob = Math.sin(state.globalTimer * 6) * 4;
+            drawCloseUpRobot(210, 295 + bob, 'BLUE', 0, false, false);
+            drawCloseUpRobot(590, 295 - bob, 'RED', 0, false, false);
+
+            // VS Badge
+            ctx.fillStyle = '#e52521';
+            ctx.fillRect(368, 250, 64, 42);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(368, 250, 64, 42);
+            ctx.fillStyle = '#fff';
+            ctx.font = '18px "Press Start 2P"';
+            ctx.fillText('VS', 400, 279);
+
+            // How-to-Play Arcade Card
+            ctx.fillStyle = 'rgba(10, 14, 26, 0.92)';
+            ctx.fillRect(95, 376, 610, 60);
+            ctx.strokeStyle = activeRole.color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(95, 376, 610, 60);
+
+            ctx.fillStyle = '#fcfcfc';
+            ctx.font = '9px "Press Start 2P"';
+            ctx.fillText('RINK: [SPACE] PASS • [SHIFT/X] SHOOT • 2 BUMPS = FIGHT!', 400, 400);
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText('BRAWL: MASH [SPACE] TO POP OPPONENT HEAD (+1 PT)', 400, 422);
+
+            // Blinking Insert Coin / Press Start
+            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '15px "Press Start 2P"';
+                ctx.fillText(`PRESS SPACE TO PLAY AS ${activeRole.label}`, 400, 474);
+            }
+        }
+
+        function drawRink() {
+            const activeRole = ROLES[state.selectedRole];
+
+            // Arena Surroundings (Corporate Server Room Bleachers)
+            ctx.fillStyle = '#151b2b';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // Top HUD Bar inside Canvas
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, LOGICAL_W, 58);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 56, LOGICAL_W, 3);
+
+            ctx.font = '10px "Press Start 2P"';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = activeRole.color;
+            ctx.fillText(`${activeRole.shortLabel}: ${state.rinkScoreBlue}/${state.targetScore}`, 20, 23);
+
+            // 2-Bump Clash Meter under Player Score
+            ctx.font = '8px "Press Start 2P"';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`BUMPS: ${state.clashCount}/2`, 20, 44);
+            for (let i = 0; i < 2; i++) {
+                ctx.fillStyle = i < state.clashCount ? '#e52521' : '#2a324a';
+                ctx.fillRect(114 + i * 24, 34, 18, 12);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(114 + i * 24, 34, 18, 12);
+            }
+
+            // Prominent 45-Second Countdown Clock at Top Center!
+            ctx.textAlign = 'center';
+            const urgentTime = state.matchTimeRemaining <= 10.0;
+            ctx.fillStyle = urgentTime ? '#ff5954' : '#ffffff';
+            ctx.font = '18px "Press Start 2P"';
+            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 27);
+            ctx.font = '8px "Press Start 2P"';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText('SPACE:PASS | X:SHOOT', 400, 46);
+
+            ctx.textAlign = 'right';
+            ctx.font = '10px "Press Start 2P"';
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText(`${activeRole.oppLabel}: ${state.rinkScoreRed}/${state.targetScore}`, LOGICAL_W - 20, 23);
+            ctx.font = '8px "Press Start 2P"';
+            ctx.fillStyle = '#9aa6c7';
+            ctx.fillText(`RECORD ${state.interviewsWon}W-${state.rejectionsSuffered}L`, LOGICAL_W - 20, 44);
+
+            // LinkedIn Job Market Ice Surface
+            ctx.fillStyle = '#dbeafe';
+            ctx.fillRect(40, 70, LOGICAL_W - 80, LOGICAL_H - 96);
+            ctx.strokeStyle = '#0A66C2';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(40, 70, LOGICAL_W - 80, LOGICAL_H - 96);
+
+            // Center Red Line & LinkedIn "in" Faceoff Circle
+            ctx.strokeStyle = '#e52521';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(400, 70);
+            ctx.lineTo(400, LOGICAL_H - 26);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#0A66C2';
+            ctx.beginPath();
+            ctx.arc(400, 250, 56, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(10, 102, 194, 0.14)';
+            ctx.font = '28px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillText('in', 400, 262);
+
+            // Left & Right "INBOX" Goals
+            // Left Goal (Applicant Inbox)
+            ctx.fillStyle = 'rgba(60, 188, 252, 0.25)';
+            ctx.fillRect(46, 195, 28, 110);
+            ctx.strokeStyle = '#0A66C2';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(46, 195, 28, 110);
+
+            // Right Goal (Recruiter Inbox)
+            ctx.fillStyle = 'rgba(229, 37, 33, 0.25)';
+            ctx.fillRect(LOGICAL_W - 74, 195, 28, 110);
+            ctx.strokeStyle = '#e52521';
+            ctx.strokeRect(LOGICAL_W - 74, 195, 28, 110);
+
+            ctx.font = '8px "Press Start 2P"';
+            ctx.fillStyle = '#0A66C2';
+            ctx.fillText('INBOX', 96, 254);
+            ctx.fillStyle = '#e52521';
+            ctx.fillText('INBOX', LOGICAL_W - 102, 254);
+
+            // Floating Buzzword Obstacles
+            RINK_OBSTACLES.forEach((obs) => {
+                ctx.fillStyle = '#0A66C2';
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+                ctx.fillStyle = '#fff';
+                ctx.font = '8px "Press Start 2P"';
+                ctx.fillText(obs.label, obs.x + obs.w / 2, obs.y + 18);
+            });
+
+            // Draw Puck Trail & Resume PDF Puck
+            const puck = rink.puck;
+            puck.trail.forEach((t, idx) => {
+                ctx.fillStyle = `rgba(10, 102, 194, ${(idx / 8) * 0.35})`;
+                ctx.fillRect(t.x - 6, t.y - 7, 12, 14);
+            });
+
+            // Resume PDF Puck Sprite
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(puck.x - 7, puck.y - 9, 14, 18);
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(puck.x - 7, puck.y - 9, 14, 18);
+            ctx.fillStyle = '#e52521';
+            ctx.fillRect(puck.x - 4, puck.y - 6, 8, 4);
+
+            // Draw Bots Sorted by Y for Clean 2.5D Overlap
+            const sortedBots = [...rink.bots].sort((a, b) => a.y - b.y);
+            sortedBots.forEach((bot) => drawTopDownBot(bot));
+
+            // Workday Penalty Box Overlay Banner
+            if (state.penaltySide) {
+                ctx.fillStyle = 'rgba(15, 15, 20, 0.88)';
+                ctx.fillRect(160, 424, 480, 32);
+                ctx.strokeStyle = state.penaltySide === 'RED' ? '#3cbcfc' : '#ff5954';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(160, 424, 480, 32);
+                ctx.fillStyle = '#f8d820';
+                ctx.font = '9px "Press Start 2P"';
+                const who = state.penaltySide === 'RED' ? 'ATS BOTS' : 'YOU';
+                ctx.fillText(`${who} IN WORKDAY PENALTY BOX (${state.penaltyTimer.toFixed(1)}s)!`, 400, 444);
+            }
+
+            // Clash Meter Pop-up Banner on Bump
+            if (state.clashBannerTimer > 0 && state.clashCount < 2) {
+                ctx.fillStyle = '#000';
+                ctx.fillRect(235, 84, 330, 34);
+                ctx.strokeStyle = '#f8d820';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(235, 84, 330, 34);
+                ctx.fillStyle = '#f8d820';
+                ctx.font = '12px "Press Start 2P"';
+                ctx.fillText(`BUMP! 1 MORE = FIGHT!`, 400, 106);
+            }
+
+            // Goal Scored Pop-up Banner ("HIRED! +1 GOAL")
+            if (state.goalBannerTimer > 0) {
+                ctx.fillStyle = '#000';
+                ctx.fillRect(205, 130, 390, 40);
+                ctx.strokeStyle = '#00a800';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(205, 130, 390, 40);
+                ctx.fillStyle = '#7dff9b';
+                ctx.font = '14px "Press Start 2P"';
+                ctx.fillText(state.goalBannerText, 400, 156);
+            }
+        }
+
+        function drawTopDownBot(bot) {
+            const x = Math.round(bot.x);
+            const y = Math.round(bot.y);
+            const isPenalized = state.penaltySide === bot.team;
+            const skateOffset = isPenalized ? 0 : Math.sin(bot.skateAnim) * 3;
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + 14, 15, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Skates
+            ctx.fillStyle = '#222';
+            ctx.fillRect(x - 10, y + 9 + skateOffset, 7, 6);
+            ctx.fillRect(x + 3, y + 9 - skateOffset, 7, 6);
+
+            if (bot.team === 'BLUE') {
+                const role = ROLES[state.selectedRole];
+                // Role-Colored Player Chassis
+                ctx.fillStyle = bot.isPlayer ? role.darkColor : role.color;
+                ctx.fillRect(x - 12, y - 12, 24, 22);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x - 12, y - 12, 24, 22);
+
+                // Tie / Lanyard / Badge Accent
+                ctx.fillStyle = role.accent;
+                ctx.fillRect(x - 2, y - 6, 4, 11);
+
+                // Robot Head & Visor
+                ctx.fillStyle = '#fcfcfc';
+                ctx.fillRect(x - 9, y - 22, 18, 10);
+                ctx.strokeRect(x - 9, y - 22, 18, 10);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x - 6 + bot.facing * 2, y - 19, 10, 4);
+
+                // Player Indicator Arrow
+                if (bot.isPlayer) {
+                    ctx.fillStyle = '#f8d820';
+                    ctx.beginPath();
+                    ctx.moveTo(x, y - 28);
+                    ctx.lineTo(x - 5, y - 35);
+                    ctx.lineTo(x + 5, y - 35);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else {
+                // Bulky Red Filing-Cabinet ATS Mech
+                ctx.fillStyle = '#b81410';
+                ctx.fillRect(x - 15, y - 14, 30, 24);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x - 15, y - 14, 30, 24);
+
+                // Filing Cabinet Drawer Handles
+                ctx.fillStyle = '#ccc';
+                ctx.fillRect(x - 8, y - 9, 16, 3);
+                ctx.fillRect(x - 8, y + 1, 16, 3);
+
+                // Angry ATS Scanner Head
+                ctx.fillStyle = '#e52521';
+                ctx.fillRect(x - 10, y - 24, 20, 10);
+                ctx.strokeRect(x - 10, y - 24, 20, 10);
+
+                // Glowing Red Scanner Eye
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(x - 6, y - 20, 12, 3);
+            }
+        }
+
+        function drawFightIntro() {
+            // Render frozen rink underneath
+            drawRink();
+
+            // Classic Blades of Steel NES Strobe Flash
+            const flashFrame = Math.floor(state.fightIntroTimer * 24) % 3;
+            if (flashFrame === 0) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+            } else if (flashFrame === 1) {
+                ctx.fillStyle = 'rgba(60, 188, 252, 0.35)';
+                ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+            }
+
+            // Dramatic Diagonal Slash Bars
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 175, LOGICAL_W, 150);
+            ctx.fillStyle = '#e52521';
+            ctx.fillRect(0, 183, LOGICAL_W, 10);
+            ctx.fillRect(0, 307, LOGICAL_W, 10);
+
+            // Giant "FIGHT!" Text
+            ctx.textAlign = 'center';
+            ctx.font = '64px "Press Start 2P"';
+            ctx.fillStyle = '#000';
+            ctx.fillText('FIGHT!', 406, 278);
+            ctx.fillStyle = flashFrame === 0 ? '#ffffff' : '#f8d820';
+            ctx.fillText('FIGHT!', 400, 272);
+        }
+
+        function drawBrawl() {
+            const b = state.brawl;
+
+            // Dark High-Contrast Arcade Arena Backdrop
+            ctx.fillStyle = '#0b0e18';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // Server Rack Columns in Background
+            for (let sx = 40; sx < LOGICAL_W; sx += 120) {
+                ctx.fillStyle = '#13192b';
+                ctx.fillRect(sx, 76, 72, 320);
+                // Blinking server LEDs
+                for (let ly = 92; ly < 380; ly += 24) {
+                    ctx.fillStyle = ((sx + ly + Math.floor(state.globalTimer * 8)) % 3 === 0) ? '#0A66C2' : '#232e4d';
+                    ctx.fillRect(sx + 10, ly, 8, 6);
+                    ctx.fillRect(sx + 24, ly, 28, 6);
+                }
+            }
+
+            // Arena Ring Floor
+            ctx.fillStyle = '#1b2236';
+            ctx.fillRect(0, 385, LOGICAL_W, 115);
+            ctx.fillStyle = '#0A66C2';
+            ctx.fillRect(0, 385, LOGICAL_W, 8);
+
+            // Top HUD: HP Bars & Overheat Gauge
+            drawBrawlHUD();
+
+            // Tug-of-War Collision Beam
+            const clashX = 230 + b.beamPos * 340;
+            const beamY = 258;
+
+            // Blue Stream (Left to Clash)
+            ctx.fillStyle = '#0A66C2';
+            ctx.fillRect(225, beamY - 12, clashX - 225, 24);
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillRect(225, beamY - 5, clashX - 225, 10);
+
+            // Red Stream (Clash to Right)
+            ctx.fillStyle = '#b81410';
+            ctx.fillRect(clashX, beamY - 12, 575 - clashX, 24);
+            ctx.fillStyle = '#ff5954';
+            ctx.fillRect(clashX, beamY - 5, 575 - clashX, 10);
+
+            // Center Crackling Clash Orb
+            const orbRadius = 20 + Math.sin(state.globalTimer * 45) * 5;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(clashX, beamY, orbRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = b.beamPos > 0.5 ? '#3cbcfc' : '#ff5954';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Draw Both Close-Up Rock 'Em Sock 'Em Robots
+            const blueSpring = (state.phase === 'KO' && b.winner === 'RED') ? b.springExtend : 0;
+            const redSpring = (state.phase === 'KO' && b.winner === 'BLUE') ? b.springExtend : 0;
+
+            drawCloseUpRobot(145 - b.blueRecoil, 290, 'BLUE', blueSpring, b.shieldTimer > 0, b.overheatedTimer > 0);
+            drawCloseUpRobot(655 + b.redRecoil, 290, 'RED', redSpring, false, false);
+
+            // Draw Flying Noise & Rejection Packets
+            b.packets.forEach((p) => {
+                ctx.font = '9px "Press Start 2P"';
+                const w = ctx.measureText(p.text).width + 12;
+                ctx.fillStyle = '#000';
+                ctx.fillRect(p.x - w / 2, p.y - 10, w, 20);
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x - w / 2, p.y - 10, w, 20);
+                ctx.fillStyle = p.color;
+                ctx.textAlign = 'center';
+                ctx.fillText(p.text, p.x, p.y + 4);
+            });
+
+            // Draw Sparks
+            b.sparks.forEach((s) => {
+                ctx.fillStyle = s.color;
+                ctx.fillRect(s.x - 3, s.y - 3, 6, 6);
+            });
+
+            // Draw Floating Texts
+            b.floatingTexts.forEach((ft) => {
+                ctx.font = '11px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+
+            // Bottom Mash Prompt Bar
+            ctx.fillStyle = '#090c14';
+            ctx.fillRect(0, 444, LOGICAL_W, 56);
+            ctx.textAlign = 'center';
+            if (b.overheatedTimer > 0) {
+                ctx.fillStyle = '#f8d820';
+                ctx.font = '14px "Press Start 2P"';
+                ctx.fillText('429 TOO MANY REQUESTS! COOLING DOWN...', 400, 478);
+            } else if (state.phase === 'BRAWL') {
+                const blink = Math.floor(state.globalTimer * 10) % 2 === 0;
+                ctx.fillStyle = blink ? '#ffffff' : '#3cbcfc';
+                ctx.font = '14px "Press Start 2P"';
+                ctx.fillText('>>> MASH [SPACE] TO FIRE NOISE PACKETS! <<<', 400, 478);
+            }
+        }
+
+        function drawBrawlHUD() {
+            const b = state.brawl;
+            const role = ROLES[state.selectedRole];
+
+            // Blue HP Bar (Left)
+            ctx.fillStyle = '#000';
+            ctx.fillRect(24, 24, 310, 26);
+            ctx.fillStyle = role.darkColor;
+            ctx.fillRect(28, 28, Math.max(0, (b.blueHP / 100) * 302), 18);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(24, 24, 310, 26);
+
+            ctx.font = '10px "Press Start 2P"';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = role.color;
+            ctx.fillText(role.label, 24, 18);
+
+            // Red HP Bar (Right)
+            ctx.fillStyle = '#000';
+            ctx.fillRect(LOGICAL_W - 334, 24, 310, 26);
+            ctx.fillStyle = '#e52521';
+            const redW = Math.max(0, (b.redHP / 100) * 302);
+            ctx.fillRect(LOGICAL_W - 32 - redW, 28, redW, 18);
+            ctx.strokeStyle = '#fff';
+            ctx.strokeRect(LOGICAL_W - 334, 24, 310, 26);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ff5954';
+            ctx.fillText(role.oppLabel, LOGICAL_W - 24, 18);
+
+            // Center 10-Second Brawl Clock & Overheat Meter
+            ctx.textAlign = 'center';
+            ctx.fillStyle = b.timer <= 3.0 ? '#ff5954' : '#f8d820';
+            ctx.font = '12px "Press Start 2P"';
+            ctx.fillText(`${b.timer.toFixed(1)}s`, 400, 23);
+
+            // Overheat Mini-Bar
+            ctx.fillStyle = '#222';
+            ctx.fillRect(352, 30, 96, 12);
+            ctx.fillStyle = b.overheat > 75 ? '#e52521' : '#f8d820';
+            ctx.fillRect(352, 30, (b.overheat / 100) * 96, 12);
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(352, 30, 96, 12);
+            ctx.font = '7px "Press Start 2P"';
+            ctx.fillStyle = '#aaa';
+            ctx.fillText(`CPS:${b.clickTimestamps.length}`, 400, 54);
+        }
+
+        function drawCloseUpRobot(x, y, side, springExtend, hasShield, isOverheated) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Pedestal Base (Rock 'Em Sock 'Em Ring Mount)
+            ctx.fillStyle = '#4a5568';
+            ctx.fillRect(-52, 72, 104, 24);
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-52, 72, 104, 24);
+
+            if (side === 'BLUE') {
+                const role = ROLES[state.selectedRole];
+                // Torso (Role-Colored Suit Chassis)
+                ctx.fillStyle = isOverheated ? '#7c7c7c' : role.darkColor;
+                ctx.fillRect(-44, -22, 88, 94);
+                ctx.strokeRect(-44, -22, 88, 94);
+
+                // White Shirt Collar & Role Power Tie
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(-14, -22, 28, 22);
+                ctx.fillStyle = role.accent;
+                ctx.fillRect(-6, -14, 12, 54);
+
+                // Packet Cannon Arm pointing Right
+                ctx.fillStyle = role.color;
+                ctx.fillRect(28, -46, 58, 26);
+                ctx.strokeRect(28, -46, 58, 26);
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(82, -42, 10, 18);
+
+                // Spring Neck (Zig-Zag Metal Coil)
+                const neckTopY = -36 - springExtend;
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(0, -22);
+                const coils = 6;
+                for (let i = 1; i <= coils; i++) {
+                    const cy = -22 + ((neckTopY + 22) * (i / coils));
+                    const cx = (i % 2 === 0 ? -12 : 12);
+                    ctx.lineTo(cx, cy);
+                }
+                ctx.lineTo(0, neckTopY);
+                ctx.stroke();
+
+                // Robot Head (Pops up on spring on KO!)
+                ctx.fillStyle = role.color;
+                ctx.fillRect(-28, neckTopY - 46, 56, 46);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(-28, neckTopY - 46, 56, 46);
+
+                // Antenna
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(-3, neckTopY - 62, 6, 16);
+                ctx.fillRect(-7, neckTopY - 68, 14, 8);
+
+                // Visor Eyes
+                ctx.fillStyle = '#000';
+                ctx.fillRect(-14, neckTopY - 32, 34, 14);
+                ctx.fillStyle = springExtend > 20 ? '#e52521' : '#ffffff';
+                ctx.fillRect(-8, neckTopY - 28, 10, 6);
+                ctx.fillRect(8, neckTopY - 28, 10, 6);
+
+                // Cover Letter Energy Shield
+                if (hasShield) {
+                    ctx.strokeStyle = '#f8d820';
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.arc(45, -20, 74, -Math.PI * 0.42, Math.PI * 0.42);
+                    ctx.stroke();
+                }
+            } else {
+                // RED ATS BOT (Brutalist Filing-Cabinet Mech)
+                ctx.fillStyle = '#b81410';
+                ctx.fillRect(-48, -30, 96, 102);
+                ctx.strokeRect(-48, -30, 96, 102);
+
+                // Filing Cabinet Drawers & Labels
+                ctx.fillStyle = '#7f1d1d';
+                ctx.fillRect(-36, -18, 72, 34);
+                ctx.strokeRect(-36, -18, 72, 34);
+                ctx.fillRect(-36, 24, 72, 34);
+                ctx.strokeRect(-36, 24, 72, 34);
+
+                ctx.fillStyle = '#fcfcfc';
+                ctx.fillRect(-14, -6, 28, 8);
+                ctx.fillRect(-14, 36, 28, 8);
+
+                // Rejection Laser Cannon pointing Left
+                ctx.fillStyle = '#4a5568';
+                ctx.fillRect(-88, -46, 58, 28);
+                ctx.strokeRect(-88, -46, 58, 28);
+                ctx.fillStyle = '#ff5954';
+                ctx.fillRect(-96, -42, 10, 20);
+
+                // Spring Neck
+                const neckTopY = -42 - springExtend;
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(0, -30);
+                const coils = 6;
+                for (let i = 1; i <= coils; i++) {
+                    const cy = -30 + ((neckTopY + 30) * (i / coils));
+                    const cx = (i % 2 === 0 ? -12 : 12);
+                    ctx.lineTo(cx, cy);
+                }
+                ctx.lineTo(0, neckTopY);
+                ctx.stroke();
+
+                // ATS Monitor Head
+                ctx.fillStyle = '#e52521';
+                ctx.fillRect(-30, neckTopY - 46, 60, 46);
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(-30, neckTopY - 46, 60, 46);
+
+                // Angry Cylon Scanner Visor
+                ctx.fillStyle = '#000';
+                ctx.fillRect(-22, neckTopY - 30, 44, 14);
+                ctx.fillStyle = '#f8d820';
+                const scanX = Math.sin(state.globalTimer * 12) * 10;
+                ctx.fillRect(-8 + scanX, neckTopY - 26, 16, 6);
+            }
+
+            ctx.restore();
+        }
+
+        // --- MAIN 60FPS GAME LOOP ---
+        function gameLoop(timestamp) {
+            if (!state.lastTime) state.lastTime = timestamp;
+            const rawDt = (timestamp - state.lastTime) / 1000;
+            state.lastTime = timestamp;
+            const dt = Math.min(rawDt, 0.05); // Clamp dt for tab-switch safety
+
+            state.globalTimer += dt;
+
+            // Tick 45-Second Match Clock during active play
+            if (state.phase === 'RINK' || state.phase === 'BRAWL') {
+                state.matchElapsed += dt;
+                state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
+                if (state.matchTimeRemaining <= 0) {
+                    endMatch('TIME');
+                }
+            }
+
+            if (state.hitStop > 0) {
+                state.hitStop -= dt;
+            } else {
+                if (state.phase === 'RINK') {
+                    updateRink(dt);
+                } else if (state.phase === 'FIGHT_INTRO') {
+                    state.fightIntroTimer -= dt;
+                    if (state.fightIntroTimer <= 0) {
+                        startBrawlPhase();
+                    }
+                } else if (state.phase === 'BRAWL' || state.phase === 'KO') {
+                    updateBrawl(dt);
+                }
+            }
+
+            // Apply Screen Shake
+            ctx.save();
+            if (state.screenShake > 0) {
+                const sx = (Math.random() - 0.5) * state.screenShake;
+                const sy = (Math.random() - 0.5) * state.screenShake;
+                ctx.translate(sx, sy);
+                state.screenShake *= 0.85;
+                if (state.screenShake < 0.4) state.screenShake = 0;
+            }
+
+            // Render Current Phase
+            if (state.phase === 'TITLE') {
+                drawTitleScreen();
+            } else if (state.phase === 'RINK') {
+                drawRink();
+            } else if (state.phase === 'FIGHT_INTRO') {
+                drawFightIntro();
+            } else if (state.phase === 'BRAWL' || state.phase === 'KO' || state.phase === 'MATCH_OVER') {
+                drawBrawl();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Boot Game
+        initRinkEntities();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
