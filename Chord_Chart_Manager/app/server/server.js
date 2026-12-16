@@ -67,8 +67,7 @@ app.get("/api/stats", async (_req, res, next) => {
 app.get("/api/export", async (_req, res, next) => {
   try {
     const data = await db.exportAll();
-    data.songs = (data.songs || []).map((s) =>
-      dbx.mapSongOut({ ...s, feel: (s.vibes || [])[0] || null }));
+    data.songs = (data.songs || []).map(dbx.mapSongOut);
     res.json(data);
   } catch (e) { next(e); }
 });

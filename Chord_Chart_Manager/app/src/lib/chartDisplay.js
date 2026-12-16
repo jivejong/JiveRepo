@@ -1,3 +1,5 @@
+import { deviceStorage } from './deviceStorage.js';
+
 export const CHART_SIZE_STORAGE_KEY = 'ccm-chart-size';
 export const CHART_SIZES = Object.freeze([
   { value: '-2', label: '-2 Smallest', scale: 0.85 },
@@ -11,19 +13,15 @@ export function normalizeChartSize(value) {
   return CHART_SIZES.some(item => item.value === value) ? value : '0';
 }
 
-function getStorage() {
-  try { return globalThis.localStorage; } catch { return null; }
-}
-
 export function readChartSize(storage = undefined) {
-  const target = storage === undefined ? getStorage() : storage;
+  const target = storage === undefined ? deviceStorage() : storage;
   try { return normalizeChartSize(target?.getItem(CHART_SIZE_STORAGE_KEY)); }
   catch { return '0'; }
 }
 
 export function writeChartSize(value, storage = undefined) {
   if (normalizeChartSize(value) !== value) return false;
-  const target = storage === undefined ? getStorage() : storage;
+  const target = storage === undefined ? deviceStorage() : storage;
   try {
     if (!target) return false;
     target.setItem(CHART_SIZE_STORAGE_KEY, value);

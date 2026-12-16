@@ -7,7 +7,6 @@ import * as api from './lib/api';
 import * as cache from './lib/cache';
 import { loadChartSong } from './lib/songLoading';
 import { buildCachedTagOptions, filterSongList, mergePendingSongProjections } from './tagMutations';
-import { createLatestRequestGate } from './lib/latestRequestGate';
 
 // ── Online/offline detection ──────────────────────────────────────────────────
 export function useOnline() {
@@ -63,14 +62,15 @@ export function useSongs(filters, online) {
   useEffect(() => {
     let cancelled = false;
     let serverSongs = null;
-    const cacheReads = createLatestRequestGate();
+    // A cache read that starts later supersedes any earlier one still in flight.
+    let latestCacheRead = 0;
     setLoading(true);
 
     const publishCachedFallback = async () => {
       if (cancelled || serverSongs) return;
-      const ticket = cacheReads.begin();
+      const read = ++latestCacheRead;
       const result = await cache.searchCached(filters);
-      if (!cancelled && !serverSongs && cacheReads.isCurrent(ticket)) {
+      if (!cancelled && !serverSongs && read === latestCacheRead) {
         // Keep the shell responsive while the authoritative online list is
         // still loading. An empty cache does not end loading or mask a remote
         // library that has not arrived yet.
@@ -81,10 +81,10 @@ export function useSongs(filters, online) {
 
     const publishOnline = async () => {
       if (cancelled || !serverSongs) return;
-      const ticket = cacheReads.begin();
+      const read = ++latestCacheRead;
       const snapshot = serverSongs;
       const cached = await cache.getCachedSongs();
-      if (!cancelled && cacheReads.isCurrent(ticket) && serverSongs === snapshot) {
+      if (!cancelled && read === latestCacheRead && serverSongs === snapshot) {
         setSongs(filterSongList(mergePendingSongProjections(snapshot, cached), filters));
       }
     };
@@ -97,7 +97,7 @@ export function useSongs(filters, online) {
           // Fetch every song; filters apply locally so pending edits count.
           const result = await api.songs.list();
           serverSongs = result.songs;
-          cacheReads.invalidate();
+          latestCacheRead += 1;
           await publishOnline();
         } else {
           const result = await cache.searchCached(filters);
@@ -107,15 +107,15 @@ export function useSongs(filters, online) {
       } catch (err) {
         if (!cancelled) {
           // Fall back to cache on network error
-          const ticket = cacheReads.begin();
+          const read = ++latestCacheRead;
           try {
             const result = await cache.searchCached(filters);
-            cacheReads.publishIfCurrent(ticket, cancelled, () => {
+            if (!cancelled && read === latestCacheRead) {
               setSongs(result);
               setError('Using cached data');
-            });
+            }
           } catch {
-            cacheReads.publishIfCurrent(ticket, cancelled, () => setError(err.message));
+            if (!cancelled && read === latestCacheRead) setError(err.message);
           }
         }
       } finally {
@@ -257,7 +257,7 @@ export function useSetlists(online) {
 export function useSync(online) {
   const [syncing,  setSyncing]  = useState(false);
   const [lastSync, setLastSync] = useState(null);
-  const [dirty,    setDirty]    = useState([]);
+  const [pendingMutations, setPendingMutations] = useState([]);
   const [conflicts, setConflicts] = useState([]);
   const [syncError, setSyncError] = useState(null);
   const prevOnline = useRef(false);
@@ -269,7 +269,7 @@ export function useSync(online) {
       cache.getMeta('last_sync_conflicts'),
     ]);
     setLastSync(timestamp || null);
-    setDirty(pending);
+    setPendingMutations(pending);
     setConflicts(lastConflicts || []);
   }, []);
 
@@ -304,5 +304,5 @@ export function useSync(online) {
     prevOnline.current = online;
   }, [online, syncNow]);
 
-  return { syncing, lastSync, dirty, conflicts, syncError, syncNow };
+  return { syncing, lastSync, pendingMutations, conflicts, syncError, syncNow };
 }

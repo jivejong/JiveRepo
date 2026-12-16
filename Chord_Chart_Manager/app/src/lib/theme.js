@@ -1,3 +1,5 @@
+import { deviceStorage } from './deviceStorage.js';
+
 export const THEME_STORAGE_KEY = 'ccm-theme-preference';
 export const THEME_PREFERENCES = Object.freeze(['light', 'dark', 'system']);
 export const THEME_COLORS = Object.freeze({ light: '#F5F3EE', dark: '#1A1A1F' });
@@ -6,12 +8,8 @@ export function isThemePreference(value) {
   return THEME_PREFERENCES.includes(value);
 }
 
-function getStorage() {
-  try { return globalThis.localStorage; } catch { return null; }
-}
-
 export function readThemePreference(storage = undefined) {
-  const target = storage === undefined ? getStorage() : storage;
+  const target = storage === undefined ? deviceStorage() : storage;
   try {
     const stored = target?.getItem(THEME_STORAGE_KEY);
     return isThemePreference(stored) ? stored : 'system';
@@ -22,7 +20,7 @@ export function readThemePreference(storage = undefined) {
 
 export function writeThemePreference(preference, storage = undefined) {
   if (!isThemePreference(preference)) return false;
-  const target = storage === undefined ? getStorage() : storage;
+  const target = storage === undefined ? deviceStorage() : storage;
   try {
     if (!target) return false;
     target.setItem(THEME_STORAGE_KEY, preference);

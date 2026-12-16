@@ -3,7 +3,7 @@ import { ChevronRight, SyncIcon } from '../components/Icons';
 import * as api from '../lib/api';
 
 export default function SettingsView({
-  online, syncing, lastSync, dirty, conflicts, syncError, onSync,
+  online, syncing, lastSync, pendingMutations, conflicts, syncError, onSync,
   themePreference, onThemeChange, onManageDefinitions, chartSize, onChartSizeChange,
 }) {
   const [stats,    setStats]    = useState(null);
@@ -23,8 +23,8 @@ export default function SettingsView({
   const lastSyncStr = lastSync
     ? new Date(lastSync).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
     : 'Never';
-  const pendingSongCount = dirty.filter(item => item.entity === 'song').length;
-  const pendingSetlistCount = dirty.filter(item => item.entity === 'setlist').length;
+  const pendingSongCount = pendingMutations.filter(item => item.entity === 'song').length;
+  const pendingSetlistCount = pendingMutations.filter(item => item.entity === 'setlist').length;
 
   return (
     <div className="screen">
@@ -97,7 +97,7 @@ export default function SettingsView({
               <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Last synced</span>
               <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{lastSyncStr}</span>
             </div>
-            {dirty.length > 0 && (
+            {pendingMutations.length > 0 && (
               <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)',
                             background: 'var(--warning-surface)' }}>
                 <div style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 500, marginBottom: 4 }}>

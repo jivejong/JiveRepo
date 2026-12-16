@@ -74,6 +74,19 @@ export default function SetlistView({ setlistId, online, onSync, onBack, onDelet
     return updated;
   };
 
+  // Run one setlist write: keep the controls busy and show its error, if any.
+  const runWrite = async action => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      setError(setlistWriteError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const startMetadataEdit = () => {
     setMetadata({
       name: setlist.name || '',
@@ -94,31 +107,19 @@ export default function SetlistView({ setlistId, online, onSync, onBack, onDelet
       setError(err.message);
       return;
     }
-    setBusy(true);
-    setError(null);
-    try {
+    await runWrite(async () => {
       await saveMutation('metadata', payload);
       setEditingMetadata(false);
-    } catch (err) {
-      setError(setlistWriteError(err));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const deleteCurrentSetlist = async () => {
     if (busy) return;
     if (!window.confirm(`Delete “${setlist.name}” and its entries? The songs in your library will remain.`)) return;
-    setBusy(true);
-    setError(null);
-    try {
+    await runWrite(async () => {
       await saveMutation('delete');
       onDeleted?.();
-    } catch (err) {
-      setError(setlistWriteError(err));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const startEntryEdit = (song) => {
@@ -140,39 +141,21 @@ export default function SetlistView({ setlistId, online, onSync, onBack, onDelet
       setError(err.message);
       return;
     }
-    setBusy(true);
-    setError(null);
-    try {
+    await runWrite(async () => {
       await saveMutation('entry_edit', { ...payload, entry_id: entryId });
       setEditingPosition(null);
       setEntryDraft({});
-    } catch (err) {
-      setError(setlistWriteError(err));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
-  const removeSong = async (entryId) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await saveMutation('entry_remove', { entry_id: entryId });
-    } catch (err) {
-      setError(setlistWriteError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const removeSong = entryId => runWrite(() => saveMutation('entry_remove', { entry_id: entryId }));
 
   const addSong = async () => {
     if (!entry.song_id) {
       setError('Choose a song to add');
       return;
     }
-    setBusy(true);
-    setError(null);
-    try {
+    await runWrite(async () => {
       await saveMutation('entry_add', {
         song_id: entry.song_id,
         transposed_key: entry.transposed_key.trim() || null,
@@ -181,11 +164,7 @@ export default function SetlistView({ setlistId, online, onSync, onBack, onDelet
       });
       setEntry(EMPTY_ENTRY);
       setAdding(false);
-    } catch (err) {
-      setError(setlistWriteError(err));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const songs = setlist?.songs || [];
@@ -195,15 +174,7 @@ export default function SetlistView({ setlistId, online, onSync, onBack, onDelet
     if (target < 0 || target >= songs.length) return;
     const reordered = [...songs];
     [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
-    setBusy(true);
-    setError(null);
-    try {
-      await saveMutation('reorder', { entry_ids: reordered.map(song => song.entry_id) });
-    } catch (err) {
-      setError(setlistWriteError(err));
-    } finally {
-      setBusy(false);
-    }
+    await runWrite(() => saveMutation('reorder', { entry_ids: reordered.map(song => song.entry_id) }));
   };
 
   if (loading) return <div className="loading">Loading…</div>;

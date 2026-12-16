@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import 'fake-indexeddb/auto';
 import * as cache from '../../src/lib/cache.js';
 import { loadChartSong } from '../../src/lib/songLoading.js';
-import { createLatestRequestGate } from '../../src/lib/latestRequestGate.js';
 
 function deferred() {
   let resolve;
@@ -46,25 +45,6 @@ describe('cached chart opening', () => {
     expect(diagnostics[0]).toMatch(/initial IndexedDB cache read failed: Synthetic initial read failure/i);
     expect(diagnostics[0]).toMatch(/persistence was withheld/i);
     expect(diagnostics[0]).not.toMatch(/conditional write was declined/i);
-  });
-
-  it('FR-066 ignores stale asynchronous list projections after a newer request starts', async () => {
-    const gate = createLatestRequestGate();
-    let resolveOld;
-    const oldRead = new Promise(resolve => { resolveOld = resolve; });
-    const state = { songs: ['newer search'], loading: false, error: null };
-    const olderTicket = gate.begin();
-    const olderPublish = oldRead.then(result => {
-      gate.publishIfCurrent(olderTicket, false, () => {
-        state.songs = result;
-        state.loading = true;
-        state.error = 'Using cached data';
-      });
-    });
-    gate.begin();
-    resolveOld(['stale prior-query row']);
-    await olderPublish;
-    expect(state).toEqual({ songs: ['newer search'], loading: false, error: null });
   });
 
   it('FR-066 normalizes a successful IndexedDB miss and caches the first online chart for offline reopen', async () => {

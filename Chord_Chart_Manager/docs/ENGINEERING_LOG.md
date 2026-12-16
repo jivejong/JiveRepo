@@ -174,3 +174,27 @@ Basis: ACTUAL
 Evidence: grep of app/server and app/src finds no artist UPDATE and no artist route; docs/UPDATE_PLAN.md:56.
 Traces: L-013, R-128
 Status: open
+
+## L-015 Client and server duplication removed (T-007, TT-002, T-008, TC-011, TC-016 to TC-021)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: The latestRequestGate module is inlined into useSongs and deleted with its unit test; sameEditValue exists once (exported by cache.js); the five queue-reset blocks in cache.js are one resetForResend; the six SetlistView write handlers share runWrite; the three identical localStorage helpers are one deviceStorage(); the client's three name normalizers use tagDefinitionOptions' definitionKey; the redundant feel alias is dropped from the export route and getSongFull (mapSongOut sets it); resolveTagDefinitionSet no longer re-normalizes names; useSync's dirty is now pendingMutations; managedTagDefinitions.js loads through flat functions with the same results and messages. 121 lines added, 228 deleted, plus one 4-line file.
+Why: One piece of logic stood in several places (CL5), a single-call-site helper module broke B2, and one name misled readers (CL1). The owner approved these on 2026-12-15.
+Basis: ACTUAL
+Evidence: Commit "trim: deduplicate client and server helpers (T-007 TT-002 T-008 TC-011 TC-016 to TC-021)"; `npm run test:t11` exit 0 with 158 unit (one orphan test removed), 10 API and 52 E2E tests passed; main counts unchanged at 122/86/0.
+Traces: R-006, R-016, R-044, R-045, R-049, R-051, R-053, R-062, R-066, R-068, R-070, DC-02
+Status: active
+
+## L-016 Two clarity findings applied in part
+
+Date: 2026-12-16
+Stage: trim
+Type: PLAN_CHANGE
+What: TC-017 left the fourth localStorage helper (songLoading.js resolveStorage) because it reports failure kinds and goes with T-001. TC-019 changed only the client's three copies; the server's cleanDefinitionName stays beside normalizeDefinitionName because their errors differ (400 without a code versus 400 INVALID_TAG_INPUT).
+Why: The report's own notes called for these limits; merging would change behavior or touch code T-001 removes.
+Basis: ACTUAL
+Evidence: docs/trim/TRIM-REPORT.md TC-017 ("3 copies if T-001 applies") and TC-019 ("keep the server's two distinct error codes"); db_ext.js cleanDefinitionName versus tagDefinitionNames.js normalizeDefinitionName.
+Traces: L-015, T-001, R-078
+Status: active

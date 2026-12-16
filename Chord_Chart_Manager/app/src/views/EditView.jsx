@@ -14,17 +14,6 @@ const EDITABLE_FIELDS = [
   'release_year', 'beatbuddy_structure', 'chart_source', 'genres', 'vibes',
 ];
 
-function sameEditValue(left, right) {
-  if (Object.is(left, right)) return true;
-  if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
-  if (Array.isArray(left) !== Array.isArray(right)) return false;
-  const leftKeys = Object.keys(left).sort();
-  const rightKeys = Object.keys(right).sort();
-  return leftKeys.length === rightKeys.length
-    && leftKeys.every((key, index) => key === rightKeys[index]
-      && sameEditValue(left[key], right[key]));
-}
-
 function normalizedEditValues(form, tagSets) {
   return {
     ...form,
@@ -158,7 +147,7 @@ export default function EditView({ song, online, onBack, onSaved, onDeleted }) {
       };
       const currentEditableValues = { ...payload, chart_source: form.chart_source };
       const changedFields = EDITABLE_FIELDS.filter(field =>
-        !sameEditValue(currentEditableValues[field], originalEditableValues.current[field]));
+        !cache.sameEditValue(currentEditableValues[field], originalEditableValues.current[field]));
       if (payload.chart_source === originalChartSource.current) delete payload.chart_source;
       const preserveStructured = !Object.hasOwn(payload, 'chart_source');
       const unchangedFlags = {

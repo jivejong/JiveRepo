@@ -47,7 +47,7 @@ async function resolveTagDefinitionSet(client, category, values) {
   const table = categoryTable(category);
   const lookedUp = new Map();
   for (const [key, item] of byKey) {
-    const name = normalizeDefinitionName(item.name, category);
+    const { name } = item;
     const { rows } = await client.query(
       `SELECT id,name FROM ${table}
        WHERE lower(regexp_replace(btrim(name), '[[:space:]]+', ' ', 'g')) = lower($1)
@@ -72,10 +72,7 @@ async function resolveTagDefinitionSet(client, category, values) {
     const row = lockedById.get(lookedUp.get(key).id);
     resolved.set(key, { id: row.id, name: row.name, is_primary: Boolean(item.is_primary) });
   }
-  return values.map(item => {
-    const name = normalizeDefinitionName(item.name, category);
-    return { ...resolved.get(definitionKey(name)), is_primary: Boolean(item.is_primary) };
-  });
+  return values.map(item => ({ ...resolved.get(definitionKey(item.name)), is_primary: Boolean(item.is_primary) }));
 }
 
 module.exports = {

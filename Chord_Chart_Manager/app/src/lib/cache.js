@@ -6,6 +6,7 @@
  * first, the queued tablet mutation is discarded and the server copy wins.
  */
 import { filterSongList } from '../tagMutations';
+import { definitionKey } from './tagDefinitionOptions';
 import { discardSetlistOperations, enqueueSetlistOperation, rebaseSetlistOperations,
   resolveSetlistOperationIds } from '../setlistQueue';
 
@@ -115,6 +116,17 @@ function pendingQueueRequest(meta, callback, deferPersist = false) {
   };
 }
 
+// Give a queued song operation a fresh idempotency key and drop its frozen
+// request and any rejection, so the next sync dispatches a new request.
+function resetForResend(operation) {
+  operation.op_id = makeMutationId();
+  operation.sent = false;
+  delete operation.sent_payload;
+  delete operation.sent_revision;
+  delete operation.rejected_code;
+  delete operation.rejected_category;
+}
+
 function cleanServerSong(song) {
   const { _sync, _operation_replayed, ...clean } = song;
   return clean;
@@ -166,7 +178,7 @@ export async function updateCachedSong(song) {
   return wrap(tx('songs', 'readwrite').put(song));
 }
 
-function sameEditValue(left, right) {
+export function sameEditValue(left, right) {
   if (Object.is(left, right)) return true;
   if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
   if (Array.isArray(left) !== Array.isArray(right)) return false;
@@ -177,14 +189,10 @@ function sameEditValue(left, right) {
       && sameEditValue(left[key], right[key]));
 }
 
-function assignmentKey(value) {
-  return String(value?.name ?? value ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-}
-
 function sameAssignmentValues(left, right, genre = false) {
   if (!Array.isArray(left) || !Array.isArray(right)) return false;
   const project = values => values.map(value => {
-    const key = assignmentKey(value);
+    const key = definitionKey(value?.name ?? value);
     return genre ? `${key}:${value && typeof value === 'object' && value.is_primary === true}` : key;
   }).filter(value => !value.startsWith(':')).sort();
   return sameEditValue(project(left), project(right));
@@ -228,11 +236,7 @@ export async function savePendingSong(song, operationId = null) {
         operation.id = targetId;
         // Keep a dispatched update's identity and frozen payload intact. Its
         // acknowledgement will observe this newer revision and rebase it.
-        if (!operation.sent) {
-          operation.op_id = makeMutationId();
-          delete operation.sent_payload;
-          delete operation.sent_revision;
-        }
+        if (!operation.sent) resetForResend(operation);
       }
       if (operation.rejected_code) {
         const rejectedField = operation.rejected_category === 'Genre' ? 'genres' : 'vibes';
@@ -240,14 +244,7 @@ export async function savePendingSong(song, operationId = null) {
         const rejectedPayload = operation.sent_payload?.[rejectedField];
         const corrected = rejectedPayload !== undefined
           && !sameAssignmentValues(candidate, rejectedPayload, rejectedField === 'genres');
-        if (corrected) {
-          operation.op_id = makeMutationId();
-          operation.sent = false;
-          delete operation.sent_payload;
-          delete operation.sent_revision;
-          delete operation.rejected_code;
-          delete operation.rejected_category;
-        }
+        if (corrected) resetForResend(operation);
       }
       operation.local_revision = (operation.local_revision || 0) + 1;
       meta.put({ key: 'pending_mutations', value: queue, updatedAt: Date.now() });
@@ -600,12 +597,7 @@ export async function markSongValidationRejected(songId, operationId, sentRevisi
         && dispatched !== undefined
         && !sameAssignmentValues(current, dispatched, field === 'genres');
       if (correctedWhileInFlight) {
-        operation.op_id = makeMutationId();
-        operation.sent = false;
-        delete operation.sent_payload;
-        delete operation.sent_revision;
-        delete operation.rejected_code;
-        delete operation.rejected_category;
+        resetForResend(operation);
       } else {
         operation.sent = false;
         operation.rejected_code = code;
@@ -719,10 +711,7 @@ async function acknowledgeSongUpdate(songId, sentRevision, sentOperationId, save
         };
         // The acknowledged UUID now names the dispatched revision's receipt;
         // later local work needs a new idempotency key.
-        operation.op_id = makeMutationId();
-        operation.sent = false;
-        delete operation.sent_payload;
-        delete operation.sent_revision;
+        resetForResend(operation);
         songs.put(current);
       } else {
         songs.put(cleanServerSong(laterServerVersion ? replayLatest : saved));
@@ -784,11 +773,8 @@ async function acknowledgeSongCreate(localId, sentRevision, sentOperationId, sav
         songs.delete(localId);
         songs.put(rebased);
         operation.id = serverId;
-        operation.op_id = makeMutationId();
-        operation.sent = false;
+        resetForResend(operation);
         operation.local_revision = 1;
-        delete operation.sent_payload;
-        delete operation.sent_revision;
       } else {
         if (local) songs.delete(localId);
         songs.put(cleanServerSong(saved));

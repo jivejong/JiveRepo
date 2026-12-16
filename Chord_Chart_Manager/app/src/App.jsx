@@ -25,7 +25,7 @@ import { chartScale, readChartSize, writeChartSize } from './lib/chartDisplay';
 
 export default function App() {
   const online = useOnline();
-  const { syncing, lastSync, dirty, conflicts, syncError, syncNow } = useSync(online);
+  const { syncing, lastSync, pendingMutations, conflicts, syncError, syncNow } = useSync(online);
   const [themePreference, setThemePreference] = useState(readThemePreference);
   const [systemPrefersDark, setSystemPrefersDark] = useState(getSystemPrefersDark);
   const [chartSize, setChartSize] = useState(readChartSize);
@@ -204,7 +204,7 @@ export default function App() {
         online={online}
         syncing={syncing}
         lastSync={lastSync}
-        dirty={dirty}
+        pendingMutations={pendingMutations}
         conflicts={conflicts}
         syncError={syncError}
         onSync={syncNow}

@@ -1,13 +1,14 @@
 import { primaryGenreFromAssignments } from './lib/offlineSongFields.js';
+import { definitionKey, normalizeDefinitionName } from './lib/tagDefinitionOptions.js';
 
 export function normalizeTagNames(values = []) {
   if (!Array.isArray(values)) throw new Error('Tags must be a list');
   const seen = new Set();
   const names = [];
   for (const value of values) {
-    const name = String(value?.name ?? value ?? '').trim().replace(/\s+/g, ' ');
+    const name = normalizeDefinitionName(value?.name ?? value);
     if (!name) continue;
-    const key = name.toLocaleLowerCase();
+    const key = definitionKey(name);
     if (!seen.has(key)) {
       seen.add(key);
       names.push(name);

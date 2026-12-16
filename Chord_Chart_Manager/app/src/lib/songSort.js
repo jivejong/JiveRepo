@@ -1,3 +1,4 @@
+import { deviceStorage } from './deviceStorage.js';
 import { primaryGenreFromAssignments } from './offlineSongFields.js';
 
 export const SONG_SORTS = Object.freeze([
@@ -13,12 +14,8 @@ export const SONG_SORT_STORAGE_KEY = 'ccm-song-sort';
 const VALID_SORTS = new Set(SONG_SORTS.map(item => item.value));
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
-function storage() {
-  try { return globalThis.localStorage; } catch { return null; }
-}
-
 export function readSongSortPreference(target = undefined) {
-  const store = target === undefined ? storage() : target;
+  const store = target === undefined ? deviceStorage() : target;
   try {
     const parsed = JSON.parse(store?.getItem(SONG_SORT_STORAGE_KEY) || 'null');
     if (parsed && VALID_SORTS.has(parsed.key) && (parsed.direction === 'asc' || parsed.direction === 'desc')) {
@@ -31,7 +28,7 @@ export function readSongSortPreference(target = undefined) {
 export function writeSongSortPreference(preference, target = undefined) {
   if (!preference || !VALID_SORTS.has(preference.key)
       || !['asc', 'desc'].includes(preference.direction)) return false;
-  const store = target === undefined ? storage() : target;
+  const store = target === undefined ? deviceStorage() : target;
   try {
     if (!store) return false;
     store.setItem(SONG_SORT_STORAGE_KEY, JSON.stringify(preference));

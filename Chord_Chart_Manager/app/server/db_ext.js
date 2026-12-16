@@ -354,7 +354,6 @@ async function getSongFull(id, queryable = pool) {
   song.genres = g.rows;
   song.genre = (g.rows.find((x) => x.is_primary) || g.rows[0] || {}).name || null;
   song.vibes = v.rows.map((r) => r.name);
-  song.feel = song.vibes[0] || null;
   return mapSongOut(song);
 }
 
