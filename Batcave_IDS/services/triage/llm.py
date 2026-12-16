@@ -212,6 +212,49 @@ def validate(
     return hallucinated_villain, hallucinated_technique_count
 
 
+def _failed_result(
+    *,
+    latency_ms: float,
+    input_tokens: int | None,
+    output_tokens: int | None,
+    prompt_version: str,
+    error: str,
+) -> TriageResult:
+    return TriageResult(
+        parsed=None,
+        parse_failed=True,
+        repaired=False,
+        hallucinated_villain=False,
+        hallucinated_technique_count=0,
+        latency_ms=latency_ms,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        prompt_version=prompt_version,
+        error=error,
+    )
+
+
+def _repair_parse(
+    client: genai.Client,
+    system_prompt: str,
+    user_content: str,
+    raw: str,
+    in_tok: int | None,
+    out_tok: int | None,
+) -> tuple[dict[str, Any] | None, int | None, int | None]:
+    log.info("parse failed, retrying once with a repair instruction")
+    repair_prompt = user_content + "\n\n" + REPAIR_INSTRUCTION + "\n\nPrevious response:\n" + raw
+    try:
+        repair_raw, r_in_tok, r_out_tok = _call(client, system_prompt, repair_prompt)
+    except RuntimeError as exc:
+        log.warning("repair retry itself failed: %s", exc)
+        return None, in_tok, out_tok
+    parsed = _try_parse(repair_raw)
+    if parsed is None:
+        return None, in_tok, out_tok
+    return parsed, (in_tok or 0) + (r_in_tok or 0), (out_tok or 0) + (r_out_tok or 0)
+
+
 def triage_session(
     client: genai.Client,
     system_prompt: str,
@@ -230,12 +273,7 @@ def triage_session(
     try:
         raw, in_tok, out_tok = _call(client, system_prompt, user_content)
     except RuntimeError as exc:
-        return TriageResult(
-            parsed=None,
-            parse_failed=True,
-            repaired=False,
-            hallucinated_villain=False,
-            hallucinated_technique_count=0,
+        return _failed_result(
             latency_ms=(time.monotonic() - t0) * 1000,
             input_tokens=None,
             output_tokens=None,
@@ -246,30 +284,14 @@ def triage_session(
     parsed = _try_parse(raw)
     repaired = False
     if parsed is None:
-        log.info("parse failed, retrying once with a repair instruction")
-        try:
-            repair_raw, r_in_tok, r_out_tok = _call(
-                client,
-                system_prompt,
-                user_content + "\n\n" + REPAIR_INSTRUCTION + "\n\nPrevious response:\n" + raw,
-            )
-            repaired_parsed = _try_parse(repair_raw)
-            if repaired_parsed is not None:
-                parsed, repaired = repaired_parsed, True
-                in_tok = (in_tok or 0) + (r_in_tok or 0)
-                out_tok = (out_tok or 0) + (r_out_tok or 0)
-        except RuntimeError as exc:
-            log.warning("repair retry itself failed: %s", exc)
+        parsed, in_tok, out_tok = _repair_parse(
+            client, system_prompt, user_content, raw, in_tok, out_tok
+        )
+        repaired = parsed is not None
 
     latency_ms = (time.monotonic() - t0) * 1000
-
     if parsed is None:
-        return TriageResult(
-            parsed=None,
-            parse_failed=True,
-            repaired=repaired,
-            hallucinated_villain=False,
-            hallucinated_technique_count=0,
+        return _failed_result(
             latency_ms=latency_ms,
             input_tokens=in_tok,
             output_tokens=out_tok,
