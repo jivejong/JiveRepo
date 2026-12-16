@@ -1,1 +1,10 @@
 docs/kickoff/handoff.md
+.env
+.env.*
+!.env.example
+*.secret.yaml
+secrets/
+kubeconfig
+*.kubeconfig
+__pycache__/
+*.pyc

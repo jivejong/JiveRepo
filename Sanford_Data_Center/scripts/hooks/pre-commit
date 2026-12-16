@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "${SCRIPT_DIR}/../lib/common.sh"
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  log_json "error" "pre-commit" "gitleaks not found in PATH; install gitleaks v8+ before committing"
+  exit 1
+fi
+
+gitleaks git --staged --redact --verbose
