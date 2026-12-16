@@ -39,6 +39,14 @@ def test_makefile_creates_topic_with_three_partitions():
     assert "--partitions 3" in makefile
 
 
+def test_makefile_console_target_sets_stack_overrides():
+    makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "console: export SESSION_GAP_SECONDS = 900" in makefile
+    assert "console: export CONSUMER_FLUSH_INTERVAL_S = 3" in makefile
+    assert "docker compose up -d --no-deps --force-recreate honeypot" in makefile
+    assert "docker compose up -d --no-deps --force-recreate consumer" in makefile
+
+
 def test_env_example_has_no_real_secret():
     env_example = (REPO_ROOT / ".env.example").read_text()
     assert "GEMINI_API_KEY=" in env_example

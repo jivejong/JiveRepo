@@ -55,3 +55,47 @@ models:
               arguments:
                 values: [true, false]
                 quote: false
+
+  - name: mart_killchain_funnel
+    description: >
+      Stage enter and clear counts, mean attempts, dwell, and clear_rate per stage and villain.
+    columns:
+      - name: stage
+        data_tests: [not_null]
+      - name: villain_slug
+        data_tests: [not_null]
+      - name: sessions_entered
+        data_tests: [not_null]
+      - name: sessions_cleared
+        data_tests: [not_null]
+
+  - name: mart_technique_efficacy
+    description: >
+      Observed vs computed success rate per technique and villain over non-detected attempts.
+    columns:
+      - name: technique_id
+        data_tests: [not_null]
+      - name: villain_slug
+        data_tests: [not_null]
+
+  - name: mart_detection_correlation
+    description: >
+      Evidence volume per catalog technique joined via attempt_id.
+    columns:
+      - name: technique_id
+        data_tests: [unique, not_null]
+      - name: left_evidence
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+  - name: mart_remediation
+    description: >
+      Predicted techniques per source joined to ATT&CK mitigations (null when none exist).
+    columns:
+      - name: source
+        data_tests: [not_null]
+      - name: technique_id
+        data_tests: [not_null]

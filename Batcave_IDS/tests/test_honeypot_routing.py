@@ -12,6 +12,7 @@ os.environ["HONEYPOT_DISABLE_KAFKA"] = "true"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from services.honeypot import app as honeypot_app  # noqa: E402
 from services.honeypot.app import (  # noqa: E402
     MAX_BODY_BYTES,
     _parse_sim_delay_ms,
@@ -215,3 +216,19 @@ def test_a_request_body_is_stored_cut_with_its_real_size(client, size):
     assert event["body_bytes"] == size
     # Under the broker's default message limit, whatever size was sent.
     assert len(value) < 1_000_000
+
+
+@pytest.mark.parametrize(
+    ("trust_forwarded_for", "expected_ip"),
+    [(True, "192.0.2.10"), (False, "testclient")],
+    ids=["trusted", "untrusted"],
+)
+def test_forwarded_for_is_trusted_only_when_flag_is_on(
+    client, monkeypatch, trust_forwarded_for, expected_ip
+):
+    producer = _CapturingProducer()
+    client.app.state.producer = producer
+    monkeypatch.setattr(honeypot_app, "TRUST_FORWARDED_FOR", trust_forwarded_for)
+    client.get("/", headers={"X-Forwarded-For": "192.0.2.10, 198.51.100.1"})
+    event = json.loads(producer.messages[-1][1])
+    assert event["source_ip"] == expected_ip

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.7" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.8" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -60,9 +60,11 @@
     <requirement id="R-005" priority="MUST" origin="code" source="FR-005">
       <title>Forwarded-for trust flag, loopback only</title>
       <statement>When HONEYPOT_TRUST_FORWARDED_FOR is 1, true or yes, source_ip MUST be the first X-Forwarded-For entry; otherwise it MUST be the TCP peer address. docker-compose sets the flag to true and MUST publish port 8000 on 127.0.0.1 only, so only local processes can set source_ip.</statement>
-      <verification>Given the flag on and an X-Forwarded-For header, source_ip is its first entry; given the flag off, source_ip is the peer address; docker-compose maps 8000 as 127.0.0.1:8000:8000. A pytest covers each flag value (to build).</verification>
+      <verification>Given HONEYPOT_TRUST_FORWARDED_FOR enabled with X-Forwarded-For: 192.0.2.10, 198.51.100.1, when a request hits the honeypot, then the published event's source_ip is 192.0.2.10; given the flag disabled, then source_ip is the TCP peer address; docker-compose maps 8000 as 127.0.0.1:8000:8000.</verification>
       <evidence kind="code" ref="services/honeypot/app.py:_resolve_source_ip"/>
       <evidence kind="code" ref="docker-compose.yml:81"/>
+      <evidence kind="test" ref="tests/test_honeypot_routing.py:test_forwarded_for_is_trusted_only_when_flag_is_on"/>
+      <evidence kind="test" ref="tests/test_scaffolding.py:test_compose_publishes_ports_on_loopback_only"/>
     </requirement>
 
     <requirement id="R-006" priority="MUST" origin="code" source="FR-006">
@@ -390,19 +392,22 @@
     <requirement id="R-043" priority="MUST" origin="code" source="FR-043">
       <title>Reconciliation mart</title>
       <statement>mart_reconciliation MUST emit 19 ordered metric rows: requests sent, landed (distinct partition/offset), deduped, duplicate copies, quarantined by reason, clean, invalid bodies, null IPs, negative response times (raw and deduped), drifted schema, late arrivals (raw and post-quarantine), attempts vs attempts_made, runs and sessions. `make reconcile` prints it.</statement>
-      <verification>A pytest pins the 19 rows against the committed sample's known counts (to build).</verification>
+      <verification>Given an isolated tmp_path dbt run --select +mart_reconciliation over the committed sample-0.parquet files, when mart_reconciliation is queried, then it returns all 19 ordered rows matching the committed sample's known counts.</verification>
       <evidence kind="code" ref="transform/models/marts/mart_reconciliation.sql"/>
       <evidence kind="code" ref="Makefile (reconcile)"/>
+      <evidence kind="test" ref="tests/test_dbt_reconciliation.py:test_mart_reconciliation_matches_committed_sample"/>
     </requirement>
 
     <requirement id="R-044" priority="MUST" origin="code" source="FR-044">
       <title>Ground-truth analytic marts</title>
       <statement>The project MUST build mart_killchain_funnel (stage × villain enter/clear counts, mean attempts, dwell, clear_rate), mart_technique_efficacy (technique × villain observed vs computed rate over non-detected attempts), mart_detection_correlation (evidence volume per technique via attempt_id, plus left_evidence) and mart_remediation (predicted techniques joined to the mitigations seed, keeping null mitigations).</statement>
-      <verification>dbt schema tests assert the key uniqueness and the rate bounds of the funnel, efficacy and remediation marts (to build).</verification>
+      <verification>Given dbt test, schema and singular tests assert non-null keys, composite key uniqueness, and rate bounds on mart_killchain_funnel, mart_technique_efficacy, mart_detection_correlation, and mart_remediation.</verification>
       <evidence kind="code" ref="transform/models/marts/mart_killchain_funnel.sql"/>
       <evidence kind="code" ref="transform/models/marts/mart_technique_efficacy.sql"/>
       <evidence kind="code" ref="transform/models/marts/mart_detection_correlation.sql"/>
       <evidence kind="code" ref="transform/models/marts/mart_remediation.sql"/>
+      <evidence kind="test" ref="transform/models/marts/schema.yml"/>
+      <evidence kind="test" ref="transform/tests/assert_analytic_mart_bounds.sql"/>
     </requirement>
 
     <requirement id="R-045" priority="MUST" origin="code" source="FR-045">
@@ -573,9 +578,10 @@
     <requirement id="R-063" priority="MUST" origin="code" source="FR-063">
       <title>Console stack overrides</title>
       <statement>`make console` MUST recreate the honeypot with SESSION_GAP_SECONDS=900 and the consumer with CONSUMER_FLUSH_INTERVAL_S=3, then start the backend on 127.0.0.1:8090.</statement>
-      <verification>A scaffolding test asserts the Makefile console target sets both overrides (to build).</verification>
+      <verification>Given Makefile, a scaffolding pytest asserts the console target exports SESSION_GAP_SECONDS = 900 and CONSUMER_FLUSH_INTERVAL_S = 3 and recreates both honeypot and consumer.</verification>
       <evidence kind="code" ref="Makefile:60-63"/>
       <evidence kind="code" ref="services/console/__main__.py"/>
+      <evidence kind="test" ref="tests/test_scaffolding.py:test_makefile_console_target_sets_stack_overrides"/>
     </requirement>
 
     <!-- Tooling and operations -->
@@ -926,10 +932,6 @@
 
   <execution_directives>
     <to_build>
-      <ref id="R-005"/>
-      <ref id="R-043"/>
-      <ref id="R-044"/>
-      <ref id="R-063"/>
       <ref id="R-076"/>
       <ref id="R-077"/>
       <ref id="R-078"/>
@@ -977,6 +979,7 @@
     <entry date="2026-12-15">Follow-up v1.5 (FU-013): R-068 now requires pathology-check to list all twelve pathology counts even at zero and fail when any pathology is absent.</entry>
     <entry date="2026-12-15">Follow-up v1.6 (FU-014): tightened R-047 verification and added observable tests for run_triage (baseline-only and keyed LLM paths).</entry>
     <entry date="2026-12-15">Follow-up v1.7 (FU-015): specified and tested visible LLM failure reasons in R-047 (run_triage status line) and R-059 (finale ready fallback reason).</entry>
+    <entry date="2026-12-15">Follow-up v1.8 (FU-017): added T2 acceptance tests for R-005, R-043, R-044, and R-063 and removed them from to_build.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
