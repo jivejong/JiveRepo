@@ -222,3 +222,27 @@ Basis: ACTUAL
 Evidence: `grep -n "invalidationStorage\|makeStorage" app/test/unit/songLoading.test.js` returns 7 lines; songLoading.js no longer reads the option.
 Traces: L-017
 Status: open
+
+## L-019 Tests that tested the wrong thing removed (TT-003, TT-004, TT-006)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: Deleted the three vite-bridge string tests (parserBridge.test.js), the pytest that asserts removed provider names are absent from enrich_songs, and the two E2E tests of the offline-setlists fixture's own teardown. 185 test lines removed; six tests in all (three unit, two E2E, one pytest).
+Why: The bridge tests assert a regex helper's output, not that the browser runs the server's parser (B10), and the build already throws on a header mismatch. The provider test reads source text, not behavior, and R-108 is covered by the single-Gemini-call test. The teardown tests test the test fixture and name no requirement (B11).
+Basis: ACTUAL
+Evidence: Commit "trim: remove tests that tested internals or the fixture (TT-003 TT-004 TT-006)"; `npm run test:t11` exit 0 with 145 unit, 10 API and 50 E2E tests passed; pytest 176 passed on a scratch database that was dropped; main counts unchanged at 122/86/0.
+Traces: R-033, R-108, R-124
+Status: active
+
+## L-020 Offline-setlists fixture has options only the removed tests used
+
+Date: 2026-12-16
+Stage: trim
+Type: PROPOSAL
+What: In test/e2e/offline-setlists.spec.js the fixture still defines setExportTestIdentity (line 23, no caller) and reads fixture.settleBudgetMs (line 123, nothing sets it now), and the pull-id plumbing (requirePullAfterCreate, targetPullId) may now serve only the default path. The vite.config.js export of bridgeSharedParserSource is also used only inside that file now.
+Why: Trimming the fixture is outside the approved findings (TE6).
+Basis: ACTUAL
+Evidence: `grep -n "settleBudgetMs\|setExportTestIdentity" app/test/e2e/offline-setlists.spec.js` finds only the definition and the one read; `grep -rn bridgeSharedParserSource app` finds only vite.config.js.
+Traces: L-019
+Status: open

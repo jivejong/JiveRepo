@@ -114,14 +114,6 @@ def test_a_song_with_every_gap_needs_one_gemini_call_and_no_other_provider() -> 
         "release_year", "original_key", "bpm", "genres", "vibes"]
 
 
-# FR-103
-def test_no_musicbrainz_or_acousticbrainz_code_remains() -> None:
-    for name in ("choose_recording", "acousticbrainz_values", "MUSICBRAINZ", "ACOUSTICBRAINZ", "MB_URL"):
-        assert not hasattr(enrich_songs, name), name
-    for name in ("musicbrainz_contact", "mb_min_score"):
-        assert name not in enrich_songs.Settings.__dataclass_fields__, name
-
-
 # FR-092 FR-115
 def test_a_complete_song_makes_no_requests() -> None:
     clock = FakeClock()
