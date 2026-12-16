@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.0" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.1" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -1046,6 +1046,20 @@
       <verification>Given docker-compose.prod.yml, its header names no cloud provider and its service settings match the previous version.</verification>
       <evidence kind="code" ref="app/docker-compose.prod.yml:1"/>
     </requirement>
+    <requirement id="R-127" priority="MUST" origin="chat" source="user_decision:trim-review-TT-007">
+      <title>Text and focus contrast</title>
+      <statement>Text in the Light and Dark themes MUST meet a 4.5:1 contrast ratio against its effective background, and focus outlines MUST meet 3:1.</statement>
+      <verification>In both themes, chart text, chord symbols, the top-bar title, form inputs, the offline banner, danger text and malformed-anchor warnings measure at least 4.5:1 against their effective surfaces, and the focus outline measures at least 3:1.</verification>
+      <evidence kind="code" ref="app/src/index.css theme tokens"/>
+      <evidence kind="test" ref="app/test/e2e/theme.spec.js (danger text meets contrast on effective surfaces in Light and Dark; malformed-anchor warnings remain visible and themed in Light and Dark)"/>
+      <evidence kind="test" ref="app/test/colorContrast.js"/>
+    </requirement>
+    <requirement id="R-128" priority="MUST" origin="chat" source="user_decision:trim-review-U-4">
+      <title>Existing artist spelling is kept</title>
+      <statement>Saving a song MUST keep an existing artist's spelling: an artist name that matches an existing artist ignoring case MUST resolve to that artist row without renaming it.</statement>
+      <verification>Given an existing artist "Foo Fighters" and a song saved with the artist "foo fighters", the song links to the existing artist row and the artist's name stays "Foo Fighters" for every song of that artist.</verification>
+      <evidence kind="code" ref="app/server/db_ext.js:121-130 getOrCreate"/>
+    </requirement>
   </requirements>
   <data_contracts>
     <contract id="DC-01" external="false">
@@ -1073,9 +1087,8 @@
       <evidence kind="code" ref="pipeline/load_songs.py:146-163"/>
     </contract>
     <contract id="DC-05" external="false">
-      Device storage, persisted across app updates. IndexedDB chart-manager version 1: stores songs (key id; indexes title, artist, genre), setlists (key id), meta (key key). Meta keys: pending_mutations, last_synced, last_sync_conflicts, facets, song_id_redirects, setlist_id_redirects, entry_id_redirects, managed_tag_definitions. Queue entries: song {entity, id, op_id, local_revision, sent?, sent_payload?, sent_revision?, rejected_code?, rejected_category?}; setlist {entity, setlist_id, type, payload, base_updated_at, op_id, local_revision, sent?}. Local records carry _sync, _pending, _local, _deleted. localStorage: ccm-theme-preference, ccm-chart-size, ccm-song-sort, ccm-invalidated-song:{id}. BroadcastChannel ccm-cache-change; Web Lock ccm-offline-sync. Conflict notices stay in last_sync_conflicts until dismissed (R-071).
+      Device storage, persisted across app updates. IndexedDB chart-manager version 1: stores songs (key id; indexes title, artist, genre), setlists (key id), meta (key key). Meta keys: pending_mutations, last_synced, last_sync_conflicts, facets, song_id_redirects, setlist_id_redirects, entry_id_redirects, managed_tag_definitions. Queue entries: song {entity, id, op_id, local_revision, sent?, sent_payload?, sent_revision?, rejected_code?, rejected_category?}; setlist {entity, setlist_id, type, payload, base_updated_at, op_id, local_revision, sent?}. Local records carry _sync, _pending, _local, _deleted. localStorage: ccm-theme-preference, ccm-chart-size, ccm-song-sort. BroadcastChannel ccm-cache-change; Web Lock ccm-offline-sync. Conflict notices stay in last_sync_conflicts until dismissed (R-071).
       <evidence kind="code" ref="app/src/lib/cache.js:12-57,111-121,229,452"/>
-      <evidence kind="code" ref="app/src/lib/songLoading.js:2"/>
       <evidence kind="code" ref="app/src/lib/songSort.js:12"/>
     </contract>
     <contract id="DC-06" external="false">
@@ -1195,7 +1208,7 @@
     <component class="required" requirement="R-002" ref="app/src/tagMutations.js">Local filtering, tag normalization, pending projections<evidence>hooks.js:9, cache.js:8, EditView.jsx:6</evidence></component>
     <component class="dead" requirement="none" ref="app/src/tagMutations.js:84-85 legacy tags filter; app/src/lib/cache.js:1110 query and tags params">Legacy name-list filter path<evidence>Only caller HomeView.jsx:14-17 passes q and tag_filters; no caller passes tags or query</evidence></component>
     <component class="required" requirement="R-072" ref="app/src/lib/offlineSongFields.js">Offline created_at and primary-Genre projection<evidence>EditView.jsx:7, songSort.js:1</evidence></component>
-    <component class="incidental" requirement="R-068" ref="app/src/lib/songLoading.js">Cache-first chart loading with conditional cache writes and localStorage invalidation markers<evidence>hooks.js:138 useSong; unit/songLoading.test.js (40-plus FR-066 cases)</evidence></component>
+    <component class="incidental" requirement="R-068" ref="app/src/lib/songLoading.js">Cache-first chart loading with conditional cache writes (the localStorage invalidation markers are removed, DEC-20)<evidence>hooks.js:138 useSong; unit/songLoading.test.js</evidence></component>
     <component class="incidental" requirement="R-068" ref="app/src/lib/latestRequestGate.js">Stale async result guard<evidence>Single caller hooks.js useSongs</evidence></component>
     <component class="dead" requirement="none" ref="app/src/hooks.js:176-189 useSong refresh">Refresh callback returned by useSong<evidence>Only consumer ChartView.jsx:35 destructures song, loading, loadError, setSong; docs/FOUND_BUGS.md #12 notes it unused</evidence></component>
     <component class="required" requirement="R-043" ref="app/src/lib/autoScroll.js">Auto-scroll controller<evidence>ChartView.jsx:12-13; unit/autoScroll.test.js</evidence></component>
@@ -1253,9 +1266,10 @@
     <decision id="DEC-17" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="R-095, R-089, FR-095, FR-089">Audit X-07, X-09, X-18: README says no update mode, batch_parse.py docstring says cover-page Genre only, README says the image installs requirements.txt; code behavior kept, docs to be corrected under R-125.</decision>
     <decision id="DEC-18" bucket="DIRECT_CONFLICT" choice="KEEP CODE" refs="R-125, R-126">Audit X-10 to X-13, X-16, X-17: LAN-IP advice removed (DEC-13), stale handoff and duplicate READMEs (R-125), REFACTOR_REPORT open-bug list, prod compose label (R-126).</decision>
     <decision id="DEC-19" bucket="MISSING_IN_CODE" choice="Every chart from a document" refs="R-118">Accuracy check for the four import cases: every chart from each loaded document is hand-checked.</decision>
+    <decision id="DEC-20" bucket="UNDOCUMENTED_IN_CODE" choice="Owner answers to the 2026-12-15 trim review" refs="DC-05, R-127, R-128">Drop the localStorage invalidation marker ccm-invalidated-song:{id} from DC-05 (U-1); promote the contrast tests to MUST R-127 (TT-007); keep an existing artist's spelling on save, R-128 (U-4).</decision>
   </decisions>
   <execution_directives>
-    <to_build><ref id="R-024"/><ref id="R-049"/><ref id="R-063"/><ref id="R-071"/><ref id="R-077"/><ref id="R-091"/><ref id="R-107"/><ref id="R-110"/><ref id="R-118"/><ref id="R-119"/><ref id="R-120"/><ref id="R-121"/><ref id="R-124"/><ref id="R-125"/><ref id="R-126"/></to_build>
+    <to_build><ref id="R-024"/><ref id="R-049"/><ref id="R-063"/><ref id="R-071"/><ref id="R-077"/><ref id="R-091"/><ref id="R-107"/><ref id="R-110"/><ref id="R-118"/><ref id="R-119"/><ref id="R-120"/><ref id="R-121"/><ref id="R-124"/><ref id="R-125"/><ref id="R-126"/><ref id="R-128"/></to_build>
     <to_delete>
       <item ref="app/public/manifest.json" evidence="No reference in index.html, vite.config.js, src or test; VitePWA generates the served manifest">Unused static manifest</item>
       <item ref="app/src/views/SettingsView.jsx:172-185" evidence="Serves only the unused VITE_API_URL override; contradicts README.md:752-768">Settings Server panel advising a LAN-IP VITE_API_URL</item>
@@ -1264,10 +1278,11 @@
       <item ref="app/src/tagMutations.js:84-85; app/src/lib/cache.js:1110" evidence="No caller passes tags or query">Legacy tags and query filter parameters</item>
       <item ref="app/src/components/TagPanel.jsx:24" evidence="No data source emits Tempo or Vibe categories">TagPanel Tempo and Vibe sort keys</item>
     </to_delete>
-    <invariants_to_preserve><ref id="R-001"/><ref id="R-002"/><ref id="R-003"/><ref id="R-004"/><ref id="R-005"/><ref id="R-006"/><ref id="R-007"/><ref id="R-008"/><ref id="R-009"/><ref id="R-010"/><ref id="R-011"/><ref id="R-012"/><ref id="R-013"/><ref id="R-014"/><ref id="R-015"/><ref id="R-016"/><ref id="R-017"/><ref id="R-018"/><ref id="R-019"/><ref id="R-020"/><ref id="R-021"/><ref id="R-022"/><ref id="R-023"/><ref id="R-025"/><ref id="R-026"/><ref id="R-027"/><ref id="R-028"/><ref id="R-029"/><ref id="R-030"/><ref id="R-031"/><ref id="R-032"/><ref id="R-033"/><ref id="R-034"/><ref id="R-035"/><ref id="R-036"/><ref id="R-037"/><ref id="R-038"/><ref id="R-039"/><ref id="R-040"/><ref id="R-041"/><ref id="R-042"/><ref id="R-043"/><ref id="R-044"/><ref id="R-045"/><ref id="R-046"/><ref id="R-047"/><ref id="R-048"/><ref id="R-050"/><ref id="R-051"/><ref id="R-052"/><ref id="R-053"/><ref id="R-054"/><ref id="R-055"/><ref id="R-056"/><ref id="R-057"/><ref id="R-058"/><ref id="R-059"/><ref id="R-060"/><ref id="R-061"/><ref id="R-062"/><ref id="R-064"/><ref id="R-065"/><ref id="R-066"/><ref id="R-067"/><ref id="R-068"/><ref id="R-069"/><ref id="R-070"/><ref id="R-072"/><ref id="R-073"/><ref id="R-074"/><ref id="R-075"/><ref id="R-076"/><ref id="R-078"/><ref id="R-079"/><ref id="R-080"/><ref id="R-081"/><ref id="R-082"/><ref id="R-083"/><ref id="R-084"/><ref id="R-085"/><ref id="R-086"/><ref id="R-087"/><ref id="R-088"/><ref id="R-089"/><ref id="R-090"/><ref id="R-092"/><ref id="R-093"/><ref id="R-094"/><ref id="R-095"/><ref id="R-096"/><ref id="R-097"/><ref id="R-098"/><ref id="R-099"/><ref id="R-100"/><ref id="R-101"/><ref id="R-102"/><ref id="R-103"/><ref id="R-104"/><ref id="R-105"/><ref id="R-106"/><ref id="R-108"/><ref id="R-109"/><ref id="R-111"/><ref id="R-112"/><ref id="R-113"/><ref id="R-114"/><ref id="R-115"/><ref id="R-116"/><ref id="R-117"/><ref id="R-122"/><ref id="R-123"/><ref id="DC-01"/><ref id="DC-02"/><ref id="DC-03"/><ref id="DC-04"/><ref id="DC-05"/><ref id="DC-06"/><ref id="DC-07"/><ref id="DC-08"/><ref id="DC-09"/><ref id="DC-10"/><ref id="DC-11"/><ref id="DC-12"/><ref id="DC-13"/></invariants_to_preserve>
+    <invariants_to_preserve><ref id="R-001"/><ref id="R-002"/><ref id="R-003"/><ref id="R-004"/><ref id="R-005"/><ref id="R-006"/><ref id="R-007"/><ref id="R-008"/><ref id="R-009"/><ref id="R-010"/><ref id="R-011"/><ref id="R-012"/><ref id="R-013"/><ref id="R-014"/><ref id="R-015"/><ref id="R-016"/><ref id="R-017"/><ref id="R-018"/><ref id="R-019"/><ref id="R-020"/><ref id="R-021"/><ref id="R-022"/><ref id="R-023"/><ref id="R-025"/><ref id="R-026"/><ref id="R-027"/><ref id="R-028"/><ref id="R-029"/><ref id="R-030"/><ref id="R-031"/><ref id="R-032"/><ref id="R-033"/><ref id="R-034"/><ref id="R-035"/><ref id="R-036"/><ref id="R-037"/><ref id="R-038"/><ref id="R-039"/><ref id="R-040"/><ref id="R-041"/><ref id="R-042"/><ref id="R-043"/><ref id="R-044"/><ref id="R-045"/><ref id="R-046"/><ref id="R-047"/><ref id="R-048"/><ref id="R-050"/><ref id="R-051"/><ref id="R-052"/><ref id="R-053"/><ref id="R-054"/><ref id="R-055"/><ref id="R-056"/><ref id="R-057"/><ref id="R-058"/><ref id="R-059"/><ref id="R-060"/><ref id="R-061"/><ref id="R-062"/><ref id="R-064"/><ref id="R-065"/><ref id="R-066"/><ref id="R-067"/><ref id="R-068"/><ref id="R-069"/><ref id="R-070"/><ref id="R-072"/><ref id="R-073"/><ref id="R-074"/><ref id="R-075"/><ref id="R-076"/><ref id="R-078"/><ref id="R-079"/><ref id="R-080"/><ref id="R-081"/><ref id="R-082"/><ref id="R-083"/><ref id="R-084"/><ref id="R-085"/><ref id="R-086"/><ref id="R-087"/><ref id="R-088"/><ref id="R-089"/><ref id="R-090"/><ref id="R-092"/><ref id="R-093"/><ref id="R-094"/><ref id="R-095"/><ref id="R-096"/><ref id="R-097"/><ref id="R-098"/><ref id="R-099"/><ref id="R-100"/><ref id="R-101"/><ref id="R-102"/><ref id="R-103"/><ref id="R-104"/><ref id="R-105"/><ref id="R-106"/><ref id="R-108"/><ref id="R-109"/><ref id="R-111"/><ref id="R-112"/><ref id="R-113"/><ref id="R-114"/><ref id="R-115"/><ref id="R-116"/><ref id="R-117"/><ref id="R-122"/><ref id="R-123"/><ref id="R-127"/><ref id="DC-01"/><ref id="DC-02"/><ref id="DC-03"/><ref id="DC-04"/><ref id="DC-05"/><ref id="DC-06"/><ref id="DC-07"/><ref id="DC-08"/><ref id="DC-09"/><ref id="DC-10"/><ref id="DC-11"/><ref id="DC-12"/><ref id="DC-13"/></invariants_to_preserve>
   </execution_directives>
   <change_log>
     <entry date="2026-12-14" version="1.0">Reconciled from docs/KICKOFF/SPEC.audit.md (no chat spec), owner decisions DEC-1 to DEC-13, and OPEN_QUESTIONS Q31-Q49. Supersedes docs/v1/REQUIREMENTS.md.</entry>
+    <entry date="2026-12-15" version="1.1">Trim review owner decisions (DEC-20): DC-05 no longer lists the localStorage key ccm-invalidated-song:{id}; added R-127 (MUST, text and focus contrast) and R-128 (MUST, existing artist spelling kept on save, to build). Requirements: 128 (106 MUST, 22 SHOULD).</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

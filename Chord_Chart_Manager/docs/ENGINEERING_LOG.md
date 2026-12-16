@@ -42,3 +42,15 @@ Basis: ACTUAL
 Evidence: Commit "trim: fix T11 harness expectation for migration 0005"; `npm run test:t11` exit 0 with 159 unit, 9 API and 52 E2E tests passed; pytest 177 passed; docs/trim/BASELINE.md.
 Traces: R-124, R-082
 Status: active
+
+## L-004 SPEC bumped to 1.1 for the trim decisions
+
+Date: 2026-12-15
+Stage: trim
+Type: PLAN_CHANGE
+What: docs/KICKOFF/SPEC.md moved from 1.0 to 1.1. DC-05 no longer lists the localStorage key ccm-invalidated-song:{id}; R-127 (text and focus contrast) and R-128 (existing artist spelling kept on save) were added, with DEC-20 and a change_log entry.
+Why: T-001 removes the invalidation marker, so the device-storage contract had to change first; the contrast tests and the artist rule are deliberate behavior the SPEC lacked.
+Basis: ACTUAL
+Evidence: Commit "trim: SPEC 1.1 for the trim review decisions"; the SPEC parses as XML with 128 requirements (106 MUST, 22 SHOULD) and no unresolved execution_directives refs.
+Traces: L-001, DC-05, R-068, R-127, R-128
+Status: active
