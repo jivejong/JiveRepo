@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.1" project="Fred Sanford Memorial Data Center">
+<requirements_spec source="user_chat" version="0.2" project="Fred Sanford Memorial Data Center">
 <goal>
 <idea>Build the Fred Sanford Memorial Data Center—a local mini cloud on recycled hardware to host portfolio apps and serve as a bare-metal platform engineering and FinOps learning lab.</idea>
 <problem>The user needs a self-hosted lab to deploy polyglot portfolio applications and teach his 16-year-old son cloud and FinOps fundamentals from bare metal without recurring cloud hosting bills.</problem>
@@ -130,7 +130,7 @@
 <title>Compute Memory Ceiling</title>
 <statement>The platform SHOULD prevent total scheduled memory requests on the compute node from exceeding 30GB.</statement>
 <verification>
-<criterion>Given scheduled workloads currently request 13GB of memory, when a new workload requesting 2GB is submitted, then it is rejected or held unscheduled rather than exceeding 30GB.</criterion>
+<criterion>Given scheduled workloads currently request 29GB of memory, when a new workload requesting 2GB is submitted, then it is rejected or held unscheduled rather than exceeding 30GB.</criterion>
 <criterion>Given total scheduled memory requests are below 30GB, when a workload fitting within the remaining headroom is submitted, then it is scheduled normally.</criterion>
 </verification>
 </requirement>
@@ -175,6 +175,7 @@
 </open_questions>
 <change_log>
 <entry version="0.1" date="2026-11-30" r_ids="R-001,R-002,R-003,R-004,R-005,R-006,R-007,R-008,R-009,R-010,R-011,R-012,R-013,R-014,R-015">Initial requirements specification from HANDOFF.md; R-002 withdrawn and deferred to later by user.</entry>
+<entry version="0.2" date="2026-12-16" r_ids="R-015">Updated compute memory ceiling from 14GB to 30GB for 32GB Mid-Tower RAM.</entry>.
 </change_log>
 <gate_report stage="requirements_chat" date="2026-11-30">
 <check n="1" result="pass">All packet Must items (F-01 through F-06) map to R-001 through R-009 (R-002 withdrawn to later per user).</check>
