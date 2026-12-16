@@ -292,7 +292,7 @@ Why: Line numbers drift with every code change, while symbol refs stay valid.
 Basis: ACTUAL
 Evidence: SPEC.md R-019 evidence cites HeroRoster.razor:72,146, which no longer hold the placeholder after TC-011 (1b90361).
 Traces: R-019, L-022
-Status: open
+Status: accepted
 
 ## L-025 Pin integration test packages to versions without NU1903
 
@@ -400,4 +400,28 @@ Why: The search button only mattered as the way back from the checklist, and the
 Basis: ACTUAL
 Evidence: R013, R015 and R017 bUnit tests; dotnet test -c Release 54 passed, 0 failed; screenshots of Step 1 with 1, 2 and 4 heroes at 1600px.
 Traces: R-013, R-015, R-017, L-032
+Status: active
+
+## L-034 Close already-satisfied follow-up hygiene items (FU-001, FU-002)
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Closed FU-001 (DC-04 and DEC-4 atomic-swap drift note) and FU-002 (R-015 Step 1 4-hero cap test gap) as already satisfied at HEAD.
+Why: Both open items from docs/CLOSE-OUT.md were resolved after close-out by L-031 (5de7f7e) and L-033 (2132683).
+Basis: ACTUAL
+Evidence: SPEC.md v1.3 DC-04/DEC-4 (L-031); NeighborhoodAndHeroPagesTests.cs R015_DeployDetails_Displays13BioFieldsAndNavigatesToCompare (L-033); user approval on 2026-12-15.
+Traces: R-007, R-015, L-031, L-033
+Status: active
+
+## L-035 SPEC 1.5: resolve drift, replace line-number refs, and promote behaviors (FU-004..FU-010)
+
+Date: 2026-12-15
+Stage: design
+Type: PLAN_CHANGE
+What: Bumped SPEC.md from 1.4 to 1.5: updated the project-count constraint to 7, added CrimeStats to components, moved built R-007/R-008/R-009/R-016/R-017 from to_build to invariants_to_preserve, replaced all 101 line-number refs with File:Symbol or file/section refs (accepting L-024), and promoted upward repo-root resolution (R-009/R-010), the zero-scoreable-categories empty state (R-016), and the Start New Analysis link (R-017).
+Why: Reconciled SPEC.md with shipped code and resolved all approved spec follow-up items in one doc reconciliation batch.
+Basis: ACTUAL
+Evidence: SPEC.md v1.4 -> v1.5 change_log; docs/followup/FOLLOWUP-PLAN.md; user approval on 2026-12-15 ("We will stay in the main branch. Let's do all the document reconciliation in the first batch in one commit").
+Traces: R-007, R-008, R-009, R-010, R-016, R-017, R-019, L-024, L-026, L-032
 Status: active
