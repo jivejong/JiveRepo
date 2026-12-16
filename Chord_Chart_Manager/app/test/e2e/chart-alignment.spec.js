@@ -200,54 +200,6 @@ async function expectChordRowsAboveLyrics(page, previousRevisions = null) {
   return third;
 }
 
-test('FR-027 Bye Bye Love pipe groups occupy a dedicated row above lyrics', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/');
-  await page.evaluate(async () => { await document.fonts.ready; });
-  const search = page.getByPlaceholder(/Search songs, artists/);
-  await search.fill('Bye Bye Love');
-  await page.getByText('Bye Bye Love', { exact: true }).click();
-  await expect(page.locator('.chart-body')).toBeVisible();
-  await expect(page.locator('.chart-spacer')).toHaveCount(2);
-  expect(await page.locator('.chart-spacer').evaluateAll(nodes =>
-    nodes.every(node => node.getBoundingClientRect().height > 0))).toBeTruthy();
-  await expectChordRowsAboveLyrics(page);
-
-  let revisions = await chordRowRevisions(page);
-  await page.getByRole('button', { name: 'Up half step' }).click();
-  await expectChordRowsAboveLyrics(page, revisions);
-  revisions = await chordRowRevisions(page);
-  await page.evaluate(() => {
-    document.body.style.zoom = '100%';
-    window.dispatchEvent(new Event('resize'));
-  });
-  await expectChordRowsAboveLyrics(page, revisions);
-  revisions = await chordRowRevisions(page);
-  await page.evaluate(() => {
-    document.body.style.zoom = '125%';
-    window.dispatchEvent(new Event('resize'));
-  });
-  await expectChordRowsAboveLyrics(page, revisions);
-
-  revisions = await chordRowRevisions(page);
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await expectChordRowsAboveLyrics(page, revisions);
-  revisions = await chordRowRevisions(page);
-  await page.getByRole('button', { name: 'Up half step' }).click();
-  await expectChordRowsAboveLyrics(page, revisions);
-  revisions = await chordRowRevisions(page);
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty('--font-chord', 'Arial, sans-serif');
-    document.fonts.dispatchEvent(new Event('loadingdone'));
-  });
-  await expectChordRowsAboveLyrics(page, revisions);
-  revisions = await chordRowRevisions(page);
-  await page.evaluate(() => {
-    document.documentElement.style.removeProperty('--font-chord');
-    document.fonts.dispatchEvent(new Event('loadingdone'));
-  });
-  await expectChordRowsAboveLyrics(page, revisions);
-});
 test('FR-021 FR-024 FR-027 FR-031 chart anchors and colliding labels stay visible through unchanged, edited and offline saves', async ({ page, request, context }) => {
   const suffix = crypto.randomUUID();
   const title = `T13a invented alignment ${suffix}`;

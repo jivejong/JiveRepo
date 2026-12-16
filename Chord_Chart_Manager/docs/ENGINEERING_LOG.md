@@ -270,3 +270,27 @@ Basis: ACTUAL
 Evidence: `grep -rn "ccm:test-sync-pull-applied\|__t10_test_pull_id\|__CCM_TEST_OBSERVE_SYNC_PULL" app/src app/test` finds cache.js and offlineSync.test.js only.
 Traces: L-001, L-021
 Status: open
+
+## L-023 Tests for SHOULD requirements removed under tier T1 (TT-008 to TT-012)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: Deleted song-sorting.spec.js and songSort.test.js (R-006), artist-autocomplete.spec.js and artistAutocomplete.test.js (R-020), chart-display-size.spec.js and chartDisplay.test.js (R-045); the pipe-group test in chart-alignment.spec.js (R-028); the cached-unassigned-options test in tagMutations.test.js (R-010) and its unused buildCachedTagOptions import; the five theme-preference unit tests in theme.test.js (R-044). In theme.spec.js the three R-044 tests (System follows the device, invalid stored value, theme tokens on setlist and edit views) were replaced by one test that keeps only their contrast assertions in both themes: focus outline at 3:1, and chart lyric, chord symbol, pipe separator, offline banner, top-bar title and form input at 4.5:1. The danger-text and malformed-anchor tests stay as they were. 970 test lines removed and 28 added; 20 unit tests and 6 E2E tests fewer. The source files (songSort.js, artistAutocomplete.js, chartDisplay.js, theme.js) are unchanged.
+Why: All five requirements are SHOULD and T1 tests MUST acceptance criteria only (TE1). The owner approved TT-008 to TT-012 with TT-010 narrowed so the contrast assertions stay for R-127. TT-012 also listed the malformed-anchor test (R-032); it stays because R-127 names malformed-anchor warnings, so only its pipe-group and cached-options parts were dropped. The sort tests that mention offline-created songs do not carry R-072: that MUST is tested at offlineSync.test.js:383-392, which still runs sortSongs.
+Basis: ACTUAL
+Evidence: `npm run test:t11` exit 0 with 125 unit, 10 API and 44 E2E tests passed; the harness confirmed ccm_test dropped and main counts unchanged at 122/86/0. The new contrast test passed in 2.7 s alongside the two kept R-127 tests. No mutation run was made against the rewritten contrast test.
+Traces: R-006, R-010, R-020, R-028, R-032, R-044, R-045, R-072, R-127, L-019
+Status: active
+
+## L-024 SPEC test evidence now points at removed tests and moved lines
+
+Date: 2026-12-16
+Stage: trim
+Type: PROPOSAL
+What: Five kind="test" evidence lines in docs/KICKOFF/SPEC.md name files or tests that no longer exist: R-006 (song-sorting.spec.js:4), R-020 (artist-autocomplete.spec.js:4), R-028 (chart-alignment.spec.js:203), R-044 (theme.spec.js:121) and R-045 (chart-display-size.spec.js:5). Two more line numbers moved: chart-alignment.spec.js:251 and :752 (now :203 and :704; SPEC lines 233, 281, 265, 508) and tagMutations.test.js:61 (now :50; SPEC line 49). Remove the five lines and refresh the moved ones, or leave the SPEC alone until close-out.
+Why: The SPEC is the source of truth and editing its evidence is a SPEC change, which needs the owner (and a version bump). The SHOULD requirements themselves are unchanged and still kept (DEC-6, DEC-7).
+Basis: ACTUAL
+Evidence: `grep -n 'kind="test"' docs/KICKOFF/SPEC.md` lines 67, 186, 249, 388, 396; current positions from `grep -n "^test(" app/test/e2e/chart-alignment.spec.js`.
+Traces: L-019, L-023
+Status: open

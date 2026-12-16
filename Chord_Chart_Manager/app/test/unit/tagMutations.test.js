@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCachedTagOptions, eraForYear, matchesSongTagFilters, normalizeSongTags, normalizeTagNames } from '../../src/tagMutations.js';
+import { eraForYear, matchesSongTagFilters, normalizeSongTags, normalizeTagNames } from '../../src/tagMutations.js';
 import { editablePayload } from '../../src/lib/cache.js';
 
 describe('tag editing data', () => {
@@ -45,17 +45,6 @@ describe('tag editing data', () => {
     const createPayload = editablePayload({ genres: [], vibes: [],
       _sync: { operation: 'create', genres_unchanged: true, vibes_unchanged: true } });
     expect(createPayload).toMatchObject({ genres: [], vibes: [] });
-  });
-
-  it('FR-002 FR-056 keeps cached unassigned category values available and adds offline values from songs', () => {
-    const options = buildCachedTagOptions([
-      { genres: [{ name: 'New Genre', is_primary: true }], vibes: ['Offline Vibe'], release_year: 2003 },
-    ], { genres: ['Existing Genre'], vibes: ['Existing Vibe'], eras: ['1970s'] });
-    expect(options).toContainEqual(expect.objectContaining({ name: 'Existing Genre', category: 'Genre', song_count: 0 }));
-    expect(options).toContainEqual(expect.objectContaining({ name: 'Existing Vibe', category: 'Feel', song_count: 0 }));
-    expect(options).toContainEqual(expect.objectContaining({ name: 'New Genre', category: 'Genre', song_count: 1 }));
-    expect(options).toContainEqual(expect.objectContaining({ name: 'Offline Vibe', category: 'Feel', song_count: 1 }));
-    expect(options).toContainEqual(expect.objectContaining({ name: '1970s', category: 'Era', song_count: 0 }));
   });
 
   it('FR-003 FR-004 keeps secondary genres and equal names in different categories distinct', () => {
