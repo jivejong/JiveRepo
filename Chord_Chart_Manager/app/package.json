@@ -10,7 +10,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:all": "npm run test:t11",
     "test:t11": "npm run build && node test/t11-runner.cjs"
   },
   "dependencies": {

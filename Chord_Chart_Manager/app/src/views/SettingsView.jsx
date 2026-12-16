@@ -4,8 +4,7 @@ import * as api from '../lib/api';
 
 export default function SettingsView({
   online, syncing, lastSync, dirty, conflicts, syncError, onSync,
-  themePreference = 'system', onThemeChange = () => {}, onManageDefinitions = () => {},
-  chartSize = '0', onChartSizeChange = () => {},
+  themePreference, onThemeChange, onManageDefinitions, chartSize, onChartSizeChange,
 }) {
   const [stats,    setStats]    = useState(null);
   const [checking, setChecking] = useState(false);

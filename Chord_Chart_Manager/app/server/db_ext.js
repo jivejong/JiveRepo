@@ -23,7 +23,6 @@ function conflictError() {
 }
 
 function sameVersion(current, expected) {
-  validateVersionToken(expected);
   return current === expected;
 }
 
@@ -99,7 +98,6 @@ async function replaceSongTagSet(client, songId, table, joinTable, fkColumn, val
 // ---------------------------------------------------------------- mapping
 
 function mapSongOut(row) {
-  if (!row) return row;
   return {
     ...row,
     chart_written_key: row.performance_key ?? null,
@@ -113,10 +111,10 @@ function mapSongOut(row) {
 }
 
 // Get or create an artists row by case-insensitive name.
-async function getOrCreate(client, table, name) {
+async function getOrCreate(client, name) {
   if (!name || !name.trim()) return null;
   const { rows } = await client.query(
-    `INSERT INTO ${table} (name) VALUES ($1)
+    `INSERT INTO artists (name) VALUES ($1)
      ON CONFLICT (LOWER(name)) DO UPDATE SET name = EXCLUDED.name
      RETURNING id`,
     [name.trim()]
@@ -176,7 +174,7 @@ async function createSong(patch, operationId = null) {
     }
     const resolvedGenres = genres === null ? null : await resolveTagDefinitionSet(client, "Genre", genres);
     const resolvedVibes = vibes === null ? null : await resolveTagDefinitionSet(client, "Vibe", vibes);
-    const artistId = await getOrCreate(client, "artists", patch.artist || "Unknown");
+    const artistId = await getOrCreate(client, patch.artist || "Unknown");
     // Derive structured content from the edited text.
     const source = patch.chart_source || "";
     const content = parseChartBody(source);
@@ -281,7 +279,7 @@ async function updateSongFull(id, patch, operationId) {
     const preserveChartContent = patch.chart_source === locked.rows[0].chart_source;
 
     if (patch.artist !== undefined) {
-      const artistId = await getOrCreate(client, "artists", patch.artist || "Unknown");
+      const artistId = await getOrCreate(client, patch.artist || "Unknown");
       await client.query("UPDATE songs SET artist_id = $1 WHERE id = $2", [artistId, id]);
     }
 

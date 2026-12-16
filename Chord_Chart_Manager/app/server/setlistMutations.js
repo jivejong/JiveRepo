@@ -4,6 +4,7 @@ const { getSetlist: readSetlist } = require("./db_ext");
 
 const KEY_NAMES = ["C", "B#", "C#", "Db", "D", "D#", "Eb", "E", "Fb", "E#", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B", "Cb"];
 const VALID_KEYS = new Set([...KEY_NAMES, ...KEY_NAMES.map(key => `${key}m`)]);
+const ENTRY_FIELDS = ["transposed_key", "capo_fret", "notes"];
 const EXACT_VERSION = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 
 function apiError(status, message) {
@@ -20,15 +21,14 @@ function stableJson(value) {
   return JSON.stringify(value);
 }
 
-function exactToken(value, required) {
-  if (value == null && !required) return;
+function exactToken(value) {
   if (typeof value !== "string" || !EXACT_VERSION.test(value)) {
     throw apiError(400, "base_updated_at must be an exact six-digit UTC timestamp token");
   }
 }
 
 function checkSetlistVersion(current, expected) {
-  exactToken(expected, true);
+  exactToken(expected);
   if (current !== expected) throw apiError(409, "Setlist changed on the server; server version kept");
 }
 
@@ -64,9 +64,9 @@ function validDateOnly(value) {
   return y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= days[m - 1];
 }
 
-function validateEntryPatch(payload, allowed, allowEmpty = false) {
+function validateEntryPatch(payload, allowEmpty = false) {
   const values = {};
-  for (const field of allowed) {
+  for (const field of ENTRY_FIELDS) {
     if (!Object.hasOwn(payload, field)) continue;
     const value = payload[field];
     if (field === "transposed_key") {
@@ -150,7 +150,7 @@ async function applySetlistMutation(operation) {
         if (!Number.isInteger(songId) || songId < 1) throw apiError(400, "song_id must be a positive integer");
         const referencedSong = await client.query("SELECT 1 FROM public.songs WHERE id=$1", [songId]);
         if (!referencedSong.rowCount) throw apiError(409, "Referenced song no longer exists; server setlist kept");
-        const entry = validateEntryPatch(payload, ["transposed_key", "capo_fret", "notes"], true);
+        const entry = validateEntryPatch(payload, true);
         const position = (await client.query("SELECT COALESCE(MAX(position),0)+1 AS n FROM public.setlist_songs WHERE setlist_id=$1", [id])).rows[0].n;
         const insertedEntry = await client.query(
           `INSERT INTO public.setlist_songs(setlist_id,song_id,position,transposed_key,capo_fret,notes)
@@ -161,7 +161,7 @@ async function applySetlistMutation(operation) {
       } else if (type === "entry_edit") {
         const entryId = String(payload.entry_id ?? "");
         if (!/^\d+$/.test(entryId)) throw apiError(400, "entry_id must be a server entry ID");
-        const values = validateEntryPatch(payload, ["transposed_key", "capo_fret", "notes"]);
+        const values = validateEntryPatch(payload);
         const keys = Object.keys(values);
         const updated = await client.query(
           `UPDATE public.setlist_songs SET ${keys.map((key, i) => `${key}=$${i + 1}`).join(",")} WHERE setlist_id=$${keys.length + 1} AND id=$${keys.length + 2}`,

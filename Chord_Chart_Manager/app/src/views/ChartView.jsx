@@ -86,10 +86,7 @@ export default function ChartView({
     if (prevSong) onNavigateSong?.(prevSong);
   }, [prevSong, onNavigateSong]);
 
-  const ignoreScrollableRowSwipe = useCallback(target => {
-    return shouldIgnoreChartRowSwipe(target);
-  }, []);
-  const swipeHandlers = useSwipe(goNext, goPrev, 60, ignoreScrollableRowSwipe);
+  const swipeHandlers = useSwipe(goNext, goPrev, shouldIgnoreChartRowSwipe);
 
   const onChartScroll = () => {
     const element = scrollRef.current;

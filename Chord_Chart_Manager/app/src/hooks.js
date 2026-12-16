@@ -23,7 +23,9 @@ export function useOnline() {
 }
 
 // ── Swipe gesture detection ───────────────────────────────────────────────────
-export function useSwipe(onSwipeLeft, onSwipeRight, threshold = 60, shouldIgnoreSwipe = null) {
+const SWIPE_THRESHOLD = 60;
+
+export function useSwipe(onSwipeLeft, onSwipeRight, shouldIgnoreSwipe = null) {
   const startX = useRef(null);
   const startY = useRef(null);
   const startTarget = useRef(null);
@@ -40,14 +42,14 @@ export function useSwipe(onSwipeLeft, onSwipeRight, threshold = 60, shouldIgnore
     const dy = e.changedTouches[0].clientY - startY.current;
     // Only trigger if horizontal swipe is dominant
     const ignored = shouldIgnoreSwipe?.(startTarget.current, e) === true;
-    if (!ignored && Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (!ignored && Math.abs(dx) > SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy) * 1.5) {
       if (dx < 0) onSwipeLeft?.();
       else        onSwipeRight?.();
     }
     startX.current = null;
     startY.current = null;
     startTarget.current = null;
-  }, [onSwipeLeft, onSwipeRight, threshold, shouldIgnoreSwipe]);
+  }, [onSwipeLeft, onSwipeRight, shouldIgnoreSwipe]);
 
   return { onTouchStart, onTouchEnd };
 }
@@ -233,11 +235,10 @@ export function useSetlists(online) {
     try {
       const cached = await cache.getCachedSetlists();
       setSetlists(cached || []);
-      const data = online
-        ? await api.setlists.all()
-        : await cache.getCachedSetlists();
-      if (online) await cache.cacheSetlists(data || []);
-      setSetlists(online ? await cache.getCachedSetlists() : (data || []));
+      if (online) {
+        await cache.cacheSetlists(await api.setlists.all() || []);
+        setSetlists(await cache.getCachedSetlists());
+      }
     } catch {
       const cached = await cache.getCachedSetlists().catch(() => []);
       setSetlists(cached);

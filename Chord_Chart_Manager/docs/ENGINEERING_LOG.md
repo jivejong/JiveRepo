@@ -90,3 +90,27 @@ Basis: ACTUAL
 Evidence: Commit "trim: fix stale comments and explain the test hooks (T-002)"; `npm run test:t11` exit 0 (159 unit, 9 API, 52 E2E) and pytest 177 passed; main counts unchanged at 122/86/0.
 Traces: L-001, L-005
 Status: active
+
+## L-008 Redundant guards, wrappers and single-value parameters removed (T-009, T-010, T-014, T-015, T-016)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: Removed checks the callers rule out (a repeated version-token validation, a null guard in mapSongOut, a no-op COALESCE, a re-sort of rows the query already orders, a rethrow-only catch, a duplicate cache read in useSetlists); parameters that carried one value (migrate pool option, exactToken required, validateEntryPatch allowed list, getOrCreate table, useSwipe threshold, five SettingsView prop defaults); the makeMutationId pass-through, the ignoreScrollableRowSwipe wrapper and the test:all script (with the README sentence naming it); the Math.random UUID fallback; and the shim that added operation_id to updates queued by older builds. 42 lines added, 57 deleted.
+Why: Each breaks B3, B4, B5 or B1 and none can be reached from a supported caller; the owner approved them on 2026-12-15.
+Basis: ACTUAL
+Evidence: Commit "trim: remove redundant guards, wrappers and single-value parameters (T-009 T-010 T-014 T-015 T-016)"; `npm run test:t11` exit 0 (159 unit, 9 API, 52 E2E) with main counts unchanged at 122/86/0.
+Traces: R-040, R-053, R-060, R-065, R-066, R-082
+Status: active
+
+## L-009 T-013 held and the songLoading part of T-009 moved to T-001
+
+Date: 2026-12-16
+Stage: trim
+Type: PLAN_CHANGE
+What: T-013 (enrichment Settings fields outage_failures and timeout_seconds) is held because applying it needs edits to three test lines (test_enrichment.py:336, 351, 429) that no approved finding lists. The songLoading.js guards named in T-009 (lines 71-73 and 136) are left for T-001, which rewrites those lines and removes their tests.
+Why: Rule TE4 forbids editing tests outside an approved finding; T-001 and TT-001 already own the songLoading.js code and tests.
+Basis: ACTUAL
+Evidence: test_enrichment.py:84-87 passes outage_failures through Settings(**values); docs/trim/TRIM-REPORT.md T-013 lists "Orphan tests: none".
+Traces: T-013, T-009, T-001, R-110, R-111
+Status: active

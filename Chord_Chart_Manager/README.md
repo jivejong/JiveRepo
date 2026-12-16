@@ -1007,7 +1007,7 @@ repeatability:
 npm.cmd run test:t11
 ```
 
-`npm.cmd run test:all` is an alias. Raw Playwright and API integration runs
+Raw Playwright and API integration runs
 refuse to start outside the isolated harness, so browser fixtures cannot write
 to the live `chords` database. Recorded browser coverage is serial installed
 system Chrome; parallel execution, bundled Chromium, and a physical Android

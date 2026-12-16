@@ -14,8 +14,8 @@ function poolForDatabase(database) {
 }
 
 async function runMigrations(options = {}) {
-  const pool = options.pool || poolForDatabase(options.database);
-  const ownsPool = !options.pool && Boolean(options.database);
+  const pool = poolForDatabase(options.database);
+  const ownsPool = Boolean(options.database);
   let client;
   try {
     client = await pool.connect();

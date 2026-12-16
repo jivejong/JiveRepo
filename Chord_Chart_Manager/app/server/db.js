@@ -17,7 +17,7 @@ async function listSongs() {
     SELECT s.id, s.title, a.name AS artist, s.created_at, s.performance_key, s.original_key,
            s.alt_key, s.capo_fret, s.bpm, s.release_year,
            (s.release_year / 10 * 10)::text || 's' AS era,
-           COALESCE(pg.name, NULL) AS primary_genre,
+           pg.name AS primary_genre,
            (SELECT COALESCE(jsonb_agg(jsonb_build_object('name', g_all.name, 'is_primary', sg_all.is_primary)
              ORDER BY sg_all.is_primary DESC, lower(g_all.name)), '[]'::jsonb)
             FROM song_genres sg_all JOIN genres g_all ON g_all.id = sg_all.genre_id
@@ -97,9 +97,8 @@ async function exportAll() {
     const s = byId.get(v.song_id);
     if (s) s.vibes.push(v.name);
   }
-  // stable ordering: primary genre first
+  // genresQ already orders each song's genres primary first
   for (const s of byId.values()) {
-    s.genres.sort((a, b) => (b.is_primary === true) - (a.is_primary === true));
     s.primary_genre = (s.genres.find((x) => x.is_primary) || {}).name || null;
   }
   return { exported_at: new Date().toISOString(), facets, songs: songs.rows };

@@ -75,15 +75,10 @@ function transactionDone(store) {
   });
 }
 
-function mutationId() {
-  return globalThis.crypto?.randomUUID?.()
-    || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
-      const random = Math.floor(Math.random() * 16);
-      return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);
-    });
+// The service worker needs a secure origin, so crypto.randomUUID always exists.
+export function makeMutationId() {
+  return globalThis.crypto.randomUUID();
 }
-
-export function makeMutationId() { return mutationId(); }
 
 function transact(storeNames, mode, body) {
   return new Promise(async (resolve, reject) => {
@@ -226,7 +221,7 @@ export async function savePendingSong(song, operationId = null) {
         : song;
       songs.put(patch);
       if (!operation) {
-        operation = { entity: 'song', id: targetId, op_id: operationId || mutationId(), local_revision: 0 };
+        operation = { entity: 'song', id: targetId, op_id: operationId || makeMutationId(), local_revision: 0 };
         queue.push(operation);
       }
       if (redirectedId) {
@@ -234,7 +229,7 @@ export async function savePendingSong(song, operationId = null) {
         // Keep a dispatched update's identity and frozen payload intact. Its
         // acknowledgement will observe this newer revision and rebase it.
         if (!operation.sent) {
-          operation.op_id = mutationId();
+          operation.op_id = makeMutationId();
           delete operation.sent_payload;
           delete operation.sent_revision;
         }
@@ -246,7 +241,7 @@ export async function savePendingSong(song, operationId = null) {
         const corrected = rejectedPayload !== undefined
           && !sameAssignmentValues(candidate, rejectedPayload, rejectedField === 'genres');
         if (corrected) {
-          operation.op_id = mutationId();
+          operation.op_id = makeMutationId();
           operation.sent = false;
           delete operation.sent_payload;
           delete operation.sent_revision;
@@ -361,7 +356,7 @@ export async function cancelPendingLocalSong(id) {
 }
 
 export function makeLocalSongId() {
-  const suffix = mutationId();
+  const suffix = makeMutationId();
   return `local-${suffix}`;
 }
 
@@ -436,7 +431,7 @@ export async function getRedirectedSetlistId(id) {
 }
 
 export async function queueSetlistMutation({ type, setlistId = null, payload = {}, entry = null }) {
-  const localId = type === 'create' ? `local-${mutationId()}` : await getRedirectedSetlistId(setlistId);
+  const localId = type === 'create' ? `local-${makeMutationId()}` : await getRedirectedSetlistId(setlistId);
   const entryRedirects = await readRedirects('entry_id_redirects');
   if (type === 'entry_add' && /^\d+$/.test(String(payload.song_id))) {
     payload = { ...payload, song_id: Number(payload.song_id) };
@@ -450,7 +445,7 @@ export async function queueSetlistMutation({ type, setlistId = null, payload = {
     pendingQueueRequest(meta, (queue, persistQueue) => {
       const addEnvelope = (target, operation, data, base = null) => enqueueSetlistOperation(queue, {
         entity: 'setlist', setlist_id: target, type: operation, payload: data,
-        base_updated_at: base, op_id: mutationId(), local_revision: Date.now(),
+        base_updated_at: base, op_id: makeMutationId(), local_revision: Date.now(),
       });
       if (type === 'create') {
         const list = { id: localId, ...payload, created_at: new Date().toISOString(), updated_at: null,
@@ -474,7 +469,7 @@ export async function queueSetlistMutation({ type, setlistId = null, payload = {
           songRequest.onsuccess = () => {
             const song = songRequest.result;
           if (!song) return fail(new Error('Song is not available in the offline library.'));
-            const newEntry = { ...song, ...payload, entry_id: payload.entry_id || `local-${mutationId()}`,
+            const newEntry = { ...song, ...payload, entry_id: payload.entry_id || `local-${makeMutationId()}`,
               song_id: song.id, position: list.songs.length + 1 };
             list.songs.push(newEntry);
             list.song_count = list.songs.length;
@@ -540,12 +535,12 @@ export async function markDirty(songId, operationId = null) {
     pendingQueueRequest(transaction.objectStore('meta'), queue => {
       let item = queue.find(entry => entry.entity === 'song' && String(entry.id) === String(songId));
       if (!item) {
-        item = { entity: 'song', id: songId, op_id: operationId || mutationId(), local_revision: 0 };
+        item = { entity: 'song', id: songId, op_id: operationId || makeMutationId(), local_revision: 0 };
         queue.push(item);
       }
       item.local_revision = (item.local_revision || 0) + 1;
     });
-  }).catch(error => { throw error; });
+  });
   notifyCacheChange();
 }
 
@@ -605,7 +600,7 @@ export async function markSongValidationRejected(songId, operationId, sentRevisi
         && dispatched !== undefined
         && !sameAssignmentValues(current, dispatched, field === 'genres');
       if (correctedWhileInFlight) {
-        operation.op_id = mutationId();
+        operation.op_id = makeMutationId();
         operation.sent = false;
         delete operation.sent_payload;
         delete operation.sent_revision;
@@ -680,9 +675,6 @@ async function markSongUpdateDispatched(songId) {
           operation_id: operation.op_id,
         };
         operation.sent_revision = operation.local_revision || 0;
-      } else if (!operation.sent_payload.operation_id) {
-        // Add the already assigned UUID to updates queued by an older client.
-        operation.sent_payload = { ...operation.sent_payload, operation_id: operation.op_id };
       }
       operation.sent = true;
       meta.put({ key: 'pending_mutations', value: queue, updatedAt: Date.now() });
@@ -727,7 +719,7 @@ async function acknowledgeSongUpdate(songId, sentRevision, sentOperationId, save
         };
         // The acknowledged UUID now names the dispatched revision's receipt;
         // later local work needs a new idempotency key.
-        operation.op_id = mutationId();
+        operation.op_id = makeMutationId();
         operation.sent = false;
         delete operation.sent_payload;
         delete operation.sent_revision;
@@ -792,7 +784,7 @@ async function acknowledgeSongCreate(localId, sentRevision, sentOperationId, sav
         songs.delete(localId);
         songs.put(rebased);
         operation.id = serverId;
-        operation.op_id = mutationId();
+        operation.op_id = makeMutationId();
         operation.sent = false;
         operation.local_revision = 1;
         delete operation.sent_payload;
