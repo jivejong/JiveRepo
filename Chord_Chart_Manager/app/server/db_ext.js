@@ -105,12 +105,13 @@ function mapSongOut(row) {
   };
 }
 
-// Get or create an artists row by case-insensitive name.
+// Get or create an artists row by case-insensitive name. An existing row keeps
+// its spelling (R-128); the no-op update only makes RETURNING yield its id.
 async function getOrCreate(client, name) {
   if (!name || !name.trim()) return null;
   const { rows } = await client.query(
     `INSERT INTO artists (name) VALUES ($1)
-     ON CONFLICT (LOWER(name)) DO UPDATE SET name = EXCLUDED.name
+     ON CONFLICT (LOWER(name)) DO UPDATE SET name = artists.name
      RETURNING id`,
     [name.trim()]
   );

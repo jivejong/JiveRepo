@@ -866,3 +866,35 @@ test('FR-016 FR-073 existing definitions reject unknown/ambiguous assignment ato
     }
   }
 });
+
+test('R-128 an artist name that matches an existing artist ignoring case keeps the existing spelling', async () => {
+  await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
+  const suffix = randomUUID();
+  const artist = `T11 Artist Casing ${suffix}`;
+  const songIds = [];
+  try {
+    const first = await json('POST', '/api/songs', { title: `T11 casing first ${suffix}`, artist,
+      chart_source: 'Verse\nInvented casing fixture', operation_id: randomUUID() });
+    assert.equal(first.response.status, 201, JSON.stringify(first.value));
+    songIds.push(first.value.id);
+
+    // Create with a case variant: the song joins the existing artist, whose name is untouched.
+    const second = await json('POST', '/api/songs', { title: `T11 casing second ${suffix}`,
+      artist: artist.toLowerCase(), chart_source: 'Verse\nInvented casing fixture', operation_id: randomUUID() });
+    assert.equal(second.response.status, 201, JSON.stringify(second.value));
+    songIds.push(second.value.id);
+    assert.equal(second.value.artist, artist);
+
+    // Update with another case variant: same result.
+    const updated = await json('PUT', `/api/songs/${second.value.id}`, { artist: artist.toUpperCase(),
+      base_updated_at: second.value.updated_at, operation_id: randomUUID() });
+    assert.equal(updated.response.status, 200, JSON.stringify(updated.value));
+    assert.equal(updated.value.artist, artist);
+    assert.equal((await json('GET', `/api/songs/${first.value.id}`)).value.artist, artist);
+
+    const rows = (await pool.query('SELECT name FROM public.artists WHERE lower(name)=lower($1)', [artist])).rows;
+    assert.deepEqual(rows.map(row => row.name), [artist], 'one artist row, with its original spelling');
+  } finally {
+    for (const id of songIds) await pool.query('DELETE FROM public.songs WHERE id=$1', [id]);
+  }
+});

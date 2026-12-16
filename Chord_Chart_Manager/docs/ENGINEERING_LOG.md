@@ -150,3 +150,27 @@ Basis: ACTUAL
 Evidence: Commit "trim: make the Gemini outage threshold and timeout constants (T-013)"; pytest 177 passed on a scratch database that was dropped afterward; test_gemini_requests_use_the_twenty_second_timeout_and_bounds and test_consecutive_gemini_failures_stop_calls_and_report_the_rest still pass; main counts unchanged at 122/86/0.
 Traces: L-009, R-110, R-111
 Status: active
+
+## L-013 Saving a song keeps an existing artist's spelling (T-022, R-128)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: getOrCreate in db_ext.js now keeps the stored name when a saved song's artist matches an existing artist ignoring case (ON CONFLICT ... SET name = artists.name instead of EXCLUDED.name). Before, saving one song with "foo fighters" renamed the shared artist row, and so every song by that artist. A new API test, R-128, fails on the old code (artist came back lowercase) and passes now.
+Why: Owner decision U-4 (2026-12-15), written into the SPEC as R-128 in L-004.
+Basis: ACTUAL
+Evidence: Commit "trim: keep an existing artist's spelling when a song is saved (T-022)"; `npm run test:t11` exit 0 with 159 unit, 10 API (one new) and 52 E2E tests; the same test failed against the unchanged code in the preceding run; main counts unchanged at 122/86/0.
+Traces: L-001, L-004, R-128, R-011
+Status: active
+
+## L-014 No way left to correct an artist's casing in the app
+
+Date: 2026-12-16
+Stage: trim
+Type: PROPOSAL
+What: Since L-013, no app action changes an existing artist's name: songs only link to the existing row, and the server has no artist-rename route. docs/UPDATE_PLAN.md:56 says "the app renames them", which was true only through the old save side effect. A misspelled or miscased artist now needs SQL, or a rename feature.
+Why: The owner's U-4 decision removes the side effect; whether to replace it was not decided.
+Basis: ACTUAL
+Evidence: grep of app/server and app/src finds no artist UPDATE and no artist route; docs/UPDATE_PLAN.md:56.
+Traces: L-013, R-128
+Status: open
