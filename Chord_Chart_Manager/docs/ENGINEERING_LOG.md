@@ -198,3 +198,27 @@ Basis: ACTUAL
 Evidence: docs/trim/TRIM-REPORT.md TC-017 ("3 copies if T-001 applies") and TC-019 ("keep the server's two distinct error codes"); db_ext.js cleanDefinitionName versus tagDefinitionNames.js normalizeDefinitionName.
 Traces: L-015, T-001, R-078
 Status: active
+
+## L-017 Song-load invalidation markers and storage diagnostics removed (T-001, TT-001, T-009)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: songLoading.js no longer keeps the localStorage marker ccm-invalidated-song:{id}, the in-memory stale-version map, or the eight storage-failure diagnostic builders, and the writer and delete guards named in T-009 are gone. A failed cache write or delete now just shows the server result or none. The race handling (readLatest, selectCurrentSnapshot, the after-delete re-check) is kept. useSong and ChartView lost the loadError state that nothing could set. Ten orphan unit tests were removed. 191 source lines and 258 test lines removed.
+Why: These guarded rare IndexedDB and storage failures that T1 does not require handling (B4), and DC-05 no longer lists the key (L-004). The owner approved T-001, TT-001 and the batch exceeding 300 lines on 2026-12-15 and 2026-12-16.
+Basis: ACTUAL
+Evidence: Commit "trim: remove song-load invalidation markers and storage diagnostics (T-001 TT-001 T-009)"; `npm run test:t11` exit 0 with 148 unit (ten fewer), 10 API and 52 E2E tests passed; chart-cache-open.spec.js still finds no "refreshed chart could not be saved" text; main counts unchanged at 122/86/0.
+Traces: L-004, L-009, R-068, DC-05
+Status: active
+
+## L-018 Kept song-loading tests still pass an ignored invalidationStorage option
+
+Date: 2026-12-16
+Stage: trim
+Type: PROPOSAL
+What: Seven references in test/unit/songLoading.test.js (the makeStorage helper and invalidationStorage options) now feed an option loadChartSong ignores. The tests pass and assert the same behavior, but the dead argument misleads a reader.
+Why: Editing those tests is outside the approved findings (TE4), so I left them.
+Basis: ACTUAL
+Evidence: `grep -n "invalidationStorage\|makeStorage" app/test/unit/songLoading.test.js` returns 7 lines; songLoading.js no longer reads the option.
+Traces: L-017
+Status: open

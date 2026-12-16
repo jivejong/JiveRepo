@@ -140,13 +140,11 @@ export function useSongs(filters, online) {
 export function useSong(id, online) {
   const [song,    setSong]    = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
     setLoading(true);
-    setLoadError(null);
 
     loadChartSong(id, {
       online,
@@ -155,7 +153,6 @@ export function useSong(id, online) {
       fetchRemote: api.songs.get,
       deleteCachedIfUnchanged: cache.deleteCachedSongIfUnchanged,
       writeCachedIfUnchanged: cache.writeCachedSongIfUnchanged,
-      onDiagnostic: message => { if (!cancelled) setLoadError(message); },
       onCached: data => {
         if (!cancelled) {
           setSong(data);
@@ -175,7 +172,7 @@ export function useSong(id, online) {
     return () => { cancelled = true; };
   }, [id, online]);
 
-  return { song, loading, loadError, setSong };
+  return { song, loading, setSong };
 }
 
 // ── All tags ──────────────────────────────────────────────────────────────────

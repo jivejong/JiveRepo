@@ -18,7 +18,7 @@ export default function ChartView({
   online, onSync, onBack, onEdit, onNavigateSong, onSetlistUpdated,
   chartScale = 1,
 }) {
-  const { song, loading, loadError, setSong } = useSong(songId, online);
+  const { song, loading, setSong } = useSong(songId, online);
 
   // Local transpose state — offsets from the song's WRITTEN key.
   // On open we start at the preferred key (falling back to the written /
@@ -100,9 +100,7 @@ export default function ChartView({
     return <div className="loading">Loading…</div>;
   }
   if (!song || String(song.id) !== String(songId)) {
-    return <div className="loading">{loadError
-      ? <div className="form-error" role="status">{loadError}</div>
-      : 'Song not found'}</div>;
+    return <div className="loading">Song not found</div>;
   }
 
   const capo    = capoOverride ?? initialCapo;
@@ -240,7 +238,6 @@ export default function ChartView({
           <EditIcon size={18} />
         </button>
       </div>
-      {loadError && <div className="form-error" role="status">{loadError}</div>}
 
       {/* Meta bar: key, capo, BB */}
       <div className="chart-meta-bar">
