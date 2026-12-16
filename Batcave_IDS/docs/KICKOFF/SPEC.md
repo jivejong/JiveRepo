@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.1" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.2" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -113,7 +113,7 @@
     <requirement id="R-011" priority="MUST" origin="code" source="FR-011">
       <title>Success probability</title>
       <statement>For each attempt, p MUST equal base_success_rate × (0.5 + Σ weight_i × stat_i / 100) × retry_penalty^(technique_attempt_seq − 1) × stage difficulty_multiplier, clamped to [0.02, 0.95].</statement>
-      <verification>Given extreme inputs, p is clamped to the bounds; observed success rates fall within the calibration band of the dbt assertion.</verification>
+      <verification>Given inputs whose unclamped formula value falls below 0.02 (high technique_attempt_seq) and inputs whose unclamped value exceeds 0.95 (high base_success_rate, max stats, stage 1), when compute_probability is called, then it returns exactly 0.02 and 0.95 respectively; observed success rates fall within the calibration band of assert_probability_calibration.sql.</verification>
       <evidence kind="code" ref="services/simulator/probability.py:compute_probability"/>
       <evidence kind="test" ref="tests/test_simulator_probability.py:test_probability_clamped_to_bounds"/>
       <evidence kind="test" ref="transform/tests/assert_probability_calibration.sql"/>
@@ -968,6 +968,7 @@
     <entry date="2026-12-14">Reconciled against the code as of 5c78d2c in audit-only mode: tier T2, visibility public, nine new decisions.</entry>
     <entry date="2026-12-14">Trim U-001: R-068 now names the separability diagnostics and the --villains and --consume-only options the code already has.</entry>
     <entry date="2026-12-15">Follow-up v1.1 (FU-003..FU-006): removed deleted trim components (R-013, R-018, R-020), added unit-test evidence to R-068, promoted fct_stage_progression into R-037, and promoted Kafka broker error skipping into R-024.</entry>
+    <entry date="2026-12-15">Follow-up v1.2 (FU-010): tightened R-011 verification criteria so both 0.02 and 0.95 clamp bounds are exercised directly.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">

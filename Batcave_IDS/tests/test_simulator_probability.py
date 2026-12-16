@@ -4,7 +4,14 @@ resolve_attempt's outcome logic is exercised deterministically."""
 
 import pytest
 
-from services.simulator.catalog import Stage, Technique, Villain, load_stages, load_techniques
+from services.simulator.catalog import (
+    Stage,
+    Technique,
+    Villain,
+    load_stages,
+    load_techniques,
+    load_villains,
+)
 from services.simulator.probability import (
     compute_detection_probability,
     compute_noise_generated,
@@ -35,14 +42,24 @@ def stage2() -> Stage:
 
 @pytest.fixture
 def bane() -> Villain:
-    from services.simulator.catalog import load_villains
-
     return load_villains()["60-bane"]
 
 
-def test_probability_clamped_to_bounds(brute_force, stage2, bane):
-    p = compute_probability(brute_force, bane, stage2, technique_attempt_seq=1)
-    assert 0.02 <= p <= 0.95
+@pytest.mark.parametrize(
+    ("technique_id", "villain_slug", "stage_num", "attempt_seq", "expected"),
+    [
+        ("brute_force", "60-bane", 2, 20, 0.02),  # unclamped < 0.002 -> floor
+        ("open_source_search", "538-ras-al-ghul", 1, 1, 0.95),  # unclamped ~1.16 -> ceiling
+    ],
+    ids=["floor", "ceiling"],
+)
+def test_probability_clamped_to_bounds(
+    technique_id, villain_slug, stage_num, attempt_seq, expected
+):
+    technique = next(t for t in load_techniques() if t.technique_id == technique_id)
+    villain = load_villains()[villain_slug]
+    stage = load_stages()[stage_num]
+    assert compute_probability(technique, villain, stage, attempt_seq) == expected
 
 
 def test_repeating_a_technique_lowers_success_and_raises_noise(brute_force, stage2, bane):
