@@ -126,3 +126,15 @@ Basis: ACTUAL
 Evidence: Commit "trim: deduplicate receipts and version-token SQL (T-011 TC-009 TC-010)"; `npm run test:t11` exit 0 (159 unit, 9 API, 52 E2E); sha256 of a sample request equals the old canonicalJson hash; main counts unchanged at 122/86/0.
 Traces: R-066, R-065, DC-02
 Status: active
+
+## L-011 Song version tokens get the same format-only check as setlist tokens (T-021)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: validateVersionToken in db_ext.js no longer checks month, day, leap-year, hour, minute and second ranges; it checks the six-digit UTC format only, as setlistMutations.js already did. A format-valid token with an impossible date now gets 409 (stale version) instead of 400.
+Why: Owner decision U-3 (2026-12-15): one rule for both, format only. Tokens come from the server's own to_char, so an impossible date can never match and the server copy wins either way (R-063).
+Basis: ACTUAL
+Evidence: Commit "trim: check song version tokens by format only (T-021)"; `npm run test:t11` exit 0 (159 unit, 9 API, 52 E2E); the three-digit-token test at t11-api.test.cjs:202 still passes; main counts unchanged at 122/86/0.
+Traces: L-001, R-065, R-063
+Status: active
