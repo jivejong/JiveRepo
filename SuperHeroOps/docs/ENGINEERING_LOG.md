@@ -425,3 +425,15 @@ Basis: ACTUAL
 Evidence: SPEC.md v1.4 -> v1.5 change_log; docs/followup/FOLLOWUP-PLAN.md; user approval on 2026-12-15 ("We will stay in the main branch. Let's do all the document reconciliation in the first batch in one commit").
 Traces: R-007, R-008, R-009, R-010, R-016, R-017, R-019, L-024, L-026, L-032
 Status: active
+
+## L-036 Verify R-017 live browser walkthrough on Gemini (FU-003)
+
+Date: 2026-12-15
+Stage: build
+Type: CHANGE
+What: Completed the R-017 criterion 3 live browser walkthrough from Step 2 to Step 3 against local PostgreSQL and live Gemini for Austin (area 25, 2491 incidents) with uncached heroes Bill Harken (84) and Bling! (114). Both cards succeeded with disclaimers in equal 2-column grid layout (.hero-card-grid-2, 634px each), the status banner transitioned from "Generating hero reports..." to "Hero reports generated.", "Start New Analysis" linked to /, and reload showed "Showing cached hero reports.".
+Why: Satisfies the unperformed R-017 criterion 3 verification gap recorded in docs/CLOSE-OUT.md per user answer on 2026-12-15.
+Basis: ACTUAL
+Evidence: Live browser walkthrough on http://localhost:5246/deploy/25/reports?heroIds=84&heroIds=114 (Development environment); user direction on 2026-12-15.
+Traces: R-017, L-015
+Status: active
