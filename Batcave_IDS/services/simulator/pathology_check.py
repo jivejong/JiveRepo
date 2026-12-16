@@ -92,7 +92,7 @@ def _parse(value: bytes) -> dict | None:
 class _Tally:
     """What one pass over the raw topic collects."""
 
-    # These four are listed even at zero, so a missing one shows as ABSENT.
+    # All twelve are listed even at zero, so any absent pathology fails the check.
     counts: Counter[str] = field(
         default_factory=lambda: Counter(
             {
@@ -100,6 +100,14 @@ class _Tally:
                 "late_arrival (client_ts 1-6h old)": 0,
                 "out_of_order_client_ts (shuffled)": 0,
                 "malformed_body (invalid JSON body)": 0,
+                "missing_source_ip (null source_ip)": 0,
+                "missing_path (null path)": 0,
+                "schema_drift (v2 + tls_fingerprint)": 0,
+                "clock_skew_negative_response (clamp+count)": 0,
+                "clock_skew_future_received_at (quarantine)": 0,
+                "undeserializable (raw non-JSON bytes)": 0,
+                "burst (>=5 requests < 15ms apart)": 0,
+                "duplicate_delivery (identical event_id)": 0,
             }
         )
     )

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.4" project="Batcave_IDS">
+<requirements_spec source="reconciled_truth" version="1.5" project="Batcave_IDS">
   <goal>
     <idea>A local streaming pipeline that simulates villain-themed intrusions against an HTTP honeypot, lands the telemetry as Parquet, transforms it with dbt in DuckDB, and scores an LLM and a rule-based baseline at reconstructing attacker identity and MITRE ATT&amp;CK techniques against hidden ground truth. Track B adds a browser console in which a human plays the villain.</idea>
     <problem>A portfolio pipeline for data engineering leads and recruiters who read the repository. It demonstrates streaming ingestion, at-least-once landing, handling of malformed, duplicate and late data, a train/test boundary that keeps ground truth out of the triage input, and LLM triage that is measured rather than asserted.</problem>
@@ -611,8 +611,8 @@
 
     <requirement id="R-068" priority="SHOULD" origin="code" source="FR-068">
       <title>Verification harnesses</title>
-      <statement>`make pathology-check` SHOULD run a seeded corpus and count each pathology on the topic; `make separability` SHOULD report villain effect sizes from SQL features, then its diagnostics (request count, attempts per stage, wasted-request ratio and its correlation with error ratio), the mid-stat cluster comparison and feature ablation (full roster only) and the Riddler / Two-Face signature check; its `--villains` option runs a subset and `--consume-only` re-analyzes the topic without a new corpus; `make feature-crosscheck` SHOULD compare harness features with the dbt features in the warehouse.</statement>
-      <verification>Given synthetic raw topic/run fixtures, test_simulator_pathology_check.py and test_simulator_separability.py verify pathology counting and separability scoping; each target runs against the live stack.</verification>
+      <statement>`make pathology-check` SHOULD run a seeded corpus, list all twelve pathology counts (even when zero), and fail (exit nonzero) if any pathology count is zero or any session spans multiple runs; `make separability` SHOULD report villain effect sizes from SQL features, then its diagnostics (request count, attempts per stage, wasted-request ratio and its correlation with error ratio), the mid-stat cluster comparison and feature ablation (full roster only) and the Riddler / Two-Face signature check; its `--villains` option runs a subset and `--consume-only` re-analyzes the topic without a new corpus; `make feature-crosscheck` SHOULD compare harness features with the dbt features in the warehouse.</statement>
+      <verification>Given synthetic raw topic/run fixtures, test_simulator_pathology_check.py verifies all twelve pathology counts and confirms report() prints 0 (&lt;-- ABSENT) and returns False when any one of the twelve is missing; test_simulator_separability.py verifies separability scoping; each target runs against the live stack.</verification>
       <evidence kind="code" ref="services/simulator/pathology_check.py"/>
       <evidence kind="code" ref="services/simulator/separability.py"/>
       <evidence kind="code" ref="services/simulator/feature_crosscheck.py"/>
@@ -971,6 +971,7 @@
     <entry date="2026-12-15">Follow-up v1.2 (FU-010): tightened R-011 verification criteria so both 0.02 and 0.95 clamp bounds are exercised directly.</entry>
     <entry date="2026-12-15">Follow-up v1.3 (FU-011): expanded R-049 verification and evidence to cover all six baseline hard discriminators (added Poison Ivy, Scarecrow, Ra's al Ghul).</entry>
     <entry date="2026-12-15">Follow-up v1.4 (FU-012): resolved R-061 by rewording counterstrike readout line 9 (T1529) to "SYSTEM SHUTDOWN IN 00:00:05 ..." and asserting it in tests.</entry>
+    <entry date="2026-12-15">Follow-up v1.5 (FU-013): R-068 now requires pathology-check to list all twelve pathology counts even at zero and fail when any pathology is absent.</entry>
   </change_log>
 
   <gate_report stage="reconciler" date="2026-12-14">
