@@ -294,3 +294,15 @@ Basis: ACTUAL
 Evidence: `grep -n 'kind="test"' docs/KICKOFF/SPEC.md` lines 67, 186, 249, 388, 396; current positions from `grep -n "^test(" app/test/e2e/chart-alignment.spec.js`.
 Traces: L-019, L-023
 Status: open
+
+## L-025 Repeated-rule tests rewritten as tables (TT-015, TT-016, TT-017)
+
+Date: 2026-12-16
+Stage: trim
+Type: CHANGE
+What: setlistOverrides.test.js: the seven starting-performance cases are one it.each table of six (the reset-baseline case only mapped the same rule over three entries). test_pipeline.py: nine tab-geometry tests became three parametrized tests (supported layouts map chords to lyric columns, 5 cases; paragraph tab stops change nothing, 2 cases; unsupported layouts block the load, 2 cases), and seven preflight tests became three (direct loader and CLI each reject the same 7 malformed batches, normal and dry-run; one test that two valid artifacts pass). The unsupported-layout test now also checks that validate_parser_diagnostics rejects the mixed-run-size case. The four style-chain and width tests that were already parametrized are unchanged. test_pipeline.py is 111 lines shorter and setlistOverrides.test.js 33; every earlier case is still a case.
+Why: The owner approved TT-015 to TT-017 (B11: variations of one rule belong in one table). The report estimated 150 and 100 lines saved; the real saving is smaller because most of those tests were already parametrized and the rest build different fixtures.
+Basis: ACTUAL
+Evidence: vitest on setlistOverrides.test.js 8 passed; pytest on a scratch database 184 passed (176 before, more because parametrized cases count one each), database dropped and none left; no mutation run against the new tables.
+Traces: R-053, R-083, R-084, R-085, L-023
+Status: active

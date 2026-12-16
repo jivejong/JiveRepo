@@ -889,142 +889,109 @@ def test_supported_mixed_tabs_normalize_to_plain_text_without_blocking(tmp_path:
     validate_parser_diagnostics([artifact])
 
 
+def _styles_xml(body: str) -> str:
+    return ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            f"{body}</w:styles>")
+
+
 # FR-083
-def test_paragraph_tab_stops_do_not_change_text_anchors_or_diagnostics(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("chord", "lyric", "tabs"), [
+    pytest.param(_paragraph("C   G"), _paragraph("invented lyric"), 0, id="spaces"),
+    pytest.param(_word_tab_paragraph("C", None, "G   ", None, "D"),
+                 _word_tab_paragraph("invented lyric"), 2, id="word-tabs"),
+])
+def test_paragraph_tab_stops_do_not_change_text_anchors_or_diagnostics(
+        tmp_path: Path, chord: str, lyric: str, tabs: int) -> None:
     plain = tmp_path / "without-stops.docx"
     with_stops = tmp_path / "with-stops.docx"
-    base = [
-        _heading("Tab Stop Control \u2013 C", None, "Invented Artist"),
-        _paragraph("[Verse]"), _paragraph("C   G"), _paragraph("invented lyric"),
-    ]
-    defined = [*base[:2], _with_paragraph_tab_stop(base[2]),
-               _with_paragraph_tab_stop(base[3])]
-    _write_docx(plain, base)
-    _write_docx(with_stops, defined)
+    heading = _heading("Tab Stop Control – C", None, "Invented Artist")
+    _write_docx(plain, [heading, _paragraph("[Verse]"), chord, lyric])
+    _write_docx(with_stops, [heading, _paragraph("[Verse]"),
+                             _with_paragraph_tab_stop(chord), _with_paragraph_tab_stop(lyric)])
 
     plain_paras = chart_parser.load_paragraphs(str(plain))
     stop_paras = chart_parser.load_paragraphs(str(with_stops))
     plain_song = chart_parser.parse_docx(str(plain))[0]
     stop_song = chart_parser.parse_docx(str(with_stops))[0]
-    assert [p.text for p in plain_paras] == [p.text for p in stop_paras]
-    assert plain_song.chart_content == stop_song.chart_content
+    assert plain_paras[2].text.count(chart_parser._TAB) == tabs
+    assert [p.text for p in stop_paras] == [p.text for p in plain_paras]
+    assert stop_song.chart_content == plain_song.chart_content
+    assert stop_song.chart_source == plain_song.chart_source
     assert plain_song.warnings == stop_song.warnings == []
 
 
+_INHERITED_RUNS = re.compile(r"<w:rPr>.*?</w:rPr>")
+_COURIER_16 = ('<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
+               '<w:sz w:val="16"/>')
+
+
 # FR-083
-def test_tab_stops_and_inserted_tabs_preserve_only_actual_tabs(tmp_path: Path) -> None:
-    without_stops = tmp_path / "actual-tabs.docx"
-    with_stops = tmp_path / "actual-tabs-and-stops.docx"
-    base = [
-        _heading("Tab Stop Control \u2013 C", None, "Invented Artist"),
-        _paragraph("[Verse]"), _word_tab_paragraph("C", None, "G   ", None, "D"),
+@pytest.mark.parametrize(("chord", "lyric", "styles", "g_column"), [
+    pytest.param(
+        _word_tab_paragraph("C", None, "G").replace(
+            "<w:p>", '<w:p><w:pPr><w:ind w:left="120"/>'
+            '<w:tabs><w:tab w:val="left" w:pos="480"/></w:tabs></w:pPr>', 1),
+        _word_tab_paragraph("invented lyric"), None, 4, id="explicit-stop-and-indent"),
+    pytest.param(
+        _word_tab_paragraph("C", None, "G", font_size=22),
+        _word_tab_paragraph("invented lyric"), None, 7, id="width-scales-with-font-size"),
+    pytest.param(
+        _word_tab_paragraph("C", None, "G", font_size=20),
+        _word_tab_paragraph("invented lyric", font_size=16), None, 7,
+        id="rounds-once-for-10pt-over-8pt"),
+    pytest.param(
+        _word_tab_paragraph("C", None, "G").replace(
+            f"<w:rPr>{_COURIER_16}<w:b/></w:rPr>",
+            '<w:rPr><w:rStyle w:val="ChordMetrics"/></w:rPr>'),
         _word_tab_paragraph("invented lyric"),
-    ]
-    _write_docx(without_stops, base)
-    defined = [*base[:2], _with_paragraph_tab_stop(base[2]),
-               _with_paragraph_tab_stop(base[3])]
-    _write_docx(with_stops, defined)
-
-    plain_paras = chart_parser.load_paragraphs(str(without_stops))
-    stop_paras = chart_parser.load_paragraphs(str(with_stops))
-    plain_song = chart_parser.parse_docx(str(without_stops))[0]
-    stop_song = chart_parser.parse_docx(str(with_stops))[0]
-    assert plain_paras[2].text.count(chart_parser._TAB) == 2
-    assert stop_paras[2].text == plain_paras[2].text
-    assert stop_paras[3].text == plain_paras[3].text
-    assert stop_song.chart_content == plain_song.chart_content
-    assert stop_song.warnings == plain_song.warnings
-    assert stop_song.warnings == []
-    assert stop_song.chart_content == plain_song.chart_content
-    assert stop_song.chart_source == plain_song.chart_source
-
-
-# FR-083 FR-084
-def test_unsupported_tabbed_font_still_blocks_load(tmp_path: Path) -> None:
-    document = tmp_path / "unsupported-font.docx"
-    chord = _word_tab_paragraph("C", None, "G", None, "D").replace("Courier New", "Arial")
-    paragraphs = [_heading("Unsupported Tab Song – C", None, "Invented Artist"),
-                  _paragraph("[Verse]"), chord, _word_tab_paragraph("invented lyric")]
-    _write_docx(document, paragraphs)
-    song = chart_parser.parse_docx(str(document))[0]
-    assert song.warnings == [{
-        "code": "word_tab_placement_unresolved", "section": 1, "line": 1,
-        "paragraph": 3, "span": 1,
-        "reason": "unsupported_tabbed_paragraph_font_or_size",
-    }]
-    with pytest.raises(ValueError, match="word_tab_placement_unresolved"):
-        validate_parser_diagnostics([chart_parser.song_to_dict(song)])
-
-
-# FR-083
-def test_explicit_left_tab_stop_and_indent_are_measured_from_paragraph_origin(tmp_path: Path) -> None:
-    document = tmp_path / "explicit-tab.docx"
-    chord = _word_tab_paragraph("C", None, "G").replace(
-        "<w:p>", '<w:p><w:pPr><w:ind w:left="120"/>'
-        '<w:tabs><w:tab w:val="left" w:pos="480"/></w:tabs></w:pPr>', 1)
+        _styles_xml('<w:style w:type="character" w:styleId="ChordMetrics">'
+                    f"<w:rPr>{_COURIER_16}</w:rPr></w:style>"),
+        7, id="character-style-metrics"),
+    pytest.param(
+        _INHERITED_RUNS.sub("<w:rPr/>", _word_tab_paragraph("C", None, "G")),
+        _INHERITED_RUNS.sub("<w:rPr/>", _word_tab_paragraph("invented lyric")),
+        _styles_xml('<w:style w:type="paragraph" w:styleId="Normal" w:default="1">'
+                    f"<w:rPr>{_COURIER_16}</w:rPr></w:style>"),
+        7, id="default-paragraph-style"),
+])
+def test_supported_tab_layouts_map_chords_to_lyric_columns(
+        tmp_path: Path, chord: str, lyric: str, styles: str | None, g_column: int) -> None:
+    document = tmp_path / "supported-tab-layout.docx"
     _write_docx(document, [
-        _heading("Explicit Stop Song – C", None, "Invented Artist"),
-        _paragraph("[Verse]"), chord, _word_tab_paragraph("invented lyric"),
-    ])
-    song = chart_parser.parse_docx(str(document))[0]
-    assert song.chart_content["sections"][0]["lines"][0]["chords"] == [
-        {"sym": "C", "pos": 0}, {"sym": "G", "pos": 4},
-    ]
-    assert song.warnings == []
-
-
-# FR-083
-def test_tab_physical_width_scales_by_font_size_before_mapping_to_lyric_columns(tmp_path: Path) -> None:
-    document = tmp_path / "scaled-courier-tab.docx"
-    chord = _word_tab_paragraph("C", None, "G", font_size=22)
-    _write_docx(document, [
-        _heading("Scaled Tab Song – C", None, "Invented Artist"),
-        _paragraph("[Verse]"), chord, _word_tab_paragraph("invented lyric"),
-    ])
-    song = chart_parser.parse_docx(str(document))[0]
-    assert song.chart_content["sections"][0]["lines"][0]["chords"] == [
-        {"sym": "C", "pos": 0}, {"sym": "G", "pos": 7},
-    ]
-    assert song.warnings == []
-
-
-# FR-083
-def test_tab_mapping_rounds_physical_chord_start_once_for_10pt_over_8pt(tmp_path: Path) -> None:
-    document = tmp_path / "single-round-courier-tab.docx"
-    chord = _word_tab_paragraph("C", None, "G", font_size=20)
-    lyric = _word_tab_paragraph("invented lyric", font_size=16)
-    _write_docx(document, [
-        _heading("Single Round Tab Song – C", None, "Invented Artist"),
+        _heading("Supported Tab Song – C", None, "Invented Artist"),
         _paragraph("[Verse]"), chord, lyric,
-    ])
-    song = chart_parser.parse_docx(str(document))[0]
-    assert song.chart_content["sections"][0]["lines"][0]["chords"] == [
-        {"sym": "C", "pos": 0}, {"sym": "G", "pos": 7},
-    ]
-    assert song.warnings == []
-
-
-# FR-083
-def test_character_style_font_metrics_are_resolved_for_supported_tabs(tmp_path: Path) -> None:
-    document = tmp_path / "character-style-metrics.docx"
-    chord = _word_tab_paragraph("C", None, "G").replace(
-        '<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
-        '<w:sz w:val="16"/><w:b/></w:rPr>',
-        '<w:rPr><w:rStyle w:val="ChordMetrics"/></w:rPr>')
-    styles = ('<?xml version="1.0" encoding="UTF-8"?>'
-              '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-              '<w:style w:type="character" w:styleId="ChordMetrics">'
-              '<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
-              '<w:sz w:val="16"/></w:rPr></w:style></w:styles>')
-    _write_docx(document, [
-        _heading("Character Style Tab Song – C", None, "Invented Artist"),
-        _paragraph("[Verse]"), chord, _word_tab_paragraph("invented lyric"),
     ], styles)
     song = chart_parser.parse_docx(str(document))[0]
     assert song.warnings == []
     assert song.chart_content["sections"][0]["lines"][0]["chords"] == [
-        {"sym": "C", "pos": 0}, {"sym": "G", "pos": 7},
+        {"sym": "C", "pos": 0}, {"sym": "G", "pos": g_column},
     ]
+
+
+# FR-083 FR-084
+@pytest.mark.parametrize(("chord", "reason"), [
+    pytest.param(
+        _word_tab_paragraph("C", None, "G", None, "D").replace("Courier New", "Arial"),
+        "unsupported_tabbed_paragraph_font_or_size", id="unsupported-font"),
+    pytest.param(
+        _word_tab_paragraph("C", None, "G").replace(
+            '<w:sz w:val="16"/>', '<w:sz w:val="20"/>', 1),
+        "mixed_font_sizes_in_tabbed_paragraph", id="mixed-run-sizes"),
+])
+def test_unsupported_tab_layouts_block_load(tmp_path: Path, chord: str, reason: str) -> None:
+    document = tmp_path / "unsupported-tab-layout.docx"
+    _write_docx(document, [
+        _heading("Unsupported Tab Song – C", None, "Invented Artist"),
+        _paragraph("[Verse]"), chord, _word_tab_paragraph("invented lyric"),
+    ])
+    song = chart_parser.parse_docx(str(document))[0]
+    assert song.warnings == [{
+        "code": "word_tab_placement_unresolved", "section": 1, "line": 1,
+        "paragraph": 3, "span": 1, "reason": reason,
+    }]
+    with pytest.raises(ValueError, match="word_tab_placement_unresolved"):
+        validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
 # FR-083 FR-084
@@ -1104,29 +1071,6 @@ def test_unresolved_relevant_style_chains_block_tab_normalization(
                    if style_kind.startswith("character_")
                    else "unsupported_tabbed_paragraph_style"),
     }]
-
-
-# FR-083
-def test_valid_default_paragraph_style_inheritance_supports_tabs(tmp_path: Path) -> None:
-    document = tmp_path / "default-paragraph-style.docx"
-    inherited_runs = re.compile(r"<w:rPr>.*?</w:rPr>")
-    chord = inherited_runs.sub("<w:rPr/>", _word_tab_paragraph("C", None, "G"))
-    lyric = inherited_runs.sub("<w:rPr/>", _word_tab_paragraph("invented lyric"))
-    styles = ('<?xml version="1.0" encoding="UTF-8"?>'
-              '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-              '<w:style w:type="paragraph" w:styleId="Normal" w:default="1">'
-              '<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
-              '<w:sz w:val="16"/></w:rPr></w:style></w:styles>')
-    _write_docx(document, [
-        _heading("Default Style Song \u2013 C", None, "Invented Artist"),
-        _paragraph("[Verse]"), chord, lyric,
-    ], styles)
-
-    song = chart_parser.parse_docx(str(document))[0]
-    assert song.warnings == []
-    assert song.chart_content["sections"][0]["lines"][0]["chords"] == [
-        {"sym": "C", "pos": 0}, {"sym": "G", "pos": 7},
-    ]
 
 
 # FR-083
@@ -1214,23 +1158,6 @@ def test_inherited_tab_width_changes_are_blocking(
         "code": "word_tab_placement_unresolved", "section": 1, "line": 1,
         "paragraph": 3, "span": 1,
         "reason": reason,
-    }]
-
-
-# FR-083 FR-084
-def test_mixed_run_sizes_in_a_tabbed_paragraph_remain_blocking(tmp_path: Path) -> None:
-    document = tmp_path / "mixed-run-sizes.docx"
-    chord = _word_tab_paragraph("C", None, "G").replace(
-        '<w:sz w:val="16"/>', '<w:sz w:val="20"/>', 1)
-    _write_docx(document, [
-        _heading("Mixed Size Tab Song – C", None, "Invented Artist"),
-        _paragraph("[Verse]"), chord, _word_tab_paragraph("invented lyric"),
-    ])
-    song = chart_parser.parse_docx(str(document))[0]
-    assert song.warnings == [{
-        "code": "word_tab_placement_unresolved", "section": 1, "line": 1,
-        "paragraph": 3, "span": 1,
-        "reason": "mixed_font_sizes_in_tabbed_paragraph",
     }]
 
 
@@ -1853,16 +1780,6 @@ def test_insert_only_loader_preview_skip_collisions_atomicity_and_concurrency() 
     assert sum(result["counts"]["exact_skips"] for result in results) == 1
 
 
-# FR-084
-def test_legacy_loader_artifact_fails_closed_before_database_access() -> None:
-    class NoSqlConnection:
-        def cursor(self):
-            raise AssertionError("preflight must reject before database access")
-
-    with pytest.raises(ValueError, match="parser_diagnostics_version"):
-        load(NoSqlConnection(), [{"title": "Legacy artifact"}], dry_run=False)
-
-
 # FR-084 FR-109
 def test_nonempty_primary_genre_without_provenance_rejects_before_database_access() -> None:
     class NoSqlConnection:
@@ -1951,15 +1868,6 @@ def test_malformed_or_unsupported_diagnostic_versions_fail_closed(bad_version) -
         }])
 
 
-# FR-084
-def test_version_one_low_confidence_warning_is_nonblocking() -> None:
-    validate_parser_diagnostics([{
-        **_ordinary_source_artifact(),
-        "title": "Synthetic ordinary warning",
-        "warnings": [{"code": "space_alignment_low_confidence"}],
-    }])
-
-
 def _ordinary_source_artifact() -> dict:
     source = "[Verse]\nC   G\ninvented phrase\n"
     return {
@@ -1988,22 +1896,77 @@ def test_ordinary_source_content_mismatches_fail_preflight(mismatch) -> None:
         validate_parser_diagnostics([artifact])
 
 
-# FR-084
-def test_direct_loader_rejects_source_content_mismatch_before_sql() -> None:
-    class NoSqlConnection:
-        def cursor(self):
-            raise AssertionError("source/content validation must precede SQL")
+class _NoSqlConnection:
+    def cursor(self):
+        raise AssertionError("preflight must reject before database access")
 
+
+def _mismatched_source_artifact() -> dict:
     artifact = _ordinary_source_artifact()
     artifact["chart_content"]["sections"][0]["lines"][0]["confidence"] = "high"
-    for dry_run in (False, True):
-        with pytest.raises(ValueError, match="chart_source_content_mismatch"):
-            load(NoSqlConnection(), [artifact], dry_run=dry_run)
+    return artifact
+
+
+_PREFLIGHT_REJECTIONS = [
+    pytest.param({"title": "Synthetic legacy", "warnings": []},
+                 "parser_diagnostics_version", id="legacy-no-version"),
+    pytest.param({"title": "Synthetic unresolved", "parser_diagnostics_version": 1,
+                  "warnings": [{"code": "word_tab_placement_unresolved", "section": 1,
+                                "line": 2, "reason": "word_tab_semantics_not_modeled"}]},
+                 "word_tab_placement_unresolved", id="unresolved-tab-warning"),
+    pytest.param({"title": "Synthetic warnings omitted", "parser_diagnostics_version": 1},
+                 "malformed parser warnings", id="warnings-omitted"),
+    pytest.param({"title": "Synthetic warnings null", "parser_diagnostics_version": 1,
+                  "warnings": None}, "malformed parser warnings", id="warnings-null"),
+    pytest.param({"title": "Synthetic warnings string", "parser_diagnostics_version": 1,
+                  "warnings": "none"}, "malformed parser warnings", id="warnings-string"),
+    pytest.param({"title": "Synthetic warnings object", "parser_diagnostics_version": 1,
+                  "warnings": {}}, "malformed parser warnings", id="warnings-object"),
+    pytest.param(_mismatched_source_artifact(), "chart_source_content_mismatch",
+                 id="source-content-mismatch"),
+]
+
+
+# FR-084 FR-085
+@pytest.mark.parametrize(("artifact", "problem"), _PREFLIGHT_REJECTIONS)
+@pytest.mark.parametrize("dry_run", [False, True], ids=["normal", "dry-run"])
+def test_direct_loader_preflight_rejects_before_sql(artifact, problem, dry_run: bool) -> None:
+    with pytest.raises(ValueError, match=problem):
+        load(_NoSqlConnection(), [artifact], dry_run=dry_run)
+
+
+# FR-084 FR-085
+@pytest.mark.parametrize(("artifact", "problem"), _PREFLIGHT_REJECTIONS)
+@pytest.mark.parametrize("dry_run", [False, True], ids=["normal", "dry-run"])
+def test_cli_preflight_rejects_before_database_connection(
+        artifact, problem: str, dry_run: bool, tmp_path: Path, monkeypatch, capsys) -> None:
+    path = tmp_path / "synthetic-songs.json"
+    path.write_text(json.dumps([artifact]), encoding="utf-8")
+
+    def fail_if_connected(*args, **kwargs):
+        raise AssertionError("preflight should reject before psycopg.connect")
+
+    argv = ["load_songs.py", str(path), "--database-url", "postgresql://unused/unused"]
+    if dry_run:
+        argv.append("--dry-run")
+    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(loader.psycopg, "connect", fail_if_connected)
+    assert loader.main() == 1
+    error = capsys.readouterr().err
+    assert re.search(problem, error), error
+    if dry_run:
+        assert "database connection: not opened" in error
 
 
 # FR-084
-def test_ordinary_source_content_exact_match_is_accepted() -> None:
-    validate_parser_diagnostics([_ordinary_source_artifact()])
+@pytest.mark.parametrize("artifact", [
+    pytest.param({**_ordinary_source_artifact(), "title": "Synthetic ordinary warning",
+                  "warnings": [{"code": "space_alignment_low_confidence"}]},
+                 id="low-confidence-warning"),
+    pytest.param(_ordinary_source_artifact(), id="exact-source-match"),
+])
+def test_valid_artifacts_pass_preflight(artifact) -> None:
+    validate_parser_diagnostics([artifact])
 
 
 # FR-107
@@ -2022,77 +1985,3 @@ def test_missing_or_generated_chart_source_is_rejected(chart_source, problem) ->
             "chart_content": legacy_chart, "parser_diagnostics_version": 1,
             "warnings": [],
         }])
-
-
-# FR-084
-@pytest.mark.parametrize("dry_run", [False, True], ids=["normal", "dry-run"])
-def test_cli_source_content_mismatch_rejected_before_database_connection(
-        dry_run: bool, tmp_path: Path, monkeypatch, capsys) -> None:
-    artifact = _ordinary_source_artifact()
-    artifact["chart_content"]["sections"][0]["lines"][0]["confidence"] = "high"
-    path = tmp_path / "mismatched-songs.json"
-    path.write_text(json.dumps([artifact]), encoding="utf-8")
-
-    def fail_if_connected(*args, **kwargs):
-        raise AssertionError("source/content mismatch must fail before connection")
-
-    argv = ["load_songs.py", str(path), "--database-url", "postgresql://unused/unused"]
-    if dry_run:
-        argv.append("--dry-run")
-    monkeypatch.setattr(sys, "argv", argv)
-    monkeypatch.setattr(loader.psycopg, "connect", fail_if_connected)
-    assert loader.main() == 1
-    assert "chart_source_content_mismatch" in capsys.readouterr().err
-
-
-# FR-084
-@pytest.mark.parametrize("warnings_field", [
-    pytest.param({}, id="omitted"),
-    pytest.param({"warnings": None}, id="null"),
-    pytest.param({"warnings": "none"}, id="string"),
-    pytest.param({"warnings": {}}, id="object"),
-])
-def test_direct_loader_rejects_missing_or_malformed_warnings_before_sql(warnings_field) -> None:
-    class NoSqlConnection:
-        def cursor(self):
-            raise AssertionError("warnings preflight must run before SQL")
-
-    artifact = {"title": "Synthetic warnings contract",
-                "parser_diagnostics_version": 1, **warnings_field}
-    with pytest.raises(ValueError, match="malformed parser warnings"):
-        load(NoSqlConnection(), [artifact], dry_run=False)
-
-
-# FR-084 FR-085
-@pytest.mark.parametrize("artifact", [
-    {"title": "Synthetic legacy", "warnings": []},
-    {"title": "Synthetic unresolved", "parser_diagnostics_version": 1,
-     "warnings": [{"code": "word_tab_placement_unresolved", "section": 1,
-                   "line": 2, "reason": "word_tab_semantics_not_modeled"}]},
-    {"title": "Synthetic warnings omitted", "parser_diagnostics_version": 1},
-    {"title": "Synthetic warnings null", "parser_diagnostics_version": 1,
-     "warnings": None},
-    {"title": "Synthetic warnings string", "parser_diagnostics_version": 1,
-     "warnings": "none"},
-    {"title": "Synthetic warnings object", "parser_diagnostics_version": 1,
-     "warnings": {}},
-])
-@pytest.mark.parametrize("dry_run", [False, True], ids=["normal", "dry-run"])
-def test_cli_preflight_rejects_before_database_connection(
-        artifact, dry_run: bool, tmp_path: Path, monkeypatch, capsys) -> None:
-    path = tmp_path / "synthetic-songs.json"
-    path.write_text(json.dumps([artifact]), encoding="utf-8")
-
-    def fail_if_connected(*args, **kwargs):
-        raise AssertionError("preflight should reject before psycopg.connect")
-
-    argv = ["load_songs.py", str(path), "--database-url", "postgresql://unused/unused"]
-    if dry_run:
-        argv.append("--dry-run")
-    monkeypatch.setattr(sys, "argv", argv)
-    monkeypatch.setattr(loader.psycopg, "connect", fail_if_connected)
-    assert loader.main() == 1
-    error = capsys.readouterr().err
-    assert error
-    if dry_run:
-        assert "database connection: not opened" in error
