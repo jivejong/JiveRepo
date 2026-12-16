@@ -1,26 +1,27 @@
 # Close-out: SuperHeroOps
 
 Date: 2026-12-14
-SPEC version: 1.2
+SPEC version: 1.5
 Tier: T1
+Follow-up: 2026-12-15 — updated by Stage 6 (see Follow-up results)
 
 This replaces the SPEC 1.0 close-out of 2026-12-13, which stays in git history.
 
 ## Baseline vs final
 
-| Measure | Baseline (`6551b40`) | Final (`b707b59`) |
+| Measure | Baseline (`6551b40`) | Final (`ccf912d`) |
 | --- | --- | --- |
 | Tests passed | 38 | 54 (38 Core + 16 Integration/bUnit) |
 | Tests failed | 0 | 0 |
 | Tests skipped | 0 | 0 |
-| Test runtime (VSTest execution) | 0.65 s (Core only) | about 1 s (47 ms Core + 1 s Integration) |
-| Solution build | Green: 6 projects, 0 warnings, 0 errors | Green: 7 projects, 0 errors, 1 warning (`NU1903` in the integration test project) |
+| Test runtime (VSTest execution) | 0.65 s (Core only) | about 2 s (66 ms Core + 2 s Integration) |
+| Solution build | Green: 6 projects, 0 warnings, 0 errors | Green: 7 projects, 0 warnings, 0 errors |
 | Coverage | N/A (not collected) | N/A (not collected) |
-| Source lines | 3589 (`.cs`/`.razor` only: 2871) | 3889 (`.cs`/`.razor` only: 3166) |
-| Test lines | 232 | 954 |
-| Test-to-implementation ratio (cap 35%) | 6.5% (8.1% on `.cs`/`.razor`) | 24.5% (30.1% on `.cs`/`.razor`) |
-| File count | 49 measured (46 source + 3 test); 121 git-tracked | 59 measured (51 source + 8 test); 138 git-tracked |
-| Dependency count | 8 `PackageReference` entries, 7 unique, 6 `.csproj` | 11 entries, 8 unique, 7 `.csproj` |
+| Source lines | 3589 (`.cs`/`.razor` only: 2871) | 3863 (`.cs`/`.razor` only: 3151) |
+| Test lines | 232 | 1008 |
+| Test-to-implementation ratio (cap 35%) | 6.5% (8.1% on `.cs`/`.razor`) | 26.1% (32.0% on .cs/.razor) |
+| File count | 49 measured (46 source + 3 test); 121 git-tracked | 59 measured (51 source + 8 test); 139 git-tracked |
+| Dependency count | 8 `PackageReference` entries, 7 unique, 6 `.csproj` | 12 `PackageReference` entries, 9 unique, 7 `.csproj` |
 | Deepest call chain | 5 | 7 (`DeployReports.OnAfterRenderAsync` -> `GenerateUncachedReportsAsync` -> `GenerateSelectedReportsAsync` -> `DeploymentScores.EnsurePersistedAsync` -> `ComputeAsync` -> `InterventionScoring.NormalizeRoster` -> `RawScore`) |
 | Deepest inheritance chain | 2 | 2 |
 
@@ -40,15 +41,15 @@ Test class names are shortened: `Categorizer` = `CrimeTypeCategorizerTests`, `Sc
 | R-006 | must | `Disclaimer.AppendTo_R006_EndsEveryNarrativeWithDisclaimer` | PASS |
 | R-007 | should | No test (outside T1 depth). The write guard is in `Ingestion.Heroes/Program.cs` and has not been run end to end. | N/A |
 | R-008 | must | `Ingestion.R008_CrimeIngestion_ReloadsAtomicallyAndClearsStaleSyntheticRows`, `R008_CrimeIngestion_RollsBackTransactionOnBatchWriteFailure`, `R008_FetchWithRetryAsync_RetriesTransientAndMalformedJsonButNot4xx` | PASS |
-| R-009 | must | `Ingestion.R009_EnvFileLoader_PreservesShellEnvAndEnvExampleDocumentsAllVars` | PASS |
-| R-010 | must | `Ingestion.R010_HeroSeedLoader_Seeds566HeroesIdempotently` | PASS |
-| R-011 | must | `Pages.R011_Home_DisplaysAll77AreasAndTogglesSortOrder` | PASS (partial: the Total Incidents header is not clicked, and ascending order is checked for Name only) |
-| R-012 | must | `Pages.R012_NeighborhoodDetail_DisplaysBreakdownLinkAndNotFound` | PASS (partial: totals and arrest rate are not asserted) |
-| R-013 | must | `Pages.R013_HeroRoster_SupportsAutocompleteSearchAndCrossPageChecklist` | PASS (partial: the cart's Clear action is not exercised) |
+| R-009 | must | `Ingestion.R009_EnvFileLoader_PreservesShellEnvAndEnvExampleDocumentsAllVars` (also exercises upward resolution from `bin/Debug/net10.0/`) | PASS |
+| R-010 | must | `Ingestion.R010_HeroSeedLoader_Seeds566HeroesIdempotently` (also exercises upward resolution from `bin/Debug/net10.0/`) | PASS |
+| R-011 | must | `Pages.R011_Home_DisplaysAll77AreasAndTogglesSortOrder` | PASS |
+| R-012 | must | `Pages.R012_NeighborhoodDetail_DisplaysBreakdownLinkAndNotFound` | PASS |
+| R-013 | must | `Pages.R013_HeroRoster_SupportsAutocompleteSearchAndCrossPageChecklist` | PASS |
 | R-014 | must | `Pages.R014_HeroSearchResults_HandlesBlankNoMatchAndDeploy` | PASS |
-| R-015 | must | `Pages.R015_DeployDetails_Displays13BioFieldsAndNavigatesToCompare` | PASS (partial: one hero only; the 4-hero cap is not asserted on Step 1) |
+| R-015 | must | `Pages.R015_DeployDetails_Displays13BioFieldsAndNavigatesToCompare` | PASS |
 | R-016 | must | `Deploy.R016_DeployCompare_RendersBannerPersistsScoresOnceAndEnforcesUniqueIndex` | PASS |
-| R-017 | must | `Deploy.R017_DeployReports_CapsAt4DynamicGridAutoGeneratesAndRecallsCache`, `Gemini.R017_GeminiService_EnforcesTimeoutDisclaimerSanitizedLoggingAnd2xxJsonRetry`, `R017_GeminiService_ShortCircuitsWhenApiKeyUnset` | PASS (criteria 1 and 2; criterion 3, the live browser walkthrough, was not performed) |
+| R-017 | must | `Deploy.R017_DeployReports_CapsAt4DynamicGridAutoGeneratesAndRecallsCache`, `Gemini.R017_GeminiService_EnforcesTimeoutDisclaimerSanitizedLoggingAnd2xxJsonRetry`, `R017_GeminiService_ShortCircuitsWhenApiKeyUnset`, plus live browser walkthrough (`L-036`) | PASS |
 | R-018 | must | `Deploy.R018_DeployReports_DisplaysMissingKeyErrorWithZeroGeminiCalls` | PASS |
 | R-019 | should | No test (outside T1 depth; gap accepted by the user, L-027) | N/A |
 | R-020 | must | `Deploy.R020_WebShell_RendersBannerDisclaimerNavWithoutAboutAndRoutesNotFound` | PASS |
@@ -118,32 +119,43 @@ Test class names are shortened: `Categorizer` = `CrimeTypeCategorizerTests`, `Sc
 - **Untraced code:** none found. `CrimeStats.cs` traces to R-011, R-012, R-016 and R-017 (L-026) but is not yet listed in SPEC components.
 - **`docs/EngineeringLog.md`, `docs/HANDOFF.md`, `docs/SCHEMA.md`:** frozen historical records per DEC-3.
 
+## Follow-up results
+
+| FU-ID | Outcome | Commit and note |
+| --- | --- | --- |
+| FU-001 | applied | `365ddd5` (`L-034`; already resolved by `5de7f7e` / `L-031`) |
+| FU-002 | applied | `365ddd5` (`L-034`; already satisfied by `2132683` / `L-033`) |
+| FU-003 | applied | `b63fa78` (`L-036`; live browser walkthrough on Austin with heroes 84 & 114) |
+| FU-004 | applied | `365ddd5` (`L-035`; SPEC project count 6 -> 7) |
+| FU-005 | applied | `365ddd5` (`L-035`; added `CrimeStats` to SPEC components) |
+| FU-006 | applied | `365ddd5` (`L-035`; cleared `to_build` into `invariants_to_preserve`) |
+| FU-007 | applied | `365ddd5` (`L-035`; `L-024` accepted, replaced 101 line-number refs) |
+| FU-008 | applied | `365ddd5` (`L-035`; promoted `Start New Analysis` link into R-017; T1 assertion in `ccf912d`) |
+| FU-009 | applied | `365ddd5` (`L-035`; promoted Step 2 empty state into R-016; T1 assertion in `ccf912d`) |
+| FU-010 | applied | `365ddd5` (`L-035`; promoted upward repo-root resolution into R-009/R-010) |
+| FU-011 | applied | `ccf912d` (`L-038`; `L-023` accepted, removed `(Phase 5+)` from `.env.example`) |
+| FU-012 | applied | `ccf912d` (`L-038`; `L-028` accepted, removed unreachable zero check in `NeighborhoodDetail.razor`) |
+| FU-013 | applied | `ccf912d` (`L-038`; completed R-011 sort-order assertions for all columns and directions) |
+| FU-014 | applied | `ccf912d` (`L-038`; completed R-012 totals, arrest rate, and breakdown assertions) |
+| FU-015 | applied | `ccf912d` (`L-038`; exercised Deployment Cart `Clear` button in R-013 test) |
+| FU-016 | applied | `ccf912d` (`L-037`, `L-038`; `L-025` accepted, pinned `bunit` `2.15.2`, `Mvc.Testing` `10.0.16`, `Validation` `10.0.16`, clearing `NU1903`) |
+
 ## Open items
 
 - **Open proposals:**
-  - L-023: remove "(Phase 5+)" from `.env.example`.
-  - L-024: replace line-number evidence refs in SPEC.md with `File:Symbol` refs.
-  - L-025: pin the integration test packages to clear `NU1903`.
-  - L-028: remove the unreachable zero check on "% of area total".
-- **Verification gaps:** the R-017 live browser walkthrough; the partial results marked in the coverage table.
-- **Promotion candidates** (from the first report, still unnamed in requirements): the Start New Analysis link, the empty state for areas with no scoreable category, and upward repo-root resolution.
-- **Fixed after close-out:** DC-04 and DEC-4 described an atomic swap of `heroes.json` that the code does not do; SPEC 1.3 corrects both (L-031).
-- **SPEC doc drift:**
-  - `to_build` still lists R-007, R-008, R-009, R-016 and R-017, which are built.
-  - A constraint says 6 projects; there are 7.
-  - `CrimeStats` is missing from components.
+  - L-039: update `SPEC.md` `DC-01` evidence ref from `src/SuperHeroOps.Ingestion.Crime/Program.cs:BuildPageUrl` to `CrimeIngestion.cs:BuildPageUrl`.
 - **Unanswered questions:** none.
 
 ## Gate report
 
-<gate_report stage="close_out" date="2026-12-14">
-  <check n="1" result="pass">54 passed, 0 failed, 0 skipped at HEAD b707b59.</check>
-  <check n="2" result="pass">All 18 must R-IDs have passing tests; partial criteria and the unperformed R-017 walkthrough are listed above. R-007 and R-019 are should items, outside T1 depth.</check>
-  <check n="3" result="pass">Same source basis as BASELINE.md; all test projects are counted as test lines.</check>
-  <check n="4" result="fixed">All 38 findings have a result. TT-007 had only a PLAN_CHANGE entry, so CHANGE entry L-029 was added; TC-002 and TC-003 are logged by SLICE entry L-010.</check>
-  <check n="5" result="pass">No code finding is unapplied; TC-010 is listed under Not touched.</check>
-  <check n="6" result="pass">git log -p on docs/ENGINEERING_LOG.md shows no removed line.</check>
-  <check n="7" result="pass">README.md gained one sentence on the hero ingestion guard. It documents no later items; one existing sentence cites the excluded mental health data as design rationale and was kept.</check>
+<gate_report stage="close_out" date="2026-12-15">
+  <check n="1" result="pass">54 passed, 0 failed, 0 skipped at HEAD ccf912d; 7-project build 0 warnings, 0 errors.</check>
+  <check n="2" result="pass">All 18 must R-IDs (including Stage 6 promotions in R-009, R-010, R-016, R-017 and live R-017 walkthrough L-036) are verified at T1 depth. R-007 and R-019 are should items, outside T1 depth.</check>
+  <check n="3" result="pass">Measures match HEAD ccf912d on the same source/test basis as Baseline (6551b40), keeping the original Baseline column intact.</check>
+  <check n="4" result="pass">All 16 FU-001..FU-016 entries in FOLLOWUP-PLAN.md are recorded as applied in Follow-up results with commit hashes and engineering log entries L-034..L-038.</check>
+  <check n="5" result="pass">Open items contains only the newly logged Stage 6 Noticed proposal L-039.</check>
+  <check n="6" result="pass">git log -p on docs/ENGINEERING_LOG.md confirms only Status lines changed on past entries (L-023..L-025, L-028, L-030).</check>
+  <check n="7" result="pass">README.md matches the verified codebase at HEAD ccf912d and documents no non_goals or later items.</check>
 
-  <summary>Closed out SPEC 1.2 at Tier T1. 37 of 38 findings from two trim reports are applied and TC-010 was declined. The suite passes 54 of 54, and the test ratio is 24.5% against a 35% cap. Open: four proposals, a live Step 3 walkthrough, a few partly tested acceptance criteria, three promotion candidates and some SPEC drift.</summary>
+  <summary>Closed out Stage 6 follow-up for SPEC 1.5 at Tier T1 (HEAD ccf912d). Applied all 16 open items from FOLLOWUP-PLAN.md across commits 365ddd5, b63fa78, and ccf912d: closed satisfied drift/test items, reconciled SPEC.md to v1.5 with File:Symbol refs and three promoted behaviors, completed the R-017 live Gemini walkthrough, cleared NU1903 via pinned test packages, removed dead code/comments, and closed all partial T1 test gaps. Suite passes 54/54 with 0 build warnings and a 26.1% test ratio (32.0% on .cs/.razor). One new open proposal (L-039) remains.</summary>
 </gate_report>

@@ -364,7 +364,7 @@ Why: The suite is green and every must requirement has a passing test.
 Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; dotnet test 54 passed, 0 failed, 0 skipped at b707b59.
 Traces: L-029
-Status: active
+Status: superseded by L-040
 
 ## L-031 SPEC 1.3: DC-04 and DEC-4 match the in-place heroes.json write
 
@@ -473,3 +473,15 @@ Basis: ACTUAL
 Evidence: SPEC.md DC-01 vs src/SuperHeroOps.Ingestion.Crime/CrimeIngestion.cs:BuildPageUrl (Noticed during Stage 6).
 Traces: R-008, L-009
 Status: open
+
+## L-040 Close out Stage 6 follow-up (SPEC v1.5)
+
+Date: 2026-12-15
+Stage: close
+Type: CLOSE
+What: Closed out Stage 6 follow-up with 16 applied, 0 rejected, 0 routed to 2a, and 0 deferred of 16 in docs/followup/FOLLOWUP-PLAN.md at SPEC version 1.5.
+Why: All approved follow-up items are verified, the full suite is green with zero build warnings, and all 18 must requirements are verified at T1 depth.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md, docs/followup/FOLLOWUP-PLAN.md, and dotnet test 54 passed, 0 failed, 0 skipped (0 build warnings) at ccf912d.
+Traces: L-030, L-039
+Status: active
