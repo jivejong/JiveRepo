@@ -121,7 +121,7 @@ async function main() {
     process.env.DATABASE_URL = databaseUrl(local, scratchName);
     const { runMigrations } = require('../server/migrate.js');
     const applied = await runMigrations({ database: scratchName });
-    assert.deepEqual(applied, ['0001', '0002', '0003', '0004']);
+    assert.deepEqual(applied, ['0001', '0002', '0003', '0004', '0005']);
     testPool = require('../server/db.js').pool;
     await seedSyntheticChartFixtures(testPool);
     const app = require('../server/server.js');
