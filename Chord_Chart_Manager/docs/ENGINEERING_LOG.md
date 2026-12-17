@@ -534,3 +534,15 @@ Basis: ACTUAL
 Evidence: owner instruction of 2026-12-16 ("Let's handle R-110 and R-121"); T11 passed 128 unit, 17 API, 48 E2E, and pytest passed 35 of 38 in test_enrichment.py (the 3 scratch-database tests were not run). Mutating the client timeout, the pool error handler, statement_timeout, the ENRICH_GEMINI_CAP key in docker-compose.yml and the .strip() in Settings.from_env each failed the new test for its R-ID (names in the commit body).
 Traces: R-110, R-121, L-043
 Status: active
+
+## L-045 Tests for the R-080 503, R-083 500 and R-121 connect-timeout gaps
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: Added three API tests: /healthz answers 503 db_unavailable and /api/tags answers 500 with only "Internal error" when the pool's queries fail (the in-process app with pool.query stubbed), and the pool gives up connecting after about 5 seconds against a TCP server that never answers. No source changed.
+Why: The close-out coverage check found these halves of R-080, R-083 and R-121 untested, and the owner chose to add tests instead of accepting the gaps.
+Basis: ACTUAL
+Evidence: owner instruction of 2026-12-16 ("lets get tests for them"); T11 passed 128 unit, 20 API, 48 E2E. Mutating the connect timeout to 9 s, the 503 to a 200 and the 500 body to the error message failed the three new tests by name ("R-121 the pool gives up connecting after about 5 seconds", "R-080 the health check answers 503 when the database does not answer", "R-083 an unexpected server error answers 500 JSON without the cause").
+Traces: R-080, R-083, R-121, L-043, L-044
+Status: active
