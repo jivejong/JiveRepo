@@ -1,0 +1,82 @@
+# Handoff: ingestion testing (R-118), written 2026-12-16
+
+For a new session picking up the document-ingestion tests of Chord_Chart_Manager. Read this, then docs/KICKOFF/SPEC.md (R-118, R-122, R-114), then docs/UPDATE_PLAN.md if you need the update design. No code or docs were changed while this was written.
+
+## Goal
+
+Run the four R-118 import cases against the real `chords` library with `scripts/import-documents`, in this order:
+
+1. An updated `Lite.docx` (same filename as the one already loaded).
+2. One other single document.
+3. Two documents.
+4. Four documents.
+
+The full ~2,000-chart corpus is under `later` in the SPEC, not part of these cases.
+
+Pass rule for each case (R-118, DEC-19):
+
+- No error.
+- The dry run shows the expected inserts, updates and unchanged songs.
+- An immediate rerun changes nothing.
+- Songs from earlier cases are unchanged unless their document changed.
+- Every chart from each loaded document is hand-checked by Jong. An incorrect chart is recorded and fixed before the case passes.
+
+## Where things stand (2026-12-16)
+
+- The trim and follow-up are finished (SPEC 1.3, docs/CLOSE-OUT.md, docs/ENGINEERING_LOG.md). HEAD is `917dc30`. The working tree was clean.
+- Update-on-reimport is built (`eab6c93`): the loader inserts new songs and updates existing ones by a three-way comparison of the document, the stored baseline and the library (R-094 to R-101).
+- On `chords` (since 2026-12-12): migration 0005 is applied, and `song_import_baselines` holds 122 baselines recorded from the original Lite.docx. There are 122 songs, all from `Lite.docx`; no song has changed since.
+- **R-122 is satisfied.** `pipeline/chart_parser.py` and `pipeline/batch_parse.py` have no diff since `eab6c93`. On 2026-12-16 a fresh host parse of the original Lite.docx equalled `backups/baseline-documents/songs-original-Lite-20261212.json` as data (122 songs, canonical JSON equal; only the line endings differed, CRLF from Windows). No re-baseline is needed. If the parser is ever changed again, rerun the comparison, or run `--record-baseline` from the same documents before the next real import.
+- Other pipeline changes since `eab6c93`: comment relabels (v1 FR-IDs to R-IDs), the enrichment timeout (20 s) and outage threshold (3) became constants with the same values, and Compose now passes `ENRICH_GEMINI_CAP`, `ENRICH_MAX_GENRES` and `ENRICH_MAX_VIBES` to the pipeline service (R-110). Migrations 0001 to 0005 are untouched.
+- Last recorded test results: pytest 184 passed on a scratch database; app 128 unit, 20 API, 48 E2E passed.
+
+## Saved references (gitignored, in `backups/baseline-documents/`)
+
+| File | What it is |
+| --- | --- |
+| `Lite-loaded-0360d9f2.docx` | The originally loaded Lite.docx. SHA-256 `0360d9f2d28df4f39bf6f80ccda289f6c94bdb9ec5c23be9203031f61255cea5`, identical to `pipeline/docs/Lite.docx` as of 2026-12-16. |
+| `songs-original-Lite-20261212.json` | Parse of that document (122 songs). SHA-256 `42c418cc67cd91a31e582cfaf8e030d1c1d0de21b59c1bdbce6109cccd64487f`. |
+| `chords-20261212-180214.dump` | Backup of `chords` taken just before the baselines were recorded. |
+
+Files in a subfolder of `backups/` are not pruned. `scripts/backup` keeps only the newest 14 `<db>-YYYYMMDD-HHMMSS.dump` files at the top level.
+
+## Next steps
+
+1. **Preview the original document against `chords`** (needs Docker and database access, so ask first). Run `scripts/import-documents.sh` in Git Bash with no `--apply`; that is a dry run. Expect 122 unchanged, 0 updates, 0 conflicts, 0 inserts. Expect about 121 "unresolved Genre" lines, because the document Genre `Lite` is not a managed Genre. That is known and harmless.
+2. **Case 1.** Jong swaps the edited `Lite.docx` into `pipeline/docs` and syncs the tablet. Then:
+   - Preview. Read the report: updates, conflicts, held renames, removed songs. The chart diff goes to `update-diff-<UTC>.txt` beside songs.json (private; it holds lyrics, so don't print it).
+   - Jong decides on any conflicts (`--take-document IDS`) or held renames (`--add-held`).
+   - Apply with `--apply`. This takes a backup first, loads, then runs Gemini enrichment (a live network call, `gemini-3.1-flash-lite`, cap 1000 calls per run).
+   - Rerun the preview: it must change nothing.
+   - Jong hand-checks every Lite chart (DEC-19).
+3. Cases 2 to 4, each with its own approval, as above.
+
+Windows PowerShell 5.1 aborts on Docker's stderr output when `2>&1` is used; run the `.sh` script in Git Bash. In Git Bash, set `MSYS_NO_PATHCONV=1` for `docker compose exec` commands that take `/app/...` paths.
+
+## What to expect from the merge rules
+
+- Managed fields: title spelling, performance_key, original_key, alt_key, capo_fret, bpm, bb_structure, chart_source (chart_content is derived).
+- Artist is identity and is never updated. Preferred key, release year, secondary Genres, Vibes and setlists are never changed by an import.
+- Document unchanged since the baseline: the library is left alone, so app edits and enrichment survive. Changed only in the document: update. Changed in both, differently: a conflict; the library is kept and the conflict is reported on every run until resolved.
+- A new song that shares a title, artist or chart with a same-document song the document no longer has is held back as a possible rename.
+- Songs removed from a document are reported only, never deleted.
+- A song with no primary Genre gets the document's Genre if it is a managed Genre; an existing primary is never replaced.
+- Across documents, the same title and artist in two different documents blocks the whole batch (matters for cases 2 to 4). Parser warnings also block the whole batch. A document that fails to parse is skipped silently, so check `docs_failed` in `pipeline/parsed_out/report.json`.
+
+## Known limits
+
+- A new song whose artist differs from an existing artist row only by quote style still creates a second artist row (artists are resolved with `lower()`).
+- Open proposals in docs/ENGINEERING_LOG.md that Jong has not answered: L-039 (an unsent queue entry may remain after the final Save of a new song), L-040 (the R-018 offline-export test fails in about 3 of 10 full runs), L-041 (startup migrations run under the 30 s statement timeout), L-042 (SPEC evidence line refs drifted), L-046 (the R-024 title in SPEC contradicts its statement). None blocks import testing.
+- R-114 (the import scripts), R-118 and R-119 (the tablet checklist) are manual and unverified. docs/EngineeringLog.md is superseded by docs/ENGINEERING_LOG.md; Jong will merge them.
+
+## Working rules for this project
+
+- Work only inside Chord_Chart_Manager.
+- Jong runs every write git command and commits only after 6 PM EDT (UTC-4). Give a `git add` line and a commit message with no Co-Authored-By or Claude attribution. Draft the commit message unprompted whenever a reply leaves changes to commit.
+- Never run `git commit/push/tag/merge/rebase/reset/revert/cherry-pick/stash/clean/branch -d`, a discarding checkout/restore/switch, or `docker compose down -v`. Never add `.env`, `pipeline/docs/`, `pipeline/parsed_out/` or `backups/` to Git.
+- Never commit or print secrets (`.env`, `GEMINI_API_KEY`). Don't send the user's email to external services.
+- Never drop, truncate or recreate the `chords` database or the `pgdata` volume. Tests use scratch databases only (`ccm_test` for the app suite, `ccm_loader_c1_<suffix>` for pytest). Read-only queries on `chords` are fine.
+- Ask before any Docker use beyond the test suites, before any live network call (including Gemini), and before changing a documented number (cadence, count, threshold, duration). An approval for one step doesn't carry over to the next.
+- Use `203.0.113.x` for fake IPs in tests.
+- Append dated entries to the engineering log as work proceeds (docs/ENGINEERING_LOG.md uses L-IDs; the next is L-047 or later, so check the last entry).
+- On Windows, ad-hoc patch scripts must write in binary mode or with `newline=''` (the repo uses CRLF). Tools convert `\uXXXX` escapes and heredocs break on apostrophes: build such characters with `chr()` and use script files.
