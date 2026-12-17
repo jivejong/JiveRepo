@@ -267,7 +267,7 @@ export default function EditView({ song, online, onBack, onSaved, onDeleted }) {
       if (song._sync?.operation === 'create') {
         await cache.cancelPendingLocalSong(song.id);
       } else {
-        // Queue the delete with its version so a stale delete keeps the server copy (FR-111).
+        // Queue the delete with its version so a stale delete keeps the server copy (R-065).
         await cache.updateCachedSong({
           ...song,
           _sync: {

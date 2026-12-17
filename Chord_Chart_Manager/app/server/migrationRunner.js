@@ -126,7 +126,7 @@ async function runMigrationsWithClient(client, { migrationsDir } = {}) {
       }
     }
 
-    // FR-078: never adopt an existing schema; only an empty database is initialized.
+    // R-082: never adopt an existing schema; only an empty database is initialized.
     if (appliedVersions.length === 0 && await hasApplicationObjects(client)) {
       throw new Error("Database has application tables but no recorded migrations. "
         + "Restore it from a backup or start from an empty database.");

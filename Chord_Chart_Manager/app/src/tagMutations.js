@@ -47,9 +47,8 @@ export function matchesSongTagFilters(song, selected = []) {
   if (era) have.add(`Era:${era.toLocaleLowerCase()}`);
   const byCategory = new Map();
   for (const tag of selected) {
-    const category = tag.category === 'Vibe' ? 'Feel' : tag.category;
-    if (!byCategory.has(category)) byCategory.set(category, []);
-    byCategory.get(category).push(tag.name.trim().toLocaleLowerCase());
+    if (!byCategory.has(tag.category)) byCategory.set(tag.category, []);
+    byCategory.get(tag.category).push(tag.name.trim().toLocaleLowerCase());
   }
   // A selected category matches any one of its selected values; distinct
   // categories still combine with AND. This mirrors the online SQL filters.

@@ -1053,14 +1053,6 @@ export async function syncWithServer({ library, setlists: setlistApi, songs: son
     await setMeta('last_synced', syncedAt);
     await appendConflictNotices(pending.conflicts);
     notifyCacheChange();
-    // Test hook: only the offlineSync unit test observes this signal now. Its
-    // payload token comes from this exact export response, and dispatch occurs
-    // only after all pull cache writes and the last-synced marker have committed.
-    if (typeof window !== 'undefined' && window.__CCM_TEST_OBSERVE_SYNC_PULL__ === true) {
-      window.dispatchEvent(new CustomEvent('ccm:test-sync-pull-applied', {
-        detail: { pullId: lib.__t10_test_pull_id ?? null, exportedAt: lib.exported_at, syncedAt },
-      }));
-    }
     return {
       ok: true,
       pushed: pending.pushed,

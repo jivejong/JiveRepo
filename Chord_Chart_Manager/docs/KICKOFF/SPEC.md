@@ -1279,7 +1279,7 @@
     <decision id="DEC-20" bucket="UNDOCUMENTED_IN_CODE" choice="Owner answers to the 2026-12-15 trim review" refs="DC-05, R-127, R-128">Drop the localStorage invalidation marker ccm-invalidated-song:{id} from DC-05 (U-1); promote the contrast tests to MUST R-127 (TT-007); keep an existing artist's spelling on save, R-128 (U-4).</decision>
   </decisions>
   <execution_directives>
-    <to_build><ref id="R-024"/><ref id="R-049"/><ref id="R-063"/><ref id="R-071"/><ref id="R-077"/><ref id="R-091"/><ref id="R-107"/><ref id="R-110"/><ref id="R-118"/><ref id="R-119"/><ref id="R-120"/><ref id="R-121"/><ref id="R-124"/><ref id="R-125"/><ref id="R-126"/></to_build>
+    <to_build><ref id="R-024"/><ref id="R-049"/><ref id="R-063"/><ref id="R-071"/><ref id="R-077"/><ref id="R-091"/><ref id="R-107"/><ref id="R-110"/><ref id="R-118"/><ref id="R-119"/><ref id="R-120"/><ref id="R-121"/><ref id="R-124"/><ref id="R-125"/></to_build>
     <to_delete>
       <item ref="app/public/manifest.json" evidence="No reference in index.html, vite.config.js, src or test; VitePWA generates the served manifest">Unused static manifest</item>
       <item ref="app/src/views/SettingsView.jsx:172-185" evidence="Serves only the unused VITE_API_URL override; contradicts README.md:752-768">Settings Server panel advising a LAN-IP VITE_API_URL</item>

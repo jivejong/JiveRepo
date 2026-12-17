@@ -1,10 +1,10 @@
-# docker-compose.prod.yml — PRODUCTION (GCP e2-micro Always Free)
+# docker-compose.prod.yml — generic Linux host override
 #
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
 # Overrides the dev file: no source bind-mounts (runs the baked image),
 # always-restart, no host-exposed DB port (only the app is reachable), and
-# memory caps + Postgres tuning appropriate for the e2-micro's ~1 GB RAM.
+# memory caps + Postgres tuning appropriate for a host with about 1 GB RAM.
 
 services:
   db:

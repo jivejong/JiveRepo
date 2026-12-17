@@ -70,11 +70,11 @@ describe('tag editing data', () => {
     };
     expect(matchesSongTagFilters(song, [
       { category: 'Genre', name: 'Missing' }, { category: 'Genre', name: 'Secondary' },
-      { category: 'Vibe', name: 'Other' }, { category: 'Vibe', name: 'Calm' },
+      { category: 'Feel', name: 'Other' }, { category: 'Feel', name: 'Calm' },
       { category: 'Era', name: '1970s' }, { category: 'Era', name: '1980s' },
     ])).toBe(true);
     expect(matchesSongTagFilters(song, [
-      { category: 'Genre', name: 'Secondary' }, { category: 'Vibe', name: 'Missing' },
+      { category: 'Genre', name: 'Secondary' }, { category: 'Feel', name: 'Missing' },
     ])).toBe(false);
     expect(eraForYear(1979)).toBe('1970s');
     expect(eraForYear(1980)).toBe('1980s');

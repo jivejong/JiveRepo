@@ -3,26 +3,26 @@
 Per-document metadata enrichment for Chord Chart Manager.
 
 `load_songs.py --enrich` calls this after a committed load, for every song whose
-source_document is in that songs.json (FR-101), not only the new inserts.
+source_document is in that songs.json (R-105), not only the new inserts.
 
 * Fills only missing release_year, original_key and bpm; Vibes only when the song
   has none; Genres only when it has no non-primary Genre, up to max_genres in
-  total counting the primary (FR-092, FR-103, Q29 as revised 2026-10-29).
+  total counting the primary (R-106, R-108, Q29 as revised 2026-10-29).
 * One Gemini call per song fills every gap: release year, key, BPM, Genres and
-  Vibes (FR-103). The owner dropped AcousticBrainz and then MusicBrainz on
+  Vibes (R-108). The owner dropped AcousticBrainz and then MusicBrainz on
   2026-10-30 after two live trials (wrong BPM and key; wrong years from title
   variants), so Gemini is the only provider.
-* Never reads or sends chart text or lyrics (FR-093): the song query selects
+* Never reads or sends chart text or lyrics (R-108): the song query selects
   identity and metadata columns only.
 * State lives in the song rows. A rerun reads no earlier output, fills only
-  what is still missing, and is a no-op on a complete document (FR-115).
-* The only safeguards are the host backup taken before the run (FR-104), the
-  never-overwrite rule, and a per-run Gemini call cap (FR-112).
-* Writes directly; the run leaves one human-readable report (FR-102).
+  what is still missing, and is a no-op on a complete document (R-113).
+* The only safeguards are the host backup taken before the run (R-114), the
+  never-overwrite rule, and a per-run Gemini call cap (R-110).
+* Writes directly; the run leaves one human-readable report (R-112).
 
 Settings (environment): GEMINI_API_KEY, ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES,
 ENRICH_MAX_VIBES. The Gemini key is sent only in the x-goog-api-key header and
-never printed (NFR-009).
+never printed (R-108).
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ from psycopg.pq import TransactionStatus
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 GEMINI_MODEL = "gemini-3.1-flash-lite"
-# NFR-011 provider bounds.
+# R-111 provider bounds.
 GEMINI_MAX_INPUT_BYTES = 16_384
 GEMINI_MAX_OUTPUT_TOKENS = 1024
 MAX_RESPONSE_BYTES = 1 << 20
@@ -68,7 +68,7 @@ GEMINI_INSTRUCTION = (
     "outside the schema."
 )
 
-# Identity and metadata only: chart text and lyrics are never read (FR-093).
+# Identity and metadata only: chart text and lyrics are never read (R-108).
 SONG_QUERY = """SELECT s.id, s.title, a.name, s.release_year, s.original_key, s.bpm,
        ARRAY(SELECT d.name FROM public.song_genres g JOIN public.genres d ON d.id = g.genre_id
               WHERE g.song_id = s.id ORDER BY d.id),
@@ -225,7 +225,7 @@ def _gemini_schema(requested: list[str], max_genres: int, max_vibes: int) -> dic
 
 def gemini_body(song: Song, requested: list[str], genres: list[str], vibes: list[str],
                 genre_limit: int, vibe_limit: int) -> bytes:
-    """FR-093: the only song data sent is its title and artist."""
+    """R-108: the only song data sent is its title and artist."""
     # The label categories must be listed too: with only scalars named (or nothing named),
     # Gemini answered a labels-only request with empty arrays (live trial, 2026-10-30).
     wanted = [*requested, *(category for category, names in (("genres", genres), ("vibes", vibes)) if names)]
@@ -298,7 +298,7 @@ class Enricher:
         outcome = Outcome(song)
         missing = song.missing()
         # A Genre is added only to a song with no non-primary Genre yet, and never past
-        # max_genres in total; the primary counts toward that total (FR-103).
+        # max_genres in total; the primary counts toward that total (R-108).
         has = {_label_key(name) for name in song.genres}
         slots = 0 if song.has_secondary_genre else max(0, self.settings.max_genres - len(song.genres))
         allowed_genres = {key: name for key, name in self._genre_keys.items() if key not in has}
@@ -498,7 +498,7 @@ def summary_lines(result: RunResult) -> list[str]:
 
 
 def render_report(result: RunResult) -> str:
-    """One human-readable record of the run (FR-102). Identities and values only."""
+    """One human-readable record of the run (R-112). Identities and values only."""
     lines = [*summary_lines(result), ""]
     for outcome in result.outcomes:
         if not outcome.changed and not outcome.left:

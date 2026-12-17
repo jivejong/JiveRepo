@@ -4,7 +4,7 @@ New songs are inserted. A song already in the library (same title and artist,
 ignoring case, quote style, dash style and spacing, from the same document) is
 updated only where the document itself changed since its last import: the
 document, the baseline stored at that import and the library are compared
-three ways (FR-116, FR-117). Ambiguous or cross-source matches stop the whole
+three ways (R-095, R-096). Ambiguous or cross-source matches stop the whole
 batch for review. Songs are never deleted.
 """
 
@@ -36,7 +36,7 @@ SONG_COLUMNS = (
     "alt_key", "capo_fret", "bpm", "release_year", "bb_structure",
     "chart_content", "chart_source", "source_document",
 )
-# The fields a document may update (FR-116). Artist is identity, so it is not
+# The fields a document may update (R-095). Artist is identity, so it is not
 # one of them; preferred key and release year are not read from documents.
 MANAGED_FIELDS = (
     "title", "performance_key", "original_key", "alt_key", "capo_fret",
@@ -55,7 +55,7 @@ REPORT_KEYS = (
     ("parser_validation_failures", "parser/validation failures"),
 )
 
-# Text that differs only in these ways is the same title or artist (FR-118).
+# Text that differs only in these ways is the same title or artist (R-094).
 # Built with chr() so no tool can rewrite an escape inside this source file.
 _FOLD = {ord(ch): "'" for ch in map(chr, (0x2018, 0x2019, 0x201A, 0x201B, 0x02BC, 0x2032))}
 _FOLD.update({ord(ch): '"' for ch in map(chr, (0x201C, 0x201D, 0x201E, 0x2033))})
@@ -145,7 +145,7 @@ def validate_parser_diagnostics(songs: list[dict]) -> None:
                 )
         source = song.get("chart_source")
         if source is None:
-            # FR-107: charts are stored only as ordinary text, so a song needs its source.
+            # R-090: charts are stored only as ordinary text, so a song needs its source.
             problems.append(f"[{index}] {song.get('title') or '(untitled)'}: chart_source_missing")
             continue
         if not isinstance(source, str):
@@ -173,7 +173,7 @@ def _normalized_identity(song: dict) -> tuple[str, str, str | None]:
         raise ValueError("artist must be nonempty text")
     if source is not None and not isinstance(source, str):
         raise ValueError("source_document must be text or null")
-    # FR-118: title and artist match ignoring case, quote and dash style and
+    # R-094: title and artist match ignoring case, quote and dash style and
     # spacing; source_document is exact and NULL-safe.
     return match_key(title), match_key(artist), source
 
@@ -193,7 +193,7 @@ def _document_fields(song: dict) -> dict:
 
 
 def _explicit_categories(song: dict) -> tuple[list[str], list[str], str | None]:
-    # FR-109: the cover-page Genre, or else the filename Genre, is the primary.
+    # R-089: the cover-page Genre, or else the filename Genre, is the primary.
     primary = song.get("primary_genre") or None
     genres = [primary] if primary else []
     extra = song.get("additional_genres", [])
@@ -358,7 +358,7 @@ _MISSING = object()
 
 
 def merge_fields(document: dict, baseline: dict | None, library: dict, *, take: bool = False):
-    """Three-way comparison of one song (FR-116, FR-117).
+    """Three-way comparison of one song (R-095, R-096).
 
     Returns (changes, conflicts, taken, new_baseline): the values to write, the
     fields where the document and the library both moved apart from the
@@ -398,7 +398,7 @@ def merge_fields(document: dict, baseline: dict | None, library: dict, *, take: 
 
 def _rename_candidates(entry: dict, missing: list[dict]) -> list[dict]:
     """Songs of the same document that the document no longer has and that share
-    a title, an artist or the chart with a new song (FR-118)."""
+    a title, an artist or the chart with a new song (R-094)."""
     chart = entry["fields"]["chart_source"]
     found = []
     for row in missing:
@@ -436,7 +436,7 @@ def _plan_existing(cur, plan: dict, entry: dict, row: dict, identity: dict,
     primary = None
     label = entry["primary_genre"]
     if label and not row["has_primary"]:
-        # FR-120: a song with no primary Genre gets the document's, if it is managed.
+        # R-099: a song with no primary Genre gets the document's, if it is managed.
         match = _resolve_category(cur, "Genre", label, lock=lock_definitions)
         if match["status"] == "resolved":
             primary = match
@@ -747,7 +747,7 @@ def _print_report(report: dict, *, dry_run=False):
 
 
 def _enrich(conn, songs: list[dict], report_dir: Path) -> int:
-    # FR-101: every song from the documents in this songs.json, not only new inserts.
+    # R-105: every song from the documents in this songs.json, not only new inserts.
     documents = sorted({song["source_document"] for song in songs
                         if isinstance(song, dict) and isinstance(song.get("source_document"), str)})
     try:

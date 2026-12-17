@@ -31,7 +31,7 @@ describe('offline categorized filters', () => {
     expect(merged.find(song => song.id === 1).genres[0].name).toBe('Target');
     expect(merged.find(song => song.id === 2).release_year).toBeNull();
     expect(merged.some(song => song.id === 3)).toBe(false);
-    const selected = [{ category: 'Genre', name: 'Target' }, { category: 'Vibe', name: 'Calm' }, { category: 'Era', name: '1970s' }];
+    const selected = [{ category: 'Genre', name: 'Target' }, { category: 'Feel', name: 'Calm' }, { category: 'Era', name: '1970s' }];
     expect(filterSongList(merged, { q: 'changed', tag_filters: selected }).map(song => song.id)).toEqual([1]);
     expect(server[0].genres[0].name).toBe('Old');
     expect(server[1].genres[0].name).toBe('Target');
@@ -54,14 +54,14 @@ describe('offline categorized filters', () => {
     const selected = [
       { category: 'Genre', name: 'Primary' }, { category: 'Genre', name: 'Secondary' },
       { category: 'Genre', name: 'Alternate' },
-      { category: 'Vibe', name: 'Calm' }, { category: 'Vibe', name: 'Driving' },
+      { category: 'Feel', name: 'Calm' }, { category: 'Feel', name: 'Driving' },
       { category: 'Era', name: '1970s' }, { category: 'Era', name: '1980s' },
     ];
     const results = await cache.searchCached({ tag_filters: JSON.stringify(selected), q: suffix });
     expect(results.map(song => song.id).sort()).toEqual(records.slice(0, 2).map(song => song.id).sort());
 
     const secondaryOnly = await cache.searchCached({
-      tag_filters: JSON.stringify([{ category: 'Genre', name: 'Secondary' }, { category: 'Vibe', name: 'Calm' }]), q: suffix,
+      tag_filters: JSON.stringify([{ category: 'Genre', name: 'Secondary' }, { category: 'Feel', name: 'Calm' }]), q: suffix,
     });
     expect(secondaryOnly.map(song => song.id)).toEqual([records[0].id, records[2].id].sort((a, b) => a.localeCompare(b)));
     const missingEra = await cache.searchCached({

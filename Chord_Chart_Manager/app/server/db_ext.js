@@ -26,7 +26,7 @@ function sameVersion(current, expected) {
   return current === expected;
 }
 
-// FR-063: version tokens are UTC timestamps with exactly six fractional digits.
+// R-065: version tokens are UTC timestamps with exactly six fractional digits.
 const VERSION_FORMAT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 function validateVersionToken(value) {
   if (value === null || value === undefined) {
@@ -198,7 +198,7 @@ async function createSong(patch, operationId = null) {
 }
 
 async function updateSongFull(id, patch, operationId) {
-  validateVersionToken(patch.base_updated_at); // FR-111: every song update carries its base version.
+  validateVersionToken(patch.base_updated_at); // R-065: every song update carries its base version.
   const genres = Object.hasOwn(patch, "genres") ? normalizeTagSet(patch.genres, "Genres") : null;
   const vibes = Object.hasOwn(patch, "vibes") ? normalizeTagSet(patch.vibes, "Vibes") : null;
   if (genres?.length) {
@@ -246,7 +246,7 @@ async function updateSongFull(id, patch, operationId) {
     if (!sameVersion(locked.rows[0].updated_at, patch.base_updated_at)) {
       throw conflictError();
     }
-    // FR-021: resubmitting the stored chart text keeps chart_source and chart_content exactly.
+    // R-022: resubmitting the stored chart text keeps chart_source and chart_content exactly.
     const preserveChartContent = patch.chart_source === locked.rows[0].chart_source;
 
     if (patch.artist !== undefined) {
@@ -300,7 +300,7 @@ async function updateSongFull(id, patch, operationId) {
 }
 
 async function deleteSong(id, baseUpdatedAt = null) {
-  validateVersionToken(baseUpdatedAt); // FR-111: every song delete carries its base version.
+  validateVersionToken(baseUpdatedAt); // R-065: every song delete carries its base version.
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
