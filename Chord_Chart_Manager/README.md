@@ -327,9 +327,9 @@ earlier one; they are not merged.
 
 The app shell can be installed from the browser's PWA/install menu. For
 tailnet-only tablet access over trusted HTTPS, follow
-[`docs/ANDROID_SETUP.md`](docs/ANDROID_SETUP.md). Direct LAN HTTP is not the
-tablet setup: service workers require a trusted HTTPS origin away from
-`localhost`.
+[`docs/v1/ANDROID_SETUP.md`](docs/v1/ANDROID_SETUP.md) (a local file, ignored by
+Git). Direct LAN HTTP is not the tablet setup: service workers require a
+trusted HTTPS origin away from `localhost`.
 
 ## Import a `.docx` library
 
@@ -471,8 +471,9 @@ it enrichment makes no request and the report says so. Optional:
 Keep real `.docx` files, generated song JSON, database dumps, and secrets out
 of source control. The song files can contain copyrighted lyrics, and they are
 ignored by Git. Stage B's accepted results, remaining exceptions and the
-one-document C1 boundary are recorded in
-[the Stage B closeout handoff](docs/STAGE_B_CLOSEOUT_STAGE_C1_HANDOFF_2026-10-20.md).
+one-document C1 boundary are recorded in the Stage B closeout handoff,
+`backups/handoffs/STAGE_B_CLOSEOUT_STAGE_C1_HANDOFF_2026-10-20.md` (a local
+file, ignored by Git).
 
 ### How the loader works
 
@@ -762,14 +763,15 @@ machine/network unless authentication and production hardening are added.
 
 The verified deployment is local Docker Compose; the host ports for the app and
 database bind to loopback only. Cloud, Kubernetes, Terraform, and the split
-nginx/API topology are out of scope; see `docs/AGENTS.md` → Recorded decisions.
+nginx/API topology are out of scope; see `docs/v1/AGENTS.md` → Recorded
+decisions (a local file, ignored by Git).
 No infrastructure implementation is part of this project phase. A tablet
 deployment must keep the client and relative `/api` routes on one trusted HTTPS
 origin, because service workers need HTTPS except on `localhost`. A separate
 tablet cannot use the secure-context exception by visiting
 `http://<computer-ip>:3000`. For the tailnet-only setup, follow
-[`docs/ANDROID_SETUP.md`](docs/ANDROID_SETUP.md): Compose publishes both the app
-and PostgreSQL on loopback, and Tailscale Serve proxies only the app.
+[`docs/v1/ANDROID_SETUP.md`](docs/v1/ANDROID_SETUP.md): Compose publishes both
+the app and PostgreSQL on loopback, and Tailscale Serve proxies only the app.
 
 ## Developer guide
 
@@ -787,7 +789,7 @@ Chord_Chart_Manager/
 |-- pipeline/                .docx parser and database loader
 |   `-- tests/               pytest suite
 |-- scripts/                 backup, restore and import-documents scripts
-|-- docs/                    requirements, decisions, handoffs, engineering log
+|-- docs/                    spec, decisions, engineering log, close-out records
 |-- infra/                   proposed Kubernetes/Terraform design (untracked)
 `-- README.md                this guide
 ```
