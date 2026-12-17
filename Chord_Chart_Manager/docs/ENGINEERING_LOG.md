@@ -521,4 +521,16 @@ Why: R-121 is SHOULD at T1, so no test was written; R-110 is MUST.
 Basis: ACTUAL
 Evidence: FU-031 and FU-036 verification in commit bd93742; no test names R-121.
 Traces: R-110, R-121, L-036
-Status: open
+Status: accepted
+
+## L-044 Tests for the R-110 passthrough and the R-121 timeouts
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: Added a unit test that a request the server never answers fails with TimeoutError after about 15 s, an API test that the pool's statement timeout is 30 s and an idle client error does not throw, and an API test that `docker compose config` hands the three ENRICH_* values to the pipeline service. Added one assertion that empty (unset) Compose values fall back to the Settings defaults.
+Why: L-043 found R-110 (MUST) and R-121 (SHOULD) without tests; the 5 s connect timeout of R-121 stays untested because it cannot be observed without an unreachable database.
+Basis: ACTUAL
+Evidence: owner instruction of 2026-12-16 ("Let's handle R-110 and R-121"); T11 passed 128 unit, 17 API, 48 E2E, and pytest passed 35 of 38 in test_enrichment.py (the 3 scratch-database tests were not run). Mutating the client timeout, the pool error handler, statement_timeout, the ENRICH_GEMINI_CAP key in docker-compose.yml and the .strip() in Settings.from_env each failed the new test for its R-ID (names in the commit body).
+Traces: R-110, R-121, L-043
+Status: active
