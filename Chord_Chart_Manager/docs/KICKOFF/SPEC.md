@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.1" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.2" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -46,7 +46,7 @@
       <verification>Given a Genre and a Vibe with the same name, they appear and filter as separate options.</verification>
       <evidence kind="code" ref="app/src/tagMutations.js:42-47 (Genre: and Feel: keys)"/>
       <evidence kind="doc" ref="README.md:111"/>
-      <evidence kind="test" ref="app/test/unit/tagMutations.test.js:61"/>
+      <evidence kind="test" ref="app/test/unit/tagMutations.test.js:50"/>
     </requirement>
     <requirement id="R-005" priority="MUST" origin="code" source="codebase_audit:FR-005">
       <title>Era derivation</title>
@@ -64,7 +64,6 @@
       <evidence kind="code" ref="app/src/lib/songSort.js:3 SONG_SORTS"/>
       <evidence kind="code" ref="app/src/lib/songSort.js:94 sortSongs"/>
       <evidence kind="doc" ref="README.md:117-122"/>
-      <evidence kind="test" ref="app/test/e2e/song-sorting.spec.js:4"/>
     </requirement>
     <requirement id="R-007" priority="MUST" origin="code" source="codebase_audit:FR-007">
       <title>Chart navigation follows visible order</title>
@@ -105,7 +104,7 @@
       <verification>The editor sets title, artist, written key, original key, default capo, BPM, release year, BeatBuddy structure, chart text, Genres and Vibes, online or offline.</verification>
       <evidence kind="code" ref="app/src/views/EditView.jsx:12-15,44-56"/>
       <evidence kind="doc" ref="README.md:176-184"/>
-      <evidence kind="test" ref="app/test/e2e/tag-editing.spec.js:782"/>
+      <evidence kind="test" ref="app/test/integration/t11-api.test.cjs:340"/>
     </requirement>
     <requirement id="R-012" priority="MUST" origin="code" source="codebase_audit:FR-012">
       <title>Editor requires a title</title>
@@ -183,7 +182,6 @@
       <evidence kind="code" ref="app/src/lib/artistAutocomplete.js:15 matchingArtists"/>
       <evidence kind="code" ref="app/src/components/ArtistAutocomplete.jsx"/>
       <evidence kind="doc" ref="README.md:195-199"/>
-      <evidence kind="test" ref="app/test/e2e/artist-autocomplete.spec.js:4"/>
     </requirement>
     <requirement id="R-021" priority="MUST" origin="code" source="codebase_audit:FR-021">
       <title>Song delete</title>
@@ -230,7 +228,7 @@
       <verification>Given a song, the chart renders section labels and chords positioned above the matching lyric characters.</verification>
       <evidence kind="code" ref="app/src/lib/chartRenderer.jsx"/>
       <evidence kind="doc" ref="README.md:3-5"/>
-      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:251"/>
+      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:203"/>
     </requirement>
     <requirement id="R-027" priority="MUST" origin="code" source="codebase_audit:FR-027">
       <title>Chart text recognition</title>
@@ -262,7 +260,7 @@
       <verification>Given blank lines inside a chart, each run becomes one spacer; leading and trailing blanks are dropped; chord/lyric pairing does not cross a blank line.</verification>
       <evidence kind="code" ref="app/server/chartParser.js parseChartBody (if (!s) branch, trailing-spacer pop)"/>
       <evidence kind="doc" ref="README.md:222-223"/>
-      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:752"/>
+      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:704"/>
     </requirement>
     <requirement id="R-031" priority="MUST" origin="code" source="codebase_audit:FR-031">
       <title>Chart header</title>
@@ -278,7 +276,7 @@
       <verification>Given a stored chord offset inside a surrogate pair or combining grapheme, the chord displays at the grapheme's leading edge with a warning tooltip and the stored value is unchanged.</verification>
       <evidence kind="code" ref="app/src/lib/chartRenderer.jsx"/>
       <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-031"/>
-      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:251"/>
+      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:203"/>
     </requirement>
     <requirement id="R-033" priority="MUST" origin="code" source="codebase_audit:FR-033">
       <title>Parser parity and UTF-16 columns</title>
@@ -385,7 +383,6 @@
       <evidence kind="code" ref="app/src/lib/theme.js:1-60"/>
       <evidence kind="code" ref="app/index.html:10-27"/>
       <evidence kind="doc" ref="README.md:272-277"/>
-      <evidence kind="test" ref="app/test/e2e/theme.spec.js:121"/>
     </requirement>
     <requirement id="R-045" priority="SHOULD" origin="code" source="codebase_audit:FR-045">
       <title>Chart text size</title>
@@ -393,7 +390,6 @@
       <verification>Settings offers five chart sizes from 0.85x to 1.15x in 7.5% steps, persisted per device in localStorage ccm-chart-size; chords and lyrics scale together.</verification>
       <evidence kind="code" ref="app/src/lib/chartDisplay.js:1-8"/>
       <evidence kind="doc" ref="README.md:279-283"/>
-      <evidence kind="test" ref="app/test/e2e/chart-display-size.spec.js:5"/>
     </requirement>
     <requirement id="R-046" priority="MUST" origin="code" source="codebase_audit:FR-046">
       <title>Create setlist</title>
@@ -505,7 +501,7 @@
       <evidence kind="code" ref="app/src/lib/cache.js:201 savePendingSong"/>
       <evidence kind="code" ref="app/src/views/EditView.jsx:238-270"/>
       <evidence kind="doc" ref="README.md:311"/>
-      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:752"/>
+      <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:704"/>
     </requirement>
     <requirement id="R-059" priority="MUST" origin="code" source="codebase_audit:FR-059">
       <title>Offline setlist changes</title>
@@ -633,8 +629,8 @@
     </requirement>
     <requirement id="R-074" priority="MUST" origin="code" source="codebase_audit:FR-074">
       <title>Manage definitions</title>
-      <statement>Manage Genres and Manage Vibes MUST list definitions with song counts, cached for offline viewing.</statement>
-      <verification>Settings, Manage Genres and Manage Vibes, lists one category's definitions with song counts; the last list is cached for offline viewing.</verification>
+      <statement>Manage Genres and Manage Vibes MUST list definitions with song counts, cached for offline viewing. A category list that finishes loading after the user has switched to another category MUST NOT replace the visible list.</statement>
+      <verification>Settings, Manage Genres and Manage Vibes, lists one category's definitions with song counts; the last list is cached for offline viewing. Given Manage Genres opened and then Manage Vibes before the Genres request returns, the Genres result does not change the Vibes view.</verification>
       <evidence kind="code" ref="app/src/components/TagDefinitionManager.jsx:36-109"/>
       <evidence kind="code" ref="app/server/db_ext.js:443-453"/>
       <evidence kind="doc" ref="README.md:284-286"/>
@@ -651,8 +647,8 @@
     </requirement>
     <requirement id="R-076" priority="MUST" origin="code" source="codebase_audit:FR-076">
       <title>Delete an in-use definition</title>
-      <statement>Deleting a definition MUST require remove or reassign within the category and the current affected count; affected songs' versions MUST advance.</statement>
-      <verification>Deleting a definition requires mode remove or reassign (to another definition in the same category) and the current affected-song count (409 if it changed); affected songs' versions advance.</verification>
+      <statement>Deleting a definition MUST require remove or reassign within the category and the current affected count; affected songs' versions MUST advance. A rename or delete whose definition or assignments changed since the action was prepared MUST answer 409 and change nothing.</statement>
+      <verification>Deleting a definition requires mode remove or reassign (to another definition in the same category) and the current affected-song count (409 if it changed); affected songs' versions advance. Given a definition renamed or deleted by another session after this one loaded it, the second action answers 409 and the server copy is unchanged.</verification>
       <evidence kind="code" ref="app/server/db_ext.js:471-584 mutateTagDefinition"/>
       <evidence kind="doc" ref="README.md:291-295"/>
       <evidence kind="test" ref="app/test/e2e/tag-management.spec.js:78"/>
@@ -1034,7 +1030,7 @@
     </requirement>
     <requirement id="R-125" priority="SHOULD" origin="chat" source="user_decision:Q43">
       <title>Authoritative documents</title>
-      <statement>SPEC.md and the root README SHOULD be the authoritative documents; docs/HANDOFF.md SHOULD be archived and app/README.md and pipeline/README.md reduced to pointers or removed.</statement>
+      <statement>SPEC.md and the root README SHOULD be the authoritative documents; docs/v1/HANDOFF.md SHOULD stay archived and app/README.md and pipeline/README.md reduced to pointers or removed.</statement>
       <verification>Given the docs folder and READMEs, no document other than SPEC.md and README.md states requirements or usage that differ from them.</verification>
       <evidence kind="code" ref="README.md:1099-1109"/>
       <evidence kind="code" ref="app/README.md"/>
@@ -1059,6 +1055,20 @@
       <statement>Saving a song MUST keep an existing artist's spelling: an artist name that matches an existing artist ignoring case MUST resolve to that artist row without renaming it.</statement>
       <verification>Given an existing artist "Foo Fighters" and a song saved with the artist "foo fighters", the song links to the existing artist row and the artist's name stays "Foo Fighters" for every song of that artist.</verification>
       <evidence kind="code" ref="app/server/db_ext.js:121-130 getOrCreate"/>
+    </requirement>
+    <requirement id="R-129" priority="MUST" origin="chat" source="user_decision:followup-FU-015">
+      <title>Stale editor results are ignored</title>
+      <statement>A save or load result that arrives after the user pressed Back or opened another editor session MUST NOT change the visible screen.</statement>
+      <verification>Given an editor save in flight, when the user presses Back or opens another song before it returns, then the late result does not navigate or replace the open editor.</verification>
+      <evidence kind="code" ref="app/src/App.jsx:53-86 navigationSession, advanceNavigationSession"/>
+      <evidence kind="test" ref="app/test/e2e/tag-editing.spec.js:782"/>
+    </requirement>
+    <requirement id="R-130" priority="MUST" origin="chat" source="user_decision:followup-FU-016">
+      <title>Word tab layout</title>
+      <statement>The parser MUST map each chord in a tabbed Word paragraph to the lyric column it sits over, ignore paragraph tab stops that do not move a chord, and block the load, with a diagnostic, for tab layouts it cannot map.</statement>
+      <verification>Given a document with supported tab layouts, each chord lands on its lyric column; given a paragraph tab stop that moves nothing, the parse is unchanged; given an unsupported layout, the batch is blocked with the word_tab_placement_unresolved diagnostic and the reason unsupported_tabbed_paragraph_font_or_size (a font other than Courier New) or mixed_font_sizes_in_tabbed_paragraph (mixed run sizes in one paragraph).</verification>
+      <evidence kind="code" ref="pipeline/chart_parser.py:44-49,128-298 tab-stop geometry"/>
+      <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_paragraph_tab_stops_do_not_change_text_anchors_or_diagnostics, test_supported_tab_layouts_map_chords_to_lyric_columns, test_unsupported_tab_layouts_block_load"/>
     </requirement>
   </requirements>
   <data_contracts>
@@ -1154,7 +1164,7 @@
     <constraint basis="observed" area="technical">Runtimes: React 18, Vite 7, vite-plugin-pwa 1, Vitest 4, Playwright 1.62, Express 4, pg 8, psycopg 3.2 or newer, pytest 8.<evidence kind="code" ref="app/package.json"/><evidence kind="code" ref="app/server/package.json"/><evidence kind="code" ref="pipeline/requirements.txt"/><evidence kind="code" ref="pipeline/requirements-test.txt"/></constraint>
     <constraint basis="observed" area="working">E2E runs refuse any target not marked isolated by the T11 harness; API and E2E tests run against a scratch database.<evidence kind="code" ref="app/playwright.config.js:5-9"/></constraint>
     <constraint basis="observed" area="working">Every operational script ships as a PowerShell and a POSIX shell pair.<evidence kind="code" ref="scripts/backup.ps1"/><evidence kind="code" ref="scripts/backup.sh"/></constraint>
-    <constraint basis="observed" area="working">Source .docx, parsed output, dumps, backups/, .env, docs/ and infra/ are gitignored.<evidence kind="code" ref=".gitignore:1-42"/></constraint>
+    <constraint basis="observed" area="working">Source .docx, parsed output, dumps, backups/, .env, docs/v1/ and infra/ are gitignored.<evidence kind="code" ref=".gitignore:1-42"/></constraint>
     <constraint basis="decided" area="working">Tier T1: validate at boundaries with clear errors; no retries beyond the existing idempotent sync queue; configuration limited to environment variables with defaults.</constraint>
     <constraint basis="decided" area="environment">Access stays tailnet-only through Tailscale Serve; no authentication (DEC-1).</constraint>
     <constraint basis="decided" area="working">The repository is public: secrets, source documents, parsed output, dumps and backups stay gitignored.</constraint>
@@ -1227,7 +1237,7 @@
     <component class="dead" requirement="none" ref="app/public/manifest.json">Static manifest file<evidence>No reference in index.html, vite.config.js, src or test; VitePWA generates the served manifest (vite.config.js:56-71)</evidence></component>
     <component class="required" requirement="R-079" ref="app/vite.config.js:VitePWA">Service worker, precache, API NetworkFirst cache<evidence>Build plugin; e2e/app-shell.spec.js</evidence></component>
     <component class="required" requirement="R-086" ref="pipeline/chart_parser.py">Word parser and ordinary-text parser<evidence>Imported by batch_parse.py:35 and load_songs.py:27</evidence></component>
-    <component class="incidental" requirement="R-086" ref="pipeline/chart_parser.py:44-49,128-298 tab-stop geometry">Courier New cell metrics, twip mapping, style-chain checks for tabbed paragraphs<evidence>Called from load_paragraphs; about 20 test_pipeline tab tests</evidence></component>
+    <component class="incidental" requirement="R-130" ref="pipeline/chart_parser.py:44-49,128-298 tab-stop geometry">Courier New cell metrics, twip mapping, style-chain checks for tabbed paragraphs<evidence>Called from load_paragraphs; about 20 test_pipeline tab tests</evidence></component>
     <component class="required" requirement="R-085" ref="pipeline/batch_parse.py">Batch parse CLI<evidence>import-documents.ps1:35</evidence></component>
     <component class="required" requirement="R-095" ref="pipeline/load_songs.py">Loader: preflight, plan, merge, apply, baselines<evidence>import-documents.ps1:36,48-50</evidence></component>
     <component class="incidental" requirement="R-102" ref="pipeline/load_songs.py:283-311,549-555 lock ordering">Definition FOR SHARE locks plus SHARE ROW EXCLUSIVE table locks for the load<evidence>Single caller load(); concurrency test in test_pipeline</evidence></component>
@@ -1244,7 +1254,7 @@
     <component class="speculative" requirement="none" ref="infra/ (untracked)">Kubernetes/Terraform planning<evidence>.gitignore:42; AGENTS.md: cloud out of scope</evidence></component>
     <component class="incidental" requirement="R-082" ref="app/test/t11-runner.cjs, t11-guards.cjs, t11-global-setup.cjs, playwright.config.js:5-9">Guarded scratch-database harness for API and E2E<evidence>npm run test:t11; playwright.config.js refuses non-isolated targets</evidence></component>
     <component class="incidental" requirement="none" ref="app/README.md, pipeline/README.md">Sub-READMEs duplicating root README content<evidence>Both tracked and edited in eab6c93; root README.md covers the same sections</evidence></component>
-    <component class="incidental" requirement="none" ref="docs/ (gitignored)">Requirements, decisions, logs, handoffs<evidence>.gitignore:41</evidence></component>
+    <component class="incidental" requirement="none" ref="docs/ (tracked except docs/v1/)">Requirements, decisions, logs, handoffs<evidence>.gitignore:37</evidence></component>
   </components>
   <decisions>
     <decision id="DEC-1" bucket="DIRECT_CONFLICT" choice="A (CUSTOM)" refs="R-079, FR-079">Public means the repository; the app stays tailnet-only with no authentication.</decision>
@@ -1269,7 +1279,7 @@
     <decision id="DEC-20" bucket="UNDOCUMENTED_IN_CODE" choice="Owner answers to the 2026-12-15 trim review" refs="DC-05, R-127, R-128">Drop the localStorage invalidation marker ccm-invalidated-song:{id} from DC-05 (U-1); promote the contrast tests to MUST R-127 (TT-007); keep an existing artist's spelling on save, R-128 (U-4).</decision>
   </decisions>
   <execution_directives>
-    <to_build><ref id="R-024"/><ref id="R-049"/><ref id="R-063"/><ref id="R-071"/><ref id="R-077"/><ref id="R-091"/><ref id="R-107"/><ref id="R-110"/><ref id="R-118"/><ref id="R-119"/><ref id="R-120"/><ref id="R-121"/><ref id="R-124"/><ref id="R-125"/><ref id="R-126"/><ref id="R-128"/></to_build>
+    <to_build><ref id="R-024"/><ref id="R-049"/><ref id="R-063"/><ref id="R-071"/><ref id="R-077"/><ref id="R-091"/><ref id="R-107"/><ref id="R-110"/><ref id="R-118"/><ref id="R-119"/><ref id="R-120"/><ref id="R-121"/><ref id="R-124"/><ref id="R-125"/><ref id="R-126"/></to_build>
     <to_delete>
       <item ref="app/public/manifest.json" evidence="No reference in index.html, vite.config.js, src or test; VitePWA generates the served manifest">Unused static manifest</item>
       <item ref="app/src/views/SettingsView.jsx:172-185" evidence="Serves only the unused VITE_API_URL override; contradicts README.md:752-768">Settings Server panel advising a LAN-IP VITE_API_URL</item>
@@ -1283,6 +1293,7 @@
   <change_log>
     <entry date="2026-12-14" version="1.0">Reconciled from docs/KICKOFF/SPEC.audit.md (no chat spec), owner decisions DEC-1 to DEC-13, and OPEN_QUESTIONS Q31-Q49. Supersedes docs/v1/REQUIREMENTS.md.</entry>
     <entry date="2026-12-15" version="1.1">Trim review owner decisions (DEC-20): DC-05 no longer lists the localStorage key ccm-invalidated-song:{id}; added R-127 (MUST, text and focus contrast) and R-128 (MUST, existing artist spelling kept on save, to build). Requirements: 128 (106 MUST, 22 SHOULD).</entry>
+    <entry date="2026-12-16" version="1.2">Follow-up owner decisions (docs/followup/FOLLOWUP-PLAN.md): added R-129 (MUST, stale editor results are ignored) and R-130 (MUST, Word tab layout); amended R-074 (late category load), R-076 (409 on a changed definition) and R-125 (docs/v1/HANDOFF.md); refreshed kind="test" evidence after the trim (removed lines for R-006, R-020, R-044, R-045; moved lines for R-004, R-026, R-030, R-032, R-058; R-011 now cites the API contract test); fixed the gitignore statements (docs/v1/ only); R-128 is built and leaves to_build; R-011 and R-129 test retag follows in the tests commit. Requirements: 130 (108 MUST, 22 SHOULD).</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

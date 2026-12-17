@@ -173,7 +173,7 @@ Why: The owner's U-4 decision removes the side effect; whether to replace it was
 Basis: ACTUAL
 Evidence: grep of app/server and app/src finds no artist UPDATE and no artist route; docs/UPDATE_PLAN.md:56.
 Traces: L-013, R-128
-Status: open
+Status: rejected
 
 ## L-015 Client and server duplication removed (T-007, TT-002, T-008, TC-011, TC-016 to TC-021)
 
@@ -221,7 +221,7 @@ Why: Editing those tests is outside the approved findings (TE4), so I left them.
 Basis: ACTUAL
 Evidence: `grep -n "invalidationStorage\|makeStorage" app/test/unit/songLoading.test.js` returns 7 lines; songLoading.js no longer reads the option.
 Traces: L-017
-Status: open
+Status: accepted
 
 ## L-019 Tests that tested the wrong thing removed (TT-003, TT-004, TT-006)
 

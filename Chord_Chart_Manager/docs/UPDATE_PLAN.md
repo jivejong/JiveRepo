@@ -53,8 +53,8 @@ Each managed field is then compared three ways:
 
 1. **Match** as today, but also ignoring curly versus straight quotes and apostrophes, dash style
    and repeated spaces. A respelled title then updates in place instead of adding a song. An artist
-   respelling changes nothing (artist rows are shared; the app renames them).
-   Two library songs that match one document song still block the batch.
+   respelling changes nothing (artist rows are shared; the app never renames one, so a miscased
+   artist is corrected in SQL). Two library songs that match one document song still block the batch.
 2. **Possible rename** (D2): a new document song, plus a library song from the same document that
    the document no longer has, sharing a title, an artist or the exact baseline chart. The new song
    is **held back**; everything else applies. To resolve it, rename the song in the app to match the
