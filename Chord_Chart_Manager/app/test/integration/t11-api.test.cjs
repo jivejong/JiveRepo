@@ -1034,3 +1034,19 @@ test('R-077 removing a song\'s primary Genre promotes the remaining Genre that c
     for (const id of definitionIds) await pool.query('DELETE FROM public.genres WHERE id=$1', [id]);
   }
 });
+
+test('R-110 Compose passes the enrichment limits from the environment to the pipeline service', () => {
+  const limits = { ENRICH_GEMINI_CAP: '7', ENRICH_MAX_GENRES: '2', ENRICH_MAX_VIBES: '1' };
+  const rendered = spawnSync('docker', ['compose', '--profile', 'pipeline', 'config', '--format', 'json'],
+    { cwd: path.resolve(__dirname, '../..'), env: { ...process.env, ...limits }, encoding: 'utf8', timeout: 60_000 });
+  assert.equal(rendered.status, 0, 'docker compose config renders the pipeline service');
+  const { environment } = JSON.parse(rendered.stdout).services.pipeline;
+  for (const [name, value] of Object.entries(limits)) assert.equal(environment[name], value, name);
+});
+
+test('R-121 the pool bounds each statement at 30 seconds and survives an idle client error', async (t) => {
+  assert.equal((await pool.query('SHOW statement_timeout')).rows[0].statement_timeout, '30s');
+  t.mock.method(console, 'error', () => {});
+  assert.doesNotThrow(() => pool.emit('error', new Error('simulated idle client failure')));
+  assert.equal((await pool.query('SELECT 1 AS alive')).rows[0].alive, 1);
+});

@@ -424,6 +424,9 @@ def test_settings_defaults_and_environment() -> None:
         "ENRICH_MAX_GENRES": "2", "ENRICH_MAX_VIBES": "1", "MUSICBRAINZ_CONTACT": "ignored@example.com"})
     assert (configured.gemini_api_key, configured.gemini_cap, configured.max_genres,
             configured.max_vibes) == (FAKE_KEY, 5, 2, 1)
+    # Compose renders an unset limit as an empty string.
+    unset = {"ENRICH_GEMINI_CAP": "", "ENRICH_MAX_GENRES": " ", "ENRICH_MAX_VIBES": ""}
+    assert enrich_songs.Settings.from_env(unset) == defaults
     with pytest.raises(ValueError):
         enrich_songs.Settings.from_env({"ENRICH_GEMINI_CAP": "-1"})
 
