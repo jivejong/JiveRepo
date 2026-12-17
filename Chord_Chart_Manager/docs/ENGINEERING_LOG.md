@@ -77,7 +77,7 @@ Why: The trim rules forbid editing tests outside an approved finding (TE4); T-01
 Basis: ACTUAL
 Evidence: `grep "category: 'Vibe'" app/test/unit` finds those five lines; getTags and buildCachedTagOptions emit only Genre, Feel and Era.
 Traces: T-017, R-002
-Status: open
+Status: accepted
 
 ## L-007 Stale comments removed and test hooks explained (T-002, U-2)
 
@@ -269,7 +269,7 @@ Why: Removing the hook and its unit test would be a decision beyond the approved
 Basis: ACTUAL
 Evidence: `grep -rn "ccm:test-sync-pull-applied\|__t10_test_pull_id\|__CCM_TEST_OBSERVE_SYNC_PULL" app/src app/test` finds cache.js and offlineSync.test.js only.
 Traces: L-001, L-021
-Status: open
+Status: accepted
 
 ## L-023 Tests for SHOULD requirements removed under tier T1 (TT-008 to TT-012)
 
@@ -293,7 +293,7 @@ Why: The SPEC is the source of truth and editing its evidence is a SPEC change, 
 Basis: ACTUAL
 Evidence: `grep -n 'kind="test"' docs/KICKOFF/SPEC.md` lines 67, 186, 249, 388, 396; current positions from `grep -n "^test(" app/test/e2e/chart-alignment.spec.js`.
 Traces: L-019, L-023
-Status: open
+Status: accepted
 
 ## L-025 Repeated-rule tests rewritten as tables (TT-015, TT-016, TT-017)
 
@@ -329,7 +329,7 @@ Why: Comments in product code are outside TT-005, and the README and any SPEC ch
 Basis: ACTUAL
 Evidence: `grep -rEc "N?FR-[0-9]{3}" app/src app/server pipeline/*.py scripts` lists 5 files, 30 lines; `grep -n "tab" docs/KICKOFF/SPEC.md` finds no requirement on Word tab layout.
 Traces: L-026
-Status: open
+Status: accepted
 
 ## L-028 Verification gaps for MUST requirements accepted for a new session
 
@@ -366,3 +366,159 @@ Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; final suite T11 exit 0 (124 unit, 10 API, 44 E2E) and pytest 184 passed, scratch databases dropped, main counts unchanged at 122/86/0.
 Traces: L-029
 Status: active
+
+## L-031 SPEC 1.1 to 1.2: drift fixed, two requirements amended, two added
+
+Date: 2026-12-16
+Stage: design
+Type: PLAN_CHANGE
+What: Fixed the gitignore statements and the R-125 path, refreshed test evidence after the trim, amended R-074 (late category load) and R-076 (409 on a changed definition), and added R-129 (stale editor results) and R-130 (Word tab layout). Requirements now number 130 (108 MUST, 22 SHOULD).
+Why: FU-010 to FU-016 record drift and promotion candidates left open by the close-out (L-024, L-027 part 2).
+Basis: ACTUAL
+Evidence: commit 99fa0ab; SPEC.md change_log 1.2; owner approval "all approved" of 2026-12-16.
+Traces: R-074, R-076, R-125, R-129, R-130, L-024, L-027
+Status: active
+
+## L-032 Two PROPOSALs closed and UPDATE_PLAN corrected
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: L-018 accepted (L-026 removed the dead arguments) and L-014 rejected (SQL is the correction path). UPDATE_PLAN.md no longer says the app renames artists.
+Why: FU-001, FU-009 and FU-017 resolve open items with no code change.
+Basis: ACTUAL
+Evidence: commit 99fa0ab; owner approval "all approved" of 2026-12-16.
+Traces: L-014, L-018
+Status: active
+
+## L-033 Test tags and new tests for the MUST gaps of L-028
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: Tagged R-129, R-130 (ten Word tab tests) and R-061 on existing tests, and added tests for R-123, R-080 R-081, R-083 (404 and 400), R-048 R-052 and R-025 R-061. The R-083 500 half and the R-080 503 half stay untested.
+Why: FU-008 and FU-015, FU-016 and FU-024 to FU-029 close the no-test findings the owner accepted for a new session.
+Basis: ACTUAL
+Evidence: commit 1bd680a: T11 passed 127 unit, 13 API, 45 E2E and pytest 184; mutating the unknown-migration check failed "R-123 refuses a database that records %s", and mutating the EditView sync failure path failed its new test (commit body); owner approval "all approved" of 2026-12-16.
+Traces: R-025, R-048, R-052, R-061, R-080, R-081, R-083, R-123, R-129, R-130, L-028
+Status: active
+
+## L-034 Four cleanups: Vibe-to-Feel mapping, sync-pull hook, v1 comment IDs, prod compose label
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: Removed the Vibe-to-Feel mapping in matchesSongTagFilters and the sync-pull test hook with its only test, converted 33 FR/NFR comment references to R-IDs, and relabeled docker-compose.prod.yml as a generic Linux host override. L-006, L-022 and L-027 are accepted; L-024 is accepted by L-031.
+Why: FU-020 to FU-023 resolve four open PROPOSALs with no behavior change.
+Basis: ACTUAL
+Evidence: commit 3f795ab (+40/-109 over 12 files): T11 passed 126 unit, 13 API, 45 E2E, pytest 184, docker compose config parses; owner approval "all approved" of 2026-12-16.
+Traces: L-006, L-022, L-024, L-027, R-062, R-126
+Status: active
+
+## L-035 SPEC 1.2 to 1.3: eight requirements built
+
+Date: 2026-12-16
+Stage: design
+Type: PLAN_CHANGE
+What: R-024, R-049, R-063, R-071, R-077, R-110, R-120 and R-121 leave to_build, the R-110 component is reclassed required, DC-12 was updated and evidence refs were added.
+Why: The small fixes FU-030 to FU-037 built them (L-036).
+Basis: ACTUAL
+Evidence: commit bd93742; SPEC.md change_log 1.3; owner approval "all approved" of 2026-12-16.
+Traces: R-024, R-049, R-063, R-071, R-077, R-110, R-120, R-121, L-036
+Status: active
+
+## L-036 Eight small fixes built under SPEC 1.3
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: Add song validates key and capo; Compose passes ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES and ENRICH_MAX_VIBES; capo and BPM ranges are enforced by the server (400) and editor; a setlist push rejected with 400 is discarded; setlist conflict notices can be dismissed; a removed primary Genre promotes the first remaining by name; requests, the pool and statements have timeouts; a new song saved online goes through the queue and a failed save keeps the editor open. Source +126, tests +198 (157%, over the 35% cap of B12).
+Why: FU-030 to FU-037 close the not-built and partly-built requirements of L-028.
+Basis: ACTUAL
+Evidence: commit bd93742 (+343/-75 over 15 files): T11 passed 127 unit, 15 API, 48 E2E; pytest not rerun (no pipeline change; last run 184 passed); owner approval "all approved" of 2026-12-16.
+Traces: R-024, R-049, R-063, R-071, R-077, R-110, R-120, R-121, L-028, L-035
+Status: active
+
+## L-037 app and pipeline READMEs reduced to pointers
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: app/README.md (433 lines) and pipeline/README.md (339) now point at README.md and SPEC.md. README.md gained the empty editor for a legacy song, the unchanged-source omission on save, and the loader flags --take-document, --add-held and --record-baseline, and its Project documents section matches docs/.
+Why: FU-019 satisfies R-125: the root README and SPEC.md are the only authoritative documents.
+Basis: ACTUAL
+Evidence: commit ffc3f23; git diff --check clean, linked anchors exist; owner approval "all approved" of 2026-12-16.
+Traces: R-125
+Status: active
+
+## L-038 Stale references in README.md repointed
+
+Date: 2026-12-16
+Stage: build
+Type: CHANGE
+What: README.md linked docs/ANDROID_SETUP.md, docs/AGENTS.md and a Stage B handoff under docs/, none of which exist there. They now cite docs/v1/ and backups/handoffs/ as local files, and the layout tree describes docs/ as it is.
+Why: The references were noticed under FU-019 (FE2) and the owner asked for them to be fixed.
+Basis: ACTUAL
+Evidence: commit b0251e5; owner instruction of 2026-12-16 ("Let's fix FE2"); no remaining reference to the old paths.
+Traces: R-125, L-037
+Status: active
+
+## L-039 A leftover queue entry may remain after the final Save of a new song
+
+Date: 2026-12-16
+Stage: build
+Type: PROPOSAL
+What: After the final successful Save of a new song, an unsent queue entry {entity song, local_revision 1, sent false} can remain and the cached song shows _sync.operation update. The server has one song and the redirect exists, so the likely cause is the background sync creating the song before the third Save, which queues an update through the redirect path (cache.js:223-239).
+Why: The R-024 E2E asserts one server song and one local id, not an empty queue.
+Basis: SPECULATIVE
+Evidence: Observed during the FU-037 work; the cause is not confirmed and no reproduction exists.
+Traces: R-024, L-036
+Status: open
+
+## L-040 R-018 offline export ordering test fails intermittently in fixture cleanup
+
+Date: 2026-12-16
+Stage: build
+Type: PROPOSAL
+What: app/test/e2e/tag-editing.spec.js:476 fails in about 3 of 10 full runs with HTTP 409 when its cleanup deletes its own song, a race with the reconnect sync. It passes alone and on rerun.
+Why: Editing the test was outside FU-037 (FE2); a fix would wait for the sync before cleanup.
+Basis: ACTUAL
+Evidence: Observed in repeated full T11 runs during this follow-up (2026-12-16).
+Traces: R-018, L-036
+Status: open
+
+## L-041 Startup migrations now run under the 30 s statement timeout
+
+Date: 2026-12-16
+Stage: build
+Type: PROPOSAL
+What: migrate.js takes the default pool from server/db.js, so a slow migration statement is cancelled after 30 seconds.
+Why: FU-036 added statement_timeout to that pool for R-121; a long migration on a large table could fail where it passed before.
+Basis: ACTUAL
+Evidence: app/server/migrate.js:2 imports the db.js pool; app/server/db.js:15 sets statement_timeout 30000.
+Traces: R-121, L-036
+Status: open
+
+## L-042 Line references in SPEC evidence have drifted
+
+Date: 2026-12-16
+Stage: build
+Type: PROPOSAL
+What: Refs into cache.js (after line 1056, off by 8 or more) and tagMutations.js (after line 50, off by 1) have moved, as have offlineSync.test.js:648 and offline-setlists.spec.js:545 for R-063. SPEC.md:1262 cites .gitignore:42 for infra/, which is at .gitignore:36.
+Why: The fixes batch shifted lines; one refresh with its own version bump keeps the evidence checkable.
+Basis: ACTUAL
+Evidence: Comparison of SPEC.md evidence refs with the files at HEAD bd93742; `grep -n "infra/" .gitignore` returns line 36.
+Traces: R-063, L-036
+Status: open
+
+## L-043 R-121 timeouts and the R-110 passthrough have no test
+
+Date: 2026-12-16
+Stage: build
+Type: PROPOSAL
+What: No test covers the R-121 timeouts (only node --check server/db.js ran) or the Compose passthrough of the ENRICH_* keys (docker compose config -q passed, but the rendered values were not inspected). enrich_songs.py:96-99 falls back to its defaults on an empty value.
+Why: R-121 is SHOULD at T1, so no test was written; R-110 is MUST.
+Basis: ACTUAL
+Evidence: FU-031 and FU-036 verification in commit bd93742; no test names R-121.
+Traces: R-110, R-121, L-036
+Status: open
