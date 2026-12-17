@@ -227,9 +227,11 @@ and guitar-tab lines are also recognized. Blank lines inside a chart show as
 spacing. Save the song and review the rendered chart to confirm that ambiguous
 source spacing was interpreted as intended.
 
-Saving without changing the chart text keeps the stored chart exactly, and
-opening a chart never changes its record. Saving with an empty title is
-refused.
+Saving without changing the chart text keeps the stored chart exactly: the app
+leaves an unchanged chart source out of the save, and the server keeps the stored
+structure when the source matches. Opening a chart never changes its record. A
+song that has no chart text opens with an empty editor, and saving only its other
+fields keeps its stored chart. Saving with an empty title is refused.
 
 Deleting a song is permanent once it reaches the server. The editor asks for
 confirmation first, and a song created offline and deleted before its first
@@ -508,15 +510,17 @@ in `song_import_baselines`), and what the library holds.
   key, release year, secondary Genres, Vibes and setlists are never changed. A
   song with no primary Genre gets the document's Genre when it matches a managed
   one.
-- **Conflicts:** `-TakeDocument 12,45` (`--take-document` in the shell script)
-  takes the document's values for those song IDs only. Or edit either side until
-  they agree.
+- **Conflicts:** `-TakeDocument 12,45` (`--take-document` in the shell script and
+  in `load_songs.py`) takes the document's values for those song IDs only. Or
+  edit either side until they agree.
 - **Renames:** a new song that shares a title, an artist or the chart with a song
   the document no longer has is held back and reported. Rename the song in the
-  app and import again, or pass `-AddHeld` to add it as a new song.
+  app and import again, or pass `-AddHeld` (`--add-held`) to add it as a new
+  song.
 - **Removed songs** are listed and never deleted. Delete them in the app.
 - **Existing songs** (loaded before baselines existed) need a one-time
-  `-RecordBaseline` run while the originally loaded document is still in
+  `-RecordBaseline` (`--record-baseline`) run while the originally loaded
+  document is still in
   `pipeline/docs`. It changes no song. Without it, a differing non-blank
   document value is reported as a conflict instead of being applied.
 - Migration 0005 creates the baseline table; restart the app so it is applied
@@ -1098,12 +1102,16 @@ checklist (R-119), and enrichment on the main library. The rewritten step
 
 ## Project documents
 
-These live in `docs/` (ignored by Git):
+These live in `docs/`:
 
-- [`docs/HANDOFF.md`](docs/HANDOFF.md): the current development checkpoint.
-- `docs/REQUIREMENTS.md`: the functional and non-functional requirements with
-  their test coverage, and `docs/OPEN_QUESTIONS.md`: the owner's decisions.
-- `docs/AGENTS.md`: recorded decisions and working rules.
-- `docs/ANDROID_SETUP.md`: tablet setup over the tailnet.
-- `docs/EngineeringLog.md` and `docs/TASKS.md`: the change history.
-- `docs/REFACTOR_REPORT.md`: the 2026 simplification refactor.
+- [`docs/KICKOFF/SPEC.md`](docs/KICKOFF/SPEC.md): the requirements (R-IDs) and
+  their acceptance criteria. It is the authority for what the application does.
+- [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md): the owner's decisions.
+- [`docs/ENGINEERING_LOG.md`](docs/ENGINEERING_LOG.md): the change history since
+  the spec; [`docs/EngineeringLog.md`](docs/EngineeringLog.md) holds the earlier
+  history.
+- [`docs/CLOSE-OUT.md`](docs/CLOSE-OUT.md), `docs/trim/` and `docs/followup/`:
+  the close-out report and the trim and follow-up records.
+
+`docs/v1/` is ignored by Git and holds the earlier working documents (recorded
+decisions, tablet setup, handoffs and task lists) on the machine that made them.
