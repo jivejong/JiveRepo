@@ -365,7 +365,7 @@ Why: The owner said CLOSE OUT after the last approved batch.
 Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; final suite T11 exit 0 (124 unit, 10 API, 44 E2E) and pytest 184 passed, scratch databases dropped, main counts unchanged at 122/86/0.
 Traces: L-029
-Status: active
+Status: superseded by L-047
 
 ## L-031 SPEC 1.1 to 1.2: drift fixed, two requirements amended, two added
 
@@ -545,4 +545,28 @@ Why: The close-out coverage check found these halves of R-080, R-083 and R-121 u
 Basis: ACTUAL
 Evidence: owner instruction of 2026-12-16 ("lets get tests for them"); T11 passed 128 unit, 20 API, 48 E2E. Mutating the connect timeout to 9 s, the 503 to a 200 and the 500 body to the error message failed the three new tests by name ("R-121 the pool gives up connecting after about 5 seconds", "R-080 the health check answers 503 when the database does not answer", "R-083 an unexpected server error answers 500 JSON without the cause").
 Traces: R-080, R-083, R-121, L-043, L-044
+Status: active
+
+## L-046 The title of R-024 contradicts its statement
+
+Date: 2026-12-16
+Stage: close
+Type: PROPOSAL
+What: SPEC.md titles R-024 "Online new song bypasses the queue", while its statement and the built behavior say every new song is created through the sync queue, online or offline. The title should read like its statement.
+Why: FU-037 built the statement; the old title survived the SPEC 1.3 edit and misleads a reader of the requirement list.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/SPEC.md:212-214; E2E "R-024 R-060 R-066 a new song saved online is created through the queue and one save retried after a failure creates one server song".
+Traces: R-024, L-036
+Status: open
+
+## L-047 Close-out of the follow-up
+
+Date: 2026-12-16
+Stage: close
+Type: CLOSE
+What: Closed out Stage 6 at SPEC 1.3 and tier T1 (30 applied, 1 rejected, 0 routed to 2a, 5 deferred and 1 dropped of 37 in FOLLOWUP-PLAN.md). Source rose 44 lines since the trim close-out and tests 277 (ratio 95% to 97% against a 35% cap).
+Why: The owner said CLOSE OUT after the last approved items and the three gap tests.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md and docs/followup/FOLLOWUP-PLAN.md; final suite T11 exit 0 (128 unit, 20 API, 48 E2E) and pytest 184 passed, scratch databases dropped, main counts unchanged at 122/86/0.
+Traces: L-030, L-045
 Status: active

@@ -1,10 +1,11 @@
 # Close-out: Chord_Chart_Manager
 
 Date: 2026-12-16
-SPEC version: 1.1
+Follow-up: 2026-12-16 - updated by Stage 6 (see Follow-up results)
+SPEC version: 1.3
 Tier: T1
 
-Suite at HEAD plus the close-out edits: `npm.cmd run test:t11` exit 0 (124 unit, 10 API, 44 E2E passed, 0 failed, 0 skipped; scratch database dropped; main counts unchanged at 122 songs / 86 tags / 0 setlists); pytest 184 passed on a scratch database that was dropped.
+Suite at HEAD after the follow-up (2026-12-16): `npm.cmd run test:t11` exit 0 (128 unit, 20 API, 48 E2E passed, 0 failed, 0 skipped; scratch database dropped; main counts unchanged at 122 songs / 86 tags / 0 setlists); pytest 184 passed on a scratch database that was dropped. At the end of the trim: 124 unit, 10 API, 44 E2E and pytest 184.
 
 ## Baseline vs final
 
@@ -12,27 +13,27 @@ Measured the same way as BASELINE.md (`git ls-files` extensions, tests being app
 
 | Measure | Baseline | Final |
 | --- | --- | --- |
-| Tests passed (Vitest unit) | 159 (21 files) | 124 (17 files) |
-| Tests passed (API integration) | 9 | 10 |
-| Tests passed (Playwright E2E) | 52 | 44 |
+| Tests passed (Vitest unit) | 159 (21 files) | 128 (18 files) |
+| Tests passed (API integration) | 9 | 20 |
+| Tests passed (Playwright E2E) | 52 | 48 |
 | Tests passed (pytest) | 177 | 184 |
 | Failed / skipped | 0 / 0 | 0 / 0 |
-| Runtime, `npm run test:t11` end to end | about 225 s | 234 s in the close-out run (176 s in the run before it); within run-to-run noise |
+| Runtime, `npm run test:t11` end to end | about 225 s | unit 15.6 s, API 14.6 s, E2E 5.2 min in the last Stage 6 run (the trim close-out run took 234 s end to end); the rise was not investigated |
 | Runtime, pytest | 2.5 s | 2.4 s |
 | Coverage | no tool installed | no tool installed |
-| Source lines | 12,736 (11,448 without app/src/index.css) | 12,383 (11,095), net -353 |
-| Test lines | 13,477 | 11,786, net -1,691 |
-| Test-to-source ratio | 106% (B12 cap 35%) | 95%; the cap is not met (see Not touched) |
-| Files in Chord_Chart_Manager/ | 142 | 137 (the count includes the new trim docs and log) |
+| Source lines | 12,736 (11,448 without app/src/index.css) | 12,427 (11,139), net -309 |
+| Test lines | 13,477 | 12,064, net -1,413 |
+| Test-to-source ratio | 106% (B12 cap 35%) | 97%; the cap is not met (see Not touched) |
+| Files in Chord_Chart_Manager/ | 142 | 140 (the count includes the trim and follow-up docs and logs) |
 | Dependencies | app 2 runtime, 6 dev; server 2 runtime; pipeline 1 runtime, 1 test | unchanged |
-| Deepest call chain | about 6 levels (syncWithServer, pushPendingSongs, acknowledgeSongUpdate, transact, openDb) | unchanged; all five functions still in cache.js |
+| Deepest call chain | about 6 levels (syncWithServer, pushPendingSongs, acknowledgeSongUpdate, transact, openDb) | not re-measured in Stage 6; FU-037 changed the new-song save path in EditView |
 | Main database after the runs | 122 / 86 / 0 | 122 / 86 / 0 |
 
-The API count rose by one (the R-128 test) and the pytest count rose because parametrized cases count one each.
+The API count rose by one at the trim (the R-128 test) and the pytest count rose because parametrized cases count one each. Stage 6 added 10 API tests, 4 unit tests net (the R-123 cases are parametrized; one sync-pull test was removed) and 4 E2E tests.
 
 ## Requirement coverage
 
-One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the test title or pytest function whose title or comment names the R-ID; at most two are shown. R-IDs without a test are listed as open items, not as passes.
+One row per active R-ID (130: 108 MUST, 22 SHOULD). "What verifies it" is the test title or pytest function whose title or comment names the R-ID; at most two are shown. R-IDs without a test are listed as open items, not as passes.
 
 | R-ID | Priority | Title | What verifies it | Result |
 | --- | --- | --- | --- | --- |
@@ -59,8 +60,8 @@ One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the te
 | R-021 | MUST | Song delete | deleting a persisted song offline queues and acknowledges the delete after ...; cancels an unsent local song create and its queued edits on delete (+1 more) | pass |
 | R-022 | MUST | Unchanged chart preserved | chart anchors and colliding labels stay visible through unchanged, edited a...; offline metadata save preserves legacy structure, then chart edit syncs and... (+3 more) | pass |
 | R-023 | MUST | Reading never writes | an ordinary chart is unchanged by opening it and by a metadata-only save | pass |
-| R-024 | MUST | Online new song bypasses the queue | none | not built (SPEC to_build, absent at review); no test |
-| R-025 | MUST | Online edits go through the queue | none found | gap (open item) |
+| R-024 | MUST | Online new song bypasses the queue | R-024 R-060 R-066 a new song saved online is created through the queue and ... | pass |
+| R-025 | MUST | Online edits go through the queue | R-025 R-061 an online edit that cannot reach the server stays queued with t... | pass |
 | R-026 | MUST | Chart rendering | chart anchors and colliding labels stay visible through unchanged, edited a... | pass |
 | R-027 | MUST | Chart text recognition | online save preserves decorated chord order through storage, API, transpose...; saving a legacy decorated source refreshes structure, then reload renders a... (+8 more) | pass |
 | R-028 | SHOULD | Overlapping chord labels | chart anchors and colliding labels stay visible through unchanged, edited a... | pass |
@@ -83,11 +84,11 @@ One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the te
 | R-045 | SHOULD | Chart text size | none | not tested at T1 (SHOULD; dropped by TT-008 to TT-012 or never tested) |
 | R-046 | MUST | Create setlist | trims the name and preserves a date-only value without conversion; rejects blank names and invalid calendar dates | pass |
 | R-047 | MUST | Edit setlist metadata | clears optional date and notes; rejects blank names and invalid calendar dates | pass |
-| R-048 | MUST | Delete setlist | none found | gap (open item) |
-| R-049 | MUST | Add entry, duplicates allowed | the add-song picker offers a song already in the setlist, online and offline; release year, R-066 song-create replay, R-049 repeated setlist song (+3 more) | partial: add-song key and capo validation not built (picker test only) |
+| R-048 | MUST | Delete setlist | R-048 R-052 removing an entry closes the position gap and deleting a setlis... | pass |
+| R-049 | MUST | Add entry, duplicates allowed | R-049 the add-song picker offers a song already in the setlist, online and ...; R-049 Add song rejects an unsupported key or capo and queues nothing (+4 more) | pass |
 | R-050 | MUST | Key override validation | a setlist key override must be a supported key name; validates key names and capo range | pass |
 | R-051 | MUST | Reorder | song, tag, setlist, and entry API contract on migrated ccm_test | pass |
-| R-052 | MUST | Remove entry | none found | gap (open item) |
+| R-052 | MUST | Remove entry | R-048 R-052 removing an entry closes the position gap and deleting a setlis... | pass |
 | R-053 | MUST | Edit entry | keeps omitted fields omitted and trims only the supplied note; clears key, capo, and note independently with null (+1 more) | pass |
 | R-054 | MUST | Entry overrides when performing | resolves %s | pass |
 | R-055 | MUST | Save to setlist | Original key stays separate from transposition, capo, and setlist overrides; saves setlist context to the specific setlist entry | pass |
@@ -96,9 +97,9 @@ One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the te
 | R-058 | MUST | Offline song changes | ordinary chart blanks survive online and offline save, sync, and reopen; offline metadata save preserves legacy structure, then chart edit syncs and... (+6 more) | pass |
 | R-059 | MUST | Offline setlist changes | stale setlist sync discards the whole local aggregate and shows the server ...; a server-deleted song dependency conflicts without retaining the queued entry (+10 more) | pass |
 | R-060 | MUST | Temporary local IDs | a lost song-create response replays its frozen body and maps dependent setl...; online editing of a pending local song preserves its ID redirect and later ... (+5 more) | pass |
-| R-061 | MUST | Sync triggers | none found | gap (open item) |
+| R-061 | MUST | Sync triggers | R-021 R-058 R-061 deleting a persisted song offline queues and acknowledges...; R-061 R-065 an online editor delete of a current song removes it from the s... (+2 more) | pass |
 | R-062 | MUST | Push then pull | keeps frozen category payload and base token during an in-flight update, th...; rebases edits made while an earlier offline revision awaits acknowledgement (+6 more) | pass |
-| R-063 | MUST | Server wins | stale setlist sync discards the whole local aggregate and shows the server ...; a server-deleted song dependency conflicts without retaining the queued entry (+6 more) | partial: setlist 400 as server-wins not built (song path tested) |
+| R-063 | MUST | Server wins | R-059 R-063 stale setlist sync discards the whole local aggregate and shows...; R-059 R-063 a server-deleted song dependency conflicts without retaining th... (+7 more) | pass |
 | R-064 | MUST | Rejected local create stops sync | keeps a queued local create when the server rejects it with 400 | pass |
 | R-065 | MUST | Version tokens | an online editor delete of a current song removes it from the server and th...; an online editor delete of a stale song keeps the server version and report... (+3 more) | pass |
 | R-066 | MUST | Idempotent writes | a lost song-create response replays its frozen body and maps dependent setl...; a lost song-update response replays its receipt and preserves a newer edit ... (+4 more) | pass |
@@ -106,19 +107,19 @@ One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the te
 | R-068 | MUST | Cache-first display | cached charts open promptly on song selection, swipe, and browser-offline n...; cached song list appears before an unreachable online request and on browse... (+20 more) | pass |
 | R-069 | SHOULD | One sync at a time across tabs | none | not tested at T1 (SHOULD; dropped by TT-008 to TT-012 or never tested) |
 | R-070 | MUST | Settings sync panel | setlist conflicts stay visible after a later unrelated push failure and reload | pass |
-| R-071 | SHOULD | Conflict notices are cumulative | none | not built (SPEC to_build, absent at review); no test |
+| R-071 | SHOULD | Conflict notices are cumulative | R-070 R-071 setlist conflicts stay visible after a later unrelated push fai... | pass |
 | R-072 | MUST | Offline creation time | keeps a real offline creation timestamp through cache edits and replaces it...; uses server created_at when a newer edit lands during an in-flight create, ... | pass |
 | R-073 | SHOULD | Later editor save wins | none | not tested at T1 (SHOULD; dropped by TT-008 to TT-012 or never tested) |
 | R-074 | MUST | Manage definitions | late category load cannot update a different management view; Settings manages Genre and Vibe definitions with explicit assignment decisions | pass |
 | R-075 | MUST | Definition changes are online-only | Settings manages Genre and Vibe definitions with explicit assignment decisions | pass |
 | R-076 | MUST | Delete an in-use definition | Settings manages Genre and Vibe definitions with explicit assignment decisions; song, tag, setlist, and entry API contract on migrated ccm_test (+1 more) | pass |
-| R-077 | SHOULD | Primary after definition removal | none | not built (SPEC to_build, absent at review); no test |
+| R-077 | SHOULD | Primary after definition removal | R-077 removing a song's primary Genre promotes the remaining Genre that com... | pass |
 | R-078 | MUST | Definition names | definition names are unique per category ignoring case and whitespace runs | pass |
 | R-079 | MUST | Installable offline shell | the production app shell loads | pass |
-| R-080 | MUST | Health check | t11-runner.cjs asserts main /healthz is 200 after each run | partial: runner check, no named test |
-| R-081 | MUST | Library stats | t11-runner.cjs and t11MainCounts.test.js check /api/stats totals | partial: runner check, no named test |
+| R-080 | MUST | Health check | R-080 R-081 the health check answers ok and the stats report the library to...; R-080 the health check answers 503 when the database does not answer | pass |
+| R-081 | MUST | Library stats | R-080 R-081 the health check answers ok and the stats report the library to... | pass |
 | R-082 | MUST | Migrations at startup | does not begin listening when migration startup fails; sorts numbered SQL files and rejects malformed names or sequence gaps (+5 more) | pass |
-| R-083 | MUST | API error shape | none found | gap (open item) |
+| R-083 | MUST | API error shape | R-083 API errors are JSON with an error message; R-083 an unexpected server error answers 500 JSON without the cause | pass |
 | R-084 | SHOULD | SPA fallback | none | not tested at T1 (SHOULD; dropped by TT-008 to TT-012 or never tested) |
 | R-085 | MUST | Batch parse outputs | test_parser_extracts_metadata_and_song_boundaries; test_batch_report_surfaces_tab_diagnostic_without_lyrics | pass |
 | R-086 | MUST | Song boundaries | test_only_effective_outline_headings_start_songs; test_nonheading_bold_and_tabs_do_not_create_song_boundaries (+7 more) | pass |
@@ -145,25 +146,27 @@ One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the te
 | R-107 | MUST | Enrichment label rules | test_a_song_whose_only_genre_is_its_primary_gets_secondary_genres_up_to_thr... | pass |
 | R-108 | MUST | Gemini request content | test_a_song_with_every_gap_needs_one_gemini_call_and_no_other_provider; test_a_song_with_a_secondary_genre_or_any_vibe_gets_no_new_labels (+9 more) | pass |
 | R-109 | MUST | Gemini value validation | test_invalid_gemini_values_are_not_kept | pass |
-| R-110 | MUST | Enrichment limits | test_gemini_cap_stops_calls_and_reports_the_remaining_songs; test_without_a_gemini_key_gaps_are_reported_and_nothing_is_sent (+3 more) | not built (SPEC to_build, absent at review); no test |
+| R-110 | MUST | Enrichment limits | R-110 Compose passes the enrichment limits from the environment to the pipe...; test_gemini_cap_stops_calls_and_reports_the_remaining_songs (+4 more) | pass |
 | R-111 | MUST | Provider bounds | test_gemini_requests_use_the_twenty_second_timeout_and_bounds; test_an_oversized_gemini_request_is_not_sent (+2 more) | pass |
 | R-112 | MUST | Enrichment report | test_the_report_distinguishes_no_usable_labels_from_an_unusable_answer; test_the_key_appears_only_in_its_header_and_never_in_the_report | pass |
 | R-113 | MUST | Rerun is a no-op when complete | test_a_complete_song_makes_no_requests; test_only_missing_fields_are_asked_for_and_kept (+1 more) | pass |
-| R-114 | MUST | One-command import | none found | gap (open item) |
+| R-114 | MUST | One-command import | none (manual check, FU-007) | open: manual, not verified |
 | R-115 | MUST | Backup | backup writes a verified ccm_test archive and keeps the newest; restore ref... | pass |
 | R-116 | MUST | Restore | backup writes a verified ccm_test archive and keeps the newest; restore ref... | pass |
 | R-117 | SHOULD | Safety backups follow normal retention | none | not tested at T1 (SHOULD; dropped by TT-008 to TT-012 or never tested) |
 | R-118 | MUST | Full corpus imported | four end-to-end import cases; run by hand, not run in this trim | open: manual, not verified |
 | R-119 | MUST | Physical tablet acceptance | physical tablet checklist; not run | open: manual, not verified |
-| R-120 | MUST | Song capo and BPM ranges | none | not built (SPEC to_build, absent at review); no test |
-| R-121 | SHOULD | Request timeouts and pool resilience | none | not built (SPEC to_build, absent at review); no test |
+| R-120 | MUST | Song capo and BPM ranges | R-120 the editor refuses a capo or BPM outside the allowed range and saves ...; R-120 song create and update answer 400 for a capo or BPM outside the allow... | pass |
+| R-121 | SHOULD | Request timeouts and pool resilience | R-121 the pool bounds each statement at 30 seconds and survives an idle cli...; R-121 the pool gives up connecting after about 5 seconds (+1 more) | pass |
 | R-122 | MUST | Parser output stability | process rule (before/after parse comparison); no automated check | open: manual, not verified |
-| R-123 | MUST | Applied migrations are immutable | none found | gap (open item) |
+| R-123 | MUST | Applied migrations are immutable | R-123 refuses a database that records %s | pass |
 | R-124 | MUST | Full test run before changes | rejects missing URL, stale isolation flag, and main-stack URL before writes; requires the server identity to confirm the scratch database (+2 more) | pass |
-| R-125 | SHOULD | Authoritative documents | none | not built (SPEC to_build, absent at review); no test |
-| R-126 | SHOULD | Production compose label | none | not built (SPEC to_build, absent at review); no test |
+| R-125 | SHOULD | Authoritative documents | document review: app/README.md and pipeline/README.md are pointers and README.md holds the usage (ffc3f23, b0251e5); no test | pass (inspection) |
+| R-126 | SHOULD | Production compose label | file inspection: docker-compose.prod.yml reads as a generic Linux host override (3f795ab); no test | pass (inspection) |
 | R-127 | MUST | Text and focus contrast | chart text, top bar, form input, offline banner and focus outline meet cont...; danger text meets contrast on effective surfaces in Light and Dark (+3 more) | pass |
 | R-128 | MUST | Existing artist spelling is kept | an artist name that matches an existing artist ignoring case keeps the exis... | pass |
+| R-129 | MUST | Stale editor results are ignored | R-129 a delayed editor save cannot override Back or a newer editor session | pass |
+| R-130 | MUST | Word tab layout | test_curly_apostrophe_tabbed_lyric_keeps_blocking_warning_without_proven_me...; test_supported_mixed_tabs_normalize_to_plain_text_without_blocking (+1 more) | pass |
 
 ## Trim results
 
@@ -232,6 +235,57 @@ One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the te
 | T-021 | Calendar checks in the song version-token validator | applied | ac98977 |
 | T-022 | Saving a song respells the shared artist row | applied | bbd857e |
 
+## Follow-up results
+
+37 items in docs/followup/FOLLOWUP-PLAN.md (the only plan): 30 applied, 1 rejected, 0 routed to 2a, 5 deferred, 1 dropped. None was blocked. Three changes outside the plan were made on the owner's instruction and are listed after the table. Log entries L-031 to L-047.
+
+| Item | Subject | Result | Commit or reason |
+| --- | --- | --- | --- |
+| FU-001 | Close L-018 (dead invalidationStorage arguments) | applied | 99fa0ab (L-018 accepted) |
+| FU-002 | Defer the merge of the two engineering logs | deferred | the owner merges docs/EngineeringLog.md into docs/ENGINEERING_LOG.md; no edit |
+| FU-003 | Close the DC-12 contradiction after R-110 is built | applied | bd93742 (the DC-12 edit came with FU-031) |
+| FU-004 | R-119 physical tablet acceptance stays manual | deferred | manual: the owner runs the checklist on a device; no edit |
+| FU-005 | R-122 parser output stability stays a process rule | deferred | process rule: the owner runs the before/after parse comparison; no edit |
+| FU-006 | R-118 four import cases stay manual | deferred | manual: the owner runs the four import cases with Docker |
+| FU-007 | R-114 one-command import has no test | deferred | manual check; a Docker-based test was not authorized |
+| FU-008 | R-123 migrations immutable has no test | applied | 1bd680a (R-123 unit test of a refused migration history; no checksum guard) |
+| FU-009 | Decide L-014: no way to correct an artist's casing | rejected | 99fa0ab (L-014 rejected; SQL is the correction path) |
+| FU-010 | Fix SPEC statements that docs/ is gitignored | applied | 99fa0ab |
+| FU-011 | Fix the HANDOFF path in R-125 | applied | 99fa0ab |
+| FU-012 | Refresh SPEC test evidence after the trim | applied | 99fa0ab (the refs have drifted again; see L-042) |
+| FU-013 | Amend R-074: a late category load does not replace the view | applied | 99fa0ab |
+| FU-014 | Amend R-076: definition-race 409s | applied | 99fa0ab |
+| FU-015 | New requirement R-129: stale editor results are ignored | applied | 99fa0ab (SPEC) and 1bd680a (test tag) |
+| FU-016 | New requirement R-130: Word tab layout in the parser | applied | 99fa0ab (SPEC) and 1bd680a (test tags) |
+| FU-017 | Correct "the app renames them" in UPDATE_PLAN.md | applied | 99fa0ab |
+| FU-018 | Fix stale counts and the REQUIREMENTS reference in app/README.md | dropped | superseded by FU-019 |
+| FU-019 | Reduce app/README.md and pipeline/README.md to pointers (R-125) | applied | ffc3f23 |
+| FU-020 | Remove the Vibe-to-Feel category mapping (L-006) | applied | 3f795ab |
+| FU-021 | Remove the sync-pull test hook (L-022) | applied | 3f795ab |
+| FU-022 | Convert v1 FR-IDs in source comments to R-IDs (L-027 part 1) | applied | 3f795ab |
+| FU-023 | Relabel docker-compose.prod.yml as a generic Linux host override (R-126) | applied | 3f795ab |
+| FU-024 | Name R-080 and R-081 in the runner checks | applied | 1bd680a |
+| FU-025 | Test R-048: delete a setlist | applied | 1bd680a |
+| FU-026 | Test R-052: remove an entry closes the position gap | applied | 1bd680a |
+| FU-027 | Test R-061: sync triggers | applied | 1bd680a |
+| FU-028 | Test R-025: online edits go through the queue | applied | 1bd680a |
+| FU-029 | Test R-083: API error shape | applied | 1bd680a |
+| FU-030 | Add key and capo validation to Add song (R-049) | applied | bd93742 |
+| FU-031 | Pass ENRICH_* through the Compose pipeline service (R-110) | applied | bd93742 |
+| FU-032 | Capo and BPM range validation (R-120) | applied | bd93742 |
+| FU-033 | Setlist 400 is server-wins (R-063) | applied | bd93742 |
+| FU-034 | Dismiss control for conflict notices (R-071) | applied | bd93742 |
+| FU-035 | Primary Genre after definition removal uses name order (R-077) | applied | bd93742 |
+| FU-036 | Client and server request timeouts (R-121) | applied | bd93742 |
+| FU-037 | R-024: every new song goes through the sync queue | applied | bd93742 |
+
+Outside the plan (owner instructions of 2026-12-16):
+
+- Stale references in README.md repointed to docs/v1/ and backups/handoffs/ (L-038): b0251e5.
+- Tests for R-110 and R-121 (L-043, L-044): 7226236.
+- Tests for the R-080 503, R-083 500 and R-121 connect-timeout gaps (L-045): 99ab214.
+- Log commits: 772dff8 (L-031 to L-043), d40c983 (L-044), 0a164d3 (L-045); the follow-up commits are ef3efab (plan), 99fa0ab, 1bd680a, 3f795ab and bd93742 (batches).
+
 ## Not touched, and why
 
 - Deferred by the owner: TC-001 to TC-005 (long parser, loader and server functions; high risk under R-122 and R-033), TC-007, TC-008 and TC-014 (to be done with R-024), TC-012, TC-013 and TC-015.
@@ -244,43 +298,36 @@ One row per active R-ID (128: 106 MUST, 22 SHOULD). "What verifies it" is the te
 
 ## Open items
 
-Verification gaps for MUST requirements, accepted by the owner on 2026-12-16 for a new session:
+Verification gaps for MUST requirements (the owner accepted these on 2026-12-16 and deferred them in the follow-up plan):
 
-- No test found: R-025 (online edits go through the queue), R-048 (delete setlist), R-052 (remove entry), R-061 (sync triggers), R-083 (API error shape, 500 hidden), R-114 (import-documents), R-123 (applied migrations immutable; the runner tests cover bookkeeping only).
-- Not built and not tested (SPEC to_build, absent at review): R-024, R-110 and R-120 (MUST); R-071, R-077, R-121, R-125 and R-126 (SHOULD). Partly built: R-049 (no key and capo validation on Add song) and R-063 (setlist 400 not server-wins).
-- Manual or process only: R-118, R-119, R-122.
-- Runner checks only, no named test: R-080, R-081.
+- No test: R-114 (the import-documents scripts; a manual check, FU-007).
+- Manual or process only: R-118 (FU-006), R-119 (FU-004), R-122 (FU-005).
+- SHOULD requirements with no T1 test: R-010, R-013, R-020, R-044, R-045, R-056, R-067, R-069, R-073, R-084 and R-117.
 - The coverage search used test tags, titles and keyword searches of test bodies, not a full trace; "none found" means none found.
 
 Open PROPOSAL entries in docs/ENGINEERING_LOG.md (owner answers needed):
 
-- L-006: the Vibe to Feel mapping in tagMutations.js kept for the unit tests.
-- L-014: after T-022 no app path corrects an artist's casing, while docs/UPDATE_PLAN.md:56 says the app renames them.
-- L-018: the dead invalidationStorage and diagnostics arguments in songLoading.test.js were removed in L-026; the status is still open for the owner to set.
-- L-022: the sync-pull test hook has only a unit-test consumer; remove it and its unit test?
-- L-024: five SPEC test-evidence lines name removed tests and several line numbers moved.
-- L-027: 30 comment lines in 5 source files cite v1 FR-IDs; no SPEC requirement names Word tab normalization.
+- L-039: an unsent queue entry can remain after the final Save of a new song (unconfirmed; the R-024 test passes).
+- L-040: `tag-editing.spec.js:476` "R-018 offline export ordering" fails in about 3 of 10 full runs in its fixture cleanup (HTTP 409, a race with the reconnect sync).
+- L-041: startup migrations run under the 30 s statement timeout, because migrate.js uses the default pool.
+- L-042: SPEC evidence line refs have drifted (cache.js, tagMutations.js, two test refs) and SPEC.md cites `.gitignore:42` for `infra/`, which is at line 36; one refresh with its own version bump.
+- L-046: the title of R-024 in SPEC.md ("Online new song bypasses the queue") contradicts its statement.
 
-Promotion candidates (report section 3, still open): the navigation session token (add to R-011 or a new SHOULD), the late category load guard (R-074), and the definition-race 409s (R-076). The artist-casing candidate was answered by R-128.
+Deferred (see Not touched, and why): TC-001 to TC-005, TC-007, TC-008, TC-012 to TC-015.
 
 Doc drift:
 
-- SPEC constraint at line 1144 and component "docs/ (gitignored)" at line 1234 are wrong: docs/ is tracked and only docs/v1/ is ignored.
-- SPEC R-125 names docs/HANDOFF.md, which moved to docs/v1/HANDOFF.md.
-- SPEC DC-12 says both "Compose passes only GEMINI_API_KEY" and that it passes ENRICH_* (R-110); the second is the to_build target.
-- app/README.md (the app-level file, not the project README) still reports 153 unit and 112 pytest tests from 2026-10-29 and says test names cite `docs/REQUIREMENTS.md`; pipeline/README.md and app/README.md still state usage that R-125 wants removed.
-- docs/EngineeringLog.md is superseded by docs/ENGINEERING_LOG.md; the owner will merge the logs.
-- Fixed in the project README at close-out: the pipeline image installs requirements-test.txt, test names cite SPEC R-IDs, and the validation status shows the final counts.
+- docs/EngineeringLog.md is superseded by docs/ENGINEERING_LOG.md; the owner will merge the logs (FU-002).
 
 ## Gate report
 
 <gate_report stage="close_out" date="2026-12-16">
-  <check n="1" result="pass">The suite is green at HEAD: T11 exit 0 (124 unit, 10 API, 44 E2E) and pytest 184, both run after the last test and README edits.</check>
-  <check n="2" result="gap-accepted">Not every active R-ID has verification at T1 depth: 7 MUST items have no test found, 3 MUST items are not built (R-024, R-110, R-120) and 2 are partly built (R-049, R-063), 3 are manual or process only, and 2 rest on runner checks. The owner accepted these as open items on 2026-12-16.</check>
-  <check n="3" result="pass">Baseline and final were measured by the same method, which reproduces the baseline numbers at commit 6d0f431.</check>
-  <check n="4" result="pass">All 60 findings have a result above; every applied finding is named in a CHANGE entry (L-003 to L-027; TT-009, TT-011, TC-018 and TC-020 through the ranges in L-015 and L-023).</check>
-  <check n="5" result="pass">Every unapplied code finding (T-019, TC-001 to TC-005, TC-007, TC-008, TC-012 to TC-015, and the two partial TC items) appears under Not touched, and why.</check>
-  <check n="6" result="pass">No past log entry changed except its Status (L-020, set to accepted on the owner's instruction).</check>
-  <check n="7" result="pass">README.md was updated in the sections the code and the report's doc drift invalidated; it documents no non_goals or later items. The README still contains older, unchecked sections outside those.</check>
-  <summary>All approved findings are applied (42 applied, 2 in part, 1 kept, 1 moot, 3 declined, 11 deferred, 0 blocked). Source fell 353 lines and tests 1,691; the ratio is 95% against a 35% cap, which cannot be met without removing acceptance tests. The suite is green with main data unchanged. Open: MUST verification gaps (R-025, R-048, R-052, R-061, R-083, R-114, R-123), unbuilt SPEC items (R-024, R-120 and others), manual items R-118, R-119 and R-122, six open proposals, the deferred TC findings and SPEC doc drift. These go to a new session.</summary>
+  <check n="1" result="pass">The suite is green at HEAD: T11 exit 0 (128 unit, 20 API, 48 E2E, 0 skipped) and pytest 184 on a scratch database, run after the last test edits; the edits after it are documentation only.</check>
+  <check n="2" result="gap-accepted">Every active R-ID has a named test or a documented inspection except R-114 (no test) and R-118, R-119 and R-122 (manual or process), which the owner deferred in FU-004 to FU-007, and 11 SHOULD items not tested at T1.</check>
+  <check n="3" result="pass">Measures were taken at HEAD by the baseline method, which reproduces the trim's source figures exactly and its test figure within one line at 6570161; the baseline column is unchanged.</check>
+  <check n="4" result="pass">All 37 FU items have a result under Follow-up results, and every applied change has a log entry (L-031 to L-045).</check>
+  <check n="5" result="pass">Open items lists only the deferred, manual and new proposed items.</check>
+  <check n="6" result="pass">No past log entry changed except its Status (L-006, L-014, L-018, L-022, L-024, L-027, L-030, L-043).</check>
+  <check n="7" result="pass">README.md matches the code for the sections Stage 6 changed (Compose passthrough, ranges, new-song save, Dismiss, timeouts, validation status) and documents no non_goals or later items. Older sections outside those were not rechecked.</check>
+  <summary>Stage 6 resolved 37 open items: 30 applied, 1 rejected, 5 deferred, 1 dropped. SPEC is 1.3 with 130 requirements. All MUST items the close-out listed as unbuilt or untested now have named tests, except R-114, R-118, R-119 and R-122, which stay manual. Tests rose to 128 unit, 20 API and 48 E2E; the ratio is 97% against a 35% cap. Open: five proposals (L-039 to L-042, L-046), the deferred TC findings and the log merge.</summary>
 </gate_report>

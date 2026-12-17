@@ -177,7 +177,7 @@ The editor supports:
 
 - title (required) and artist;
 - written key and original key;
-- default capo and BPM;
+- default capo (0 to 11) and BPM (1 to 300);
 - a release year, which must be a whole number from 1 to 32767;
 - Genres and Vibes;
 - a short BeatBuddy arrangement description; and
@@ -227,6 +227,11 @@ and guitar-tab lines are also recognized. Blank lines inside a chart show as
 spacing. Save the song and review the rendered chart to confirm that ambiguous
 source spacing was interpreted as intended.
 
+A new song is created through the sync queue, online or offline. If an online
+Save fails, the editor stays open with the error and the song stays queued, so
+saving again updates that song instead of creating a second one. The editor
+refuses a capo outside 0 to 11 and a BPM outside 1 to 300.
+
 Saving without changing the chart text keeps the stored chart exactly: the app
 leaves an unchanged chart source out of the save, and the server keeps the stored
 structure when the source matches. Opening a chart never changes its record. A
@@ -246,7 +251,8 @@ the next sync.
 2. Enter a name and, optionally, a gig date and notes.
 3. Open the new setlist and select **Add song**.
 4. Choose a song and optionally record a key override, capo override, and
-   performance note. A song can appear in a setlist more than once.
+   performance note. A song can appear in a setlist more than once. An invalid
+   key or capo shows an error and nothing is added.
 5. Use the up/down controls to change the order, or the trash control to remove
    a song from the setlist.
 6. Select a song row to open its chart. Swipe left and right to follow the
@@ -320,7 +326,8 @@ process from **Settings**.
 
 If the same existing song or setlist was changed on both the tablet and the
 server, the server version wins. Settings reports that the tablet change was
-replaced, and the notice stays visible after a later sync failure or reload.
+replaced, and the notice stays visible after a later sync failure or reload
+until you select **Dismiss** in Settings.
 An offline creation receives a temporary local ID until its first successful
 sync. If two editors are open on the same song, the later save replaces the
 earlier one; they are not merged.
@@ -464,9 +471,8 @@ changes.
 Settings, in `app/.env` (never commit it): `GEMINI_API_KEY` is required; without
 it enrichment makes no request and the report says so. Optional:
 `ENRICH_GEMINI_CAP` (default 1000), `ENRICH_MAX_GENRES` (3) and
-`ENRICH_MAX_VIBES` (3). The pipeline Compose service passes only
-`GEMINI_API_KEY`, so to change the other three, add them to the service's
-`environment` list in `app/docker-compose.yml`.
+`ENRICH_MAX_VIBES` (3). The pipeline Compose service passes all four; an empty
+value means the default.
 
 Keep real `.docx` files, generated song JSON, database dumps, and secrets out
 of source control. The song files can contain copyrighted lyrics, and they are
@@ -846,7 +852,10 @@ The production Docker image builds the Vite client into `dist/` and serves it
 from the same Express process that owns `/api`. Same-origin routing is important
 to the PWA's offline behavior. The service worker caches the application shell
 and a NetworkFirst API cache with a four-second network timeout; IndexedDB holds
-songs, setlists, and sync metadata.
+songs, setlists, and sync metadata. A client request that gets no answer fails
+after 15 seconds. The server's database pool waits 5 seconds to connect, allows
+each statement 30 seconds, and logs an error on an idle client instead of
+exiting.
 
 Charts use dual storage:
 
@@ -1088,17 +1097,18 @@ copy.
 
 ## Current validation status
 
-Verified on 2026-12-16 at the end of the trim:
+Verified on 2026-12-16 at the end of the follow-up:
 
-- `npm.cmd run test:t11` passed the production build, 124 unit tests, 10 API
-  integration tests, and 44 serial Playwright E2E tests against a scratch
+- `npm.cmd run test:t11` passed the production build, 128 unit tests, 20 API
+  integration tests, and 48 serial Playwright E2E tests against a scratch
   `ccm_test` database, which was dropped afterwards. The main app stayed
   healthy and its `/api/stats` counts were unchanged.
 - The pipeline image passed 184 pytest tests against a scratch
   `ccm_loader_c1_*` database.
 
 Not yet verified: a full real-corpus import (R-118), the physical-tablet
-checklist (R-119), and enrichment on the main library. The rewritten step
+checklist (R-119), the one-command import script (R-114), and enrichment on the
+main library. The rewritten step
 (R-105 to R-113) has made live requests only once, in a
 25-song trial on a scratch copy of `Lite.docx` (2026-10-30).
 
