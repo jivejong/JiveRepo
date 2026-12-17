@@ -330,3 +330,39 @@ Basis: ACTUAL
 Evidence: `grep -rEc "N?FR-[0-9]{3}" app/src app/server pipeline/*.py scripts` lists 5 files, 30 lines; `grep -n "tab" docs/KICKOFF/SPEC.md` finds no requirement on Word tab layout.
 Traces: L-026
 Status: open
+
+## L-028 Verification gaps for MUST requirements accepted for a new session
+
+Date: 2026-12-16
+Stage: close
+Type: DECISION
+What: At close-out the owner accepted these gaps as open items for a new session instead of building tests in the trim: no test found for R-025, R-048, R-052, R-061, R-083, R-114 and R-123; R-024, R-110 and R-120 not built; R-049 and R-063 partly built; R-118, R-119 and R-122 manual or process only; R-080 and R-081 covered by runner checks only.
+Why: Tests for unbuilt or untested behavior are build work, not trimming, and the manual items cannot be automated.
+Basis: ACTUAL
+Evidence: owner instruction of 2026-12-16 ("Note the gaps as open items, and we'll address them in a new session"); docs/CLOSE-OUT.md, Open items.
+Traces: R-024, R-025, R-048, R-049, R-052, R-061, R-063, R-080, R-081, R-083, R-110, R-114, R-118, R-119, R-120, R-122, R-123
+Status: active
+
+## L-029 Five test tags completed and the project README brought up to date
+
+Date: 2026-12-16
+Stage: close
+Type: CHANGE
+What: Added R-IDs the v1 numbering had hidden: R-037 on the setlistOverrides table, R-064 on the offlineSync test for a rejected local create, R-104 on the re-import test, R-109 on the invalid-Gemini-values test (test_three_way_merge_rules already carried R-095). In README.md: the pipeline image installs requirements-test.txt, test names cite docs/KICKOFF/SPEC.md R-IDs, and the validation status shows the 2026-12-16 results (124 unit, 10 API, 44 E2E, 184 pytest) with R-IDs for the unverified items.
+Why: Close-out coverage check found four MUST requirements that were tested under another tag; the README items were the doc drift in TRIM-REPORT section 4 plus the counts the trim changed.
+Basis: ACTUAL
+Evidence: `git diff` of the four test files and README.md; the full suite passed after the edits (T11 exit 0, pytest 184).
+Traces: R-037, R-064, R-095, R-104, R-109, L-026
+Status: active
+
+## L-030 Close-out of the trim
+
+Date: 2026-12-16
+Stage: close
+Type: CLOSE
+What: Closed out SPEC 1.1 at tier T1. Of 60 findings, 42 were applied, 2 applied in part, 1 kept (TT-007, promoted to R-127), 1 moot, 3 declined and 11 deferred; none blocked. Source fell 353 lines and tests 1,691 (ratio 106% to 95% against a 35% cap).
+Why: The owner said CLOSE OUT after the last approved batch.
+Basis: ACTUAL
+Evidence: docs/CLOSE-OUT.md; final suite T11 exit 0 (124 unit, 10 API, 44 E2E) and pytest 184 passed, scratch databases dropped, main counts unchanged at 122/86/0.
+Traces: L-029
+Status: active

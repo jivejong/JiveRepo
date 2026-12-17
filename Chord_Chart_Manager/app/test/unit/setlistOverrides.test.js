@@ -21,7 +21,7 @@ describe('setlist entry starting performance', () => {
     ['no overrides', song, { transposed_key: null, capo_fret: null }, { key: 'G', capo: 3 }],
     ['explicit zero capo', song, { transposed_key: null, capo_fret: 0 }, { key: 'G', capo: 0 }],
     ['no song preferences', { chart_written_key: 'Eb' }, undefined, { key: 'Eb', capo: 0 }],
-  ])('R-054 resolves %s', (_name, forSong, entry, expected) => {
+  ])('R-037 R-054 resolves %s', (_name, forSong, entry, expected) => {
     expect(resolveStartingPerformance(forSong, entry)).toEqual(expected);
   });
 });

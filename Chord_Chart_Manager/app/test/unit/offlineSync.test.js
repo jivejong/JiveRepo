@@ -694,7 +694,7 @@ describe('offline cache and push-then-pull sync', () => {
     }
   });
 
-  it('R-060 R-062 keeps a queued local create when the server rejects it with 400', async () => {
+  it('R-060 R-062 R-064 keeps a queued local create when the server rejects it with 400', async () => {
     const id = cache.makeLocalSongId();
     await cache.savePendingSong({ id, title: 'Invented rejected create', artist: 'T11 synthetic',
       _sync: { operation: 'create', operation_id: cache.makeMutationId() } });

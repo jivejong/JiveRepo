@@ -346,8 +346,9 @@ outside provider or infers missing metadata.
 ### Set up
 
 The recommended workflow uses the Python 3.10 Compose service. You need Docker
-with Compose and source `.docx` files in `pipeline/docs/`. The container
-installs `requirements.txt` and reaches the database through the service name
+with Compose and source `.docx` files in `pipeline/docs/`. The image
+installs `requirements-test.txt` (the runtime `requirements.txt` plus pytest)
+and the container reaches the database through the service name
 `db`, so no database address is needed. The app owns the schema: start the app
 once before running the pipeline against a fresh volume, because the pipeline
 does not define or apply a schema.
@@ -361,8 +362,8 @@ docker compose run --rm pipeline python --version
 
 The second command should report Python 3.10.x. Compose starts the database
 dependency when a pipeline command needs it. The image contains the pipeline
-code and Python dependencies, so rebuild it after changing a pipeline script or
-`requirements.txt`. `pipeline/docs/` and `pipeline/parsed_out/` are bind-mounted
+code and Python dependencies, so rebuild it after changing a pipeline script or a
+requirements file. `pipeline/docs/` and `pipeline/parsed_out/` are bind-mounted
 to `/pipeline/docs` and `/pipeline/parsed_out`.
 
 Optionally, run the pipeline from host Python 3.10 or newer instead. Create a
@@ -1044,7 +1045,7 @@ drop only the database you created, after checking its comment and confirming it
 is gone, and never point the test at `chords`.
 
 Every test name (or, for pytest, the comment above it) starts with the
-requirement IDs it covers, from `docs/REQUIREMENTS.md`.
+requirement IDs it covers (R-IDs), from `docs/KICKOFF/SPEC.md`.
 
 ## Troubleshooting
 
@@ -1081,19 +1082,18 @@ copy.
 
 ## Current validation status
 
-Verified on 2026-10-29 after the bug fixes and the enrichment rewrite:
+Verified on 2026-12-16 at the end of the trim:
 
-- `npm.cmd run test:t11` passed the production build, 159 unit tests, 9 API
-  integration tests, and 52 serial Playwright E2E tests against a scratch
+- `npm.cmd run test:t11` passed the production build, 124 unit tests, 10 API
+  integration tests, and 44 serial Playwright E2E tests against a scratch
   `ccm_test` database, which was dropped afterwards. The main app stayed
   healthy and its `/api/stats` counts were unchanged.
-- The pipeline image passed 177 pytest tests (39 for enrichment with stubbed
-  providers, 26 for re-importing edited documents) against a scratch
-  `ccm_loader_c1_*` database (2026-12-01).
+- The pipeline image passed 184 pytest tests against a scratch
+  `ccm_loader_c1_*` database.
 
-Not yet verified: a full real-corpus import (FR-099), the physical-tablet
-checklist (FR-100), and enrichment on the main library. The rewritten step
-(FR-092, FR-093, FR-101 to FR-115) has made live requests only once, in a
+Not yet verified: a full real-corpus import (R-118), the physical-tablet
+checklist (R-119), and enrichment on the main library. The rewritten step
+(R-105 to R-113) has made live requests only once, in a
 25-song trial on a scratch copy of `Lite.docx` (2026-10-30).
 
 ## Project documents

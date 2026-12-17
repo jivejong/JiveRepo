@@ -198,7 +198,7 @@ def ids_by_title(result: dict) -> dict:
     return {item["title"]: item["song_id"] for item in result["inserted"]}
 
 
-# R-092
+# R-092 R-104
 def test_reimport_updates_only_what_the_document_changed_and_keeps_app_edits_and_enrichment(conn) -> None:
     tag = uuid.uuid4().hex[:8]
     source = f"upd-{tag}.docx"
