@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { spawnSync } = require('node:child_process');
+const { execFile, spawnSync } = require('node:child_process');
+const net = require('node:net');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -10,6 +11,7 @@ requireIsolatedTarget({ isolated: process.env.CCM_T11_ISOLATED,
   baseUrl: process.env.E2E_BASE_URL, runId: process.env.CCM_T11_RUN_ID });
 const { pool } = require('../../server/db.js');
 const dbExt = require('../../server/db_ext.js');
+const app = require('../../server/server.js');
 
 const base = process.env.E2E_BASE_URL;
 const projectRoot = path.resolve(__dirname, '../../..');
@@ -1049,4 +1051,54 @@ test('R-121 the pool bounds each statement at 30 seconds and survives an idle cl
   t.mock.method(console, 'error', () => {});
   assert.doesNotThrow(() => pool.emit('error', new Error('simulated idle client failure')));
   assert.equal((await pool.query('SELECT 1 AS alive')).rows[0].alive, 1);
+});
+
+async function withUnreachableDatabase(t, run) {
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(pool, 'query', async () => { throw new Error('connection to the database was lost'); });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    return await run(`http://127.0.0.1:${server.address().port}`);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+test('R-080 the health check answers 503 when the database does not answer', async (t) => {
+  await withUnreachableDatabase(t, async (origin) => {
+    const response = await fetch(`${origin}/healthz`);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { status: 'db_unavailable' });
+  });
+});
+
+test('R-083 an unexpected server error answers 500 JSON without the cause', async (t) => {
+  await withUnreachableDatabase(t, async (origin) => {
+    const response = await fetch(`${origin}/api/tags`);
+    assert.equal(response.status, 500);
+    assert.match(response.headers.get('content-type'), /application\/json/);
+    assert.deepEqual(await response.json(), { error: 'Internal error' });
+  });
+});
+
+test('R-121 the pool gives up connecting after about 5 seconds', async () => {
+  const sockets = [];
+  const silent = net.createServer(socket => sockets.push(socket));
+  await new Promise(resolve => silent.listen(0, '127.0.0.1', resolve));
+  const script = "require('./server/db.js').pool.query('SELECT 1').then(() => process.exit(0), e => { console.log(e.message); process.exit(3); })";
+  const started = Date.now();
+  try {
+    const result = await new Promise(resolve => execFile(process.execPath, ['-e', script],
+      { cwd: path.resolve(__dirname, '../..'), timeout: 20_000,
+        env: { ...process.env, DATABASE_URL: `postgresql://nobody:nobody@127.0.0.1:${silent.address().port}/nobody` } },
+      (error, stdout) => resolve({ error, stdout })));
+    const elapsed = Date.now() - started;
+    assert.equal(result.error?.code, 3);
+    assert.match(result.stdout, /Connection terminated due to connection timeout/);
+    assert.ok(elapsed >= 4500 && elapsed < 8000, `gave up after ${elapsed} ms`);
+  } finally {
+    sockets.forEach(socket => socket.destroy());
+    await new Promise(resolve => silent.close(resolve));
+  }
 });
