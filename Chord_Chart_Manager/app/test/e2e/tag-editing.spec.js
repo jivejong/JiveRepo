@@ -779,7 +779,7 @@ test('R-017 R-060 a rejected offline create is corrected in EditView and creates
     }
   });
 
-test('R-011 a delayed editor save cannot override Back or a newer editor session', async ({ page, request, t09Fixture }) => {
+test('R-129 a delayed editor save cannot override Back or a newer editor session', async ({ page, request, t09Fixture }) => {
   const title = `T09 navigation race ${randomUUID()}`;
   const sample = await request.get('/api/songs');
   expect(sample.ok()).toBeTruthy();

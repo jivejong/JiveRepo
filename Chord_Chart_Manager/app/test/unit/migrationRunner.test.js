@@ -137,6 +137,21 @@ describe('migration runner', () => {
     expect(client.queries.filter((query) => /pg_advisory_unlock/.test(query))).toHaveLength(1);
   });
 
+  it.each([
+    ['a version no file defines', [{ version: '0003', name: 'extra' }], /records unknown migration 0003/],
+    ['a file name that differs from the file', [{ version: '0001', name: 'renamed' }], /name does not match version 0001/],
+    ['a gap before the newest recorded version', [{ version: '0002', name: 'example' }], /not a prefix/],
+  ])('R-123 refuses a database that records %s', async (_case, recorded, message) => {
+    const directory = migrationDirectory({
+      '0001_baseline.sql': 'SELECT 1;',
+      '0002_example.sql': 'SELECT 2;',
+    });
+    const client = fakeClient();
+    client.applied.push(...recorded);
+    await expect(runMigrationsWithClient(client, { migrationsDir: directory })).rejects.toThrow(message);
+    expect(client.applied).toEqual(recorded);
+  });
+
   it('R-082 rolls back a failed migration without recording its version', async () => {
     const directory = migrationDirectory({
       '0001_baseline.sql': 'SELECT 1;',

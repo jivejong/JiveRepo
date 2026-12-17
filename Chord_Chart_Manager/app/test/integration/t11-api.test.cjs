@@ -898,3 +898,76 @@ test('R-128 an artist name that matches an existing artist ignoring case keeps t
     for (const id of songIds) await pool.query('DELETE FROM public.songs WHERE id=$1', [id]);
   }
 });
+
+test('R-080 R-081 the health check answers ok and the stats report the library totals', async () => {
+  await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
+  const health = await json('GET', '/healthz');
+  assert.equal(health.response.status, 200);
+  assert.deepEqual(health.value, { status: 'ok' });
+
+  const stats = await json('GET', '/api/stats');
+  assert.equal(stats.response.status, 200);
+  const totals = (await pool.query(`SELECT
+    (SELECT count(*) FROM public.songs)::int AS "totalSongs",
+    (SELECT count(*) FROM public.genres)::int + (SELECT count(*) FROM public.vibes)::int AS "totalTags",
+    (SELECT count(*) FROM public.setlists)::int AS "totalSetlists"`)).rows[0];
+  assert.deepEqual(stats.value, totals);
+});
+
+test('R-083 API errors are JSON with an error message', async () => {
+  await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
+  const missing = await json('GET', '/api/songs/2147483647');
+  assert.equal(missing.response.status, 404);
+  assert.match(missing.response.headers.get('content-type'), /application\/json/);
+  assert.equal(typeof missing.value.error, 'string');
+
+  const invalid = await json('POST', '/api/songs', { title: 'T11 error shape', artist: 'T11 error shape artist',
+    chart_source: 'Verse\nInvented error shape', release_year: 0, operation_id: randomUUID() });
+  assert.equal(invalid.response.status, 400);
+  assert.match(invalid.response.headers.get('content-type'), /application\/json/);
+  assert.equal(typeof invalid.value.error, 'string');
+  assert.deepEqual(Object.keys(invalid.value).filter(key => !['error', 'code', 'category'].includes(key)), []);
+});
+
+test('R-048 R-052 removing an entry closes the position gap and deleting a setlist keeps its songs', async () => {
+  await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
+  const suffix = randomUUID();
+  const songIds = [];
+  let setlistId = null;
+  try {
+    for (const label of ['first', 'second', 'third']) {
+      const song = await json('POST', '/api/songs', { title: `T11 entry ${label} ${suffix}`,
+        artist: `T11 entry artist ${suffix}`, chart_source: `Verse\nInvented ${label} entry`, operation_id: randomUUID() });
+      assert.equal(song.response.status, 201, JSON.stringify(song.value));
+      songIds.push(song.value.id);
+    }
+    const list = await json('POST', '/api/setlists/mutations', { operation_id: randomUUID(), type: 'create',
+      setlist_id: null, base_updated_at: null, payload: { name: `T11 entry list ${suffix}` } });
+    assert.equal(list.response.status, 200, JSON.stringify(list.value));
+    setlistId = list.value.id;
+    const mutate = (type, payload, token) => json('POST', '/api/setlists/mutations', { operation_id: randomUUID(),
+      type, setlist_id: setlistId, base_updated_at: token, payload });
+    let token = list.value.updated_at;
+    let current = null;
+    for (const songId of songIds) {
+      current = await mutate('entry_add', { song_id: songId }, token);
+      assert.equal(current.response.status, 200, JSON.stringify(current.value));
+      token = current.value.updated_at;
+    }
+
+    const removed = await mutate('entry_remove', { entry_id: current.value.songs[1].entry_id }, token);
+    assert.equal(removed.response.status, 200, JSON.stringify(removed.value));
+    assert.deepEqual(removed.value.songs.map(entry => entry.song_id), [songIds[0], songIds[2]]);
+    const positions = await pool.query('SELECT position FROM public.setlist_songs WHERE setlist_id=$1 ORDER BY position', [setlistId]);
+    assert.deepEqual(positions.rows.map(row => row.position), [1, 2]);
+
+    const deleted = await mutate('delete', {}, removed.value.updated_at);
+    assert.equal(deleted.response.status, 200, JSON.stringify(deleted.value));
+    assert.equal((await json('GET', `/api/setlists/${setlistId}`)).response.status, 404);
+    assert.equal((await pool.query('SELECT 1 FROM public.setlist_songs WHERE setlist_id=$1', [setlistId])).rowCount, 0);
+    for (const songId of songIds) assert.equal((await json('GET', `/api/songs/${songId}`)).response.status, 200);
+  } finally {
+    if (setlistId !== null) await pool.query('DELETE FROM public.setlists WHERE id=$1', [setlistId]);
+    for (const songId of songIds) await pool.query('DELETE FROM public.songs WHERE id=$1', [songId]);
+  }
+});

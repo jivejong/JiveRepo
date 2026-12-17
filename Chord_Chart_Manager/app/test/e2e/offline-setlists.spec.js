@@ -310,7 +310,7 @@ async function mutateSetlist(request, type, id, token, payload) {
 test.describe('offline and online song deletes', () => {
 test.use({ serviceWorkers: 'block' });
 
-test('R-021 R-058 deleting a persisted song offline queues and acknowledges the delete after reconnect', async ({ page, context, request, t10Owned }) => {
+test('R-021 R-058 R-061 deleting a persisted song offline queues and acknowledges the delete after reconnect', async ({ page, context, request, t10Owned }) => {
   const title = `T11 offline delete ${t10Owned.suffix}`;
   const created = await request.post('/api/songs', { data: {
     title, artist: 'T11 invented delete artist', chart_written_key: 'C',
@@ -389,7 +389,7 @@ async function cachedSongState(page, songId) {
   }, songId);
 }
 
-test('R-065 an online editor delete of a current song removes it from the server and the device', async ({ page, request, t10Owned }) => {
+test('R-061 R-065 an online editor delete of a current song removes it from the server and the device', async ({ page, request, t10Owned }) => {
   const song = await openEditorForNewServerSong(page, request, t10Owned, `T11 online delete ${t10Owned.suffix}`);
   page.once('dialog', dialog => dialog.accept());
   await page.locator('.btn-danger').click();
@@ -410,6 +410,22 @@ test('R-065 an online editor delete of a stale song keeps the server version and
   const kept = await request.get(`/api/songs/${song.id}`);
   expect(kept.status()).toBe(200);
   expect((await kept.json()).bpm).toBe(141);
+  await expect.poll(() => cachedSongState(page, song.id)).toEqual({ cached: true, queued: false });
+});
+
+test('R-025 R-061 an online edit that cannot reach the server stays queued with the error shown and syncs at the next app start', async ({ page, request, t10Owned }) => {
+  const song = await openEditorForNewServerSong(page, request, t10Owned, `T11 online queue ${t10Owned.suffix}`);
+  await page.route('**/api/songs/*', route => route.request().method() === 'PUT' ? route.abort('failed') : route.continue());
+  await page.locator('.form-group').filter({ hasText: 'BPM' }).locator('input').fill('133');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  await expect(page.getByText(/Failed to fetch|NetworkError|Load failed|remains queued/i)).toBeVisible();
+  await expect.poll(() => cachedSongState(page, song.id)).toEqual({ cached: true, queued: true });
+  expect((await (await request.get(`/api/songs/${song.id}`)).json()).bpm).not.toBe(133);
+
+  await page.unroute('**/api/songs/*');
+  await page.reload();
+  await expect.poll(async () => (await (await request.get(`/api/songs/${song.id}`)).json()).bpm, { timeout: 20_000 }).toBe(133);
   await expect.poll(() => cachedSongState(page, song.id)).toEqual({ cached: true, queued: false });
 });
 });

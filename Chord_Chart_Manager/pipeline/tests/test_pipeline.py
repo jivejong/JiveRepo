@@ -835,7 +835,7 @@ def test_section_tails_keep_readable_exact_round_trips(
     assert chart_parser.parse_ordinary_chart_source(song.chart_source) == song.chart_content
 
 
-# R-033 R-090
+# R-130
 def test_curly_apostrophe_tabbed_lyric_keeps_blocking_warning_without_proven_metrics(
         tmp_path: Path) -> None:
     document = tmp_path / "curly-apostrophe-tab.docx"
@@ -858,7 +858,7 @@ def test_curly_apostrophe_tabbed_lyric_keeps_blocking_warning_without_proven_met
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# R-033 R-090
+# R-130
 def test_supported_mixed_tabs_normalize_to_plain_text_without_blocking(tmp_path: Path) -> None:
     document = tmp_path / "mixed-tabs.docx"
     paragraphs = [
@@ -895,7 +895,7 @@ def _styles_xml(body: str) -> str:
             f"{body}</w:styles>")
 
 
-# R-033 R-090
+# R-130
 @pytest.mark.parametrize(("chord", "lyric", "tabs"), [
     pytest.param(_paragraph("C   G"), _paragraph("invented lyric"), 0, id="spaces"),
     pytest.param(_word_tab_paragraph("C", None, "G   ", None, "D"),
@@ -926,7 +926,7 @@ _COURIER_16 = ('<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
                '<w:sz w:val="16"/>')
 
 
-# R-033 R-090
+# R-130
 @pytest.mark.parametrize(("chord", "lyric", "styles", "g_column"), [
     pytest.param(
         _word_tab_paragraph("C", None, "G").replace(
@@ -969,7 +969,7 @@ def test_supported_tab_layouts_map_chords_to_lyric_columns(
     ]
 
 
-# R-033 R-090
+# R-130
 @pytest.mark.parametrize(("chord", "reason"), [
     pytest.param(
         _word_tab_paragraph("C", None, "G", None, "D").replace("Courier New", "Arial"),
@@ -994,7 +994,7 @@ def test_unsupported_tab_layouts_block_load(tmp_path: Path, chord: str, reason: 
         validate_parser_diagnostics([chart_parser.song_to_dict(song)])
 
 
-# R-033 R-090
+# R-130
 @pytest.mark.parametrize("explicit_style", [False, True], ids=["default-style", "explicit-style"])
 def test_default_and_explicit_paragraph_style_spacing_block_tabs(
         tmp_path: Path, explicit_style: bool) -> None:
@@ -1020,7 +1020,7 @@ def test_default_and_explicit_paragraph_style_spacing_block_tabs(
     }]
 
 
-# R-033 R-090
+# R-130
 @pytest.mark.parametrize(("style_kind", "style_xml", "paragraph_style"), [
     ("paragraph_missing", "", '<w:pPr><w:pStyle w:val="Absent"/></w:pPr>'),
     ("paragraph_cycle",
@@ -1088,7 +1088,7 @@ def test_unresolved_style_on_unrelated_tab_free_text_does_not_block(tmp_path: Pa
     assert song.chart_content["sections"][0]["lines"][0]["text"] == "ordinary invented phrase"
 
 
-# R-033 R-090
+# R-130
 @pytest.mark.parametrize(("style_xml", "lyric_style"), [
     ('<w:style w:type="paragraph" w:styleId="Normal" w:default="1">'
      '<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/>'
@@ -1121,7 +1121,7 @@ def test_unresolved_lyric_style_chain_blocks_tabbed_pairing(
     }]
 
 
-# R-033 R-090
+# R-130
 @pytest.mark.parametrize(("formatting", "reason"), [
     ('<w:spacing w:val="20"/>', "unsupported_tabbed_paragraph_spacing"),
     ('<w:w w:val="90"/>', "unsupported_tabbed_paragraph_scaling"),
@@ -1231,7 +1231,7 @@ def test_plain_text_body_preserves_structures_collisions_unicode_and_trailing_sp
     assert reparsed.chart_source == source
 
 
-# R-033 R-090
+# R-130
 def test_unsupported_tabs_in_a_progression_are_reported_too(tmp_path: Path) -> None:
     document = tmp_path / "unsupported-progression-tab.docx"
     chord = _word_tab_paragraph("C", None, "G").replace("Courier New", "Arial")
