@@ -12,6 +12,9 @@
 // relative also works there. Set VITE_API_URL only for a cross-origin setup.
 const BASE = import.meta.env.VITE_API_URL || '';
 
+// R-121: a request that gets no answer ends with an error so sync can report it.
+const REQUEST_TIMEOUT_MS = 15_000;
+
 async function request(method, path, body) {
   const opts = {
     method,
@@ -19,7 +22,7 @@ async function request(method, path, body) {
   };
   if (body !== undefined) opts.body = JSON.stringify(body);
 
-  const res = await fetch(`${BASE}${path}`, opts);
+  const res = await fetch(`${BASE}${path}`, { ...opts, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     const error = new Error(err.error || `HTTP ${res.status}`);

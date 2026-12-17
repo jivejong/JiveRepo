@@ -7,9 +7,14 @@
  */
 const { Pool } = require("pg");
 
+// R-121: bound connecting and each statement, and keep the server up when an idle
+// pooled client errors (for example after a database restart).
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 5000,
+  statement_timeout: 30000,
 });
+pool.on("error", (error) => console.error("Idle database client error:", error.message));
 
 /* SQL that renders a timestamp column as the API's exact version token:
  * UTC with six fractional digits (R-065). */

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.2" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.3" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -213,7 +213,8 @@
       <title>Online new song bypasses the queue</title>
       <statement>Every new song MUST be saved locally with a local ID and created through the sync queue, online or offline.</statement>
       <verification>Given New song saved while the browser reports online but the server is unreachable, the song appears in the list with a local ID and is created on the next successful sync.</verification>
-      <evidence kind="code" ref="app/src/views/EditView.jsx:234-236"/>
+      <evidence kind="code" ref="app/src/views/EditView.jsx:174-198"/>
+      <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:430"/>
     </requirement>
     <requirement id="R-025" priority="MUST" origin="code" source="codebase_audit:FR-025">
       <title>Online edits go through the queue</title>
@@ -425,7 +426,7 @@
       <evidence kind="code" ref="app/server/setlistMutations.js:148-160"/>
       <evidence kind="code" ref="app/src/views/SetlistView.jsx:168-189,304"/>
       <evidence kind="doc" ref="README.md:245-247"/>
-      <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:572"/>
+      <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:566"/>
     </requirement>
     <requirement id="R-050" priority="MUST" origin="code" source="codebase_audit:FR-050">
       <title>Key override validation</title>
@@ -545,6 +546,7 @@
       <evidence kind="doc" ref="README.md:319-321"/>
       <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:545"/>
       <evidence kind="test" ref="app/test/unit/offlineSync.test.js:648"/>
+      <evidence kind="test" ref="app/test/unit/offlineSync.test.js:588"/>
     </requirement>
     <requirement id="R-064" priority="MUST" origin="code" source="codebase_audit:FR-064">
       <title>Rejected local create stops sync</title>
@@ -611,6 +613,8 @@
       <verification>Given conflict notices in Settings, Dismiss clears them, and they survive reload until dismissed.</verification>
       <evidence kind="code" ref="app/src/lib/cache.js:976-993 appendConflictNotices"/>
       <evidence kind="code" ref="app/src/hooks.js:271 useSync (reads last_sync_conflicts)"/>
+      <evidence kind="code" ref="app/src/lib/cache.js:954 clearConflictNotices; app/src/views/SettingsView.jsx:120 Dismiss"/>
+      <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:1114"/>
     </requirement>
     <requirement id="R-072" priority="MUST" origin="code" source="codebase_audit:FR-072">
       <title>Offline creation time</title>
@@ -658,6 +662,7 @@
       <statement>When a definition removal leaves a song without a primary Genre, the first remaining Genre by the editor's rule (primary first, then name order) SHOULD become primary.</statement>
       <verification>Given remove-mode deletion of a song's primary Genre, the remaining Genre that comes first by primary-then-name order becomes primary.</verification>
       <evidence kind="code" ref="app/server/db_ext.js:537-568"/>
+      <evidence kind="test" ref="app/test/integration/t11-api.test.cjs:1009"/>
     </requirement>
     <requirement id="R-078" priority="MUST" origin="code" source="codebase_audit:FR-078">
       <title>Definition names</title>
@@ -918,6 +923,7 @@
       <statement>Enrichment MUST stop at ENRICH_GEMINI_CAP calls (default 1000) or 3 consecutive failures, make no request without a key, and report unfilled songs; ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES and ENRICH_MAX_VIBES MUST be settable through the Compose pipeline service.</statement>
       <verification>Given ENRICH_GEMINI_CAP set in app/.env, a Compose pipeline run uses it; given the cap reached or 3 consecutive failures, later songs are reported unfilled.</verification>
       <evidence kind="code" ref="pipeline/enrich_songs.py:79-109,353-380"/>
+      <evidence kind="code" ref="app/docker-compose.yml:59-61; app/.env.example:22-24"/>
       <evidence kind="doc" ref="README.md:451-453"/>
       <evidence kind="test" ref="pipeline/tests/test_enrichment.py test_gemini_cap_stops_calls_and_reports_the_remaining_songs"/>
     </requirement>
@@ -997,15 +1003,17 @@
       <title>Song capo and BPM ranges</title>
       <statement>The editor MUST accept capo 0 to 11 and BPM 1 to 300, and the server MUST answer 400 for capo outside 0 to 11 or BPM outside 1 to 32767, so invalid values never reach the queue as a 500.</statement>
       <verification>Given capo 12 or BPM 0 in the editor, save shows an error; given PUT /api/songs/:id with capo 12 or BPM 40000, the server answers 400 and a queued update with it is discarded as server-wins.</verification>
-      <evidence kind="code" ref="app/server/db_ext.js:199-200,299-301"/>
-      <evidence kind="code" ref="app/src/views/EditView.jsx:155-158"/>
+      <evidence kind="code" ref="app/server/db_ext.js:90-91,190-191,223-224,279-281"/>
+      <evidence kind="code" ref="app/src/views/EditView.jsx:166-171"/>
+      <evidence kind="test" ref="app/test/integration/t11-api.test.cjs:975"/>
+      <evidence kind="test" ref="app/test/e2e/offline-setlists.spec.js:416"/>
     </requirement>
     <requirement id="R-121" priority="SHOULD" origin="chat" source="user_decision:Q45">
       <title>Request timeouts and pool resilience</title>
       <statement>Client API requests SHOULD time out after about 15 s; the server SHOULD handle pool errors without crashing and use a 5 s connect timeout and a 30 s statement timeout.</statement>
       <verification>Given a server that never answers, a sync attempt ends with an error after about 15 s; given an idle database client error, the server keeps running.</verification>
-      <evidence kind="code" ref="app/src/lib/api.js:20-41"/>
-      <evidence kind="code" ref="app/server/db.js:10-12"/>
+      <evidence kind="code" ref="app/src/lib/api.js:16,25"/>
+      <evidence kind="code" ref="app/server/db.js:10-17"/>
     </requirement>
     <requirement id="R-122" priority="MUST" origin="chat" source="owner_constraint:2026-12-14">
       <title>Parser output stability</title>
@@ -1130,7 +1138,7 @@
       <evidence kind="code" ref="scripts/backup.sh:27-31"/>
     </contract>
     <contract id="DC-12" external="true">
-      Configuration surface: DATABASE_URL, PORT (server); POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DB_PORT (default 15432), APP_PORT (default 3000) (Compose); GEMINI_API_KEY, ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES, ENRICH_MAX_VIBES (pipeline; Compose passes only GEMINI_API_KEY); VITE_API_URL (client build); CCM_T11_*, E2E_BASE_URL, E2E_SYSTEM_CHROME, PIPELINE_TEST_DATABASE (tests). Compose services db, app, pipeline (profile pipeline); volume pgdata. The Compose pipeline service passes ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES and ENRICH_MAX_VIBES (R-110). VITE_API_URL stays (DEC-13).
+      Configuration surface: DATABASE_URL, PORT (server); POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DB_PORT (default 15432), APP_PORT (default 3000) (Compose); GEMINI_API_KEY, ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES, ENRICH_MAX_VIBES (pipeline; Compose passes GEMINI_API_KEY and the three ENRICH_* variables, R-110); VITE_API_URL (client build); CCM_T11_*, E2E_BASE_URL, E2E_SYSTEM_CHROME, PIPELINE_TEST_DATABASE (tests). Compose services db, app, pipeline (profile pipeline); volume pgdata. VITE_API_URL stays (DEC-13).
       <evidence kind="code" ref="app/docker-compose.yml:10-67"/>
       <evidence kind="code" ref="app/.env.example"/>
       <evidence kind="code" ref="pipeline/enrich_songs.py:94-109"/>
@@ -1243,7 +1251,7 @@
     <component class="incidental" requirement="R-102" ref="pipeline/load_songs.py:283-311,549-555 lock ordering">Definition FOR SHARE locks plus SHARE ROW EXCLUSIVE table locks for the load<evidence>Single caller load(); concurrency test in test_pipeline</evidence></component>
     <component class="required" requirement="R-105" ref="pipeline/enrich_songs.py">Gemini enrichment step and report<evidence>Imported by load_songs.py:28; called at :754</evidence></component>
     <component class="incidental" requirement="R-110" ref="pipeline/enrich_songs.py:85-86 outage_failures, timeout_seconds">Fixed settings not exposed to configuration<evidence>from_env does not read them (enrich_songs.py:104-109)</evidence></component>
-    <component class="speculative" requirement="R-110" ref="pipeline/enrich_songs.py:94-109 ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES, ENRICH_MAX_VIBES">Enrichment settings<evidence>Compose pipeline service passes only GEMINI_API_KEY (docker-compose.yml:56-58), so the documented workflow cannot set them</evidence></component>
+    <component class="required" requirement="R-110" ref="pipeline/enrich_songs.py:94-109 ENRICH_GEMINI_CAP, ENRICH_MAX_GENRES, ENRICH_MAX_VIBES">Enrichment settings<evidence>Compose pipeline service passes the three variables (docker-compose.yml:59-61); .env.example lists them (lines 22-24)</evidence></component>
     <component class="incidental" requirement="R-085" ref="pipeline/Dockerfile:9-12">Runtime image installs requirements-test.txt (pytest) and copies tests<evidence>Same image runs import and tests (README.md:1035)</evidence></component>
     <component class="required" requirement="R-115" ref="scripts/backup.ps1, scripts/backup.sh">Backup<evidence>Called by import-documents and restore</evidence></component>
     <component class="required" requirement="R-116" ref="scripts/restore.ps1, scripts/restore.sh">Restore<evidence>Operator entry point; t11-api refusal tests</evidence></component>
@@ -1279,7 +1287,7 @@
     <decision id="DEC-20" bucket="UNDOCUMENTED_IN_CODE" choice="Owner answers to the 2026-12-15 trim review" refs="DC-05, R-127, R-128">Drop the localStorage invalidation marker ccm-invalidated-song:{id} from DC-05 (U-1); promote the contrast tests to MUST R-127 (TT-007); keep an existing artist's spelling on save, R-128 (U-4).</decision>
   </decisions>
   <execution_directives>
-    <to_build><ref id="R-024"/><ref id="R-049"/><ref id="R-063"/><ref id="R-071"/><ref id="R-077"/><ref id="R-091"/><ref id="R-107"/><ref id="R-110"/><ref id="R-118"/><ref id="R-119"/><ref id="R-120"/><ref id="R-121"/><ref id="R-124"/><ref id="R-125"/></to_build>
+    <to_build><ref id="R-091"/><ref id="R-107"/><ref id="R-118"/><ref id="R-119"/><ref id="R-124"/><ref id="R-125"/></to_build>
     <to_delete>
       <item ref="app/public/manifest.json" evidence="No reference in index.html, vite.config.js, src or test; VitePWA generates the served manifest">Unused static manifest</item>
       <item ref="app/src/views/SettingsView.jsx:172-185" evidence="Serves only the unused VITE_API_URL override; contradicts README.md:752-768">Settings Server panel advising a LAN-IP VITE_API_URL</item>
@@ -1294,6 +1302,7 @@
     <entry date="2026-12-14" version="1.0">Reconciled from docs/KICKOFF/SPEC.audit.md (no chat spec), owner decisions DEC-1 to DEC-13, and OPEN_QUESTIONS Q31-Q49. Supersedes docs/v1/REQUIREMENTS.md.</entry>
     <entry date="2026-12-15" version="1.1">Trim review owner decisions (DEC-20): DC-05 no longer lists the localStorage key ccm-invalidated-song:{id}; added R-127 (MUST, text and focus contrast) and R-128 (MUST, existing artist spelling kept on save, to build). Requirements: 128 (106 MUST, 22 SHOULD).</entry>
     <entry date="2026-12-16" version="1.2">Follow-up owner decisions (docs/followup/FOLLOWUP-PLAN.md): added R-129 (MUST, stale editor results are ignored) and R-130 (MUST, Word tab layout); amended R-074 (late category load), R-076 (409 on a changed definition) and R-125 (docs/v1/HANDOFF.md); refreshed kind="test" evidence after the trim (removed lines for R-006, R-020, R-044, R-045; moved lines for R-004, R-026, R-030, R-032, R-058; R-011 now cites the API contract test); fixed the gitignore statements (docs/v1/ only); R-128 is built and leaves to_build; R-011 and R-129 test retag follows in the tests commit. Requirements: 130 (108 MUST, 22 SHOULD).</entry>
+    <entry date="2026-12-17" version="1.3">Follow-up fixes built (FU-030 to FU-037): R-024, R-049, R-063, R-071, R-077, R-110, R-120 and R-121 leave to_build. DC-12 now says Compose passes GEMINI_API_KEY and the three ENRICH_* variables (R-110), and the R-110 component is required. Evidence refs added or refreshed for the eight requirements. Requirements: 130 (108 MUST, 22 SHOULD), unchanged.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

@@ -76,6 +76,20 @@ function validatedReleaseYear(value) {
   return year;
 }
 
+function validatedWholeNumber(value, { min, max, label, blank }) {
+  if (value === null || value === undefined || value === "") return blank;
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < min || number > max) {
+    const error = new Error(`${label} must be a whole number from ${min} to ${max}`);
+    error.status = 400;
+    throw error;
+  }
+  return number;
+}
+
+const validatedCapo = value => validatedWholeNumber(value, { min: 0, max: 11, label: "Capo", blank: 0 });
+const validatedBpm = value => validatedWholeNumber(value, { min: 1, max: 32767, label: "BPM", blank: null });
+
 async function replaceSongTagSet(client, songId, table, joinTable, fkColumn, values) {
   await client.query(`DELETE FROM ${joinTable} WHERE song_id = $1`, [songId]);
   for (const tag of values) {
@@ -173,8 +187,8 @@ async function createSong(patch, operationId = null) {
         patch.chart_written_key ?? patch.performance_key ?? null,
         patch.preferred_key ?? null,
         patch.original_key ?? null,
-        Number(patch.default_capo ?? patch.capo_fret ?? 0) || 0,
-        patch.bpm ? Number(patch.bpm) : null,
+        validatedCapo(patch.default_capo ?? patch.capo_fret),
+        validatedBpm(patch.bpm),
         validatedReleaseYear(patch.release_year),
         patch.beatbuddy_structure ?? patch.bb_structure ?? null,
         source,
@@ -206,6 +220,8 @@ async function updateSongFull(id, patch, operationId) {
     genres.forEach((tag, index) => { tag.is_primary = selectedPrimary ? tag === selectedPrimary : index === 0; });
   }
   if (Object.hasOwn(patch, "release_year")) validatedReleaseYear(patch.release_year);
+  for (const key of ["default_capo", "capo_fret"]) if (Object.hasOwn(patch, key)) validatedCapo(patch[key]);
+  if (Object.hasOwn(patch, "bpm")) validatedBpm(patch.bpm);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -260,9 +276,9 @@ async function updateSongFull(id, patch, operationId) {
       if (col === "__artist" || col === "title") continue;
       if (key in patch) {
         if (key === "chart_source" && preserveChartContent) continue;
-        vals.push(col === "capo_fret" ? Number(patch[key]) || 0
+        vals.push(col === "capo_fret" ? validatedCapo(patch[key])
                 : col === "bpm"
-                    ? (patch[key] ? Number(patch[key]) : null)
+                    ? validatedBpm(patch[key])
                 : col === "release_year"
                     ? validatedReleaseYear(patch[key])
                     : patch[key]);
@@ -524,7 +540,9 @@ async function mutateTagDefinition(category, id, mutation) {
           await client.query(`UPDATE public.song_genres sg SET is_primary=true
             WHERE sg.song_id=ANY($1::int[]) AND NOT EXISTS
               (SELECT 1 FROM public.song_genres p WHERE p.song_id=sg.song_id AND p.is_primary)
-              AND sg.genre_id=(SELECT min(next.genre_id) FROM public.song_genres next WHERE next.song_id=sg.song_id)`, [songIds]);
+              AND sg.genre_id=(SELECT next.genre_id FROM public.song_genres next
+                JOIN public.genres remaining ON remaining.id=next.genre_id
+                WHERE next.song_id=sg.song_id ORDER BY remaining.name, remaining.id LIMIT 1)`, [songIds]);
         }
       }
       await client.query(`DELETE FROM ${table} WHERE id=$1`, [id]);

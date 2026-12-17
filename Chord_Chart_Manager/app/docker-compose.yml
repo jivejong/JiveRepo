@@ -56,6 +56,9 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-chords}:${POSTGRES_PASSWORD:-chords}@db:5432/${POSTGRES_DB:-chords}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ENRICH_GEMINI_CAP: ${ENRICH_GEMINI_CAP:-}
+      ENRICH_MAX_GENRES: ${ENRICH_MAX_GENRES:-}
+      ENRICH_MAX_VIBES: ${ENRICH_MAX_VIBES:-}
     volumes:
       - ../pipeline/docs:/pipeline/docs
       - ../pipeline/parsed_out:/pipeline/parsed_out

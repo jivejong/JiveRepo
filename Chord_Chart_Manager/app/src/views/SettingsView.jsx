@@ -3,7 +3,7 @@ import { ChevronRight, SyncIcon } from '../components/Icons';
 import * as api from '../lib/api';
 
 export default function SettingsView({
-  online, syncing, lastSync, pendingMutations, conflicts, syncError, onSync,
+  online, syncing, lastSync, pendingMutations, conflicts, onDismissConflicts, syncError, onSync,
   themePreference, onThemeChange, onManageDefinitions, chartSize, onChartSizeChange,
 }) {
   const [stats,    setStats]    = useState(null);
@@ -117,6 +117,9 @@ export default function SettingsView({
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   Server versions were kept for {conflicts.filter(item => item.entity !== 'setlist').length} song and {conflicts.filter(item => item.entity === 'setlist').length} setlist conflicts.
                 </div>
+                <button className="btn btn-ghost" style={{ marginTop: 8 }} onClick={onDismissConflicts}>
+                  Dismiss
+                </button>
               </div>
             )}
             {syncError && (

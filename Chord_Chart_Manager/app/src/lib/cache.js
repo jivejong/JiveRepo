@@ -951,6 +951,13 @@ async function discardSetlistAndRestore(operation, setlistApi) {
   return serverId;
 }
 
+export async function clearConflictNotices() {
+  await transact('meta', 'readwrite', transaction => {
+    queueMetaValue(transaction.objectStore('meta'), 'last_sync_conflicts', []);
+  });
+  notifyCacheChange();
+}
+
 async function appendConflictNotices(notices) {
   if (!notices.length) return;
   await transact('meta', 'readwrite', transaction => {
@@ -1009,7 +1016,7 @@ async function pushPendingSetlists(setlistApi) {
       await acknowledgeSetlistOperation(operation, response);
       pushed += 1;
     } catch (error) {
-      if (error.status !== 404 && error.status !== 409) throw error;
+      if (error.status !== 400 && error.status !== 404 && error.status !== 409) throw error;
       const serverId = await discardSetlistAndRestore(operation, setlistApi);
       conflicts.push({ entity: 'setlist', id: serverId, name: operation.payload.name || '', operation: operation.type });
       // Discard every pending operation for this aggregate. Later work for

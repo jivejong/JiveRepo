@@ -155,13 +155,15 @@ export default function SetlistView({ setlistId, online, onSync, onBack, onDelet
       setError('Choose a song to add');
       return;
     }
+    let payload;
+    try {
+      payload = buildSetlistEntryPayload(entry);
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
     await runWrite(async () => {
-      await saveMutation('entry_add', {
-        song_id: entry.song_id,
-        transposed_key: entry.transposed_key.trim() || null,
-        capo_fret: entry.capo_fret === '' ? null : Number(entry.capo_fret),
-        notes: entry.notes.trim() || null,
-      });
+      await saveMutation('entry_add', { song_id: entry.song_id, ...payload });
       setEntry(EMPTY_ENTRY);
       setAdding(false);
     });

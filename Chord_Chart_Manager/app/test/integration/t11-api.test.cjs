@@ -971,3 +971,66 @@ test('R-048 R-052 removing an entry closes the position gap and deleting a setli
     for (const songId of songIds) await pool.query('DELETE FROM public.songs WHERE id=$1', [songId]);
   }
 });
+
+test('R-120 song create and update answer 400 for a capo or BPM outside the allowed range', async () => {
+  await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
+  const suffix = randomUUID();
+  const artist = `T11 range artist ${suffix}`;
+  const outOfRange = [{ default_capo: 12 }, { default_capo: -1 }, { bpm: 0 }, { bpm: 40000 }];
+  let songId = null;
+  try {
+    for (const values of outOfRange) {
+      const title = `T11 range create ${suffix} ${JSON.stringify(values)}`;
+      const rejected = await json('POST', '/api/songs', { title, artist, chart_source: 'Verse\nInvented range fixture',
+        ...values, operation_id: randomUUID() });
+      assert.equal(rejected.response.status, 400, `create ${JSON.stringify(values)}: ${JSON.stringify(rejected.value)}`);
+      assert.equal((await pool.query('SELECT 1 FROM public.songs WHERE title=$1', [title])).rowCount, 0);
+    }
+
+    const created = await json('POST', '/api/songs', { title: `T11 range song ${suffix}`, artist,
+      chart_source: 'Verse\nInvented range fixture', default_capo: 11, bpm: 32767, operation_id: randomUUID() });
+    assert.equal(created.response.status, 201, JSON.stringify(created.value));
+    songId = created.value.id;
+    assert.deepEqual([created.value.default_capo, created.value.bpm], [11, 32767]);
+
+    for (const values of outOfRange) {
+      const rejected = await json('PUT', `/api/songs/${songId}`, { ...values,
+        base_updated_at: created.value.updated_at, operation_id: randomUUID() });
+      assert.equal(rejected.response.status, 400, `update ${JSON.stringify(values)}: ${JSON.stringify(rejected.value)}`);
+    }
+    const unchanged = (await json('GET', `/api/songs/${songId}`)).value;
+    assert.deepEqual([unchanged.default_capo, unchanged.bpm, unchanged.updated_at],
+      [11, 32767, created.value.updated_at]);
+  } finally {
+    if (songId !== null) await pool.query('DELETE FROM public.songs WHERE id=$1', [songId]);
+  }
+});
+
+test('R-077 removing a song\'s primary Genre promotes the remaining Genre that comes first by name', async () => {
+  await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
+  const suffix = randomUUID();
+  const names = { primary: `T11 promote primary ${suffix}`, zeta: `T11 promote Zeta ${suffix}`, alpha: `T11 promote Alpha ${suffix}` };
+  const definitionIds = [];
+  let songId = null;
+  try {
+    // Zeta is created before Alpha, so creation order and name order disagree.
+    for (const name of [names.primary, names.zeta, names.alpha]) {
+      const created = await json('POST', '/api/tag-definitions', { category: 'Genre', name });
+      assert.equal(created.response.status, 201, JSON.stringify(created.value));
+      definitionIds.push(created.value.id);
+    }
+    const song = await json('POST', '/api/songs', { title: `T11 promote song ${suffix}`, artist: `T11 promote artist ${suffix}`,
+      chart_source: 'Verse\nInvented promotion fixture', operation_id: randomUUID(),
+      genres: [{ name: names.primary, is_primary: true }, { name: names.zeta }, { name: names.alpha }] });
+    assert.equal(song.response.status, 201, JSON.stringify(song.value));
+    songId = song.value.id;
+
+    const removed = await json('DELETE', `/api/tag-definitions/Genre/${definitionIds[0]}`, { mode: 'remove', expected_song_count: 1 });
+    assert.equal(removed.response.status, 200, JSON.stringify(removed.value));
+    const after = (await json('GET', `/api/songs/${songId}`)).value;
+    assert.deepEqual(after.genres.map(tag => [tag.name, tag.is_primary]), [[names.alpha, true], [names.zeta, false]]);
+  } finally {
+    if (songId !== null) await pool.query('DELETE FROM public.songs WHERE id=$1', [songId]);
+    for (const id of definitionIds) await pool.query('DELETE FROM public.genres WHERE id=$1', [id]);
+  }
+});

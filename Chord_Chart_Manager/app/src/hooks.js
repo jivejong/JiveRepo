@@ -301,5 +301,5 @@ export function useSync(online) {
     prevOnline.current = online;
   }, [online, syncNow]);
 
-  return { syncing, lastSync, pendingMutations, conflicts, syncError, syncNow };
+  return { syncing, lastSync, pendingMutations, conflicts, syncError, syncNow, dismissConflicts: cache.clearConflictNotices };
 }

@@ -52,6 +52,8 @@ export default function EditView({ song, online, onBack, onSaved, onDeleted }) {
   const [tagAnnouncement, setTagAnnouncement] = useState('');
   const genreInputRef = useRef(null);
   const vibeInputRef = useRef(null);
+  // The local record of a new song once Save has run, so a second Save updates it.
+  const queuedNewSong = useRef(null);
   const tagLoadSequence = useRef(0);
 
   useEffect(() => {
@@ -161,74 +163,86 @@ export default function EditView({ song, online, onBack, onSaved, onDeleted }) {
         setError('Release year must be a whole number from 1 to 32767');
         return;
       }
+      if (!Number.isInteger(payload.default_capo) || payload.default_capo < 0 || payload.default_capo > 11) {
+        setError('Capo must be a whole number from 0 to 11');
+        return;
+      }
+      if (payload.bpm !== null && (!Number.isInteger(payload.bpm) || payload.bpm < 1 || payload.bpm > 300)) {
+        setError('BPM must be a whole number from 1 to 300');
+        return;
+      }
+      if (!song && !queuedNewSong.current) {
+        // R-024: a new song gets a local ID and is created through the sync queue, online or offline.
+        queuedNewSong.current = {
+          id: cache.makeLocalSongId(),
+          created_at: offlineSongCreatedAt(null, 'create'),
+          _sync: { operation: 'create', operation_id: cache.makeMutationId() },
+        };
+      }
+      const source = song ?? queuedNewSong.current;
       if (online) {
-        const isOfflineCreate = song?._sync?.operation === 'create';
+        const isOfflineCreate = source._sync?.operation === 'create';
         if (isOfflineCreate) {
           const patched = {
-            ...song,
+            ...source,
             ...payload,
             era: eraForYear(payload.release_year),
             genre: primaryGenre,
             primary_genre: primaryGenre,
             feel: payload.vibes[0] || null,
             chart_content: preserveStructured ? originalChartContent.current : parseChartBody(payload.chart_source),
-            _sync: { ...song._sync, operation: 'create' },
+            _sync: { ...source._sync, operation: 'create' },
           };
-          await cache.savePendingSong(patched, song._sync?.operation_id);
+          await cache.savePendingSong(patched, source._sync?.operation_id);
           const result = await cache.syncWithServer({
             library: api.library, setlists: api.setlists, songs: api.songs,
           });
           if (!result.ok) throw new Error(result.error || 'The pending song could not be synced.');
-          const serverId = await cache.getRedirectedSongId(song.id);
-          if (String(serverId) === String(song.id)) throw new Error('The song remains queued for sync.');
+          const serverId = await cache.getRedirectedSongId(source.id);
+          if (String(serverId) === String(source.id)) throw new Error('The song remains queued for sync.');
           onSaved(await cache.getCachedSong(serverId));
           return;
         }
-        if (song?.id && !isOfflineCreate) {
-          const patched = {
-            ...song,
-            ...payload,
-            era: eraForYear(payload.release_year),
-            genre: primaryGenre,
-            primary_genre: primaryGenre,
-            feel: payload.vibes[0] || null,
-            chart_content: preserveStructured ? originalChartContent.current : parseChartBody(payload.chart_source),
-            _sync: {
-              operation: 'update',
-              base_updated_at: song?._sync?.base_updated_at ?? song?.updated_at ?? null,
-              ...unchangedFlags,
-            },
-          };
-          const savedLocal = await cache.savePendingSong(patched);
-          const result = await cache.syncWithServer({
-            library: api.library, setlists: api.setlists, songs: api.songs,
-          });
-          if (!result.ok) {
-            if (result.status === 422
-                && ['UNKNOWN_TAG_DEFINITION', 'AMBIGUOUS_TAG_DEFINITION'].includes(result.code)) {
-              originalEditableValues.current = Object.fromEntries(EDITABLE_FIELDS.map(field => [field, savedLocal[field]]));
-              originalChartSource.current = savedLocal.chart_source || '';
-              originalChartContent.current = savedLocal.chart_content;
-            }
-            throw new Error(result.error || 'The song update remains queued for sync.');
-          }
-          if (result.conflicts?.some(conflict => String(conflict.id) === String(song.id))) {
-            throw new Error('The server song changed; its version was kept.');
-          }
-          onSaved(await cache.getCachedSong(song.id));
-        } else {
-          const saved = await api.songs.create({ ...payload, operation_id: cache.makeMutationId() });
-          onSaved(saved);
-        }
-      } else {
-        const id = song?.id ?? cache.makeLocalSongId();
-        const operation = song?._sync?.operation === 'create'
-          ? 'create'
-          : (song?.id ? 'update' : 'create');
-        const parsedContent = preserveStructured ? null : parseChartBody(payload.chart_source);
-        const createdAt = offlineSongCreatedAt(song, operation);
         const patched = {
           ...song,
+          ...payload,
+          era: eraForYear(payload.release_year),
+          genre: primaryGenre,
+          primary_genre: primaryGenre,
+          feel: payload.vibes[0] || null,
+          chart_content: preserveStructured ? originalChartContent.current : parseChartBody(payload.chart_source),
+          _sync: {
+            operation: 'update',
+            base_updated_at: song?._sync?.base_updated_at ?? song?.updated_at ?? null,
+            ...unchangedFlags,
+          },
+        };
+        const savedLocal = await cache.savePendingSong(patched);
+        const result = await cache.syncWithServer({
+          library: api.library, setlists: api.setlists, songs: api.songs,
+        });
+        if (!result.ok) {
+          if (result.status === 422
+              && ['UNKNOWN_TAG_DEFINITION', 'AMBIGUOUS_TAG_DEFINITION'].includes(result.code)) {
+            originalEditableValues.current = Object.fromEntries(EDITABLE_FIELDS.map(field => [field, savedLocal[field]]));
+            originalChartSource.current = savedLocal.chart_source || '';
+            originalChartContent.current = savedLocal.chart_content;
+          }
+          throw new Error(result.error || 'The song update remains queued for sync.');
+        }
+        if (result.conflicts?.some(conflict => String(conflict.id) === String(song.id))) {
+          throw new Error('The server song changed; its version was kept.');
+        }
+        onSaved(await cache.getCachedSong(song.id));
+      } else {
+        const id = source.id;
+        const operation = source._sync?.operation === 'create'
+          ? 'create'
+          : 'update';
+        const parsedContent = preserveStructured ? null : parseChartBody(payload.chart_source);
+        const createdAt = offlineSongCreatedAt(source, operation);
+        const patched = {
+          ...source,
           ...payload,
           era: eraForYear(payload.release_year),
           genre: primaryGenre,
@@ -242,11 +256,11 @@ export default function EditView({ song, online, onBack, onSaved, onDeleted }) {
           _sync: {
             operation,
             operation_id: operation === 'create'
-              ? (song?._sync?.operation_id || cache.makeMutationId())
-              : song?._sync?.operation_id,
+              ? (source._sync?.operation_id || cache.makeMutationId())
+              : song._sync?.operation_id,
             base_updated_at: operation === 'create'
               ? null
-              : (song?._sync?.base_updated_at ?? song?.updated_at ?? null),
+              : (song._sync?.base_updated_at ?? song.updated_at ?? null),
             ...(operation === 'update' ? unchangedFlags : {}),
           },
         };

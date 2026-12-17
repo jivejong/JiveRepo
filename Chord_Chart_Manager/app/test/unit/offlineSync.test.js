@@ -585,6 +585,27 @@ describe('offline cache and push-then-pull sync', () => {
     expect(lists.map(list => list.name)).toContain('T11 synthetic list');
   });
 
+  it('R-063 discards a setlist whose queued operation is rejected with 400 and keeps pushing other setlists', async () => {
+    await cache.queueSetlistMutation({ type: 'create', payload: { name: 'T11 rejected list' } });
+    await cache.queueSetlistMutation({ type: 'create', payload: { name: 'T11 accepted list' } });
+    const accepted = { id: 502, name: 'T11 accepted list', updated_at: version, songs: [] };
+    const listApi = {
+      mutate: async operation => {
+        if (operation.payload.name === 'T11 rejected list') {
+          const error = new Error('Setlist name is required'); error.status = 400; throw error;
+        }
+        return accepted;
+      },
+      all: async () => [{ id: 502, name: accepted.name, updated_at: version }],
+      get: async () => accepted,
+    };
+    const result = await cache.syncWithServer({ library: async () => ({ songs: [] }), songs: {}, setlists: listApi });
+    expect(result.ok).toBe(true);
+    expect(result.conflicts).toEqual([expect.objectContaining({ entity: 'setlist', name: 'T11 rejected list', operation: 'create' })]);
+    expect(await cache.getPendingMutations()).toEqual([]);
+    expect((await cache.getCachedSetlists()).map(list => list.name)).toEqual(['T11 accepted list']);
+  });
+
   it('R-021 cancels an unsent local song create and its queued edits on delete', async () => {
     const id = cache.makeLocalSongId();
     await cache.savePendingSong({ id, title: 'Invented cancelled song', artist: 'T11 synthetic',

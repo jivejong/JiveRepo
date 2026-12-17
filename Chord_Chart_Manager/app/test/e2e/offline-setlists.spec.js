@@ -413,6 +413,74 @@ test('R-065 an online editor delete of a stale song keeps the server version and
   await expect.poll(() => cachedSongState(page, song.id)).toEqual({ cached: true, queued: false });
 });
 
+test('R-120 the editor refuses a capo or BPM outside the allowed range and saves nothing', async ({ page, request, t10Owned }) => {
+  const song = await openEditorForNewServerSong(page, request, t10Owned, `T11 range editor ${t10Owned.suffix}`);
+  const field = label => page.locator('.form-group').filter({ hasText: label }).locator('input');
+  for (const [label, value, message] of [['Capo fret', '12', /Capo must be a whole number from 0 to 11/],
+    ['BPM', '301', /BPM must be a whole number from 1 to 300/]]) {
+    await field(label).fill(value);
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(message)).toBeVisible();
+    await field(label).fill('');
+  }
+  const server = await (await request.get(`/api/songs/${song.id}`)).json();
+  expect([server.default_capo, server.bpm, server.updated_at]).toEqual([0, null, song.updated_at]);
+});
+
+test('R-024 R-060 R-066 a new song saved online is created through the queue and one save retried after a failure creates one server song', async ({ page, request, t10Owned }) => {
+  const title = t10Owned.titles[0];
+  const localSongs = () => page.evaluate(async songTitle => {
+    const db = await new Promise((resolve, reject) => {
+      const opening = indexedDB.open('chart-manager');
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => resolve(opening.result);
+    });
+    const state = await new Promise((resolve, reject) => {
+      const transaction = db.transaction(['songs', 'meta']);
+      const songsRequest = transaction.objectStore('songs').getAll();
+      const queueRequest = transaction.objectStore('meta').get('pending_mutations');
+      transaction.oncomplete = () => {
+        const ids = songsRequest.result.filter(song => song.title === songTitle).map(song => String(song.id));
+        const queuedSongs = (queueRequest.result?.value || []).filter(item => item.entity === 'song' && ids.includes(String(item.id)));
+        resolve({ ids, queuedCount: queuedSongs.length });
+      };
+      transaction.onerror = () => reject(transaction.error);
+    });
+    db.close();
+    return state;
+  }, title);
+  const serverSongs = async () => (await (await request.get('/api/songs')).json()).songs.filter(song => song.title === title);
+
+  await page.goto('/');
+  await expect(page.getByPlaceholder('Search songs, artists…')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a new song' }).click();
+  await page.locator('.form-group').filter({ hasText: 'Title' }).locator('input').fill(title);
+  await page.locator('.form-group').filter({ hasText: 'Artist' }).locator('input').fill('T10 queued create artist');
+  await page.locator('.form-textarea').fill('Invented queued create words');
+  await page.route('**/api/songs', route => route.request().method() === 'POST' ? route.abort('failed') : route.continue());
+
+  const save = page.getByRole('button', { name: 'Save changes' });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await save.click();
+    await expect(page.getByText(/Failed to fetch|NetworkError|Load failed|remains queued/i)).toBeVisible();
+    await expect(save).toBeEnabled();
+  }
+  expect(await serverSongs()).toEqual([]);
+  const queued = await localSongs();
+  expect(queued.ids).toHaveLength(1);
+  expect(queued.ids[0]).toMatch(/^local-/);
+  expect(queued.queuedCount).toBe(1);
+
+  await page.unroute('**/api/songs');
+  await save.click();
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await expect.poll(async () => (await serverSongs()).length, { timeout: 20_000 }).toBe(1);
+  const [serverSong] = await serverSongs();
+  t10Owned.songIds.add(serverSong.id);
+  // The local record is replaced by the server song; no local- copy is left behind.
+  await expect.poll(async () => (await localSongs()).ids).toEqual([String(serverSong.id)]);
+});
+
 test('R-025 R-061 an online edit that cannot reach the server stays queued with the error shown and syncs at the next app start', async ({ page, request, t10Owned }) => {
   const song = await openEditorForNewServerSong(page, request, t10Owned, `T11 online queue ${t10Owned.suffix}`);
   await page.route('**/api/songs/*', route => route.request().method() === 'PUT' ? route.abort('failed') : route.continue());
@@ -493,6 +561,43 @@ test('R-049 the add-song picker offers a song already in the setlist, online and
   const synced = await serverEntries();
   expect(synced.map(entry => entry.song_id)).toEqual([song.id, song.id, song.id]);
   expect(new Set(synced.map(entry => entry.entry_id)).size).toBe(3);
+});
+
+test('R-049 Add song rejects an unsupported key or capo and queues nothing', async ({ page, request, t10Owned }) => {
+  const setlist = await createServerSetlist(request, t10Owned.setlistName, t10Owned);
+  const songResponse = await request.post('/api/songs', { data: {
+    title: t10Owned.titles[0], artist: 'T10 add song validation artist',
+    chart_source: 'Verse\nInvented add song validation fixture', operation_id: randomUUID(),
+  } });
+  expect(songResponse.ok()).toBeTruthy();
+  const song = await songResponse.json();
+  t10Owned.songIds.add(song.id);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Setlists' }).click();
+  await page.getByText(t10Owned.setlistName, { exact: true }).click();
+  await page.getByRole('button', { name: 'Add song' }).click();
+  await page.locator('.setlist-form select').selectOption(String(song.id));
+  const keyInput = page.locator('.form-group').filter({ hasText: 'Key override' }).locator('input');
+  const capoInput = page.locator('.form-group').filter({ hasText: 'Capo override' }).locator('input');
+  const queuedCount = () => page.evaluate(async () => new Promise((resolve, reject) => {
+    const opening = indexedDB.open('chart-manager');
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const request = opening.result.transaction('meta').objectStore('meta').get('pending_mutations');
+      request.onsuccess = () => resolve((request.result?.value || []).length);
+    };
+  }));
+
+  for (const [key, capo, message] of [['H', '', /supported key name/], ['', '12', /whole number from 0 to 11/]]) {
+    await keyInput.fill(key);
+    await capoInput.fill(capo);
+    await page.getByRole('button', { name: 'Add to setlist' }).click();
+    await expect(page.locator('.setlist-error')).toContainText(message);
+    expect(await queuedCount()).toBe(0);
+  }
+  const server = await (await request.get(`/api/setlists/${setlist.id}`)).json();
+  expect(server.songs).toEqual([]);
 });
 
 test('R-059 R-063 a server-deleted song dependency conflicts without retaining the queued entry', async ({ page, context, request, t10Owned }) => {
@@ -1006,7 +1111,7 @@ test('R-066 a lost song-update response replays its receipt and preserves a newe
   expect((await authoritative.json()).songs.find(row => row.title === title)?.bpm).toBe(222);
 });
 
-test('R-070 setlist conflicts stay visible after a later unrelated push failure and reload', async ({ page, context, request, t10Owned }) => {
+test('R-070 R-071 setlist conflicts stay visible after a later unrelated push failure and reload until dismissed', async ({ page, context, request, t10Owned }) => {
   const first = await createServerSetlist(request, `${t10Owned.setlistName} A`, t10Owned);
   const second = await createServerSetlist(request, `${t10Owned.setlistName} B`, t10Owned);
   await page.goto('/');
@@ -1049,4 +1154,12 @@ test('R-070 setlist conflicts stay visible after a later unrelated push failure 
   await expect(page.getByText('1 tablet change was replaced')).toBeVisible();
   expect((await (await request.get(`/api/setlists/${first.id}`)).json()).notes)
     .toBe('T10 authoritative server note');
+
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(page.getByText('1 tablet change was replaced')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByPlaceholder('Search songs, artists…')).toBeVisible();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('button', { name: 'Sync now' })).toBeVisible();
+  await expect(page.getByText('1 tablet change was replaced')).toHaveCount(0);
 });
