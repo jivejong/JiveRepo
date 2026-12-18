@@ -2,6 +2,14 @@
 
 For a new session picking up the document-ingestion tests of Chord_Chart_Manager. Read this, then docs/KICKOFF/SPEC.md (R-118, R-122, R-114), then docs/UPDATE_PLAN.md if you need the update design. No code or docs were changed while this was written.
 
+## Update 2026-12-17 (read this first; it supersedes the parts below where they differ)
+
+- The library now holds 387 songs: Lite's 125 (edited Lite.docx loaded, case 1 passed, L-050) and 262 from ClassicRock.docx (loaded with Lite unchanged, L-051). Jong's hand-check of the 262 ClassicRock charts is still open. Some artist spellings loaded as they stood (Cars beside The Cars, U2' beside U2, and others listed in L-051); artist is never updated by an import.
+- **Songs that fail parsing no longer block the batch** (SPEC 1.5, R-131 to R-133, L-052). They are held back, copied verbatim into `pipeline/docs/NeedsFixes.docx` on every preview, fixed there by Jong, and loaded on the next run; a song in NeedsFixes.docx is skipped in its own document. `parsed_out/needs-fixes-report.txt` lists each cause. Leave `pipeline/docs/NeedsFixes.origins.json` in place. Cross-document duplicates and identity collisions still block the whole batch.
+- The remaining R-118 case is four documents in the folder. Jong has 28 more documents; a batch of four is that case. Keep ClassicRock.docx and Lite.docx in the folder.
+- Test results now: pytest 194 passed on a scratch database; T11 133 unit, 20 API, 49 E2E passed (2026-12-17, before the pipeline change; the app was not touched).
+- Failure causes seen so far, for fixing documents: an en dash or other non-ASCII character in a tab-aligned line; mixed font sizes in a tab-aligned line; literal `{` or `}`; a line made only of `[...]`; `´` in a lyric line under a tabbed chord row; a note in parentheses holding a chord name after a repeat count; heading separators changed from an en dash to a hyphen (the parser needs the en dash).
+
 ## Goal
 
 Run the four R-118 import cases against the real `chords` library with `scripts/import-documents`, in this order:

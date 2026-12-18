@@ -1295,11 +1295,9 @@ def test_batch_report_surfaces_tab_diagnostic_without_lyrics(tmp_path: Path) -> 
         "title": "Tab Guard Song",
     }]
     assert "invented lyric for tab guard" not in json.dumps(report)
-    assert songs[0]["parser_diagnostics_version"] == 1
-    assert songs[0]["primary_genre"] == "invented"
-    assert songs[0]["primary_genre_source"] == "filename_fallback"
-    # R-089: without a cover page, the filename Genre is the primary candidate.
-    assert loader._explicit_categories(songs[0]) == (["invented"], [], "invented")
+    # R-131: the song with the unresolved tab layout is held back, not loaded.
+    assert songs == []
+    assert [h["title"] for h in report["held_back_songs"]] == ["Tab Guard Song"]
 
 
 def _write_tab_guard_docx(path: Path) -> None:

@@ -1144,7 +1144,8 @@ def parse_songs(paragraphs: list[Paragraph],
                 source_document: Optional[str] = None,
                 cover_genre: Optional[str] = None,
                 _derive_plain_body: bool = True,
-                _parse_opening_metadata: bool = True) -> list[Song]:
+                _parse_opening_metadata: bool = True,
+                _boundaries: Optional[list[int]] = None) -> list[Song]:
     """
     Walk the paragraph stream, splitting into songs at each effective heading and
     classifying every body line into the normalized chart_content model.
@@ -1255,6 +1256,9 @@ def parse_songs(paragraphs: list[Paragraph],
                     "candidate_key_field": ti.candidate_key_field,
                 })
             songs.append(cur)
+            if _boundaries is not None:
+                # Where each song's heading sits, for copying a song verbatim.
+                _boundaries.append(p.source_index)
             inline_section_tails = {}
             song_inline_tails[id(cur)] = inline_section_tails
             cur_section = None
@@ -1644,11 +1648,12 @@ def parse_songs(paragraphs: list[Paragraph],
     return songs
 
 
-def parse_docx(docx_path: str, cover_genre: Optional[str] = None) -> list[Song]:
+def parse_docx(docx_path: str, cover_genre: Optional[str] = None,
+               boundaries: Optional[list[int]] = None) -> list[Song]:
     import os
     paras = load_paragraphs(docx_path)
     return parse_songs(paras, source_document=os.path.basename(docx_path),
-                       cover_genre=cover_genre)
+                       cover_genre=cover_genre, _boundaries=boundaries)
 
 
 def parse_ordinary_chart_source(source: str) -> dict:

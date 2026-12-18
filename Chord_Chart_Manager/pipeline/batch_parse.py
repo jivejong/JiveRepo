@@ -12,11 +12,15 @@ What it does:
     The resolved genre is retained as primary_genre for compatibility, with
     primary_genre_source distinguishing cover-page evidence from the filename
     fallback. The loader only assigns an explicit cover-page Genre.
+  * Holds back every song the loader would reject for its chart (R-131). A held-back
+    song is left out of songs.json, copied verbatim into NeedsFixes.docx for the owner
+    to correct (R-132), and skipped in its own document from then on (R-133).
   * Writes one combined songs.json (array of song dicts). With --per-doc it
     also writes one JSON per source doc.
-  * Writes report.json + prints a human-readable summary flagging anything
-    that needs review: docs that produced zero songs, songs missing a title/
-    artist/performance key, low-confidence line volume, and raw passthroughs.
+  * Writes report.json and needs-fixes-report.txt, and prints a human-readable
+    summary flagging anything that needs review: docs that produced zero songs,
+    songs missing a title/artist/performance key, low-confidence line volume,
+    raw passthroughs, and the held-back songs with their causes.
 
 The report is the point: this is the checkpoint before the AI-fill and loader
 stages, so it surfaces quirks this run's docs contain that the sample didn't.
@@ -25,14 +29,17 @@ stages, so it surfaces quirks this run's docs contain that the sample didn't.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import glob
 import json
 import argparse
 import traceback
 from collections import Counter
+from pathlib import Path
 
 import chart_parser as cp
+import needs_fixes as nf
 
 
 def resolve_genre(docx_path: str, songs) -> str | None:
@@ -88,6 +95,22 @@ def missing_fields(song) -> list[str]:
     return miss
 
 
+def _identity(title, artist) -> tuple[str, str]:
+    """Title and artist folded the way the loader matches songs (R-094)."""
+    from load_songs import match_key
+    return match_key(title or ""), match_key(artist or "")
+
+
+def _song_problems(item: dict) -> list[str]:
+    """Why the loader would reject this song's chart; empty when it would not (R-131)."""
+    from load_songs import ParserValidationError, validate_parser_diagnostics
+    try:
+        validate_parser_diagnostics([item])
+    except ParserValidationError as exc:
+        return [re.sub(r"^\[\d+\]\s*", "", problem) for problem in exc.problems]
+    return []
+
+
 def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
     docs = sorted(
         p for p in glob.glob(os.path.join(input_dir, "*.docx"))
@@ -96,25 +119,44 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
     if not docs:
         print(f"No .docx files found in {input_dir!r}", file=sys.stderr)
         return 2
+    # NeedsFixes.docx is read first: its songs decide which songs the other documents skip.
+    docs.sort(key=lambda p: (os.path.basename(p) != nf.NEEDS_FIXES_NAME, p))
 
     os.makedirs(output_dir, exist_ok=True)
+    folder = Path(input_dir)
+    needs_path = folder / nf.NEEDS_FIXES_NAME
 
     all_songs: list[dict] = []
     doc_reports: list[dict] = []
     flagged: list[dict] = []
     failures: list[dict] = []
+    held_back: list[dict] = []
+    skipped: list[dict] = []
+    to_copy: list[dict] = []
 
     corpus = Counter()
 
+    origins = nf.read_origins(folder)
+    moved_from = {(o["source_document"], o["title_key"], o["artist_key"]) for o in origins}
+    origin_genre = {(o["title_key"], o["artist_key"]): o for o in origins}
+    in_needs_fixes: set[tuple[str, str]] = set()   # every song NeedsFixes.docx holds
+
     for path in docs:
         name = os.path.basename(path)
+        is_fix_document = name == nf.NEEDS_FIXES_NAME
+        boundaries: list[int] = []
         try:
-            songs = cp.parse_docx(path)
+            songs = cp.parse_docx(path, boundaries=boundaries)
         except Exception as e:  # a bad doc shouldn't kill the whole run
             failures.append({"doc": name, "error": f"{type(e).__name__}: {e}",
                              "trace": traceback.format_exc().splitlines()[-3:]})
             if strict:
                 print(f"FAILED on {name} (strict mode):\n{traceback.format_exc()}",
+                      file=sys.stderr)
+                return 1
+            if is_fix_document:
+                print(f"{name} could not be parsed ({type(e).__name__}: {e}); fix it before "
+                      "the next run, because the other documents cannot be checked against it.",
                       file=sys.stderr)
                 return 1
             doc_reports.append({"doc": name, "songs": 0, "error": True})
@@ -124,7 +166,15 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
         # Keep the historical display/report value while retaining whether it
         # came from the document or only from its filename.
         doc_song_dicts = []
-        for s in songs:
+        kept = []   # songs counted in this document's totals (not skipped)
+        for position, s in enumerate(songs):
+            key = _identity(s.title, s.artist)
+            if is_fix_document:
+                in_needs_fixes.add(key)
+            elif key in in_needs_fixes or (name, *key) in moved_from:
+                skipped.append({"doc": name, "title": s.title, "artist": s.artist})
+                continue
+            kept.append(s)
             explicit_genre = bool(s.primary_genre)
             if not explicit_genre:
                 s.primary_genre = genre
@@ -132,6 +182,22 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
             item["primary_genre_source"] = (
                 "cover_page" if explicit_genre else "filename_fallback" if genre else None
             )
+            if is_fix_document and key in origin_genre:
+                # A song moved here keeps the Genre its own document gave it.
+                item["primary_genre"] = origin_genre[key].get("genre")
+                item["primary_genre_source"] = origin_genre[key].get("genre_source")
+            problems = _song_problems(item)
+            if problems:
+                entry = {"doc": name, "title": s.title or "(untitled)", "artist": s.artist,
+                         "problems": problems,
+                         "status": "still failing in NeedsFixes.docx" if is_fix_document else None}
+                held_back.append(entry)
+                if not is_fix_document:
+                    to_copy.append({"entry": entry, "song": s, "key": key, "path": path,
+                                    "position": position, "boundaries": boundaries,
+                                    "genre": item["primary_genre"],
+                                    "genre_source": item["primary_genre_source"]})
+                continue
             doc_song_dicts.append(item)
         all_songs.extend(doc_song_dicts)
 
@@ -143,7 +209,7 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
 
         # per-doc rollup
         agg = Counter()
-        for s in songs:
+        for s in kept:
             st = song_stats(s)
             for k, v in st.items():
                 agg[k] += v
@@ -169,20 +235,27 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
                                 "unresolved_ordered_chord_tokens": chord_warnings})
         # fold this doc's totals into the corpus counter
         corpus.update(agg)
-        corpus["songs"] += len(songs)
+        corpus["songs"] += len(kept)
 
         doc_reports.append({
             "doc": name,
             "genre": genre,
-            "songs": len(songs),
+            "songs": len(kept),
             **dict(agg),
         })
+
+    try:
+        _copy_held_back(folder, needs_path, to_copy, in_needs_fixes, origins)
+    except nf.NeedsFixesError as exc:
+        print(f"NeedsFixes.docx was not changed: {exc}", file=sys.stderr)
+        return 1
 
     report = {
         "input_dir": os.path.abspath(input_dir),
         "docs_processed": len(docs),
         "docs_failed": len(failures),
         "total_songs": corpus["songs"],
+        "songs_to_load": len(all_songs),
         "corpus_totals": {k: corpus[k] for k in
                           ("lyric", "progression", "repeat", "raw",
                            "low_confidence", "unresolved_word_tab_placement",
@@ -191,6 +264,8 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
                            "unresolved_ordered_chord_tokens")},
         "docs": doc_reports,
         "flagged_songs": flagged,
+        "held_back_songs": held_back,
+        "skipped_in_needs_fixes": skipped,
         "failures": failures,
     }
 
@@ -200,9 +275,97 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
     with open(os.path.join(output_dir, "report.json"), "w",
               encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
+    _write_needs_fixes_report(os.path.join(output_dir, "needs-fixes-report.txt"),
+                              held_back, skipped)
 
     _print_summary(report)
     return 0
+
+
+def _copy_held_back(folder: Path, needs_path: Path, to_copy: list[dict],
+                    in_needs_fixes: set, origins: list[dict]) -> None:
+    """Copy each newly held-back song into NeedsFixes.docx (R-132) and record where
+    it came from (R-133). Raises NeedsFixesError, changing nothing, if a copy would
+    not parse exactly like its source."""
+    fresh = [c for c in to_copy if c["key"] not in in_needs_fixes]
+    for c in to_copy:
+        if c["key"] in in_needs_fixes:
+            c["entry"]["status"] = "already in NeedsFixes.docx"
+    if not fresh:
+        return
+    lock = folder / ("~$" + nf.NEEDS_FIXES_NAME)
+    if lock.exists():
+        raise nf.NeedsFixesError(
+            f"{nf.NEEDS_FIXES_NAME} is open in Word (found {lock.name}); close it and run again")
+
+    new_origins = list(origins)
+    by_doc: dict[str, list[dict]] = {}
+    for c in fresh:
+        by_doc.setdefault(c["path"], []).append(c)
+    for path, group in by_doc.items():
+        xml = nf.read_document(Path(path))
+        body = nf.scan_body(xml)
+        spans = nf.song_spans(group[0]["boundaries"], body.paragraphs)
+        pieces, copied = [], []
+        for c in group:
+            piece = nf.song_bytes(xml, body, spans[c["position"]])
+            problem = nf.copy_problem(piece)
+            if problem:
+                c["entry"]["status"] = f"not copied: {problem}"
+                continue
+            c["entry"]["status"] = "copied to NeedsFixes.docx"
+            pieces.append(piece)
+            copied.append(c)
+        if not pieces:
+            continue
+        staged = nf.stage_append(needs_path, Path(path), pieces)
+        try:
+            _verify_copies(staged, copied)
+            nf.commit_append(staged, needs_path)
+        finally:
+            nf.discard_append(staged)
+        for c in copied:
+            in_needs_fixes.add(c["key"])
+            new_origins.append({
+                "source_document": os.path.basename(path),
+                "title_key": c["key"][0], "artist_key": c["key"][1],
+                "genre": c["genre"], "genre_source": c["genre_source"]})
+        nf.write_origins(folder, new_origins)
+
+
+def _verify_copies(staged: Path, copied: list[dict]) -> None:
+    """Each copied song must parse in the new file exactly as it does in its source."""
+    boundaries: list[int] = []
+    songs = cp.parse_docx(str(staged), boundaries=boundaries)
+    found = {_identity(s.title, s.artist): s for s in songs}
+
+    def shape(song):
+        return (song.chart_content, song.chart_source, song.performance_key,
+                sorted((w.get("code"), str(w.get("section")), str(w.get("line")), w.get("reason"))
+                       for w in song.warnings))
+
+    for c in copied:
+        twin = found.get(c["key"])
+        if twin is None or shape(twin) != shape(c["song"]):
+            raise nf.NeedsFixesError(
+                f"the copy of {c['song'].title!r} from {os.path.basename(c['path'])} does not "
+                "parse like its source, so nothing was written")
+
+
+def _write_needs_fixes_report(path: str, held_back: list[dict], skipped: list[dict]) -> None:
+    """A plain-text list of held-back songs and why. It never holds chart text."""
+    lines = ["Songs held back from the load. Fix them in pipeline/docs/NeedsFixes.docx and run again.",
+             f"Held back: {len(held_back)}.  Skipped here because NeedsFixes.docx has them: {len(skipped)}.",
+             ""]
+    for h in held_back:
+        lines.append(f"{h['title']} - {h['artist'] or '(no artist)'}  [{h['doc']}]  {h['status']}")
+        lines.extend(f"    {problem}" for problem in h["problems"])
+    if skipped:
+        lines.append("")
+        lines.append("Skipped in their own documents (NeedsFixes.docx has them):")
+        lines.extend(f"    {s['title']} - {s['artist'] or '(no artist)'}  [{s['doc']}]" for s in skipped)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def _print_summary(report: dict) -> None:
@@ -212,19 +375,22 @@ def _print_summary(report: dict) -> None:
     print(f"  Docs processed : {report['docs_processed']}"
           f"   (failed: {report['docs_failed']})")
     print(f"  Total songs    : {report['total_songs']}")
+    print(f"  To load        : {report['songs_to_load']}"
+          f"   (held back: {len(report['held_back_songs'])}, "
+          f"skipped, in NeedsFixes.docx: {len(report['skipped_in_needs_fixes'])})")
     ct = report["corpus_totals"]
     print(f"  Lines          : {ct['lyric']} lyric, {ct['progression']} prog, "
           f"{ct['repeat']} repeat, {ct['raw']} raw")
     print(f"  Low-confidence : {ct['low_confidence']} space-aligned lines "
           f"(review target)")
     print(f"  Unresolved Word tab placements: "
-          f"{ct['unresolved_word_tab_placement']} (load blocked)")
+          f"{ct['unresolved_word_tab_placement']} (song held back)")
     print(f"  Unresolved plain-text bodies: "
-          f"{ct['unresolved_plain_text_body']} (load blocked)")
+          f"{ct['unresolved_plain_text_body']} (song held back)")
     print(f"  Opening metadata conflicts: "
-          f"{ct['opening_metadata_conflicts']} (load blocked)")
+          f"{ct['opening_metadata_conflicts']} (song held back)")
     print(f"  Unresolved ordered chord tokens: "
-          f"{ct['unresolved_ordered_chord_tokens']} (load blocked)")
+          f"{ct['unresolved_ordered_chord_tokens']} (song held back)")
     print("-" * 64)
     print("  Per doc:")
     for d in report["docs"]:
@@ -233,6 +399,14 @@ def _print_summary(report: dict) -> None:
             continue
         print(f"    • {d['doc']:32} {d['songs']:3} songs  "
               f"genre={d.get('genre')!r}")
+    if report["held_back_songs"]:
+        print("-" * 64)
+        print(f"  ⚠ {len(report['held_back_songs'])} songs held back, not loaded "
+              "(see needs-fixes-report.txt):")
+        for h in report["held_back_songs"][:40]:
+            print(f"      [{h['doc'][:20]:20}] {h['title'][:34]:34} {h['status']}")
+        if len(report["held_back_songs"]) > 40:
+            print(f"      … and {len(report['held_back_songs']) - 40} more")
     if report["flagged_songs"]:
         print("-" * 64)
         print(f"  ⚠ {len(report['flagged_songs'])} songs flagged for review:")

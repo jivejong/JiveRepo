@@ -438,6 +438,34 @@ changes nothing. After you have reviewed the preview, run it again with
 `-Apply` (`--apply` for the shell version). That takes a backup, loads the
 songs and enriches them in one run. If the backup fails, nothing is loaded.
 
+**Songs that fail parsing are held back, not blocking.** A song whose chart the
+parser cannot read (an unresolved Word tab layout, an unresolved plain-text
+body or ordered chord token, an opening-metadata conflict, or a chart that does
+not reparse exactly) is left out of `songs.json`, and every other song in the
+folder loads as usual. On every preview, `batch_parse.py`:
+
+- copies each newly held-back song, byte for byte, from its document into
+  `pipeline/docs/NeedsFixes.docx`. The copy keeps fonts, sizes, tabs and the
+  heading, so you fix it there in Word. Songs are only ever appended: your
+  edits in NeedsFixes.docx are never rewritten, and the source document is
+  never touched. If a copy would not parse exactly like its source, or the file
+  is open in Word (`~$NeedsFixes.docx` exists), nothing is written and the run
+  stops with a message.
+- skips a song in its own document once NeedsFixes.docx has it. It matches on
+  folded title and artist, and also on a small record,
+  `pipeline/docs/NeedsFixes.origins.json`, of where each song came from, so
+  correcting a title or artist inside NeedsFixes.docx does not bring the
+  original back. The record also keeps the document's Genre for the song. Leave
+  that file in place; the import ignores it as a document.
+- writes `parsed_out/needs-fixes-report.txt`, which names each held-back song,
+  its document, section, line and cause, and no chart text.
+
+Fix the songs in NeedsFixes.docx, run the preview again, and they load like any
+other song from `NeedsFixes.docx`. A song that still fails stays held back. The
+loader's preflight below still rejects a hand-edited or stale `songs.json`. A
+song already in the library from another document that later fails in that
+document would still collide across sources (R-094) once fixed in NeedsFixes.docx.
+
 ### Enrichment
 
 `load_songs.py --enrich` runs after a committed load, over **every** song whose
@@ -557,7 +585,9 @@ per-song savepoints or partial commits, and no `--truncate` or update mode. A
 rerun of a committed batch inserts zero rows for existing matches.
 
 **Preflight.** Before opening the database, the loader rejects a batch that
-contains any of the following. This also applies to `--dry-run`.
+contains any of the following. This also applies to `--dry-run`. (A normal
+`batch_parse.py` run has already held such songs back, so these checks are the
+safety net for a stale or hand-edited `songs.json`.)
 
 - A song without `parser_diagnostics_version: 1` or without a `warnings` list
   (an empty list is valid). Batch parsing adds both; artifacts made before this
@@ -637,7 +667,7 @@ opaque. Python ingestion and the shared JavaScript editor parser use the same
 chord spans and eligibility rule. Recognized spans in a mixed literal row
 transpose in place; an unsupported chord-like token stays byte-for-byte
 unchanged, the row is marked partial, and a located
-`ordered_chord_token_unresolved` diagnostic blocks loading. Rows that contain
+`ordered_chord_token_unresolved` diagnostic holds the song back. Rows that contain
 prose lookalikes are left unchanged and are not treated as unsupported chord
 tokens. Literal chord spans followed by a lyric keep their association in the
 chart content, while the whole source row stays visible with its punctuation
@@ -668,13 +698,13 @@ The report separates low-confidence space-aligned lines from
 `word_tab_placement_unresolved`, which records document, song, one-based
 section/line, and a reason code without chart text. It means an inserted tab
 uses layout outside the bounded rule; the provisional columns are kept for
-diagnosis, but the loader rejects the batch before connecting. Resolve the
-flagged source lines, then parse and load again.
+diagnosis, but the song is held back and goes to NeedsFixes.docx. Resolve the
+flagged source lines there, then parse and load again.
 
 **Stored chart text.** New DOCX `chart_source` values are readable ordinary
 chart text. Python derives the source from the parsed structure and checks that
 ordinary chart syntax can express every line; unsupported structures produce
-`plain_text_body_unresolved` and are rejected before loading. A section label's
+`plain_text_body_unresolved` and the song is held back. A section label's
 same-paragraph raw or progression tail stays on that ordinary line when it came
 from a bracketed or bare-colon source and the whole chart round-trips exactly;
 otherwise the section keeps separate label and body lines. When inline
