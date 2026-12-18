@@ -469,8 +469,9 @@ in the library whose text a rule changes shows up as an update.
 
 **Songs that fail parsing are held back, not blocking.** A song whose chart the
 parser cannot read (an unresolved Word tab layout, an unresolved plain-text
-body or ordered chord token, an opening-metadata conflict, or a chart that does
-not reparse exactly) is left out of `songs.json`, and every other song in the
+body or ordered chord token, an opening-metadata conflict, a chart that does
+not reparse exactly, a heading with no key, or a heading whose artist starts
+with something other than a letter, a digit or a quote) is left out of `songs.json`, and every other song in the
 folder loads as usual. On every preview, `batch_parse.py`:
 
 - copies each newly held-back song, byte for byte, from its document into

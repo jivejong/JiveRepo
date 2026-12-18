@@ -714,3 +714,27 @@ Basis: ACTUAL
 Evidence: preview exit status 0; parsed_out/report.json, needs-fixes-report.txt and the preview output; Soul.bak against Soul.docx compared member by member. Not checked: Soul.docx and NeedsFixes.docx opened in Word, and the 7 held-back songs' causes beyond the report.
 Traces: R-131, R-132, R-134, R-094, L-056, L-058
 Status: open (awaiting the owner's fixes to Soul.docx, then the apply decision)
+
+## L-060 Songs with no key or a faulty artist are held back; Everyday People diagnosed (SPEC 1.10)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: batch_parse.py now holds a song back (R-131) when its heading gives no key (heading_key_missing) or its artist does not begin with a letter, a digit or a quote (heading_artist_does_not_start_like_a_name). Held songs go to NeedsFixes.docx like any other and stay held until the heading is fixed there. In Soul.docx this adds Ooh Child and the 9 Title - Artist songs to the 7 already held back. SPEC R-131 and the README were extended; SPEC is 1.10.
+Why: Owner decisions on the Soul preview: "Ooh Child gets a skip. No keys get a skip too." The artist test is my way to hold Ooh Child without naming it, and a general rule is a wider net than one title; say so if you would rather skip only that song. I did not change what happens to a song with no artist (R-091 still blocks the batch).
+Basis: ACTUAL
+Evidence: pytest 212 passed on a scratch database (211, one report test rewritten, one new). Mutation: removing the heading checks failed test_a_song_with_no_key_or_a_faulty_artist_is_held_back_until_it_is_fixed; batch_parse.py restored and hash-checked. Not run: a Docker preview after this change, so NeedsFixes.docx still holds only the 7 songs from the earlier preview.
+Traces: R-131, R-132, R-091, L-059
+Status: active
+
+## L-061 Everyday People: leading bracket chords read as section labels (open, owner decision needed)
+
+Date: 2026-12-18
+Stage: test
+Type: FINDING
+What: Everyday People loads as 35 raw lines in 35 sections named G because 35 of its lines begin with a bracketed chord, as in [G]word. The parser treats a bracket at the start of a line as a section label (_BRACKET_SECTION_RE), and its inline chord notation is the curly-brace form {G}word (README, chart_parser.parse_inline_brace_line). The same thing already happened to songs in the library: American Girl, Bad Moon Rising, Magic, Shooting Star, Surrender and You Might Think from ClassicRock (sections named after chords, lines stored as raw text), plus Shake Your Tailfeather and Sitting On The Dock Of The Bay in Soul. A trial on scratch copies, not committed, turned every bracketed chord in a line that has words into a brace chord: Everyday People, Shake Your Tailfeather and Sitting On The Dock then parse as lyric lines with real chords and no problems, Lite is untouched, and 7 ClassicRock and 5 Soul songs change; but Magic, Shooting Star and You Might Think (all already in the library) then fail with ordinary_text_roundtrip_mismatch and would be held back.
+Why: This matches the owner's guess that the chords need their brackets fixed to become inline chords. It also reverses part of the 1.6 rule that turned braces into brackets (that rule was made because braces had caused round-trip mismatches in ClassicRock), so it was not built.
+Basis: ACTUAL
+Evidence: scratch-copy parses on the host with a throwaway rule; songs.json section labels across the three documents.
+Traces: R-134, R-131, L-054
+Status: open (owner decision: fix the Everyday People lines by hand, add a cleanup rule for it, or leave the songs as raw lines)

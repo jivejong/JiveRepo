@@ -286,16 +286,34 @@ def test_needs_fixes_starts_with_a_two_line_title_page_and_no_song_is_taken_for_
 def test_the_report_lists_loaded_songs_with_something_missing(tmp_path: Path) -> None:
     docs, out = tmp_path / "docs", tmp_path / "out"
     docs.mkdir()
-    keyless = [_heading("Keyless Song", None, "Fine Artist"), _paragraph("[Verse]"),
-               _paragraph("C   G"), _paragraph("Invented lyric")]
-    bad_keyless = [_heading("Bad Keyless", None, "Other Artist")] + _bad("Bad One", "Other Artist")[1:]
-    _write(docs / "alpha.docx", _good("Good One", "Fine Artist"), keyless, bad_keyless)
+    empty = [_heading("Empty Song \u2013 C", None, "Fine Artist"), _paragraph("[Verse]")]   # a key, but no chart lines
+    bad_empty = [_heading("Bad Empty \u2013 C", None, "Other Artist")] + _bad("Bad One", "Other Artist")[1:]
+    _write(docs / "alpha.docx", _good("Good One", "Fine Artist"), empty, bad_empty)
 
     code, report, songs = _run(docs, out)
 
     text = (out / "needs-fixes-report.txt").read_text(encoding="utf-8")
     assert code == 0 and "Loaded, but with something missing" in text
-    assert "performance_key" in text and "Good One" not in text and "Invented lyric" not in text
-    assert "Keyless Song  [alpha.docx]  missing: performance_key" in text
-    assert "Bad Keyless" not in text.split("Loaded, but")[1]   # a held-back song is not listed twice
+    assert "Empty Song  [alpha.docx]  missing: no_content" in text
+    assert "Good One" not in text and "Invented lyric" not in text
+    assert "Bad Empty" not in text.split("Loaded, but")[1]   # a held-back song is not listed twice
 
+
+# R-131 R-132
+def test_a_song_with_no_key_or_a_faulty_artist_is_held_back_until_it_is_fixed(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    keyless = [_heading("Keyless Song", None, "Fine Artist"), _paragraph("[Verse]"),
+               _paragraph("C   G"), _paragraph("Invented lyric")]
+    odd_artist = [_heading("Odd Artist \u2013 E", None, "/ G Fine Artist")] + _good("Odd Artist", "x")[1:]
+    _write(docs / "alpha.docx", _good("Good One", "Fine Artist"), keyless, odd_artist)
+
+    code, report, songs = _run(docs, out)
+
+    assert code == 0 and [s["title"] for s in songs] == ["Good One"]
+    held = {h["title"]: h["problems"] for h in report["held_back_songs"]}
+    assert any("heading_key_missing" in p for p in held["Keyless Song"])
+    assert any("heading_artist_does_not_start_like_a_name" in p for p in held["Odd Artist"])
+    assert sorted(s.title for s in chart_parser.parse_docx(str(docs / "NeedsFixes.docx"))) == [
+        "Keyless Song", "Odd Artist"]
+    assert not any(s["title"] in held for s in songs)

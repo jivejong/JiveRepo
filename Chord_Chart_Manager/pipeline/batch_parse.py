@@ -108,14 +108,32 @@ def _identity(title, artist) -> tuple[str, str]:
     return match_key(title or ""), match_key(artist or "")
 
 
+_ARTIST_STARTS = "'\"" + chr(0x201C) + chr(0x2018)   # a name may open with a quote
+
+
+def _heading_problems(item: dict) -> list[str]:
+    """Heading faults the owner asked to hold a song back for (R-131): no key after the
+    title, or an artist that does not start like a name, as when a key and a slash
+    chord spill into it."""
+    problems = []
+    if not item.get("performance_key"):
+        problems.append(f"{item.get('title')}: heading_key_missing (no key after the title)")
+    artist = (item.get("artist") or "").strip()
+    if artist and not (artist[0].isalnum() or artist[0] in _ARTIST_STARTS):
+        problems.append(f"{item.get('title')}: heading_artist_does_not_start_like_a_name")
+    return problems
+
+
 def _song_problems(item: dict) -> list[str]:
-    """Why the loader would reject this song's chart; empty when it would not (R-131)."""
+    """Why a song is held back: the loader would reject its chart, or its heading is
+    faulty; empty when neither (R-131)."""
     from load_songs import ParserValidationError, validate_parser_diagnostics
+    problems = _heading_problems(item)
     try:
         validate_parser_diagnostics([item])
     except ParserValidationError as exc:
-        return [re.sub(r"^\[\d+\]\s*", "", problem) for problem in exc.problems]
-    return []
+        problems = [re.sub(r"^\[\d+\]\s*", "", problem) for problem in exc.problems] + problems
+    return problems
 
 
 def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
