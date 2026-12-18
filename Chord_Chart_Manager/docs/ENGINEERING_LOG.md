@@ -690,3 +690,15 @@ Basis: ACTUAL
 Evidence: parsed_out/Pop.json and the preview output (artist values printed in the dry run); a field count of the cleaned working copy's headings.
 Traces: R-094, R-122, R-134, L-056
 Status: open (needs the owner's decision: read the trailing original key and BPM in the parser, which is a SPEC amendment and must leave Lite.docx and ClassicRock.docx output byte-identical, or fix the headings by hand)
+
+## L-058 Heading dash rule in the cleanup step (R-134, SPEC 1.9)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: cleanup.py has a new rule, heading_dash, that works only on song headings: a hyphen (or em dash) with a plain space before it and whitespace after it, followed by a field that is only a key (a note letter, optional accidental and quality, optionally a bracketed alternate key, so G or G (B) or Dm), becomes an en dash. It runs after unusual_spaces and does nothing to a heading that already has an en dash. The body rule it pairs with already existed (en_dash_outside_headings, SPEC 1.6). SPEC R-134 and the README were extended; SPEC is 1.9.
+Why: Owner request after the first Soul.docx parse: "an en dash rule for the header, and one for the body". I read the body half as already done and built the header half. The parser needs the en dash between title and key, and a hyphen heading drops the key (the cause of 260 of 262 ClassicRock songs losing keys earlier). I kept it narrow: a hyphen before a name (Heatwave - Martha And The Vandellas) is the artist separator, "Hey - A Love Story" starts with a key letter, and a hyphen that follows a tab would leave the tab in the title (the parser keeps the tab character in the title), so those stay for hand editing. Say if the body half meant something else, such as em dashes or minus signs in body lines.
+Basis: ACTUAL
+Evidence: pytest 211 passed on a scratch database (209 plus 2 new), dropped and verified absent; two older NeedsFixes report tests had used a hyphen heading as their keyless example and were changed to a heading with no dash. Mutation: converting every hyphen whatever followed it failed test_a_hyphen_between_a_heading_title_and_its_key_becomes_an_en_dash; cleanup.py restored and hash-checked. Real documents, host run on scratch copies (no Docker): Lite.docx and ClassicRock.docx are unchanged by the rule (zero edits, songs.json identical for them), and Soul.docx gets 3 edits, giving Heard it Through the Grapvine its key (Dm, alternate Em), Stop! In the Name of Love and You Cant Hurry Love their key (G). Left for hand editing in Soul.docx: Say You, Say Me and Trying to Live My Life Without You (hyphen after a tab, and the original key ends up in their artist), and the 11 headings written Title - Artist, which load without a key. Not checked: a real Docker preview with this rule.
+Traces: R-134, R-122, L-054, L-056
+Status: active

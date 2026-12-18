@@ -63,6 +63,29 @@ def _unusual_spaces(text: str, is_heading: bool) -> list[Edit]:
             if c != " " and unicodedata.category(c) == "Zs"]
 
 
+_HEADING_SEPARATOR = re.compile(r" ([-" + chr(0x2014) + r"])\s")
+_HEADING_KEY_FIELD = re.compile(
+    r"[A-G][#b]?(?:m|min|maj|sus|dim|aug|add)?\d*(?:\s*\([A-G][#b]?m?\))?")
+
+
+def _heading_dash(text: str, is_heading: bool) -> list[Edit]:
+    """A song heading wants an en dash between the title and the key.
+
+    A hyphen (or em dash) with a space on each side, followed by a field that is
+    only a key, such as "G" or "G (B)", is that separator typed with the wrong
+    dash, and the parser drops the key after it. A hyphen inside a word, and one
+    followed by anything else ("Heatwave - Martha And The Vandellas"), are not. One
+    that follows a tab is left for the owner: the parser would keep the tab in the title.
+    """
+    if not is_heading or EN_DASH in text:
+        return []
+    for match in _HEADING_SEPARATOR.finditer(text):
+        field = text[match.end():].split("\t")[0].strip()
+        if _HEADING_KEY_FIELD.fullmatch(field):
+            return [Edit(match.start(1), match.end(1), EN_DASH)]
+    return []
+
+
 _BRACKETED = re.compile(r"\[([^\[\]\s]+)\]")
 _REPEAT_OR_BAR = re.compile(r"\(?[xX]\d+\)?|\d+[xX]|\|+|-+|/")
 
@@ -110,6 +133,8 @@ RULES: list[Rule] = [
          _replace_chars({ELLIPSIS: ". . ."})),
     Rule("unusual_spaces", "A no-break space or any other space character becomes a plain space",
          _unusual_spaces),
+    Rule("heading_dash", "A hyphen between a song heading's title and its key becomes an en dash",
+         _heading_dash),
 ]
 
 

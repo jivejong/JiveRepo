@@ -286,9 +286,9 @@ def test_needs_fixes_starts_with_a_two_line_title_page_and_no_song_is_taken_for_
 def test_the_report_lists_loaded_songs_with_something_missing(tmp_path: Path) -> None:
     docs, out = tmp_path / "docs", tmp_path / "out"
     docs.mkdir()
-    keyless = [_heading("Keyless Song - C", None, "Fine Artist"), _paragraph("[Verse]"),
+    keyless = [_heading("Keyless Song", None, "Fine Artist"), _paragraph("[Verse]"),
                _paragraph("C   G"), _paragraph("Invented lyric")]
-    bad_keyless = [_heading("Bad Keyless - C", None, "Other Artist")] + _bad("Bad One", "Other Artist")[1:]
+    bad_keyless = [_heading("Bad Keyless", None, "Other Artist")] + _bad("Bad One", "Other Artist")[1:]
     _write(docs / "alpha.docx", _good("Good One", "Fine Artist"), keyless, bad_keyless)
 
     code, report, songs = _run(docs, out)

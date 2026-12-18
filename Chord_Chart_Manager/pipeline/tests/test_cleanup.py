@@ -222,3 +222,38 @@ def test_a_title_page_of_more_than_two_text_lines_is_reported(tmp_path: Path) ->
     assert code == 0 and report["cleanup"]["alpha.docx"]["title_page_text_lines"] == 3
     assert "Title pages with more than 2 lines of text" in text and "alpha.docx: 3 lines" in text
 
+
+# R-134
+def test_a_hyphen_between_a_heading_title_and_its_key_becomes_an_en_dash(tmp_path: Path) -> None:
+    en = chr(0x2013)
+    texts, counts, _ = _clean(
+        tmp_path,
+        _heading("Hyphen Song - G (B)", None, "Fine Artist"),
+        _heading("Spaced Song -  Dm", None, "Fine Artist"),
+        _heading("Heatwave - Martha And The Vandellas"),          # an artist, not a key
+        _heading("Hey - A Love Story", None, "Fine Artist"),       # "A" is the start of a name
+        _heading("Chi-lites Song " + en + " C", None, "Fine Artist"),   # already right; a hyphen inside a word
+        _heading("Tab Song", None, "- G", None, "Fine Artist"),    # after a tab the title would keep the tab
+        _paragraph("C - G - D"))                                  # the body is not a heading
+    assert texts == [
+        "Hyphen Song " + en + " G (B)\tFine Artist", "Spaced Song " + en + "  Dm\tFine Artist",
+        "Heatwave - Martha And The Vandellas", "Hey - A Love Story\tFine Artist",
+        "Chi-lites Song " + en + " C\tFine Artist", "Tab Song\t- G\tFine Artist", "C - G - D"]
+    assert counts["heading_dash"] == 2
+
+
+# R-134 R-131
+def test_cleaning_gives_a_hyphen_heading_its_key(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _heading("Hyphen Song - D (E)", None, "Fine Artist"), _paragraph("[Verse]"),
+           _paragraph("D   A"), _paragraph("Invented lyric"))
+
+    code = batch_parse.run(str(docs), str(out), per_doc=False, strict=False)
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    [song] = json.loads((out / "songs.json").read_text(encoding="utf-8"))
+    assert code == 0 and report["cleanup"]["alpha.docx"]["heading_dash"] == 1
+    assert (song["title"], song["performance_key"], song["alt_key"], song["artist"]) == (
+        "Hyphen Song", "D", "E", "Fine Artist")
+

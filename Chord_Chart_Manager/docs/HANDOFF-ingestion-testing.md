@@ -92,7 +92,12 @@ Windows PowerShell 5.1 aborts on Docker's stderr output when `2>&1` is used; run
 
 ## Update 2026-12-18 (Pop.docx)
 
-- Pop.docx was added as the third document. A real preview ran (nothing applied). Cleanup now also turns any unusual space character into a plain space (SPEC 1.8, L-056), and a new NeedsFixes.docx starts with a two-line title page. NeedsFixes.docx and NeedsFixes.origins.json now exist in pipeline/docs with 12 Pop songs.
+- Pop.docx was added as the third document. A real preview ran (nothing applied). Cleanup now also turns any unusual space character into a plain space (SPEC 1.8, L-056), and a new NeedsFixes.docx starts with a two-line title page. NeedsFixes.docx and NeedsFixes.origins.json were written with 12 Pop songs, then deleted on 2026-12-18 at the owner's request, and Pop.docx was taken out of pipeline/docs to be normalized (its headings carry the original key and BPM).
 - **Do not apply yet.** Pop headings are Title - Key, then artist, original key and BPM, each after a tab. The parser puts the original key and BPM into the artist ("Prince F 118"), which is the song's identity (L-057). Open decision: teach the parser the two trailing columns, or fix the headings by hand.
 - needs-fixes-report.txt in pipeline/parsed_out is the one list of exceptions: held-back songs with causes, loaded songs with a missing key or artist, and long title pages.
 - The preview also shows 42 updates to Lite and ClassicRock songs from the cleanup, as expected, and one conflict kept as the library has it.
+
+## Update 2026-12-18 (Soul.docx)
+
+- Soul.docx is the document in pipeline/docs beside Lite and ClassicRock. A local parse (no Docker, no preview yet) gave 201 songs, 7 held back, and a one-line title page. Cleanup got a heading rule (SPEC 1.9, L-058): a hyphen before a key in a heading becomes an en dash.
+- Hand fixes left in Soul.docx before any apply: the headings of Say You, Say Me and Trying to Live My Life Without You (hyphen after a tab, so the original key ends up in the artist), the 11 headings written Title - Artist (no key), and several artists spelled two ways. A real preview of Lite, ClassicRock and Soul has not been run.

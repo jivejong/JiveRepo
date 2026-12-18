@@ -450,6 +450,10 @@ edge cases turn up:
   with any other word are left alone;
 - an en dash becomes a hyphen everywhere except in a song heading, which needs
   it for the key;
+- in a song heading, a hyphen with a space on each side that is followed by
+  only a key (`Title - G (B)`) becomes an en dash, so the key is read. A hyphen
+  followed by an artist, a hyphen inside a word, and a hyphen after a tab are
+  left for you to fix;
 - an ellipsis character `…` becomes three spaced periods `. . .`;
 - a no-break space, or any other space character that is not a plain space,
   becomes a plain space (Word uses them to hold a gap open, and the parser does
