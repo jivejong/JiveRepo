@@ -6,6 +6,8 @@ Usage:
 
 What it does:
   * Globs INPUT_DIR for *.docx (skips Word lock files like ~$foo.docx).
+  * Cleans each doc into a working copy first (cleanup.py, R-134), under
+    OUTPUT_DIR/cleaned, and parses the copy. The original is never changed.
   * Parses each doc into songs. Genre resolution, in priority order:
         1. cover-page genre found inside the doc (parser captures it), else
         2. the filename stem  ("Classic Rock.docx" -> "Classic Rock").
@@ -39,6 +41,7 @@ from collections import Counter
 from pathlib import Path
 
 import chart_parser as cp
+import cleanup
 import needs_fixes as nf
 
 
@@ -135,17 +138,22 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
     to_copy: list[dict] = []
 
     corpus = Counter()
+    cleanup_counts: dict[str, dict[str, int]] = {}
+    cleaned_dir = Path(output_dir) / "cleaned"
+    cleaned_dir.mkdir(parents=True, exist_ok=True)
 
     origins = nf.read_origins(folder)
     moved_from = {(o["source_document"], o["title_key"], o["artist_key"]) for o in origins}
     origin_genre = {(o["title_key"], o["artist_key"]): o for o in origins}
     in_needs_fixes: set[tuple[str, str]] = set()   # every song NeedsFixes.docx holds
 
-    for path in docs:
-        name = os.path.basename(path)
+    for original_path in docs:
+        name = os.path.basename(original_path)
+        path = str(cleaned_dir / name)   # every later step reads the cleaned copy
         is_fix_document = name == nf.NEEDS_FIXES_NAME
         boundaries: list[int] = []
         try:
+            cleanup_counts[name] = cleanup.clean_package(Path(original_path), Path(path))
             songs = cp.parse_docx(path, boundaries=boundaries)
         except Exception as e:  # a bad doc shouldn't kill the whole run
             failures.append({"doc": name, "error": f"{type(e).__name__}: {e}",
@@ -266,6 +274,7 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
         "flagged_songs": flagged,
         "held_back_songs": held_back,
         "skipped_in_needs_fixes": skipped,
+        "cleanup": cleanup_counts,
         "failures": failures,
     }
 
@@ -391,6 +400,11 @@ def _print_summary(report: dict) -> None:
           f"{ct['opening_metadata_conflicts']} (song held back)")
     print(f"  Unresolved ordered chord tokens: "
           f"{ct['unresolved_ordered_chord_tokens']} (song held back)")
+    print("-" * 64)
+    print("  Cleanup (working copies; the documents are not changed):")
+    for doc, counts in report["cleanup"].items():
+        done = ", ".join(f"{rule} {n}" for rule, n in counts.items() if n) or "nothing to clean"
+        print(f"    {doc}: {done}")
     print("-" * 64)
     print("  Per doc:")
     for d in report["docs"]:

@@ -1,0 +1,131 @@
+"""The pre-ingestion cleanup step (R-134). All text is invented."""
+
+from __future__ import annotations
+
+import html
+import json
+import zipfile
+from pathlib import Path
+
+import batch_parse
+import cleanup
+from test_pipeline import _DEFAULT_TAB_SETTINGS, _HEADING_STYLES, _heading, _paragraph, _word_tab_paragraph
+
+
+def _split(*parts: str) -> str:
+    """One paragraph whose text is cut into one run per part, as Word often does."""
+    runs = "".join(f'<w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">{html.escape(part, quote=False)}</w:t></w:r>'
+                   for part in parts)
+    return f"<w:p>{runs}</w:p>"
+
+
+def _write(path: Path, *paragraphs: str) -> None:
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+           f"<w:body>{''.join(paragraphs)}<w:sectPr/></w:body></w:document>")
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as docx:
+        docx.writestr("word/document.xml", xml.encode("utf-8"))
+        docx.writestr("word/settings.xml", _DEFAULT_TAB_SETTINGS)
+        docx.writestr("word/styles.xml", _HEADING_STYLES)
+
+
+def _clean(tmp_path: Path, *paragraphs: str) -> tuple[list[str], dict[str, int], Path]:
+    source = tmp_path / "in.docx"
+    target = tmp_path / "out.docx"
+    _write(source, *paragraphs)
+    counts = cleanup.clean_package(source, target)
+    xml = needs_xml(target)
+    texts = [cleanup._paragraph_text(xml, items)[0] for items in cleanup._paragraphs(xml)]
+    return texts, counts, source
+
+
+def needs_xml(path: Path) -> bytes:
+    with zipfile.ZipFile(path) as package:
+        return package.read("word/document.xml")
+
+
+# R-134
+def test_curly_apostrophes_and_the_acute_accent_become_straight_even_across_runs(tmp_path: Path) -> None:
+    texts, counts, _ = _clean(tmp_path, _split("Don", "\u2019", "t know \u00b4cause \u2018this\u2019"))
+    assert texts == ["Don't know 'cause 'this'"]
+    assert counts["curly_apostrophes"] == 4
+
+
+# R-134
+def test_curly_braces_become_brackets_and_a_line_of_bracketed_chords_loses_them(tmp_path: Path) -> None:
+    texts, counts, _ = _clean(tmp_path, _split("{G} {D}", " {C} x2"), _split("note {x2}"))
+    assert texts == ["G D C x2", "note [x2]"]
+    assert counts["braces_to_brackets"] == 8
+
+
+# R-134
+def test_brackets_that_mark_a_chord_inside_a_lyric_or_a_label_are_kept(tmp_path: Path) -> None:
+    kept = ["[D]Invented words [E9]here", "[G]", "[Verse] G D", "[G] and a word", "[2 x]"]
+    texts, counts, _ = _clean(tmp_path, *[_split(text) for text in kept])
+    assert texts == kept
+    assert counts["chord_only_brackets"] == 0
+
+
+# R-134
+def test_an_en_dash_becomes_a_hyphen_everywhere_but_a_song_heading(tmp_path: Path) -> None:
+    texts, counts, _ = _clean(tmp_path, _heading("Dash Song \u2013 C", None, "Fine Artist"),
+                              _paragraph("[Verse]"), _split("C \u2013 G \u2013 D"))
+    assert texts[0] == "Dash Song \u2013 C\tFine Artist"
+    assert texts[2] == "C - G - D"
+    assert counts["en_dash_outside_headings"] == 2
+
+
+# R-134
+def test_an_ellipsis_becomes_three_spaced_periods(tmp_path: Path) -> None:
+    texts, counts, _ = _clean(tmp_path, _split("|C   |\u2026   G   |\u2026 |"))
+    assert texts == ["|C   |. . .   G   |. . . |"]
+    assert counts["ellipsis"] == 2
+
+
+# R-134
+def test_cleaning_changes_only_those_characters_and_a_second_pass_changes_nothing(tmp_path: Path) -> None:
+    source = tmp_path / "in.docx"
+    target = tmp_path / "out.docx"
+    again = tmp_path / "again.docx"
+    paragraph = ('<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs></w:pPr>'
+                 '<w:r><w:t>Tom &amp; Jerry\u2019s</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>{G}</w:t></w:r></w:p>')
+    _write(source, paragraph)
+    before = source.read_bytes()
+
+    counts = cleanup.clean_package(source, target)
+
+    assert source.read_bytes() == before
+    expected = needs_xml(source).decode("utf-8").replace("\u2019", "'")
+    assert needs_xml(target).decode("utf-8") == expected.replace("{G}", "[G]")
+    assert counts["curly_apostrophes"] == 1 and counts["braces_to_brackets"] == 2
+    assert sum(cleanup.clean_package(target, again).values()) == 0
+    assert needs_xml(again) == needs_xml(target)
+
+
+# R-134
+def test_a_tab_stop_definition_is_not_mistaken_for_a_tab_in_the_text(tmp_path: Path) -> None:
+    paragraph = ('<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/><w:tab w:val="left" w:pos="1440"/></w:tabs></w:pPr>'
+                 '<w:r><w:t>{G}</w:t></w:r><w:r><w:t xml:space="preserve"> {D}</w:t></w:r></w:p>')
+    texts, _, _ = _clean(tmp_path, paragraph)
+    assert texts == ["G D"]
+
+
+# R-134 R-131
+def test_cleaning_lets_a_song_that_a_curly_apostrophe_used_to_block_load(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    song = [_heading("Curly Song \u2013 C", None, "Fine Artist"), _paragraph("[Verse]"),
+            _word_tab_paragraph("C", None, "G   ", None, "D"),
+            _word_tab_paragraph("\tIt\u2019s an invented line")]
+    _write(docs / "alpha.docx", *song)
+    original = (docs / "alpha.docx").read_bytes()
+
+    code = batch_parse.run(str(docs), str(out), per_doc=False, strict=False)
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    songs = json.loads((out / "songs.json").read_text(encoding="utf-8"))
+    assert code == 0 and (docs / "alpha.docx").read_bytes() == original
+    assert report["cleanup"]["alpha.docx"]["curly_apostrophes"] == 1
+    assert report["held_back_songs"] == []
+    assert [s["title"] for s in songs] == ["Curly Song"]
+    assert not (docs / "NeedsFixes.docx").exists()

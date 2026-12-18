@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.5" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.6" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -957,7 +957,7 @@
     <requirement id="R-114" priority="MUST" origin="code" source="codebase_audit:FR-114">
       <title>One-command import</title>
       <statement>scripts/import-documents MUST parse and preview by default and, with apply, back up first (stopping on failure) and then load and enrich.</statement>
-      <verification>scripts/import-documents builds the pipeline image, parses pipeline/docs and prints the dry run; with -Apply or --apply it takes a backup (stopping if it fails), then loads with --enrich, or with --record-baseline and no enrichment. The preview also holds back failing songs and writes pipeline/docs/NeedsFixes.docx and the needs-fixes report (R-131 to R-133), and finishes with exit status 0 when held-back songs are the only problem.</verification>
+      <verification>scripts/import-documents builds the pipeline image, parses pipeline/docs and prints the dry run; with -Apply or --apply it takes a backup (stopping if it fails), then loads with --enrich, or with --record-baseline and no enrichment. The preview also cleans each document into a working copy (R-134), holds back failing songs and writes pipeline/docs/NeedsFixes.docx and the needs-fixes report (R-131 to R-133), and finishes with exit status 0 when held-back songs are the only problem.</verification>
       <evidence kind="code" ref="scripts/import-documents.ps1:33-51"/>
       <evidence kind="code" ref="scripts/import-documents.sh"/>
       <evidence kind="doc" ref="README.md:423-428"/>
@@ -1085,26 +1085,35 @@
       <title>Failing songs are held back, not blocking</title>
       <statement>When documents are parsed, a song with a blocking warning, a missing chart_source, or a chart_source that does not reparse to its chart_content MUST be held back from songs.json and the load, and every other song in the batch MUST load normally.</statement>
       <verification>Given one document with a good song and a failing song, the preview exits with status 0, lists the good song as an insert and the failing song as held back with its document, section, line and reason, and never prints chart text; an apply loads only the good song; the loader preflight (R-090) still rejects a hand-edited songs.json that contains the failing song. Problems that are not about one song's chart (a malformed diagnostics version, a blank title or artist, a duplicate identity, a cross-source collision with another document or the library, R-091 and R-094) still block the whole batch.</verification>
-      <evidence kind="code" ref="pipeline/batch_parse.py:104-111,114-283 _song_problems, run"/>
-      <evidence kind="doc" ref="README.md:441-467"/>
+      <evidence kind="code" ref="pipeline/batch_parse.py:107-116,117-292 _song_problems, run"/>
+      <evidence kind="doc" ref="README.md:441-484"/>
       <evidence kind="test" ref="pipeline/tests/test_needs_fixes.py test_a_failing_song_is_held_back_and_the_others_load, test_the_loader_preflight_still_rejects_a_failing_song"/>
     </requirement>
     <requirement id="R-132" priority="MUST" origin="chat" source="user_decision:2026-12-17-needsfixes">
       <title>NeedsFixes document</title>
-      <statement>Each preview and apply MUST copy every held-back song verbatim from its source document into pipeline/docs/NeedsFixes.docx, adding only songs not already there and never rewriting or removing anything in that file or in any source document, and MUST write a plain-text needs-fixes report beside songs.json that names each held-back song, its document, section, line and cause.</statement>
+      <statement>Each preview and apply MUST copy every held-back song verbatim from its cleaned working copy (R-134) into pipeline/docs/NeedsFixes.docx, adding only songs not already there and never rewriting or removing anything in that file or in any source document, and MUST write a plain-text needs-fixes report beside songs.json that names each held-back song, its document, section, line and cause.</statement>
       <verification>Given a failing song in a document, after the run NeedsFixes.docx holds that song's paragraphs with identical text, fonts, sizes, tabs and heading, and the source document is byte-identical; a second run with nothing new leaves NeedsFixes.docx byte-identical; after the owner fixes the song in NeedsFixes.docx the next run loads it as an insert with source_document NeedsFixes.docx; failures from a second document are appended and the earlier songs are untouched, including any edits the owner made to them. The report lists no chart text.</verification>
       <evidence kind="code" ref="pipeline/needs_fixes.py:51-181 scan_body, song_bytes, stage_append"/>
-      <evidence kind="code" ref="pipeline/batch_parse.py:285-375 _copy_held_back, _verify_copies, _write_needs_fixes_report"/>
-      <evidence kind="doc" ref="README.md:441-467"/>
+      <evidence kind="code" ref="pipeline/batch_parse.py:294-378 _copy_held_back, _verify_copies, _write_needs_fixes_report"/>
+      <evidence kind="doc" ref="README.md:441-484"/>
       <evidence kind="test" ref="pipeline/tests/test_needs_fixes.py test_a_held_back_song_is_copied_verbatim_and_a_rerun_changes_nothing, test_failures_from_a_second_document_are_added_and_owner_edits_survive, test_nothing_is_written_while_needs_fixes_is_open_in_word, test_a_song_with_linked_content_is_reported_not_copied"/>
     </requirement>
     <requirement id="R-133" priority="MUST" origin="chat" source="user_decision:2026-12-17-needsfixes">
       <title>A song lives in one document</title>
       <statement>A song that is in NeedsFixes.docx, matched by folded title and artist or by the record of where it was moved from, MUST be skipped in every other document, so no song is loaded from two documents.</statement>
       <verification>Given the same song in Lite.docx and in NeedsFixes.docx, the preview skips Lite's copy and reports it as skipped, with no cross-source collision; after the owner changes the song's title or artist inside NeedsFixes.docx, Lite's copy is still skipped, because pipeline/docs/NeedsFixes.origins.json records the source document, the folded title and artist, and the primary Genre of each song that was moved, and a song loaded from NeedsFixes.docx keeps that Genre; the record file is not a document, so the import ignores it as input. If the song is already in the library from another document, R-094 still blocks the batch and the report names it.</verification>
-      <evidence kind="code" ref="pipeline/batch_parse.py:146-203 skip rule and origin Genre in run"/>
-      <evidence kind="doc" ref="README.md:441-467"/>
+      <evidence kind="code" ref="pipeline/batch_parse.py:170-205 skip rule and origin Genre in run"/>
+      <evidence kind="doc" ref="README.md:441-484"/>
       <evidence kind="test" ref="pipeline/tests/test_needs_fixes.py test_a_fixed_song_loads_from_needs_fixes_and_not_from_its_document, test_retitling_a_song_in_needs_fixes_does_not_bring_the_original_back, test_a_song_moved_to_needs_fixes_keeps_the_genre_of_its_document"/>
+    </requirement>
+    <requirement id="R-134" priority="MUST" origin="chat" source="user_decision:2026-12-18-cleanup">
+      <title>Pre-ingestion cleanup</title>
+      <statement>Before parsing, every document, NeedsFixes.docx included, MUST be cleaned into a working copy by a list of single-character rules, and the original MUST NOT be changed. The rules are: curly braces become square brackets; curly apostrophes, and the acute accent used as one, become a straight apostrophe; a line made only of bracketed chords loses the brackets; an en dash becomes a hyphen everywhere except a song heading; an ellipsis character becomes three spaced periods.</statement>
+      <verification>Given a document with each of those characters, the working copy under parsed_out/cleaned has them replaced even when a run of text is split across Word runs, and nothing else in document.xml differs; the original document is byte-identical afterwards; a second cleaning of a working copy makes no edits; a bracketed chord inside a lyric line, a lone [G] paragraph and a line such as [Verse] G D are left alone; the song heading keeps its en dash; a song that a curly apostrophe in a tab-aligned line used to hold back now loads; report.json and the preview list the number of edits per rule and document. A song already in the library whose text a rule changes shows as an update at the next preview (on 2026-12-18 that was 36 songs of Lite.docx and 7 of ClassicRock.docx, none newly failing). New rules are added to the list in pipeline/cleanup.py as edge cases turn up, with a test and a line here.</verification>
+      <evidence kind="code" ref="pipeline/cleanup.py:86-100,187-246 RULES, clean_package"/>
+      <evidence kind="code" ref="pipeline/batch_parse.py:117-165 cleanup in run"/>
+      <evidence kind="doc" ref="README.md:441-484"/>
+      <evidence kind="test" ref="pipeline/tests/test_cleanup.py test_curly_apostrophes_and_the_acute_accent_become_straight_even_across_runs, test_an_en_dash_becomes_a_hyphen_everywhere_but_a_song_heading, test_brackets_that_mark_a_chord_inside_a_lyric_or_a_label_are_kept, test_cleaning_changes_only_those_characters_and_a_second_pass_changes_nothing, test_cleaning_lets_a_song_that_a_curly_apostrophe_used_to_block_load"/>
     </requirement>
   </requirements>
   <data_contracts>
@@ -1333,6 +1342,7 @@
     <entry date="2026-12-17" version="1.3">Follow-up fixes built (FU-030 to FU-037): R-024, R-049, R-063, R-071, R-077, R-110, R-120 and R-121 leave to_build. DC-12 now says Compose passes GEMINI_API_KEY and the three ENRICH_* variables (R-110), and the R-110 component is required. Evidence refs added or refreshed for the eight requirements. Requirements: 130 (108 MUST, 22 SHOULD), unchanged.</entry>
     <entry date="2026-12-17" version="1.4">Owner request during import testing (case 1): a chord line of 82 columns scrolled sideways in a desktop browser at the default size, and the size control was only in Settings. Amended R-045 (SHOULD): every chart also offers smaller and larger buttons, placed in the bar with the auto-scroll controls at the owner's request, that step through the same five sizes (0.85x to 1.15x, unchanged); built, with a unit test and an E2E test. Requirements: 130 (108 MUST, 22 SHOULD), unchanged.</entry>
     <entry date="2026-12-17" version="1.5">Owner request during import testing (cases 1 to 3): about 40 parser failures in one document took six previews and many hand edits to clear, and 28 more documents are waiting. A song that fails parsing is now held back instead of blocking the batch (new R-131, MUST). Held-back songs are copied verbatim into pipeline/docs/NeedsFixes.docx, which the owner corrects and re-ingests, with a plain-text report of causes (new R-132, MUST). A song in NeedsFixes.docx is skipped in the document it came from, using a small record file so that retitling it inside NeedsFixes.docx does not bring the original back (new R-133, MUST; the record file is an addition to the owner decision). Amended R-087, R-088, R-090, R-114, R-118 and R-130 to match; R-091 and R-094 still block the whole batch. Built the same day, with pipeline/tests/test_needs_fixes.py. chart_parser.py only records where each song starts; its output for Lite.docx and ClassicRock.docx is byte-identical (R-122). Requirements: 133 (111 MUST, 22 SHOULD).</entry>
+    <entry date="2026-12-18" version="1.6">Owner request during import testing: a pre-ingestion cleanup step (new R-134, MUST). Each document is cleaned into a working copy before it is parsed, by a list of single-character rules that grows as edge cases turn up: curly braces to brackets, curly apostrophes (and the acute accent used as one) to a straight apostrophe, brackets removed from a line made only of bracketed chords, an en dash to a hyphen except in a song heading (read from the owner as "no en dash in the header", because the parser needs the heading en dash), and an ellipsis character to three spaced periods. Originals are never changed. R-132 and R-114 amended to match. Built the same day, with pipeline/tests/test_cleanup.py. Requirements: 134 (112 MUST, 22 SHOULD).</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

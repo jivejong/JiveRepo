@@ -438,6 +438,23 @@ changes nothing. After you have reviewed the preview, run it again with
 `-Apply` (`--apply` for the shell version). That takes a backup, loads the
 songs and enriches them in one run. If the backup fails, nothing is loaded.
 
+**Cleanup before parsing.** Each document is first cleaned into a working copy
+under `parsed_out/cleaned`, and the copy is what gets parsed. Your document is
+never changed. The rules live in one list in `pipeline/cleanup.py` and grow as
+edge cases turn up:
+
+- curly braces `{ }` become square brackets `[ ]`;
+- curly apostrophes, and the acute accent `´` used as one, become a straight `'`;
+- a line made only of bracketed chords, such as `[G] [D] [C] x2`, loses its
+  brackets. A chord in brackets inside a lyric line, a lone `[G]`, and a line
+  with any other word are left alone;
+- an en dash becomes a hyphen everywhere except in a song heading, which needs
+  it for the key;
+- an ellipsis character `…` becomes three spaced periods `. . .`.
+
+The preview prints how many edits each rule made per document. A song already
+in the library whose text a rule changes shows up as an update.
+
 **Songs that fail parsing are held back, not blocking.** A song whose chart the
 parser cannot read (an unresolved Word tab layout, an unresolved plain-text
 body or ordered chord token, an opening-metadata conflict, or a chart that does
