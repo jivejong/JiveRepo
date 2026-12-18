@@ -256,3 +256,46 @@ def test_recording_where_songs_start_does_not_change_the_parser_output(tmp_path:
 
     assert json.dumps(with_boundaries, sort_keys=True) == json.dumps(without, sort_keys=True)
     assert len(boundaries) == 3 and boundaries == sorted(boundaries)
+
+
+# R-132 R-134
+def test_needs_fixes_starts_with_a_two_line_title_page_and_no_song_is_taken_for_it(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _bad("Bad One", "Other Artist"), _good("Good One", "Fine Artist"))
+    _run(docs, out)
+    needs = docs / "NeedsFixes.docx"
+    xml = _document_xml(needs)
+    assert xml.index(b"Needs Fixes") < xml.index(b"Bad One")
+    _owner_fixes_fonts(needs)
+    (docs / needs_fixes.ORIGINS_NAME).unlink()   # nothing says where the song came from
+
+    code, report, songs = _run(docs, tmp_path / "out2")
+
+    cleaned = _document_xml(tmp_path / "out2" / "cleaned" / "NeedsFixes.docx")
+    assert code == 0 and b"Needs Fixes" not in cleaned and b"Bad One" in cleaned
+    assert report["cleanup"]["NeedsFixes.docx"]["title_page_text_lines"] == 2
+    assert report["cleanup"]["NeedsFixes.docx"]["title_page_paragraphs"] == 2
+    [fixed] = [s for s in songs if s["title"] == "Bad One"]
+    # The title page names no Genre: a song with no record falls back to the file name.
+    assert (fixed["primary_genre"], fixed["primary_genre_source"]) == ("NeedsFixes", "filename_fallback")
+    assert report["held_back_songs"] == []
+
+
+# R-132
+def test_the_report_lists_loaded_songs_with_something_missing(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    keyless = [_heading("Keyless Song - C", None, "Fine Artist"), _paragraph("[Verse]"),
+               _paragraph("C   G"), _paragraph("Invented lyric")]
+    bad_keyless = [_heading("Bad Keyless - C", None, "Other Artist")] + _bad("Bad One", "Other Artist")[1:]
+    _write(docs / "alpha.docx", _good("Good One", "Fine Artist"), keyless, bad_keyless)
+
+    code, report, songs = _run(docs, out)
+
+    text = (out / "needs-fixes-report.txt").read_text(encoding="utf-8")
+    assert code == 0 and "Loaded, but with something missing" in text
+    assert "performance_key" in text and "Good One" not in text and "Invented lyric" not in text
+    assert "Keyless Song  [alpha.docx]  missing: performance_key" in text
+    assert "Bad Keyless" not in text.split("Loaded, but")[1]   # a held-back song is not listed twice
+

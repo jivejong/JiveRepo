@@ -89,3 +89,10 @@ Windows PowerShell 5.1 aborts on Docker's stderr output when `2>&1` is used; run
 - Use `203.0.113.x` for fake IPs in tests.
 - Append dated entries to the engineering log as work proceeds (docs/ENGINEERING_LOG.md uses L-IDs; the next is L-047 or later, so check the last entry).
 - On Windows, ad-hoc patch scripts must write in binary mode or with `newline=''` (the repo uses CRLF). Tools convert `\uXXXX` escapes and heredocs break on apostrophes: build such characters with `chr()` and use script files.
+
+## Update 2026-12-18 (Pop.docx)
+
+- Pop.docx was added as the third document. A real preview ran (nothing applied). Cleanup now also turns any unusual space character into a plain space (SPEC 1.8, L-056), and a new NeedsFixes.docx starts with a two-line title page. NeedsFixes.docx and NeedsFixes.origins.json now exist in pipeline/docs with 12 Pop songs.
+- **Do not apply yet.** Pop headings are Title - Key, then artist, original key and BPM, each after a tab. The parser puts the original key and BPM into the artist ("Prince F 118"), which is the song's identity (L-057). Open decision: teach the parser the two trailing columns, or fix the headings by hand.
+- needs-fixes-report.txt in pipeline/parsed_out is the one list of exceptions: held-back songs with causes, loaded songs with a missing key or artist, and long title pages.
+- The preview also shows 42 updates to Lite and ClassicRock songs from the cleanup, as expected, and one conflict kept as the library has it.

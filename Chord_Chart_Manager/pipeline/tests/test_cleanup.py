@@ -141,7 +141,8 @@ def test_the_title_page_is_skipped_for_parsing_but_still_names_the_genre(tmp_pat
     docs, out = tmp_path / "docs", tmp_path / "out"
     docs.mkdir()
     # A title page whose second line looks like a chord row would stop the parse if it were read.
-    title_page = [_paragraph("Invented Genre Name"), _paragraph("C   G   D"), _paragraph("Compiled by nobody")]
+    title_page = [_paragraph("Invented Genre Name"), _paragraph("C   G   D"), _paragraph("Compiled by nobody"),
+                  "<w:p/>", "<w:p/>"]
     _write(docs / "alpha.docx", *title_page, *_song("Title Page Song"))
     original = (docs / "alpha.docx").read_bytes()
 
@@ -151,7 +152,8 @@ def test_the_title_page_is_skipped_for_parsing_but_still_names_the_genre(tmp_pat
     songs = json.loads((out / "songs.json").read_text(encoding="utf-8"))
     cleaned = needs_xml(out / "cleaned" / "alpha.docx")
     assert code == 0 and (docs / "alpha.docx").read_bytes() == original
-    assert report["cleanup"]["alpha.docx"]["title_page_paragraphs"] == 3
+    assert report["cleanup"]["alpha.docx"]["title_page_paragraphs"] == 5   # blank ones count
+    assert report["cleanup"]["alpha.docx"]["title_page_text_lines"] == 3
     assert b"Compiled by nobody" not in cleaned and b"Title Page Song" in cleaned
     assert [s["title"] for s in songs] == ["Title Page Song"]
     assert (songs[0]["primary_genre"], songs[0]["primary_genre_source"]) == ("Invented Genre Name", "cover_page")
@@ -172,3 +174,51 @@ def test_a_document_with_no_title_page_loses_nothing_and_a_second_pass_changes_n
     first = cleanup.clean_package(source, target)
     assert first["title_page_paragraphs"] == 1
     assert sum(cleanup.clean_package(target, again).values()) == 0
+
+
+NO_BREAK, EM_QUARTER, MEDIUM_MATH, ZERO_WIDTH = chr(0xA0), chr(0x2005), chr(0x205F), chr(0x200B)
+
+
+# R-134
+def test_a_no_break_space_and_other_unusual_spaces_become_a_plain_space(tmp_path: Path) -> None:
+    texts, counts, _ = _clean(   # the heading comes first, or everything before it is a title page
+        tmp_path, _heading(f"Space{NO_BREAK}Song \u2013 C", None, "Fine Artist"),
+        _split(f"C{NO_BREAK}{NO_BREAK}G"), _split(f"Invented{EM_QUARTER}words{MEDIUM_MATH}here"),
+        _split(f"a{ZERO_WIDTH}b plain  spaces"))
+    assert texts[1:3] == ["C  G", "Invented words here"]
+    assert texts[0] == "Space Song \u2013 C\tFine Artist"          # the heading keeps its en dash
+    assert texts[3] == f"a{ZERO_WIDTH}b plain  spaces"             # only space characters change
+    assert counts["unusual_spaces"] == 5
+
+
+# R-134 R-131
+def test_cleaning_lets_a_song_that_a_no_break_space_used_to_block_load(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    song = [_heading("Space Song \u2013 C", None, "Fine Artist"), _paragraph("[Verse]"),
+            _word_tab_paragraph("C", None, "G   ", None, "D"),
+            _word_tab_paragraph(f"\tAn{NO_BREAK}invented{NO_BREAK}line")]
+    _write(docs / "alpha.docx", *song)
+
+    code = batch_parse.run(str(docs), str(out), per_doc=False, strict=False)
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    songs = json.loads((out / "songs.json").read_text(encoding="utf-8"))
+    assert code == 0 and report["held_back_songs"] == []
+    assert report["cleanup"]["alpha.docx"]["unusual_spaces"] == 2
+    assert [s["title"] for s in songs] == ["Space Song"]
+
+
+# R-134
+def test_a_title_page_of_more_than_two_text_lines_is_reported(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _paragraph("One"), _paragraph("Two"), _paragraph("Three"), *_song("Late Song"))
+
+    code = batch_parse.run(str(docs), str(out), per_doc=False, strict=False)
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    text = (out / "needs-fixes-report.txt").read_text(encoding="utf-8")
+    assert code == 0 and report["cleanup"]["alpha.docx"]["title_page_text_lines"] == 3
+    assert "Title pages with more than 2 lines of text" in text and "alpha.docx: 3 lines" in text
+

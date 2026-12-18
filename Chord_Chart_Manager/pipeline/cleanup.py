@@ -12,6 +12,7 @@ Standard library only; the chord check comes from chart_parser.
 from __future__ import annotations
 
 import re
+import unicodedata
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +49,18 @@ def _replace_chars(mapping: dict[str, str], skip_headings: bool = False):
             return []
         return [Edit(i, i + 1, mapping[c]) for i, c in enumerate(text) if c in mapping]
     return rule
+
+
+def _unusual_spaces(text: str, is_heading: bool) -> list[Edit]:
+    """Any space character other than a plain space (a no-break space, an em or
+    en space, a medium mathematical space and so on) becomes a plain space.
+
+    Word uses them to hold a gap open, and the parser reads them as characters
+    that are not ASCII, so a tab-aligned or paired lyric line holding one is not
+    understood. A plain space is what the parser measures columns with.
+    """
+    return [Edit(i, i + 1, " ") for i, c in enumerate(text)
+            if c != " " and unicodedata.category(c) == "Zs"]
 
 
 _BRACKETED = re.compile(r"\[([^\[\]\s]+)\]")
@@ -95,6 +108,8 @@ RULES: list[Rule] = [
          _replace_chars({EN_DASH: "-"}, skip_headings=True)),
     Rule("ellipsis", "An ellipsis character becomes three spaced periods",
          _replace_chars({ELLIPSIS: ". . ."})),
+    Rule("unusual_spaces", "A no-break space or any other space character becomes a plain space",
+         _unusual_spaces),
 ]
 
 
@@ -228,21 +243,27 @@ def heading_paragraphs(docx_path: Path) -> set[int]:
             if cp._is_song_boundary_candidate(p)}
 
 
-def skip_title_page(xml: bytes, first_heading: Optional[int]) -> tuple[bytes, int]:
+_TEXT_RUN = re.compile(rb"<w:t(?:\s[^>]*)?>([^<]*)</w:t>")
+
+
+def skip_title_page(xml: bytes, first_heading: Optional[int]) -> tuple[bytes, int, int]:
     """Drop everything before the first song heading: the title page.
 
-    Whole top-level elements are removed. Returns the new XML and how many
-    paragraphs went. A document with no heading, or none before it, is unchanged.
+    Whole top-level elements are removed. Returns the new XML, how many
+    paragraphs went (blank ones count) and how many of those hold text. A
+    document with no heading, or none before it, is unchanged.
     """
     if first_heading is None:
-        return xml, 0
+        return xml, 0, 0
     body = nf.scan_body(xml)
     doomed = [child for child in body.children
               if child.first is not None and child.last < first_heading]
     removed = sum(child.last - child.first + 1 for child in doomed)
+    with_text = sum(1 for child in doomed
+                    if any(run.strip() for run in _TEXT_RUN.findall(xml[child.start:child.end])))
     for child in reversed(doomed):
         xml = xml[:child.start] + xml[child.end:]
-    return xml, removed
+    return xml, removed, with_text
 
 
 def cover_line(docx_path: Path) -> Optional[str]:
@@ -272,7 +293,7 @@ def clean_package(source: Path, target: Path) -> dict[str, int]:
             if item.filename == "word/document.xml":
                 data, counts = clean_document_xml(data, headings)
                 # Last, because it renumbers the paragraphs the rules above used.
-                data, counts["title_page_paragraphs"] = skip_title_page(
+                data, counts["title_page_paragraphs"], counts["title_page_text_lines"] = skip_title_page(
                     data, min(headings) if headings else None)
             copy.writestr(item, data)
     return counts

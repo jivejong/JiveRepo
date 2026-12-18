@@ -666,3 +666,27 @@ Basis: ACTUAL
 Evidence: pytest 204 passed on a scratch database (202 plus 2 new), dropped and verified absent. Mutation: making skip_title_page do nothing failed test_the_title_page_is_skipped_for_parsing_but_still_names_the_genre and test_a_document_with_no_title_page_loses_nothing_and_a_second_pass_changes_nothing (the document then failed to parse); cleanup.py restored and hash-checked. Real documents: Lite.docx and ClassicRock.docx have no title page (their first paragraph is the first heading), and a host run on copies gave a songs.json byte-identical to the run before this step. Not checked: a real document with a title page, which the owner's next single documents will exercise.
 Traces: R-134, R-089, R-122, L-054
 Status: active
+
+## L-056 Space-character rule, NeedsFixes title page and one report of exceptions (SPEC 1.8)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: Three changes, from the owner's requests after the first Pop.docx parse. (1) cleanup.py has a new last rule, unusual_spaces: any space character other than a plain space (Unicode category Zs, such as U+00A0, U+2005, U+205F) becomes a plain space, in headings too. (2) A new NeedsFixes.docx starts with a two-line title page (needs_fixes.TITLE_PAGE), so the title page rule never meets the first song; batch_parse.py passes no cover Genre for NeedsFixes.docx, so a song with no origin record falls back to the file name as before. (3) needs-fixes-report.txt is now the one list of what needs hand work: held-back songs with causes, then loaded songs that lack a key or artist (a held-back song is not listed twice), then any title page of more than two lines of text. The title page count in report.json and the preview is now two numbers: title_page_paragraphs (blank ones count) and title_page_text_lines. SPEC R-132 and R-134 and the README were extended; SPEC is 1.8.
+Why: Pop.docx held back Come On Eileen (no-break spaces, 550 of them in the document) and Dynamite (U+2005 and U+205F); Lite and ClassicRock have none, so their output is unchanged (R-122). The owner asked whether blank paragraphs were counted in the title page (they are: Pop's title page is one line, "Pop", between 12 blank paragraphs before it and one after), asked for a title page in NeedsFixes so the first song is not skipped, and asked for one file of exceptions. The rule is wider than the three characters seen, on my judgment; say so if only those three should change. The more-than-two-lines warning is my addition, from the owner's statement that a title page is one or two lines: it reports only, and keeps the rule that drops everything before the first recognized heading. That rule can still drop a first song whose own heading the parser does not recognize, including the first song of NeedsFixes.docx after a hand edit; the warning is the guard against that.
+Basis: ACTUAL
+Evidence: pytest 209 passed on a scratch database (204 plus 5 new), dropped and verified absent. Mutations, each restored and hash-checked: disabling the space rule failed test_a_no_break_space_and_other_unusual_spaces_become_a_plain_space and test_cleaning_lets_a_song_that_a_no_break_space_used_to_block_load; removing TITLE_PAGE failed test_needs_fixes_starts_with_a_two_line_title_page_and_no_song_is_taken_for_it; listing held-back songs twice failed test_the_report_lists_loaded_songs_with_something_missing. Real preview of Lite, ClassicRock and Pop in Docker (nothing applied): unusual_spaces 563 in Pop.docx, title_page_paragraphs 14 with 1 line of text, Come On Eileen now loads, Dynamite is still held back (paired lyric font metrics, lines 4 to 6, so the cause was not only the characters). NeedsFixes.docx was written (12 songs) with its origins record. Not checked: NeedsFixes.docx opened in Word, and the title page rendering as a page.
+Traces: R-132, R-134, R-122, L-053, L-055
+Status: active
+
+## L-057 Pop.docx headings carry the original key and the BPM, and they load into the artist
+
+Date: 2026-12-18
+Stage: test
+Type: FINDING
+What: The first real preview of Pop.docx (193 inserts proposed, none applied) shows artists such as "Prince F 118", "Toto B 92" and "Meghan Trainor 134". Pop headings are Title - Key, then a tab, the artist, then a tab and the original key, then a tab and the BPM; ClassicRock and Lite headings end after the artist. The parser reads everything after the first tab as the artist, so about 138 of the 205 headings (79 with key and BPM, 33 with BPM only, 26 with an original key only) get a wrong artist, which is the song's identity (R-094) and is never updated by later imports. 61 headings have only the title and key. Four more headings put the artist and key in other orders (Roar, Soul Sister, Take on Me, You Make My Dreams Come True) and are held back; four have no usable dash (Get Outta My Dreams, Man In The Mirror, Mmmbop, St Elmo's Fire) and load without a key.
+Why: Found while previewing the document, as the ClassicRock artist spellings were. Applying Pop now would insert 193 songs with wrong artists, which can only be fixed by hand in the app, one song at a time.
+Basis: ACTUAL
+Evidence: parsed_out/Pop.json and the preview output (artist values printed in the dry run); a field count of the cleaned working copy's headings.
+Traces: R-094, R-122, R-134, L-056
+Status: open (needs the owner's decision: read the trailing original key and BPM in the parser, which is a SPEC amendment and must leave Lite.docx and ClassicRock.docx output byte-identical, or fix the headings by hand)

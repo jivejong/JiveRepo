@@ -450,9 +450,15 @@ edge cases turn up:
   with any other word are left alone;
 - an en dash becomes a hyphen everywhere except in a song heading, which needs
   it for the key;
-- an ellipsis character `…` becomes three spaced periods `. . .`.
+- an ellipsis character `…` becomes three spaced periods `. . .`;
+- a no-break space, or any other space character that is not a plain space,
+  becomes a plain space (Word uses them to hold a gap open, and the parser does
+  not read them in a tab-aligned line).
 - the title page, everything before the first song heading, is dropped from the
-  copy. Its first plain line is still read as the document's Genre.
+  copy. Its first plain line is still read as the document's Genre. A title
+  page is one or two lines of text; the blank lines around them count as
+  paragraphs, so the preview shows both counts, and warns if more than two
+  lines of text were dropped.
 
 The preview prints how many edits each rule made per document. A song already
 in the library whose text a rule changes shows up as an update.
@@ -476,8 +482,13 @@ folder loads as usual. On every preview, `batch_parse.py`:
   correcting a title or artist inside NeedsFixes.docx does not bring the
   original back. The record also keeps the document's Genre for the song. Leave
   that file in place; the import ignores it as a document.
-- writes `parsed_out/needs-fixes-report.txt`, which names each held-back song,
-  its document, section, line and cause, and no chart text.
+- writes `parsed_out/needs-fixes-report.txt`, the one list of what needs hand
+  work: each held-back song with its document, section, line and cause, then
+  each loaded song that lacks a key or artist, then any title page of more
+  than two lines. It holds no chart text and is rewritten on every run, so it
+  always shows the current state.
+- starts a new NeedsFixes.docx with a two-line title page, which the cleanup
+  drops like any title page, so the first song is never taken for it.
 
 Fix the songs in NeedsFixes.docx, run the preview again, and they load like any
 other song from `NeedsFixes.docx`. A song that still fails stays held back. The

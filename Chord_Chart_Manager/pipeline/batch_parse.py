@@ -46,6 +46,9 @@ import cleanup
 import needs_fixes as nf
 
 
+TITLE_PAGE_LINES = 2   # a title page is one or two lines of text (owner, 2026-12-18)
+
+
 def resolve_genre(docx_path: str, songs) -> str | None:
     """Cover-page genre wins; fall back to the filename stem."""
     # If the parser captured a cover-page genre, every song already carries it.
@@ -156,8 +159,9 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
         try:
             cleanup_counts[name] = cleanup.clean_package(Path(original_path), Path(path))
             # The title page is skipped, but its first plain line is still the Genre (R-089).
-            songs = cp.parse_docx(path, cover_genre=cleanup.cover_line(Path(original_path)),
-                                  boundaries=boundaries)
+            # NeedsFixes.docx's own title page names no Genre: its songs carry their origin's.
+            cover = None if is_fix_document else cleanup.cover_line(Path(original_path))
+            songs = cp.parse_docx(path, cover_genre=cover, boundaries=boundaries)
         except Exception as e:  # a bad doc shouldn't kill the whole run
             failures.append({"doc": name, "error": f"{type(e).__name__}: {e}",
                              "trace": traceback.format_exc().splitlines()[-3:]})
@@ -288,7 +292,7 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
               encoding="utf-8") as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
     _write_needs_fixes_report(os.path.join(output_dir, "needs-fixes-report.txt"),
-                              held_back, skipped)
+                              held_back, skipped, flagged, cleanup_counts)
 
     _print_summary(report)
     return 0
@@ -364,14 +368,29 @@ def _verify_copies(staged: Path, copied: list[dict]) -> None:
                 "parse like its source, so nothing was written")
 
 
-def _write_needs_fixes_report(path: str, held_back: list[dict], skipped: list[dict]) -> None:
-    """A plain-text list of held-back songs and why. It never holds chart text."""
+def _write_needs_fixes_report(path: str, held_back: list[dict], skipped: list[dict],
+                              flagged: list[dict], cleanup_counts: dict) -> None:
+    """One plain-text list of everything that needs a look, and why. It never holds
+    chart text. It is rewritten on every run, so it always shows the current state."""
     lines = ["Songs held back from the load. Fix them in pipeline/docs/NeedsFixes.docx and run again.",
              f"Held back: {len(held_back)}.  Skipped here because NeedsFixes.docx has them: {len(skipped)}.",
              ""]
     for h in held_back:
         lines.append(f"{h['title']} - {h['artist'] or '(no artist)'}  [{h['doc']}]  {h['status']}")
         lines.extend(f"    {problem}" for problem in h["problems"])
+    held = {(h["doc"], h["title"]) for h in held_back}
+    loaded = [f for f in flagged if f["missing"] and (f["doc"], f["title"]) not in held]
+    if loaded:
+        lines.append("")
+        lines.append(f"Loaded, but with something missing ({len(loaded)}). Fix them in their own document:")
+        lines.extend(f"    {f['title']}  [{f['doc']}]  missing: {', '.join(f['missing'])}" for f in loaded)
+    long_title_pages = {doc: c["title_page_text_lines"] for doc, c in cleanup_counts.items()
+                        if c.get("title_page_text_lines", 0) > TITLE_PAGE_LINES}
+    if long_title_pages:
+        lines.append("")
+        lines.append(f"Title pages with more than {TITLE_PAGE_LINES} lines of text. Everything before the first "
+                     "song heading was dropped, so check that the first song is still there:")
+        lines.extend(f"    {doc}: {n} lines" for doc, n in long_title_pages.items())
     if skipped:
         lines.append("")
         lines.append("Skipped in their own documents (NeedsFixes.docx has them):")
@@ -408,6 +427,11 @@ def _print_summary(report: dict) -> None:
     for doc, counts in report["cleanup"].items():
         done = ", ".join(f"{rule} {n}" for rule, n in counts.items() if n) or "nothing to clean"
         print(f"    {doc}: {done}")
+    long_title_pages = [doc for doc, counts in report["cleanup"].items()
+                        if counts.get("title_page_text_lines", 0) > TITLE_PAGE_LINES]
+    for doc in long_title_pages:
+        print(f"  WARNING: {doc} dropped {report['cleanup'][doc]['title_page_text_lines']} lines of text "
+              f"as its title page (more than {TITLE_PAGE_LINES}); check that its first song is still there.")
     print("-" * 64)
     print("  Per doc:")
     for d in report["docs"]:

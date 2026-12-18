@@ -27,6 +27,16 @@ _LINKED_CONTENT = re.compile(
     rb"\sr:(?:id|embed|link|pict)=|<w:(?:footnote|endnote|comment)Reference\b")
 
 
+# The first page of a new NeedsFixes.docx: a title page like the owner's other documents,
+# which the cleanup step (R-134) drops before parsing. It sits in front of the first song
+# so that the first song is never taken for the title page.
+TITLE_PAGE = (
+    b'<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Needs Fixes</w:t></w:r></w:p>'
+    b'<w:p><w:r><w:t>Songs the import could not read. Fix them here and run the import again.</w:t></w:r>'
+    b'<w:r><w:br w:type="page"/></w:r></w:p>'
+)
+
+
 class NeedsFixesError(RuntimeError):
     """The fix document could not be written safely; nothing was changed."""
 
@@ -137,7 +147,8 @@ def stage_append(needs_path: Path, template_path: Path, pieces: list[bytes]) -> 
 
     The pieces are added at the end of the body, before its final section
     properties. When NeedsFixes.docx does not exist yet it is made from
-    template_path's package, so it carries that document's styles and settings.
+    template_path's package, so it carries that document's styles and settings, and
+    it starts with a two-line title page (TITLE_PAGE).
     Nothing is replaced until commit_append.
     """
     temp = needs_path.with_name(needs_path.name + ".tmp")
@@ -153,7 +164,7 @@ def stage_append(needs_path: Path, template_path: Path, pieces: list[bytes]) -> 
         body = scan_body(xml)
         tail = b"".join(xml[child.start:child.end] for child in body.children
                         if child.local_name == "sectPr")
-        new_xml = xml[:body.head_end] + b"".join(pieces) + tail + xml[body.body_end:]
+        new_xml = xml[:body.head_end] + TITLE_PAGE + b"".join(pieces) + tail + xml[body.body_end:]
         _rewrite_package(template_path, temp, new_xml)
     return temp
 
