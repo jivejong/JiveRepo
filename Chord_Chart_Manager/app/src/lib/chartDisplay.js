@@ -29,6 +29,17 @@ export function writeChartSize(value, storage = undefined) {
   } catch { return false; }
 }
 
+// The size one step smaller (delta -1) or larger (delta +1), stopping at the ends.
+export function stepChartSize(value, delta) {
+  const index = CHART_SIZES.findIndex(item => item.value === normalizeChartSize(value));
+  const next = Math.max(0, Math.min(CHART_SIZES.length - 1, index + delta));
+  return CHART_SIZES[next].value;
+}
+
+export function chartSizeLabel(value) {
+  return CHART_SIZES.find(item => item.value === normalizeChartSize(value)).label;
+}
+
 export function chartScale(value) {
   return CHART_SIZES.find(item => item.value === normalizeChartSize(value)).scale;
 }

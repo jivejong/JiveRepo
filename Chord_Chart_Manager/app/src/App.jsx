@@ -133,6 +133,8 @@ export default function App() {
         setlistEntry={view.setlistEntry}
         online={online}
         chartScale={chartScale(chartSize)}
+        chartSize={chartSize}
+        onChartSizeChange={chooseChartSize}
         onSync={syncNow}
         onBack={goBack}
         onEdit={openEdit}

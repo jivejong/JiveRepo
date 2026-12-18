@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.3" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.4" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -387,10 +387,13 @@
     </requirement>
     <requirement id="R-045" priority="SHOULD" origin="code" source="codebase_audit:FR-045">
       <title>Chart text size</title>
-      <statement>Settings SHOULD offer five chart text sizes from 0.85x to 1.15x, persisted per device.</statement>
-      <verification>Settings offers five chart sizes from 0.85x to 1.15x in 7.5% steps, persisted per device in localStorage ccm-chart-size; chords and lyrics scale together.</verification>
-      <evidence kind="code" ref="app/src/lib/chartDisplay.js:1-8"/>
-      <evidence kind="doc" ref="README.md:279-283"/>
+      <statement>Settings SHOULD offer five chart text sizes from 0.85x to 1.15x, persisted per device, and every chart SHOULD offer smaller and larger buttons below it that step through the same sizes.</statement>
+      <verification>Settings offers five chart sizes from 0.85x to 1.15x in 7.5% steps, persisted per device in localStorage ccm-chart-size; chords and lyrics scale together. Below the chart, a smaller button and a larger button move one size at a time and are disabled at the smallest and largest size; the choice is the same setting that Settings shows and it persists across a reload.</verification>
+      <evidence kind="code" ref="app/src/lib/chartDisplay.js:1-45"/>
+      <evidence kind="code" ref="app/src/views/ChartView.jsx:312-321"/>
+      <evidence kind="doc" ref="README.md:286-291"/>
+      <evidence kind="test" ref="app/test/unit/chartDisplay.test.js:17"/>
+      <evidence kind="test" ref="app/test/e2e/chart-text-size.spec.js:5"/>
     </requirement>
     <requirement id="R-046" priority="MUST" origin="code" source="codebase_audit:FR-046">
       <title>Create setlist</title>
@@ -1303,6 +1306,7 @@
     <entry date="2026-12-15" version="1.1">Trim review owner decisions (DEC-20): DC-05 no longer lists the localStorage key ccm-invalidated-song:{id}; added R-127 (MUST, text and focus contrast) and R-128 (MUST, existing artist spelling kept on save, to build). Requirements: 128 (106 MUST, 22 SHOULD).</entry>
     <entry date="2026-12-16" version="1.2">Follow-up owner decisions (docs/followup/FOLLOWUP-PLAN.md): added R-129 (MUST, stale editor results are ignored) and R-130 (MUST, Word tab layout); amended R-074 (late category load), R-076 (409 on a changed definition) and R-125 (docs/v1/HANDOFF.md); refreshed kind="test" evidence after the trim (removed lines for R-006, R-020, R-044, R-045; moved lines for R-004, R-026, R-030, R-032, R-058; R-011 now cites the API contract test); fixed the gitignore statements (docs/v1/ only); R-128 is built and leaves to_build; R-011 and R-129 test retag follows in the tests commit. Requirements: 130 (108 MUST, 22 SHOULD).</entry>
     <entry date="2026-12-17" version="1.3">Follow-up fixes built (FU-030 to FU-037): R-024, R-049, R-063, R-071, R-077, R-110, R-120 and R-121 leave to_build. DC-12 now says Compose passes GEMINI_API_KEY and the three ENRICH_* variables (R-110), and the R-110 component is required. Evidence refs added or refreshed for the eight requirements. Requirements: 130 (108 MUST, 22 SHOULD), unchanged.</entry>
+    <entry date="2026-12-17" version="1.4">Owner request during import testing (case 1): a chord line of 82 columns scrolled sideways in a desktop browser at the default size, and the size control was only in Settings. Amended R-045 (SHOULD): every chart also offers smaller and larger buttons below it that step through the same five sizes (0.85x to 1.15x, unchanged); built, with a unit test and an E2E test. Requirements: 130 (108 MUST, 22 SHOULD), unchanged.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

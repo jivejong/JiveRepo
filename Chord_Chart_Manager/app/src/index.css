@@ -914,6 +914,23 @@ body {
   line-height: 1.4;
 }
 
+/* Chart text size controls, below the chart */
+.chart-size-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.chart-size-controls .t-btn { min-width: 44px; min-height: 36px; }
+.chart-size-controls .t-btn:disabled { opacity: 0.4; cursor: default; }
+.chart-size-label {
+  min-width: 96px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 /* Swipe hint */
 .swipe-hint {
   display: flex;

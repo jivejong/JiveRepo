@@ -570,3 +570,27 @@ Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md and docs/followup/FOLLOWUP-PLAN.md; final suite T11 exit 0 (128 unit, 20 API, 48 E2E) and pytest 184 passed, scratch databases dropped, main counts unchanged at 122/86/0.
 Traces: L-030, L-045
 Status: active
+
+## L-048 Chart text size buttons below every chart
+
+Date: 2026-12-17
+Stage: build
+Type: CHANGE
+What: Amended R-045 (SHOULD) and built two buttons, A- and A+, with the current size label, below every chart. They step the same five device-wide sizes (0.85x to 1.15x) that Settings offers, stop at the ends, and write the same localStorage key ccm-chart-size. SPEC is now 1.4 (change-log entry added); README describes the buttons. Added stepChartSize and chartSizeLabel to app/src/lib/chartDisplay.js, a unit test file and an E2E spec.
+Why: During import testing (case 1) a Suite Judy chord line 82 columns wide scrolled sideways in a desktop browser at the default size (about 81 columns fit in 736 px at 15 px monospace). Setting a smaller size in Settings fixed it, and the owner asked for the control to be at hand under each chart.
+Basis: ACTUAL
+Evidence: owner instructions of 2026-12-17 ("We should add something at the bottom of each chart to reduce or increase the size", "Go ahead and edit the spec, do the test and commit"); T11 passed 133 unit, 20 API, 49 E2E on the second run; mutating the clamp in stepChartSize failed "R-045 steps one size smaller or larger and stops at the ends" by name. The E2E mutation was not run. The chart-size tests were removed by the trim (TT-008 to TT-012), so R-045 had no test before this change.
+Traces: R-045, L-001
+Status: active
+
+## L-049 An offline-setlists E2E test failed once in teardown with an unfinished request
+
+Date: 2026-12-17
+Stage: build
+Type: PROPOSAL
+What: In the first T11 run of the L-048 change, "R-070 R-071 setlist conflicts stay visible after a later unrelated push failure and reload until dismissed" (offline-setlists.spec.js:1114) failed in fixture cleanup: T10 teardown still had one unfinished POST /api/setlists/mutations after its wait budget. The same test passed in the second full run with no other change to setlist code. It looks like a second intermittent failure beside L-040. Proposed: investigate the teardown wait budget if it recurs; no change made.
+Why: One failure in two runs does not show a fault in the code under test; the change touched only chart text size.
+Basis: ACTUAL
+Evidence: first run 47 passed, 2 failed (this test and the new size test, whose own bug was a missing re-open of the song after page.reload()); second run 49 passed.
+Traces: R-070, R-071, L-040, L-048
+Status: open

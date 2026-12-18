@@ -12,11 +12,12 @@ import { setlistWriteError } from '../setlistMutations';
 import { AUTO_SCROLL_DEFAULT_SPEED, AUTO_SCROLL_MAX_SPEED, AUTO_SCROLL_MIN_SPEED,
   AUTO_SCROLL_STEP, createAutoScrollController } from '../lib/autoScroll';
 import { assignedGenreNames } from '../lib/songMetadata';
+import { chartSizeLabel, stepChartSize } from '../lib/chartDisplay';
 
 export default function ChartView({
   songId, songList = [], setlistId = null, setlistEntry = null,
   online, onSync, onBack, onEdit, onNavigateSong, onSetlistUpdated,
-  chartScale = 1,
+  chartScale = 1, chartSize = '0', onChartSizeChange,
 }) {
   const { song, loading, setSong } = useSong(songId, online);
 
@@ -307,6 +308,15 @@ export default function ChartView({
 
       {/* Chart content */}
       {renderChart(transposedContent, displayContent)}
+
+      {/* Chart text size: the same device-wide setting as Settings, at hand below the chart. */}
+      <div className="chart-size-controls" role="group" aria-label="Chart text size">
+        <button className="t-btn" onClick={() => onChartSizeChange?.(stepChartSize(chartSize, -1))}
+          disabled={stepChartSize(chartSize, -1) === chartSize} aria-label="Smaller chart text">A−</button>
+        <span className="chart-size-label" aria-live="polite">{chartSizeLabel(chartSize)}</span>
+        <button className="t-btn" onClick={() => onChartSizeChange?.(stepChartSize(chartSize, 1))}
+          disabled={stepChartSize(chartSize, 1) === chartSize} aria-label="Larger chart text">A+</button>
+      </div>
 
       {/* Swipe navigation hint */}
       {(prevSong || nextSong) && (
