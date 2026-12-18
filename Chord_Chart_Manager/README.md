@@ -451,6 +451,8 @@ edge cases turn up:
 - an en dash becomes a hyphen everywhere except in a song heading, which needs
   it for the key;
 - an ellipsis character `…` becomes three spaced periods `. . .`.
+- the title page, everything before the first song heading, is dropped from the
+  copy. Its first plain line is still read as the document's Genre.
 
 The preview prints how many edits each rule made per document. A song already
 in the library whose text a rule changes shows up as an update.

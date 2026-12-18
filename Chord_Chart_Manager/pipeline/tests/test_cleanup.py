@@ -129,3 +129,46 @@ def test_cleaning_lets_a_song_that_a_curly_apostrophe_used_to_block_load(tmp_pat
     assert report["held_back_songs"] == []
     assert [s["title"] for s in songs] == ["Curly Song"]
     assert not (docs / "NeedsFixes.docx").exists()
+
+
+def _song(title: str) -> list[str]:
+    return [_heading(f"{title} \u2013 C", None, "Fine Artist"), _paragraph("[Verse]"),
+            _paragraph("C   G"), _paragraph(f"Invented lyric for {title}")]
+
+
+# R-134 R-089
+def test_the_title_page_is_skipped_for_parsing_but_still_names_the_genre(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    # A title page whose second line looks like a chord row would stop the parse if it were read.
+    title_page = [_paragraph("Invented Genre Name"), _paragraph("C   G   D"), _paragraph("Compiled by nobody")]
+    _write(docs / "alpha.docx", *title_page, *_song("Title Page Song"))
+    original = (docs / "alpha.docx").read_bytes()
+
+    code = batch_parse.run(str(docs), str(out), per_doc=False, strict=False)
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    songs = json.loads((out / "songs.json").read_text(encoding="utf-8"))
+    cleaned = needs_xml(out / "cleaned" / "alpha.docx")
+    assert code == 0 and (docs / "alpha.docx").read_bytes() == original
+    assert report["cleanup"]["alpha.docx"]["title_page_paragraphs"] == 3
+    assert b"Compiled by nobody" not in cleaned and b"Title Page Song" in cleaned
+    assert [s["title"] for s in songs] == ["Title Page Song"]
+    assert (songs[0]["primary_genre"], songs[0]["primary_genre_source"]) == ("Invented Genre Name", "cover_page")
+
+
+# R-134
+def test_a_document_with_no_title_page_loses_nothing_and_a_second_pass_changes_nothing(tmp_path: Path) -> None:
+    source, target, again = tmp_path / "in.docx", tmp_path / "out.docx", tmp_path / "again.docx"
+    _write(source, *_song("First Song"), *_song("Second Song"))
+
+    counts = cleanup.clean_package(source, target)
+
+    assert counts["title_page_paragraphs"] == 0
+    assert needs_xml(target) == needs_xml(source)
+    assert cleanup.cover_line(source) is None
+
+    _write(source, _paragraph("Invented Genre Name"), *_song("First Song"))
+    first = cleanup.clean_package(source, target)
+    assert first["title_page_paragraphs"] == 1
+    assert sum(cleanup.clean_package(target, again).values()) == 0

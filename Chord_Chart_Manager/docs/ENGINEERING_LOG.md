@@ -654,3 +654,15 @@ Basis: ACTUAL
 Evidence: pytest 202 passed on a scratch database (184 before this work, 10 for L-053, 8 new in pipeline/tests/test_cleanup.py), scratch database dropped and verified absent. Mutations: letting the en dash rule touch headings failed test_an_en_dash_becomes_a_hyphen_everywhere_but_a_song_heading; removing the lone-token guard failed test_brackets_that_mark_a_chord_inside_a_lyric_or_a_label_are_kept; cleanup.py restored and hash-checked. Run on copies of the real documents (host, no database): Lite.docx braces 2, apostrophes 168, en dashes 17, ellipses 3; ClassicRock.docx bracket-stripped lines 52, ellipses 180; a second pass makes 0 edits; no song starts failing; 43 songs differ from the last apply (36 in Lite, 7 in ClassicRock, by title and/or chart text), so the next preview will show those as updates. Not checked: a run in the Docker image against the real documents, and opening a cleaned copy in Word (it is a parse-only working copy; NeedsFixes.docx carries cleaned text).
 Traces: R-134, R-132, R-114, L-052, L-053
 Status: active
+
+## L-055 Title page skipped in the cleanup step (R-134, SPEC 1.7)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: cleanup.py now drops everything before the first song heading from the working copy (skip_title_page), and cover_line() still reads the title page's first plain line as the document's Genre by asking the parser for it on the title page alone, so batch_parse.py passes it to parse_docx as cover_genre. A title page can no longer stop a parse (before, a chord-like row on it failed the whole document with pre_heading_chart_content_unresolved), and the Genre rule R-089 is unchanged. The step runs last in clean_package because it renumbers paragraphs. The report and the preview show title_page_paragraphs per document. SPEC R-134 and the README were extended.
+Why: Owner request of 2026-12-18: the first page of the documents is a title page and can be skipped, which is possible because the original is never changed. I kept the Genre reading because skipping the page outright would have changed R-089 for documents whose cover names a managed Genre; say so if the title page should not name a Genre at all.
+Basis: ACTUAL
+Evidence: pytest 204 passed on a scratch database (202 plus 2 new), dropped and verified absent. Mutation: making skip_title_page do nothing failed test_the_title_page_is_skipped_for_parsing_but_still_names_the_genre and test_a_document_with_no_title_page_loses_nothing_and_a_second_pass_changes_nothing (the document then failed to parse); cleanup.py restored and hash-checked. Real documents: Lite.docx and ClassicRock.docx have no title page (their first paragraph is the first heading), and a host run on copies gave a songs.json byte-identical to the run before this step. Not checked: a real document with a title page, which the owner's next single documents will exercise.
+Traces: R-134, R-089, R-122, L-054
+Status: active

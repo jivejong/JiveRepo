@@ -7,7 +7,8 @@ Usage:
 What it does:
   * Globs INPUT_DIR for *.docx (skips Word lock files like ~$foo.docx).
   * Cleans each doc into a working copy first (cleanup.py, R-134), under
-    OUTPUT_DIR/cleaned, and parses the copy. The original is never changed.
+    OUTPUT_DIR/cleaned, and parses the copy. The original is never changed. The
+    title page (everything before the first song heading) is dropped from the copy.
   * Parses each doc into songs. Genre resolution, in priority order:
         1. cover-page genre found inside the doc (parser captures it), else
         2. the filename stem  ("Classic Rock.docx" -> "Classic Rock").
@@ -154,7 +155,9 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
         boundaries: list[int] = []
         try:
             cleanup_counts[name] = cleanup.clean_package(Path(original_path), Path(path))
-            songs = cp.parse_docx(path, boundaries=boundaries)
+            # The title page is skipped, but its first plain line is still the Genre (R-089).
+            songs = cp.parse_docx(path, cover_genre=cleanup.cover_line(Path(original_path)),
+                                  boundaries=boundaries)
         except Exception as e:  # a bad doc shouldn't kill the whole run
             failures.append({"doc": name, "error": f"{type(e).__name__}: {e}",
                              "trace": traceback.format_exc().splitlines()[-3:]})

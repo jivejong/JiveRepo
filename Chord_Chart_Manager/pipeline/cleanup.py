@@ -19,6 +19,7 @@ from typing import Callable, Optional
 from xml.parsers import expat
 
 import chart_parser as cp
+import needs_fixes as nf
 
 _W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 _ENTITY = re.compile(r"&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);")
@@ -227,9 +228,42 @@ def heading_paragraphs(docx_path: Path) -> set[int]:
             if cp._is_song_boundary_candidate(p)}
 
 
+def skip_title_page(xml: bytes, first_heading: Optional[int]) -> tuple[bytes, int]:
+    """Drop everything before the first song heading: the title page.
+
+    Whole top-level elements are removed. Returns the new XML and how many
+    paragraphs went. A document with no heading, or none before it, is unchanged.
+    """
+    if first_heading is None:
+        return xml, 0
+    body = nf.scan_body(xml)
+    doomed = [child for child in body.children
+              if child.first is not None and child.last < first_heading]
+    removed = sum(child.last - child.first + 1 for child in doomed)
+    for child in reversed(doomed):
+        xml = xml[:child.start] + xml[child.end:]
+    return xml, removed
+
+
+def cover_line(docx_path: Path) -> Optional[str]:
+    """The Genre a title page names: its first plain line, as the parser reads it.
+
+    The title page is skipped for parsing, but this line is still the document's
+    Genre (R-089), so the parser is asked for it on the title page alone.
+    """
+    paragraphs = cp.load_paragraphs(str(docx_path))
+    first = next((i for i, p in enumerate(paragraphs) if cp._is_song_boundary_candidate(p)), None)
+    if first is None or first == 0:
+        return None
+    title_page = [p for p in paragraphs[:first] if not cp._is_meaningful_preheading_chart(p)]
+    songs = cp.parse_songs(title_page + [paragraphs[first]], source_document=None)
+    return songs[0].primary_genre if songs else None
+
+
 def clean_package(source: Path, target: Path) -> dict[str, int]:
     """Write a cleaned copy of a .docx; the original is left as it is."""
-    headings = heading_paragraphs(source)
+    paragraphs = cp.load_paragraphs(str(source))
+    headings = {p.source_index for p in paragraphs if cp._is_song_boundary_candidate(p)}
     with zipfile.ZipFile(source) as original, zipfile.ZipFile(
             target, "w", compression=zipfile.ZIP_DEFLATED) as copy:
         counts: dict[str, int] = {}
@@ -237,5 +271,8 @@ def clean_package(source: Path, target: Path) -> dict[str, int]:
             data = original.read(item)
             if item.filename == "word/document.xml":
                 data, counts = clean_document_xml(data, headings)
+                # Last, because it renumbers the paragraphs the rules above used.
+                data, counts["title_page_paragraphs"] = skip_title_page(
+                    data, min(headings) if headings else None)
             copy.writestr(item, data)
     return counts
