@@ -288,7 +288,8 @@ saved on the device and sent at the next sync.
   to 1.15× across the range) and is saved on this device. Smaller text can show
   more at once but does not guarantee that a whole song fits without scrolling.
   Chords and lyrics scale together. Every chart also has **A−** and **A+**
-  buttons below it that move one size at a time; they change the same setting.
+  buttons in the bar with the auto-scroll controls that move one size at a time;
+  they change the same setting.
 - **Manage Genres / Manage Vibes.** Opens one category at a time and lists the
   shared definitions with their current song counts. Names are unique within a
   category, ignoring case and runs of whitespace; a Genre and a Vibe may share a

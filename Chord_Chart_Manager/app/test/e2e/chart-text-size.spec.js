@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { bracedLyric } from './chartText.js';
 
-test('R-045 the buttons below a chart change the text size, stop at the ends and match Settings', async ({ page, request }) => {
+test('R-045 the buttons beside the auto-scroll controls change the text size, stop at the ends and match Settings', async ({ page, request }) => {
   const suffix = randomUUID();
   const title = `R-045 size ${suffix}`;
   const created = await request.post('/api/songs', { data: {

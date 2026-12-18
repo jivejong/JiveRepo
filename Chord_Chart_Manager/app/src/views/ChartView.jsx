@@ -309,15 +309,6 @@ export default function ChartView({
       {/* Chart content */}
       {renderChart(transposedContent, displayContent)}
 
-      {/* Chart text size: the same device-wide setting as Settings, at hand below the chart. */}
-      <div className="chart-size-controls" role="group" aria-label="Chart text size">
-        <button className="t-btn" onClick={() => onChartSizeChange?.(stepChartSize(chartSize, -1))}
-          disabled={stepChartSize(chartSize, -1) === chartSize} aria-label="Smaller chart text">A−</button>
-        <span className="chart-size-label" aria-live="polite">{chartSizeLabel(chartSize)}</span>
-        <button className="t-btn" onClick={() => onChartSizeChange?.(stepChartSize(chartSize, 1))}
-          disabled={stepChartSize(chartSize, 1) === chartSize} aria-label="Larger chart text">A+</button>
-      </div>
-
       {/* Swipe navigation hint */}
       {(prevSong || nextSong) && (
         <div className="swipe-hint">
@@ -346,6 +337,14 @@ export default function ChartView({
         <button className="auto-scroll-button" onClick={() => setScrollSpeed(value => value + AUTO_SCROLL_STEP)}
           disabled={scrollSpeed >= AUTO_SCROLL_MAX_SPEED} aria-label="Increase auto-scroll speed">Faster</button>
         {atBottom && <span className="auto-scroll-status" role="status">At bottom</span>}
+        {/* Chart text size: the same device-wide setting as Settings, next to the scroll controls. */}
+        <div className="chart-size-controls" role="group" aria-label="Chart text size">
+          <button className="auto-scroll-button" onClick={() => onChartSizeChange?.(stepChartSize(chartSize, -1))}
+            disabled={stepChartSize(chartSize, -1) === chartSize} aria-label="Smaller chart text">A−</button>
+          <span className="chart-size-label" aria-live="polite">{chartSizeLabel(chartSize)}</span>
+          <button className="auto-scroll-button" onClick={() => onChartSizeChange?.(stepChartSize(chartSize, 1))}
+            disabled={stepChartSize(chartSize, 1) === chartSize} aria-label="Larger chart text">A+</button>
+        </div>
       </div>
     </div>
   );
