@@ -618,3 +618,15 @@ Basis: ACTUAL
 Evidence: owner approval before the apply ("run the apply"), given after I listed the artist spellings in the preview; ClassicRock.docx was unchanged between the last preview and the apply, so the load matched the preview. The artist spellings were loaded as they stood: Cars beside The Cars, U2' beside U2, George Throrogood, Golden Earing, Superetramp, three spellings of Traveling Wilburys, John Cougar Mellencamp beside John Mellencamp, and capo notes inside the artist of Cherry Bomb and Midnight Rider. Artist is identity and an import never updates it, so correcting them later means loading the corrected song as a new one and removing the old one by hand. Titles Bobby McGee* and End of the Line* carry a trailing asterisk. The owner's hand-check of the 262 ClassicRock charts is still to do; this case does not pass until it is done and any wrong chart is fixed.
 Traces: R-118, R-114, L-050
 Status: open
+
+## L-052 Held-back songs and NeedsFixes.docx replace block-the-batch (SPEC 1.5)
+
+Date: 2026-12-17
+Stage: design
+Type: DECISION
+What: SPEC 1.5 adds R-131 (a song that fails parsing is held back and every other song loads), R-132 (held-back songs are copied verbatim into pipeline/docs/NeedsFixes.docx with a plain-text report, append-only) and R-133 (a song in NeedsFixes.docx is skipped in the document it came from, using pipeline/docs/NeedsFixes.origins.json so a retitle inside NeedsFixes.docx does not bring the original back). R-087, R-088, R-090, R-114, R-118 and R-130 were reworded to match. R-091 and R-094 still block the whole batch. The count is now 133 requirements (111 MUST, 22 SHOULD). No code is written yet. Plan: record the output of chart_parser.py for the existing documents, hold songs back in batch_parse.py after parsing (chart_parser.py output stays byte-identical, R-122), add a small module that copies a song's paragraphs verbatim from the Word XML, add pytest tests with synthetic documents, run the pytest suite and T11 on scratch databases first (R-124), then update the README and the handoff.
+Why: ClassicRock.docx took six previews to clear about 40 parser failures (39, 16, 14, 4, 2, 0), and 28 more documents are waiting. The owner asked for failing songs to go into a separate document verbatim, to be fixed there and re-ingested.
+Basis: ACTUAL
+Evidence: owner instructions of 2026-12-17: "Can we ingest a doc, and then send all the failed songs into a new doc verbatim and I can do my corrections there? All future fails can go into that doc, and can be re-ingested after they are fixed"; "The name is right" (NeedsFixes); "on preview"; "If the song is in needfixes, then it's skipped in the original". The origins record file is my addition to the owner's rule; it is there so that fixing an artist typo inside NeedsFixes.docx cannot make the broken original copy reappear. Known edge: a song already in the library from another document that later fails in that document would collide across sources (R-094) once fixed in NeedsFixes.docx; the report names it.
+Traces: R-131, R-132, R-133, R-090, R-118, R-122, L-050, L-051
+Status: active

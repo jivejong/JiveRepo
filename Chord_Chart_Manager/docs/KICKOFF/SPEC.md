@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.4" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.5" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -742,16 +742,16 @@
     </requirement>
     <requirement id="R-087" priority="MUST" origin="code" source="codebase_audit:FR-087">
       <title>Alternate-key headings</title>
-      <statement>A heading key D (E) MUST mean written D, alternate E, capo 2; an underivable pair MUST block.</statement>
-      <verification>A heading key written D (E) means written in D, alternate key E, capo 2; an underivable pair is a blocking diagnostic.</verification>
+      <statement>A heading key D (E) MUST mean written D, alternate E, capo 2; an underivable pair MUST hold the song back (R-131).</statement>
+      <verification>A heading key written D (E) means written in D, alternate key E, capo 2; an underivable pair is a blocking diagnostic that holds the song back (R-131).</verification>
       <evidence kind="code" ref="pipeline/chart_parser.py:443-458 _capo_for_keys"/>
       <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-081"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_parenthesized_heading_key_sets_capo_without_becoming_artist"/>
     </requirement>
     <requirement id="R-088" priority="MUST" origin="code" source="codebase_audit:FR-088">
       <title>Opening metadata</title>
-      <statement>Opening Capo, key-BPM and orig key fields MUST fill capo, original key and BPM; conflicts MUST block.</statement>
-      <verification>Opening Capo N, key-BPM and orig key fields before the chart body fill capo, original key and BPM; conflicting values are a blocking diagnostic.</verification>
+      <statement>Opening Capo, key-BPM and orig key fields MUST fill capo, original key and BPM; conflicts MUST hold the song back (R-131).</statement>
+      <verification>Opening Capo N, key-BPM and orig key fields before the chart body fill capo, original key and BPM; conflicting values are a blocking diagnostic that holds the song back (R-131).</verification>
       <evidence kind="code" ref="pipeline/chart_parser.py:636-664,795 extract_opening_metadata"/>
       <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-082"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_conflicting_opening_metadata_stays_visible_and_blocks_loader"/>
@@ -766,7 +766,7 @@
     </requirement>
     <requirement id="R-090" priority="MUST" origin="code" source="codebase_audit:FR-090">
       <title>Loader preflight</title>
-      <statement>The loader MUST reject a batch with invalid parser diagnostics, blocking warnings, missing chart_source or a reparse mismatch before connecting to the database.</statement>
+      <statement>The loader MUST reject a batch with invalid parser diagnostics, blocking warnings, missing chart_source or a reparse mismatch before connecting to the database; songs held back by R-131 never reach it, so it is the safety net for a hand-edited or stale songs.json.</statement>
       <verification>Before any database connection, the loader rejects the whole batch for a missing or other parser_diagnostics_version, malformed warnings, any of the four blocking warning codes, a missing or non-text chart_source, a chart_source whose reparse differs from chart_content (strict, confidence included), or a primary Genre without valid provenance.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:108-165,803-812"/>
       <evidence kind="doc" ref="README.md:545-563"/>
@@ -957,7 +957,7 @@
     <requirement id="R-114" priority="MUST" origin="code" source="codebase_audit:FR-114">
       <title>One-command import</title>
       <statement>scripts/import-documents MUST parse and preview by default and, with apply, back up first (stopping on failure) and then load and enrich.</statement>
-      <verification>scripts/import-documents builds the pipeline image, parses pipeline/docs and prints the dry run; with -Apply or --apply it takes a backup (stopping if it fails), then loads with --enrich, or with --record-baseline and no enrichment.</verification>
+      <verification>scripts/import-documents builds the pipeline image, parses pipeline/docs and prints the dry run; with -Apply or --apply it takes a backup (stopping if it fails), then loads with --enrich, or with --record-baseline and no enrichment. The preview also holds back failing songs and writes pipeline/docs/NeedsFixes.docx and the needs-fixes report (R-131 to R-133), and finishes with exit status 0 when held-back songs are the only problem.</verification>
       <evidence kind="code" ref="scripts/import-documents.ps1:33-51"/>
       <evidence kind="code" ref="scripts/import-documents.sh"/>
       <evidence kind="doc" ref="README.md:423-428"/>
@@ -990,7 +990,7 @@
     <requirement id="R-118" priority="MUST" origin="both" source="codebase_audit:FR-118">
       <title>Full corpus imported</title>
       <statement>The import pipeline MUST pass four end-to-end import cases with scripts/import-documents: one document, an updated version of that document, two documents in the folder, and four documents in the folder.</statement>
-      <verification>For each case the import completes without error; the dry run shows the expected inserts, updates and unchanged songs; an immediate rerun changes nothing (no duplicates); songs loaded by earlier cases are unchanged unless their document changed; every chart from each loaded document is hand-checked and renders correctly; any incorrect chart is recorded and fixed before the case passes.</verification>
+      <verification>For each case the import completes without error; the dry run shows the expected inserts, updates and unchanged songs; an immediate rerun changes nothing (no duplicates); songs loaded by earlier cases are unchanged unless their document changed; every chart from each loaded document is hand-checked and renders correctly; any incorrect chart is recorded and fixed before the case passes. From version 1.5 a song that fails parsing is held back in NeedsFixes.docx (R-131 to R-133) and is not loaded, so the hand-check covers the loaded songs and the case passes when NeedsFixes.docx holds no unfixed song from its documents.</verification>
       <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-099 (TASKS T14)"/>
       <evidence kind="doc" ref="README.md:1094"/>
       <evidence kind="doc" ref="docs/EngineeringLog.md 2026-12-12 entry (122 songs, Lite.docx only)"/>
@@ -1076,10 +1076,28 @@
     </requirement>
     <requirement id="R-130" priority="MUST" origin="chat" source="user_decision:followup-FU-016">
       <title>Word tab layout</title>
-      <statement>The parser MUST map each chord in a tabbed Word paragraph to the lyric column it sits over, ignore paragraph tab stops that do not move a chord, and block the load, with a diagnostic, for tab layouts it cannot map.</statement>
-      <verification>Given a document with supported tab layouts, each chord lands on its lyric column; given a paragraph tab stop that moves nothing, the parse is unchanged; given an unsupported layout, the batch is blocked with the word_tab_placement_unresolved diagnostic and the reason unsupported_tabbed_paragraph_font_or_size (a font other than Courier New) or mixed_font_sizes_in_tabbed_paragraph (mixed run sizes in one paragraph).</verification>
+      <statement>The parser MUST map each chord in a tabbed Word paragraph to the lyric column it sits over, ignore paragraph tab stops that do not move a chord, and hold the song back (R-131), with a diagnostic, for tab layouts it cannot map.</statement>
+      <verification>Given a document with supported tab layouts, each chord lands on its lyric column; given a paragraph tab stop that moves nothing, the parse is unchanged; given an unsupported layout, the song is held back with the word_tab_placement_unresolved diagnostic and the reason unsupported_tabbed_paragraph_font_or_size (a font other than Courier New) or mixed_font_sizes_in_tabbed_paragraph (mixed run sizes in one paragraph).</verification>
       <evidence kind="code" ref="pipeline/chart_parser.py:44-49,128-298 tab-stop geometry"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_paragraph_tab_stops_do_not_change_text_anchors_or_diagnostics, test_supported_tab_layouts_map_chords_to_lyric_columns, test_unsupported_tab_layouts_block_load"/>
+    </requirement>
+    <requirement id="R-131" priority="MUST" origin="chat" source="user_decision:2026-12-17-needsfixes">
+      <title>Failing songs are held back, not blocking</title>
+      <statement>When documents are parsed, a song with a blocking warning, a missing chart_source, or a chart_source that does not reparse to its chart_content MUST be held back from songs.json and the load, and every other song in the batch MUST load normally.</statement>
+      <verification>Given one document with a good song and a failing song, the preview exits with status 0, lists the good song as an insert and the failing song as held back with its document, section, line and reason, and never prints chart text; an apply loads only the good song; the loader preflight (R-090) still rejects a hand-edited songs.json that contains the failing song. Problems that are not about one song's chart (a malformed diagnostics version, a blank title or artist, a duplicate identity, a cross-source collision with another document or the library, R-091 and R-094) still block the whole batch.</verification>
+      <evidence kind="doc" ref="docs/KICKOFF/SPEC.md change_log 1.5"/>
+    </requirement>
+    <requirement id="R-132" priority="MUST" origin="chat" source="user_decision:2026-12-17-needsfixes">
+      <title>NeedsFixes document</title>
+      <statement>Each preview and apply MUST copy every held-back song verbatim from its source document into pipeline/docs/NeedsFixes.docx, adding only songs not already there and never rewriting or removing anything in that file or in any source document, and MUST write a plain-text needs-fixes report beside songs.json that names each held-back song, its document, section, line and cause.</statement>
+      <verification>Given a failing song in a document, after the run NeedsFixes.docx holds that song's paragraphs with identical text, fonts, sizes, tabs and heading, and the source document is byte-identical; a second run with nothing new leaves NeedsFixes.docx byte-identical; after the owner fixes the song in NeedsFixes.docx the next run loads it as an insert with source_document NeedsFixes.docx; failures from a second document are appended and the earlier songs are untouched, including any edits the owner made to them. The report lists no chart text.</verification>
+      <evidence kind="doc" ref="docs/KICKOFF/SPEC.md change_log 1.5"/>
+    </requirement>
+    <requirement id="R-133" priority="MUST" origin="chat" source="user_decision:2026-12-17-needsfixes">
+      <title>A song lives in one document</title>
+      <statement>A song that is in NeedsFixes.docx, matched by folded title and artist or by the record of where it was moved from, MUST be skipped in every other document, so no song is loaded from two documents.</statement>
+      <verification>Given the same song in Lite.docx and in NeedsFixes.docx, the preview skips Lite's copy and reports it as skipped, with no cross-source collision; after the owner changes the song's title or artist inside NeedsFixes.docx, Lite's copy is still skipped, because pipeline/docs/NeedsFixes.origins.json records the source document and folded title and artist of each song that was moved; the record file is not a document, so the import ignores it as input. If the song is already in the library from another document, R-094 still blocks the batch and the report names it.</verification>
+      <evidence kind="doc" ref="docs/KICKOFF/SPEC.md change_log 1.5"/>
     </requirement>
   </requirements>
   <data_contracts>
@@ -1290,7 +1308,7 @@
     <decision id="DEC-20" bucket="UNDOCUMENTED_IN_CODE" choice="Owner answers to the 2026-12-15 trim review" refs="DC-05, R-127, R-128">Drop the localStorage invalidation marker ccm-invalidated-song:{id} from DC-05 (U-1); promote the contrast tests to MUST R-127 (TT-007); keep an existing artist's spelling on save, R-128 (U-4).</decision>
   </decisions>
   <execution_directives>
-    <to_build><ref id="R-091"/><ref id="R-107"/><ref id="R-118"/><ref id="R-119"/><ref id="R-124"/><ref id="R-125"/></to_build>
+    <to_build><ref id="R-091"/><ref id="R-107"/><ref id="R-118"/><ref id="R-119"/><ref id="R-124"/><ref id="R-125"/><ref id="R-131"/><ref id="R-132"/><ref id="R-133"/></to_build>
     <to_delete>
       <item ref="app/public/manifest.json" evidence="No reference in index.html, vite.config.js, src or test; VitePWA generates the served manifest">Unused static manifest</item>
       <item ref="app/src/views/SettingsView.jsx:172-185" evidence="Serves only the unused VITE_API_URL override; contradicts README.md:752-768">Settings Server panel advising a LAN-IP VITE_API_URL</item>
@@ -1307,6 +1325,7 @@
     <entry date="2026-12-16" version="1.2">Follow-up owner decisions (docs/followup/FOLLOWUP-PLAN.md): added R-129 (MUST, stale editor results are ignored) and R-130 (MUST, Word tab layout); amended R-074 (late category load), R-076 (409 on a changed definition) and R-125 (docs/v1/HANDOFF.md); refreshed kind="test" evidence after the trim (removed lines for R-006, R-020, R-044, R-045; moved lines for R-004, R-026, R-030, R-032, R-058; R-011 now cites the API contract test); fixed the gitignore statements (docs/v1/ only); R-128 is built and leaves to_build; R-011 and R-129 test retag follows in the tests commit. Requirements: 130 (108 MUST, 22 SHOULD).</entry>
     <entry date="2026-12-17" version="1.3">Follow-up fixes built (FU-030 to FU-037): R-024, R-049, R-063, R-071, R-077, R-110, R-120 and R-121 leave to_build. DC-12 now says Compose passes GEMINI_API_KEY and the three ENRICH_* variables (R-110), and the R-110 component is required. Evidence refs added or refreshed for the eight requirements. Requirements: 130 (108 MUST, 22 SHOULD), unchanged.</entry>
     <entry date="2026-12-17" version="1.4">Owner request during import testing (case 1): a chord line of 82 columns scrolled sideways in a desktop browser at the default size, and the size control was only in Settings. Amended R-045 (SHOULD): every chart also offers smaller and larger buttons, placed in the bar with the auto-scroll controls at the owner's request, that step through the same five sizes (0.85x to 1.15x, unchanged); built, with a unit test and an E2E test. Requirements: 130 (108 MUST, 22 SHOULD), unchanged.</entry>
+    <entry date="2026-12-17" version="1.5">Owner request during import testing (cases 1 to 3): about 40 parser failures in one document took six previews and many hand edits to clear, and 28 more documents are waiting. A song that fails parsing is now held back instead of blocking the batch (new R-131, MUST). Held-back songs are copied verbatim into pipeline/docs/NeedsFixes.docx, which the owner corrects and re-ingests, with a plain-text report of causes (new R-132, MUST). A song in NeedsFixes.docx is skipped in the document it came from, using a small record file so that retitling it inside NeedsFixes.docx does not bring the original back (new R-133, MUST; the record file is an addition to the owner decision). Amended R-087, R-088, R-090, R-114, R-118 and R-130 to match; R-091 and R-094 still block the whole batch. chart_parser.py output stays byte-identical (R-122). Requirements: 133 (111 MUST, 22 SHOULD).</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>
