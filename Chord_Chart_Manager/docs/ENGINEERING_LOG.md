@@ -1002,3 +1002,15 @@ Basis: ACTUAL
 Evidence: pytest 221 passed on the scratch database ccm_loader_c1_1219012825, dropped and verified absent (220 plus test_the_origins_record_says_why_a_song_was_held_back). Mutation: removing the reasons line failed that test; batch_parse.py was restored and hash-checked, the image rebuilt and the test passed again. The chords database was not touched.
 Traces: R-132, R-133, L-082
 Status: open (a code fix for the genre lookup is undecided; an apply needs the owner's go-ahead, synced tablets and approval of the backup, the load and the Gemini enrichment)
+
+## L-084 Applied: Celtic, Country, DeadSet, ReggaeSka and the fixed songs loaded (1642 songs)
+
+Date: 2026-12-19
+Stage: operate
+Type: CHANGE
+What: scripts/import-documents.sh --apply with the owner's approval of the backup, the load and the Gemini enrichment; the owner said the tablets were synced. Backup: backups/chords-20261219-013334.dump. LOAD committed. The library now holds 1642 songs: AltPunk 142, British 201, Celtic 28, ClassicRock 262, Country 129, DeadSet 99, HardRock 133, Lite 125, NeedsFixes 92, Pop 192, ReggaeSka 55, Soul 184. No song is held back. Blues is still set aside by the owner.
+Why: The preview of L-082 was clean and the genre records were settled (L-083).
+Basis: ACTUAL
+Evidence: 403 inserts, 0 updates, 1238 unchanged, 1 conflict kept as the library has it, 0 blocking, 0 parser/validation failures. Enrichment: 1642 songs in scope, 1236 already complete, 405 changed, 10 not fully enriched (9 release years, 4 BPM, and the genre answer for Poker Face), 406 Gemini calls of the 1000-call run cap (report parsed_out/enrichment-report-20261219-064018.txt). Read-only checks: 1642 songs, none without a performance key, none without any genre, 643 without a primary genre (document labels that are not genre tags, mostly ClassicRock, AltPunk, Lite and DeadSet); /api/stats 1642 songs, 86 tags, 0 setlists. Artist spellings to reconcile by SQL at the end, found by comparing names (in addition to L-051 and the handoff list): Brooks & Dunn / Brooks and Dunn; Earth Wind and Fire / Earth, Wind and Fire; Grateful Dead / Grateful Dead Grateful Dead; KC & The Sunshine Band / KC and the Sunshine Band; Martha & the Vandellas / Martha and the Vandellas; Outfield / The Outfield Reggae Version; Pogues / The Pogues / Pgoues; Police / The Police; Red Hot Chili Peppers / Red HHot Chili Peppers / Red Hot Chlii Peppers; Toots & The Maytals / Toots and the Maytals; Zac Brown / Zac Brown Band.
+Traces: R-118, R-094, L-082, L-083
+Status: open (immediate-rerun preview not run; the owner's hand-check of the new charts; artist spellings; Blues and the NeedsFixes copy check of L-075)
