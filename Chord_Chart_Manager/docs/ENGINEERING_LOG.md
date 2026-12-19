@@ -1266,3 +1266,15 @@ Basis: ACTUAL
 Evidence: npm test 141 passed; npm run test:t11 passed with 51 browser tests, including a new one for the keys and both titles; ccm_test dropped and the live /api/stats counts unchanged (2074 songs).
 Traces: R-040, R-029
 Status: open (rebuild of the running app; the owner's check on the desktop)
+
+## L-106 The running app rebuilt with the desktop navigation
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: With the owner's approval the app container was rebuilt and restarted with docker compose up -d --build app, so the running app has the change of L-105. The database container stayed running.
+Why: The client is built into the image.
+Basis: ACTUAL
+Evidence: build and start exited 0; /healthz ok; /api/stats 2074 songs, 86 tags, 0 setlists; the served script holds the new button labels.
+Traces: R-040, L-105
+Status: open (the owner's check on the desktop)
