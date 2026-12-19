@@ -894,3 +894,15 @@ Basis: ACTUAL
 Evidence: app-app-1 healthy after 20 seconds, /healthz ok, /api/stats 1239 songs / 86 tags / 0 setlists, and the served bundle contains the strip's label "Jump in the song list". Tablets pick up the new client when they next load the app online (the service worker updates it); the strip was not looked at on a device.
 Traces: R-006, L-071, L-073
 Status: closed
+
+## L-075 Collision check of Blues, Celtic, Country, DeadSet and ReggaeSka before their first import
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: The owner added five documents (Blues.docx converted from Blues.doc by the owner, Celtic, Country, DeadSet, ReggaeSka). I parsed all thirteen documents with the real batch_parse.run on scratch copies (host Python, no Docker, no database, nothing written under pipeline/docs; NeedsFixes.docx and its origins file are unchanged). The library was taken from the per-document JSON of the last apply (the 1239 songs of L-073), not queried, so an edit made in the app since then would not show; the real preview reads the library itself. Results: 394 new songs to load (Blues 83, Celtic 28, Country 130, DeadSet 98, ReggaeSka 55) and 51 held back (Blues 12, Celtic 13, Country 15, DeadSet 7, ReggaeSka 4). No identity collision between the new songs or with the library: the five duplicates are held back with DELETE DUPLICATE (DeadSet's Big River and Mama Tried also in Country, Big Boss Man also in Blues, Iko Iko already in the library from Soul; Country's The Gambler twice in its own document). Five songs from NeedsFixes.docx, which the owner edited at 23:00, load as new songs (Funkytown, Reach Out I'll Be There, That's The Way I Like It, Dynamite, Purple Rain). Findings: (1) in a scratch run the NeedsFixes copy check refuses two Blues songs, Howlin For My Darling and You Belong to Me: the copy appended to NeedsFixes.docx parses with a space where the source has a chord letter in a tab-aligned line (a chart_source difference), so run() returns 1 and nothing is written; the same would stop a real preview. The other 10 Blues copies and all held-back songs of the other new documents copy identically. (2) Two Country songs load with a trailing capo note in the artist (Alcohol: "Brad Paisley Capo 2"; Suds in the Bucket: "Sara Evans   Capo 3"); the L-070 rule drops only a leading capo note. (3) ReggaeSka's Your Love has the artist "(Reggae) The Outfield". (4) Celtic has The Pogues and Pogues as two artist spellings.
+Why: The owner asked for the next batch of documents; step 2 of the batch cycle.
+Basis: ACTUAL
+Evidence: scratchpad collide.py, collide2.py (copy check bypassed on the scratch copy only, to finish the run), diag.py and artists.py: 13 documents processed, 0 failed, 1638 songs to load in all (1239 + 394 + 5), 105 held back (59 earlier, 51 new, minus 5 now loading), 0 new-vs-new and 0 new-vs-library collisions. Nothing was changed in the repository (git status clean).
+Traces: R-118, R-131, R-132, R-091, R-094
+Status: open (owner decisions: the two Blues copies, the two trailing capo notes, the Reggae prefix, the Pogues pair; then the real preview, which needs a yes)
