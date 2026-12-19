@@ -1026,3 +1026,27 @@ Basis: ACTUAL
 Evidence: exit 0; 12 documents processed, 0 failed; 1642 songs to load, 0 held back, 94 skipped in their own documents; 0 proposed inserts, 0 updates, 1641 unchanged, 1 conflict kept as the library has it, 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 643 unresolved genre categories (the songs without a primary genre of L-084).
 Traces: R-118, L-084
 Status: open (what remains for R-118: the owner's hand-check of the loaded charts, DEC-19)
+
+## L-086 Spot check passed; jump strip drag works on the tablet
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: The owner spot-checked the loaded charts in the desktop browser and on a tablet: they look good, and dragging along the jump strip works on the tablet. This was a spot check, not the check of every chart that R-118 and DEC-19 require, so the hand-check stays open. The owner will load the remaining documents first and hand-check all the charts together; four files were added to the folder for the next batch.
+Why: Records what has been checked and what has not.
+Basis: ACTUAL
+Evidence: Owner's report, 2026-12-19.
+Traces: R-118, L-071, L-085
+Status: open (hand-check of every loaded chart; next batch)
+
+## L-087 Local check of the next batch: Blues, Jazz, Metal and Oldies
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: The four new documents parsed on the host with batch_parse.run, against the last parse of the loaded documents standing in for the library. No Docker, no database, nothing written to pipeline/docs. 220 new songs would load and 11 would be held back: two duplicates of DeadSet songs (Big Boss Man, Good Lovin), headings without a key or artist (Pride And Joy, Five Foot Two, Mack the Knife, Zoot Suit Riot, Dragula, Enter Sandman), and three charts the parser cannot place (Hoochie Coochie Man, Rime of the Ancient Mariner, I Fought the Law). The copy check that stopped the Blues batch before (L-075) passes now. In Blues, the heading of Black Magic Woman shares a paragraph with its chart and uses a hyphen, so the song is read as part of Hoochie Coochie Man; the library already has it from ClassicRock. Oldies Mony Mony has lines that start with a bracketed chord, which are read as section labels. One Jazz artist carries a BPM.
+Why: Finds problems before the Docker preview, which appends held songs to NeedsFixes.docx.
+Basis: ACTUAL
+Evidence: run() returned 0; 16 documents, 0 failed; 1862 to load, 11 held back, 94 skipped in their own documents. New songs to load: Blues 92, Jazz 21, Metal 60, Oldies 47.
+Traces: R-118, R-131, R-132, L-075, L-086
+Status: open (owner's fixes; preview not run)
