@@ -882,3 +882,15 @@ Basis: ACTUAL
 Evidence: 476 inserts, 0 updates as previewed. Enrichment: 1239 songs in scope, 752 already complete, 484 changed (the 476 new songs and 8 older songs that had no genres), 3 not fully enriched, 487 Gemini calls of the 1000-call run cap (the report is parsed_out/enrichment-report-20261219-022118.txt). Genres are still empty for Bad Romance, Call Me Maybe and Poker Face (Gemini gave no usable labels). Read-only queries on chords: 1239 songs, none without a performance key, no artist containing a capo note.
 Traces: R-118, L-066, L-070, L-072
 Status: open (3 songs without genres; the owner's hand-check of the new charts; NeedsFixes songs; artist name reconciliation by SQL at the very end; tablets to sync)
+
+## L-074 App image rebuilt with the song list jump strip
+
+Date: 2026-12-18
+Stage: operate
+Type: CHANGE
+What: With the owner's go-ahead, ran docker compose up --build -d app in app/. Only the app container was recreated; the db container and the pgdata volume were untouched.
+Why: The jump strip (L-071) is client code, so it reaches the running app only through a rebuilt image.
+Basis: ACTUAL
+Evidence: app-app-1 healthy after 20 seconds, /healthz ok, /api/stats 1239 songs / 86 tags / 0 setlists, and the served bundle contains the strip's label "Jump in the song list". Tablets pick up the new client when they next load the app online (the service worker updates it); the strip was not looked at on a device.
+Traces: R-006, L-071, L-073
+Status: closed
