@@ -329,3 +329,90 @@ def test_an_artist_that_starts_with_a_capo_note_in_brackets_is_not_held_back(tmp
 
     assert code == 0 and report["held_back_songs"] == []
     assert [(s["title"], s["artist"]) for s in songs] == [("Capo Song", "(Capo 4) Fine Artist")]
+
+
+# R-131 R-132
+def test_a_song_with_no_artist_is_held_back_until_it_has_one(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    nameless = [_heading("Nameless Song \u2013 C"), _paragraph("[Verse]"),
+                _paragraph("C   G"), _paragraph("Invented lyric")]
+    _write(docs / "alpha.docx", _good("Good One", "Fine Artist"), nameless)
+
+    code, report, songs = _run(docs, out)
+
+    assert code == 0 and [s["title"] for s in songs] == ["Good One"]
+    held = {h["title"]: h["problems"] for h in report["held_back_songs"]}
+    assert any("heading_artist_missing" in p for p in held["Nameless Song"])
+    assert [s.title for s in chart_parser.parse_docx(str(docs / "NeedsFixes.docx"))] == ["Nameless Song"]
+
+
+# R-094 R-131 R-132
+def test_a_duplicate_song_is_copied_to_needs_fixes_marked_for_deletion(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _good("Dup Song", "Fine Artist"), _good("Alpha Only", "Fine Artist"))
+    _write(docs / "beta.docx", _good("DUP song", "fine artist"), _good("Beta Only", "Fine Artist"))
+
+    code, report, songs = _run(docs, out)
+
+    assert code == 0
+    assert sorted((s["title"], s["source_document"]) for s in songs) == [
+        ("Alpha Only", "alpha.docx"), ("Beta Only", "beta.docx"), ("Dup Song", "alpha.docx")]
+    assert [(h["doc"], h["problems"], h["status"]) for h in report["held_back_songs"]] == [
+        ("beta.docx", ["duplicate_song (also in alpha.docx)"], "copied to NeedsFixes.docx")]
+    copied = chart_parser.parse_docx(str(docs / "NeedsFixes.docx"))
+    assert [s.title for s in copied] == ["DELETE DUPLICATE: DUP song"]
+    assert "DELETE DUPLICATE" in (out / "needs-fixes-report.txt").read_text(encoding="utf-8")
+    # the loader would have stopped the whole batch on this pair; now it is clean
+    loader._validate_batch(songs)
+
+    # a rerun changes nothing, and the marked copy never loads, even while it stays in NeedsFixes.docx
+    before = (docs / "NeedsFixes.docx").read_bytes()
+    code, report, songs_again = _run(docs, tmp_path / "out2")
+    assert code == 0 and songs_again == songs
+    assert (docs / "NeedsFixes.docx").read_bytes() == before
+    assert [(h["doc"], h["status"]) for h in report["held_back_songs"]] == [
+        ("NeedsFixes.docx", "still failing in NeedsFixes.docx")]
+    assert "delete_this_duplicate" in report["held_back_songs"][0]["problems"][0]
+
+    # the owner deletes the marked song from NeedsFixes.docx: nothing is held back, and beta's copy stays skipped
+    _write(docs / "NeedsFixes.docx", _good("Unrelated", "Other Artist"))
+    code, report, songs_after = _run(docs, tmp_path / "out3")
+    assert code == 0 and report["held_back_songs"] == []
+    assert [(s["title"], s["source_document"]) for s in songs_after if s["title"] == "Dup Song"] == [
+        ("Dup Song", "alpha.docx")]
+
+
+# R-094 R-131
+def test_a_song_twice_in_one_document_loads_once(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _good("Twin", "Fine Artist"), _good("Twin", "Fine Artist"))
+
+    code, report, songs = _run(docs, out)
+
+    assert code == 0 and [s["title"] for s in songs] == ["Twin"]
+    assert report["held_back_songs"][0]["problems"] == ["duplicate_song (twice in this document)"]
+    assert [s.title for s in chart_parser.parse_docx(str(docs / "NeedsFixes.docx"))] == [
+        "DELETE DUPLICATE: Twin"]
+
+
+# R-094 R-131
+def test_a_song_already_in_the_library_from_another_document_is_the_one_held_back(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _good("Dup Song", "Fine Artist"))   # new document, sorts first
+    _write(docs / "zeta.docx", _good("Dup Song", "Fine Artist"))    # the library has it from here
+    library = {("dup song", "fine artist"): "zeta.docx"}
+
+    code = batch_parse.run(str(docs), str(out), per_doc=False, strict=False, library=library)
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    songs = json.loads((out / "songs.json").read_text(encoding="utf-8"))
+
+    assert code == 0
+    assert [(s["title"], s["source_document"]) for s in songs] == [("Dup Song", "zeta.docx")]
+    assert [(h["doc"], h["problems"]) for h in report["held_back_songs"]] == [
+        ("alpha.docx", ["duplicate_song (already in the library from zeta.docx)"])]
+    assert [s.title for s in chart_parser.parse_docx(str(docs / "NeedsFixes.docx"))] == [
+        "DELETE DUPLICATE: Dup Song"]

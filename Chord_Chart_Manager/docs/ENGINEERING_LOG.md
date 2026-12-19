@@ -798,3 +798,27 @@ Basis: ACTUAL
 Evidence: 376 inserts and 42 updates, as previewed. Enrichment: 378 songs changed (the 376 inserts plus Rock This Town and Stray Cat Strut), 385 already complete, 378 Gemini calls of 1000, 11 songs with genres left empty because Gemini gave no usable labels (report parsed_out/enrichment-report-20261218-190418.txt). Read-only queries on chords: 763 songs, none without a performance key, no artist carrying a key or BPM, Everyday People G / original C / 105 BPM / 1968, Manchild by Sabrina Carpenter.
 Traces: R-118, R-094, R-131, L-051, L-063 to L-065
 Status: open (11 songs have no genres; the owner's hand-check of ClassicRock, Soul and Pop charts is not done; NeedsFixes songs wait for hand fixes)
+
+## L-067 Collision check of AltPunk, British and HardRock before their first import
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: The owner added AltPunk.docx, British.docx and HardRock.docx. I parsed all eight documents on scratch copies (host, no Docker, no database writes) and compared the new songs, with the library read-only, using the loader's own match_key. Results: 479 new songs parsed (AltPunk 154, British 213, HardRock 143 before hold-back), 31 of them held back (AltPunk 10, British 12, HardRock 9), 477 to load after two blank-artist songs. One identity collision with a loaded song: HardRock's Shooting Star by Bad Company is also in ClassicRock (same heading, key A). Two songs load with no artist and would stop the whole batch under R-091: AltPunk's Gold On The Ceiling (key G) and The Middle (key A) have no artist field; the hold-back rules do not catch a blank artist. No collision between the three new documents. Artist spelling variants inside the new documents: The Cure / Cure and R.E.M. / REM and The Clash / Clash (AltPunk), The Kinks / Kinks and The Police / Police (British); artist is never updated after an import, so these would load as two artists each.
+Why: The owner asked for a collision check before adding more files.
+Basis: ACTUAL
+Evidence: scratch parse of all eight documents; scripts/collide.py-style comparison in the scratchpad; library.tsv export (763 songs).
+Traces: R-091, R-094, R-131, R-118
+Status: open (owner decision on the Shooting Star duplicate, the two blank artists and the five spelling pairs; proposal: hold back a song with a blank artist or title like the other loader-blocking problems)
+
+## L-068 Hold back a blank artist or title and a duplicate song (SPEC 1.12)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: batch_parse.py now holds back a song with no artist (heading_artist_missing) or no title (heading_title_missing), copied to NeedsFixes.docx like the other heading faults, and a duplicate song: the same folded title and artist as a song the library holds from another document, or an earlier copy in the same run (duplicate_song, naming the other copy). A duplicate is copied to NeedsFixes.docx with DELETE DUPLICATE: in front of its title, so the owner sees it is to be deleted (the owner asked for a mark in the heading). The marked copy stays held back there (delete_this_duplicate) and never loads; deleting it from NeedsFixes.docx settles it, because the origins record keeps the copy in its own document skipped. run() takes the library as an optional map; main() reads it from the database (read-only) when DATABASE_URL is set and prints a note when it cannot, so the copy in a new document is the one held back whatever the sort order of the documents (British sorts before ClassicRock, for one). The loader is unchanged and still blocks on a collision it finds itself.
+Why: L-067 found two AltPunk songs with no artist that the hold-back rules missed, and the owner asked for the blank-artist and duplicate hold-backs and for a mark in the heading of a duplicate.
+Basis: ACTUAL
+Evidence: pytest 219 passed on a scratch database, dropped and verified absent (215 plus 4 new). Mutations, each restored and hash-checked: returning no duplicate from _duplicate_of failed test_a_duplicate_song_is_copied_to_needs_fixes_marked_for_deletion, test_a_song_twice_in_one_document_loads_once and test_a_song_already_in_the_library_from_another_document_is_the_one_held_back; not marking the copy failed the same three; turning off the delete_this_duplicate rule failed test_a_duplicate_song_is_copied_to_needs_fixes_marked_for_deletion; turning off the blank-artist check failed test_a_song_with_no_artist_is_held_back_until_it_has_one. Scratch parse of all eight documents with the library: 1239 to load, 59 held back, no duplicate left (the owner removed Shooting Star from HardRock), and the two AltPunk songs and four others without an artist held back.
+Traces: R-131, R-091, R-094, L-067
+Status: active (the real preview has not run since; the five artist spelling pairs are still open)

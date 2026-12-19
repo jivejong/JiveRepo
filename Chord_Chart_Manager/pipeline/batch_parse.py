@@ -108,18 +108,27 @@ def _identity(title, artist) -> tuple[str, str]:
     return match_key(title or ""), match_key(artist or "")
 
 
+DUPLICATE_MARK = "DELETE DUPLICATE: "   # put in front of the title of a duplicate copied to NeedsFixes.docx
+
 _ARTIST_STARTS = "'\"(" + chr(0x201C) + chr(0x2018)   # a name may open with a quote, or a capo note in brackets
 
 
 def _heading_problems(item: dict) -> list[str]:
-    """Heading faults the owner asked to hold a song back for (R-131): no key after the
-    title, or an artist that does not start like a name, as when a key and a slash
-    chord spill into it."""
+    """Heading faults the owner asked to hold a song back for (R-131): no title, no key
+    after the title, no artist, or an artist that does not start like a name, as when
+    a key and a slash chord spill into it."""
     problems = []
+    if (item.get("title") or "").startswith(DUPLICATE_MARK.strip()):
+        problems.append(f"{item.get('title')}: delete_this_duplicate (the heading says DELETE DUPLICATE; "
+                        "delete the song from NeedsFixes.docx)")
+    if not (item.get("title") or "").strip():
+        problems.append("(untitled): heading_title_missing (no title before the key)")
     if not item.get("performance_key"):
         problems.append(f"{item.get('title')}: heading_key_missing (no key after the title)")
     artist = (item.get("artist") or "").strip()
-    if artist and not (artist[0].isalnum() or artist[0] in _ARTIST_STARTS):
+    if not artist:
+        problems.append(f"{item.get('title')}: heading_artist_missing (no artist after the key)")
+    elif not (artist[0].isalnum() or artist[0] in _ARTIST_STARTS):
         problems.append(f"{item.get('title')}: heading_artist_does_not_start_like_a_name")
     return problems
 
@@ -136,7 +145,23 @@ def _song_problems(item: dict) -> list[str]:
     return problems
 
 
-def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
+def _duplicate_of(key: tuple[str, str], doc: str, first_seen: dict, library: dict) -> str | None:
+    """Where an earlier copy of this song already is, or None. A copy loaded from another
+    document wins, then the first copy met in this run; the loader would stop the whole
+    batch on either (R-094)."""
+    loaded_from = library.get(key)
+    if loaded_from and loaded_from != doc:
+        return f"already in the library from {loaded_from}"
+    first = first_seen.get(key)
+    if first:
+        return f"also in {first}" if first != doc else "twice in this document"
+    return None
+
+
+def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool,
+        library: dict | None = None) -> int:
+    """library maps (title key, artist key) to the source document of each song already
+    loaded, or is None when the database was not consulted (R-131)."""
     docs = sorted(
         p for p in glob.glob(os.path.join(input_dir, "*.docx"))
         if not os.path.basename(p).startswith("~$")   # Word lock files
@@ -168,6 +193,7 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
     moved_from = {(o["source_document"], o["title_key"], o["artist_key"]) for o in origins}
     origin_genre = {(o["title_key"], o["artist_key"]): o for o in origins}
     in_needs_fixes: set[tuple[str, str]] = set()   # every song NeedsFixes.docx holds
+    first_seen: dict[tuple[str, str], str] = {}    # the document of the first copy of each song
 
     for original_path in docs:
         name = os.path.basename(original_path)
@@ -220,6 +246,11 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
                 item["primary_genre"] = origin_genre[key].get("genre")
                 item["primary_genre_source"] = origin_genre[key].get("genre_source")
             problems = _song_problems(item)
+            twin = _duplicate_of(key, name, first_seen, library or {})
+            if twin:
+                problems.insert(0, f"duplicate_song ({twin})")
+            else:
+                first_seen.setdefault(key, name)
             if problems:
                 entry = {"doc": name, "title": s.title or "(untitled)", "artist": s.artist,
                          "problems": problems,
@@ -227,6 +258,7 @@ def run(input_dir: str, output_dir: str, per_doc: bool, strict: bool) -> int:
                 held_back.append(entry)
                 if not is_fix_document:
                     to_copy.append({"entry": entry, "song": s, "key": key, "path": path,
+                                    "duplicate": bool(twin),
                                     "position": position, "boundaries": boundaries,
                                     "genre": item["primary_genre"],
                                     "genre_source": item["primary_genre_source"]})
@@ -343,7 +375,10 @@ def _copy_held_back(folder: Path, needs_path: Path, to_copy: list[dict],
         pieces, copied = [], []
         for c in group:
             piece = nf.song_bytes(xml, body, spans[c["position"]])
-            problem = nf.copy_problem(piece)
+            if c["duplicate"]:
+                piece = _mark_duplicate(piece)
+                c["copy_key"] = _identity(DUPLICATE_MARK + (c["song"].title or ""), c["song"].artist)
+            problem = nf.copy_problem(piece) if piece else "no_heading_text_to_mark_as_duplicate"
             if problem:
                 c["entry"]["status"] = f"not copied: {problem}"
                 continue
@@ -367,6 +402,16 @@ def _copy_held_back(folder: Path, needs_path: Path, to_copy: list[dict],
         nf.write_origins(folder, new_origins)
 
 
+def _mark_duplicate(piece: bytes) -> bytes | None:
+    """The song with DELETE DUPLICATE in front of its title, so the owner sees in Word that
+    it is to be deleted, not fixed. None when the heading has no text to put it in."""
+    first = re.search(rb"<w:t(?: [^>]*)?>", piece)
+    if first is None:
+        return None
+    return (piece[:first.start()] + b'<w:t xml:space="preserve">' + DUPLICATE_MARK.encode("utf-8")
+            + piece[first.end():])
+
+
 def _verify_copies(staged: Path, copied: list[dict]) -> None:
     """Each copied song must parse in the new file exactly as it does in its source."""
     boundaries: list[int] = []
@@ -379,7 +424,7 @@ def _verify_copies(staged: Path, copied: list[dict]) -> None:
                        for w in song.warnings))
 
     for c in copied:
-        twin = found.get(c["key"])
+        twin = found.get(c.get("copy_key", c["key"]))
         if twin is None or shape(twin) != shape(c["song"]):
             raise nf.NeedsFixesError(
                 f"the copy of {c['song'].title!r} from {os.path.basename(c['path'])} does not "
@@ -393,6 +438,9 @@ def _write_needs_fixes_report(path: str, held_back: list[dict], skipped: list[di
     lines = ["Songs held back from the load. Fix them in pipeline/docs/NeedsFixes.docx and run again.",
              f"Held back: {len(held_back)}.  Skipped here because NeedsFixes.docx has them: {len(skipped)}.",
              ""]
+    if any(h["problems"][0].startswith("duplicate_song") for h in held_back):
+        lines[0] += (" A duplicate song is copied there too, with DELETE DUPLICATE in front of its"
+                     " title: delete that song from NeedsFixes.docx (or delete its other copy).")
     for h in held_back:
         lines.append(f"{h['title']} - {h['artist'] or '(no artist)'}  [{h['doc']}]  {h['status']}")
         lines.extend(f"    {problem}" for problem in h["problems"])
@@ -495,6 +543,26 @@ def _print_summary(report: dict) -> None:
     print("=" * 64)
 
 
+def _library_sources(database_url: str | None) -> dict | None:
+    """The source document of every song already in the library, read only. None, with a
+    note, when there is no database to ask, so duplicates are then judged within this run."""
+    if not database_url:
+        return None
+    try:
+        import psycopg
+        from load_songs import match_key
+        with psycopg.connect(database_url) as conn:
+            conn.read_only = True
+            with conn.cursor() as cur:
+                cur.execute("SELECT s.title, a.name, s.source_document FROM public.songs s "
+                            "JOIN public.artists a ON a.id = s.artist_id")
+                return {(match_key(t), match_key(a)): src for t, a, src in cur.fetchall()}
+    except Exception as exc:   # the loader reports a database problem itself
+        print(f"Note: the library was not consulted for duplicates ({type(exc).__name__}).",
+              file=sys.stderr)
+        return None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Batch-parse chord chart docs.")
     ap.add_argument("input_dir", help="Folder containing genre .docx files")
@@ -505,7 +573,8 @@ def main() -> int:
     ap.add_argument("--strict", action="store_true",
                     help="Abort on the first doc that fails to parse")
     args = ap.parse_args()
-    return run(args.input_dir, args.output_dir, args.per_doc, args.strict)
+    return run(args.input_dir, args.output_dir, args.per_doc, args.strict,
+               library=_library_sources(os.environ.get("DATABASE_URL")))
 
 
 if __name__ == "__main__":

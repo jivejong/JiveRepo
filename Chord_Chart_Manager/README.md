@@ -473,9 +473,9 @@ in the library whose text a rule changes shows up as an update.
 **Songs that fail parsing are held back, not blocking.** A song whose chart the
 parser cannot read (an unresolved Word tab layout, an unresolved plain-text
 body or ordered chord token, an opening-metadata conflict, a chart that does
-not reparse exactly, a heading with no key, or a heading whose artist starts
+not reparse exactly, a heading with no key, no artist or no title, or a heading whose artist starts
 with something other than a letter, a digit, a quote or an opening bracket) is left out of `songs.json`, and every other song in the
-folder loads as usual. On every preview, `batch_parse.py`:
+folder loads as usual. So is a duplicate: a song whose title and artist another document in the run, or the library (read from the database, never changed), already holds. The copy in the batch is the one left out, and the report names the other copy. A duplicate goes to NeedsFixes.docx too, with DELETE DUPLICATE: in front of its title; delete that song from NeedsFixes.docx and it stays settled. On every preview, `batch_parse.py`:
 
 - copies each newly held-back song, byte for byte, from its document into
   `pipeline/docs/NeedsFixes.docx`. The copy keeps fonts, sizes, tabs and the
