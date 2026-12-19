@@ -978,3 +978,15 @@ Basis: ACTUAL
 Evidence: collide.py on scratch copies: 1637 to load before, 1641 after; 402 more songs than the 1239 in the library, so about 402 inserts are expected in a real preview. The library was taken from the per-document JSON of the last preview, not queried.
 Traces: R-118, R-131, R-133, L-080
 Status: open (the real preview needs the owner's yes)
+
+## L-082 Real preview with every song loading; 40 moved songs would lose their document genre
+
+Date: 2026-12-19
+Stage: test
+Type: FINDING
+What: scripts/import-documents.sh without --apply, with the owner's approval of the Docker run, after the owner fixed Beautiful Girls (and the quotes in Huey Piano Smith). The preview exits 0, nothing was written to the library and NeedsFixes.docx was not changed: no song is held back and 403 inserts are proposed. 40 of the 92 songs loading from NeedsFixes.docx carry the genre label "NeedsFixes", which matches no tag, instead of their own document's genre. Cause: batch_parse.py looks up a moved song's genre in NeedsFixes.origins.json by its folded title and artist, so a song whose title or artist was fixed in NeedsFixes.docx no longer matches its record (the skip of the original copy still works, because that record keeps the old identity). R-133's verification reads as if a retitled song keeps its Genre, so this looks like a gap between the spec and the code. All 40 match back to exactly one origin record by title: Celtic 13, Country 10, Soul 4, AltPunk 3, British 3, HardRock 3, ReggaeSka 3, DeadSet 1. An import does not change the primary genre of a song already loaded, so this has to be settled before an apply. Proposal: add an entry to NeedsFixes.origins.json under each new title and artist with the original document and genre, keeping the old entries; no code change now. A code fix for the lookup is a separate decision.
+Why: The owner approved the preview.
+Basis: ACTUAL
+Evidence: 12 documents processed, 0 failed; 1642 songs to load, 0 held back, 94 skipped in their own documents; 403 proposed inserts (NeedsFixes 92, Celtic 28, Country 129, DeadSet 99, ReggaeSka 55), 0 updates, 1238 unchanged, 1 conflict kept as the library has it, 0 held as renames, 0 missing, 0 blocking collisions, 0 parser/validation failures; 679 unresolved genre categories (Alt/Punk 151, ClassicRock 262, Lite 125, DeadSet 101, NeedsFixes 40). The match back to origin records was read-only.
+Traces: R-118, R-133, L-077, L-081
+Status: open (owner decision on the origins records; then an apply needs the owner's go-ahead, synced tablets and approval of the backup, the load and the Gemini enrichment)
