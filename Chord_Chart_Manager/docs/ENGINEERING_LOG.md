@@ -1122,3 +1122,27 @@ Basis: ACTUAL
 Evidence: exit 0; 16 documents processed, 0 failed; 1870 to load, 0 held back, 94 skipped in their own documents; 0 proposed inserts, 0 updates, 1869 unchanged, 1 conflict kept as the library has it (Fast Car, Lite.docx, chart text), 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 729 unresolved genre categories.
 Traces: R-118, R-094, L-092
 Status: open (what remains for R-118: the owner's hand-check of every loaded chart; artist spellings by SQL)
+
+## L-094 Artists added to Trad.docx and Kids.docx, and the local check of the last four documents
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: The owner added Trad, Holiday, TV and Kids and asked for Traditional and Childrens to be added as the artist where those documents have none. A tab and the artist were appended to 38 headings of pipeline/docs/Trad.docx and 26 of Kids.docx (word/document.xml only; the files before the edit are Trad-before-artists.bak and Kids-before-artists.bak beside them). A local parse of Trad, Holiday and Kids holds back seven songs: two duplicates (Thriller of Pop, When The Saints Go Marching In of Jazz), America the Beautiful with no artist, Oh Christmas Tree and Rockin Around The Christmas Tree with no readable key, and Last Christmas and Take Me Out To The Ball Game with chart text the parser does not read. TV stops the run: the copy of Happy Days to NeedsFixes.docx does not parse like its source, the fault of L-075. Five TV charts fail: Happy Days, Muppet Show Theme, New Girl In Town, Take Down and This is What It Sounds Like. Fixes for Happy Days, the other four TV charts, Last Christmas and Take Me Out were tried on scratch copies and each cleared its warnings; none was made to the documents.
+Why: Finds problems before the Docker preview.
+Basis: ACTUAL
+Evidence: run() returned 1 with TV (copy check), 0 without it; without TV, 2009 to load, 7 held back, new songs to load Holiday 75, Kids 27, Trad 37.
+Traces: R-118, R-131, R-132, L-075
+Status: open (owner's fixes; preview not run)
+
+## L-095 Fixes to the last four documents; the local parse holds nothing back
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: The owner made their fixes and asked for the ones listed as L-094's. pipeline/docs/TV.docx, Trad.docx and Holiday.docx were edited (word/document.xml only; the files before the edit are the -before-fixes.bak files beside them): in TV a stray tab above the first chords of Happy Days, Ab+ to Abaug in Muppet Show Theme, the indent of two chord lines of New Girl In Town, Cyrillic letters in Take Down and a long dash in This is What It Sounds Like; in Trad F# with a degree sign to F#dim7 in Take Me Out To The Ball Game; in Holiday the brackets of two chords in Last Christmas and the dash before the key of Rockin Around The Christmas Tree. The local parse of Trad, Holiday, TV and Kids now holds nothing back and the NeedsFixes copy check passes.
+Why: Clears the problems of L-094 before the Docker preview.
+Basis: ACTUAL
+Evidence: run() returned 0; 2075 to load, 0 held back, 95 skipped in their own documents; new songs to load Holiday 79, Kids 27, TV 61, Trad 38; no artist spelling finding.
+Traces: R-118, R-132, L-094
+Status: open (Docker preview not run)
