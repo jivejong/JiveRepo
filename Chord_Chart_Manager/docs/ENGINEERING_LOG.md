@@ -822,3 +822,63 @@ Basis: ACTUAL
 Evidence: pytest 219 passed on a scratch database, dropped and verified absent (215 plus 4 new). Mutations, each restored and hash-checked: returning no duplicate from _duplicate_of failed test_a_duplicate_song_is_copied_to_needs_fixes_marked_for_deletion, test_a_song_twice_in_one_document_loads_once and test_a_song_already_in_the_library_from_another_document_is_the_one_held_back; not marking the copy failed the same three; turning off the delete_this_duplicate rule failed test_a_duplicate_song_is_copied_to_needs_fixes_marked_for_deletion; turning off the blank-artist check failed test_a_song_with_no_artist_is_held_back_until_it_has_one. Scratch parse of all eight documents with the library: 1239 to load, 59 held back, no duplicate left (the owner removed Shooting Star from HardRock), and the two AltPunk songs and four others without an artist held back.
 Traces: R-131, R-091, R-094, L-067
 Status: active (the real preview has not run since; the five artist spelling pairs are still open)
+
+## L-069 Real preview of AltPunk, British and HardRock with the other four documents
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply on the seven documents plus NeedsFixes.docx. The preview exits 0 (a normal preview, not blocked); nothing was written to the library. The library was consulted for duplicates (no note printed) and no duplicate was found. 59 songs are held back and all 59 are in NeedsFixes.docx: the 26 earlier ones, AltPunk 12, British 12, HardRock 9. The blank-artist songs are among them.
+Why: The owner approved the preview after the hold-back change (L-068).
+Basis: ACTUAL
+Evidence: 1298 songs parsed, 1239 to load; 476 proposed inserts, 0 updates, 760 unchanged, 1 conflict kept as the library has it, 2 held back as possible renames, 2 library songs missing from the document, 0 blocking collisions, 0 parser/validation failures. The two renames are Cherry Bomb and Midnight Rider in ClassicRock.docx: the parser reads the capo note in the heading into the artist ("(Capo 4) John Mellencamp", "(G) Capo 5 Allman Brothers"), while the library songs (ids 900 and 1002) now carry the clean artists John Mellencamp and Allman Brothers, edited in the app at 2026-12-19 00:20 UTC. They are held, not inserted, so an apply is safe, but they would stay held on every run. The five artist spelling pairs are still in the documents.
+Traces: R-118, R-094, R-131, L-066 to L-068
+Status: open (owner decision on the capo note in the artist, and on the five spelling pairs, before an apply)
+
+## L-070 A capo note in a heading is dropped from the artist (SPEC 1.13)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: parse_title in chart_parser.py now removes a leading capo note ("(Capo 4)", "(G) Capo 5", "Capo 2") from each heading field after the key, so it is no longer part of the artist. The note is not stored: the capo number still comes only from the key pair or the opening metadata, so no capo or alternate key changes in the library. Cherry Bomb and Midnight Rider (ClassicRock) now give John Mellencamp and Allman Brothers, which match the two library songs the owner corrected in the app, so they are no longer held as possible renames. Baby I Love Your Way (British) gives Peter Frampton. test_an_artist_that_starts_with_a_capo_note_in_brackets_is_not_held_back now expects the clean artist. The owner will reconcile artist names at the very end with SQL, so the five spelling pairs wait.
+Why: L-069 and the owner's decision to drop the capo note from the artist.
+Basis: ACTUAL
+Evidence: pytest 220 passed on a scratch database, dropped and verified absent (219 plus the new test_a_capo_note_in_the_heading_is_not_part_of_the_artist). Mutation: leaving the note in the artist failed test_a_capo_note_in_the_heading_is_not_part_of_the_artist and test_an_artist_that_starts_with_a_capo_note_in_brackets_is_not_held_back; file restored and hash-checked. A scratch parse of all documents against the last real preview songs.json: 1239 to load both times and exactly three artists changed (the three named above). Cherry Bomb's heading says Capo 4 but the library has capo 0 for it; that is not touched.
+Traces: R-087, R-094, R-131, L-069
+Status: active (the real preview has not run since; Cherry Bomb capo in the library is 0)
+
+## L-071 Jump strip beside the song list (SPEC 1.14)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: The Songs list has a strip at its right edge for jumping to the songs under a letter, as the owner asked ("add an alphabet to the scroller on the song list so you can jump to the title/artist/etc that the list is sorted on"). It shows # and A to Z for the Title, Artist, Genre and Vibe sorts (reversed when descending, ? last for songs with no value), decades for Era and months for Date added, in list order. Tap or drag jumps the list so the first song under the entry is at the top; an empty letter is dimmed and goes to the next letter with songs. It shows from 20 songs (a new number, not in the earlier docs; the owner may change it), is hidden while the tag panel is open and below 480 pixels of screen height, and the rows leave room for it. New files: app/src/lib/songIndex.js (entries and jump target), app/src/components/SongIndexRail.jsx; HomeView.jsx, songSort.js (sortValue exported) and index.css changed. Offline behaviour is unchanged because the strip is built from the cached, sorted list. R-006 extended, not a new requirement.
+Why: Owner request.
+Basis: ACTUAL
+Evidence: unit tests test/unit/songIndex.test.js (5, all invented titles): letters with # first, accent and punctuation handling, descending order with ? last, jump from an empty letter in both directions, era and month entries. Mutations, restored and hash-checked: making every title start with # failed 3 tests (R-006 gives a title list one entry per letter..., R-006 follows the list order when it is descending..., R-006 jumps from a letter with no songs...); removing the forward search in jumpTarget failed R-006 jumps from a letter with no songs to the next letter that has some. E2E test/e2e/song-index.spec.js (22 invented songs): the letter E puts Echo at the top of the list, W is dimmed, H puts Hotel at the top, the rows leave room for the strip, and switching to Date added replaces the letters. Guarded run npm run test:t11: second run 138 unit, API tests, and 50 E2E passed, ccm_test dropped and verified, main stats unchanged (763 songs / 86 tags / 0 setlists). The first run passed 49 of 50: original-key.spec.js timed out clicking the Songs tab ("element was detached from the DOM"); it passed in the second run and does not touch the list strip, so I count it as a timing flake, not caused by this change, but it was not investigated further. Not tested on a physical tablet: dragging along the strip on a touch screen is untested (the E2E uses a mouse click), as is the look on a phone.
+Traces: R-006, L-070
+Status: active (touch drag and appearance need a look on a real device)
+
+## L-072 Real preview after the capo-note change: clean
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply on the seven documents plus NeedsFixes.docx after L-070. The preview exits 0 and nothing was written to the library. The two possible renames and the two missing library songs of L-069 are gone: Cherry Bomb and Midnight Rider now match library songs 900 and 1002.
+Why: The owner approved the preview to confirm L-070.
+Basis: ACTUAL
+Evidence: 1298 songs parsed, 1239 to load, 59 held back and all 59 already in NeedsFixes.docx (skipped in their own documents); 476 proposed inserts, 0 updates, 762 unchanged, 1 conflict kept as the library has it, 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 529 unresolved categories (the existing songs without a genre label; 527 before, plus the two matched songs).
+Traces: R-118, R-094, L-069, L-070
+Status: closed (an apply still needs the owner's go-ahead, synced tablets and Gemini approval; the five artist spelling pairs are left to SQL reconciliation at the end)
+
+## L-073 Applied: AltPunk, British and HardRock loaded (seven documents, 1239 songs)
+
+Date: 2026-12-18
+Stage: operate
+Type: CHANGE
+What: scripts/import-documents.sh --apply with the owner's approval (the owner said yes to the apply, to the backup and to the Gemini enrichment of the new songs; tablets were to be synced). Backup: backups/chords-20261218-211242.dump. LOAD committed. The library now holds 1239 songs: AltPunk 142, British 201, ClassicRock 262, HardRock 133, Lite 125, Pop 192, Soul 184. The 59 held-back songs stay in NeedsFixes.docx.
+Why: The preview of L-072 was clean.
+Basis: ACTUAL
+Evidence: 476 inserts, 0 updates as previewed. Enrichment: 1239 songs in scope, 752 already complete, 484 changed (the 476 new songs and 8 older songs that had no genres), 3 not fully enriched, 487 Gemini calls of the 1000-call run cap (the report is parsed_out/enrichment-report-20261219-022118.txt). Genres are still empty for Bad Romance, Call Me Maybe and Poker Face (Gemini gave no usable labels). Read-only queries on chords: 1239 songs, none without a performance key, no artist containing a capo note.
+Traces: R-118, L-066, L-070, L-072
+Status: open (3 songs without genres; the owner's hand-check of the new charts; NeedsFixes songs; artist name reconciliation by SQL at the very end; tablets to sync)

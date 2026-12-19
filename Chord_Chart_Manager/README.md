@@ -123,6 +123,14 @@ on the device and works offline; chart navigation follows the visible order. A
 song created offline is sorted by its real local creation time until it syncs;
 after that it uses the server's creation time.
 
+With 20 or more songs in the list, a strip of letters runs down the right edge.
+Tap a letter, or drag along the strip, to jump to the first song under it. The
+strip follows the sort: letters for title, artist, genre and vibe (reversed when
+the list is descending, with ? last for songs with no value), decades for era
+and months for date added. A letter with no songs is dimmed and jumps to the
+next one that has some. The strip is hidden while the filter panel is open and
+on short screens.
+
 The badge at the right of each row shows the chart's written key and, when set,
 its default capo fret. Era is read-only and derived from the release year by
 decade; enter a year to add an Era when one is not already available.
@@ -672,8 +680,10 @@ the source contains every intended song.
 the separate tab field `D<TAB>(E)` means the chart is written in D and sounds in
 E with a capo: D is the written (performance) key, E is the alternate key, and
 the parser derives capo fret 2 from that interval. The artist stays in its own
-field. A key pair whose capo relation cannot be derived produces a located
-blocking diagnostic.
+field. A capo note in a heading field, such as `(Capo 4)`, `(G) Capo 5` or
+`Capo 2`, is dropped from the artist (the artist is the song's identity); the
+note itself is not stored. A key pair whose capo relation cannot be derived
+produces a located blocking diagnostic.
 
 **Opening metadata.** Before chart content begins, complete bounded `Capo N`,
 `key-BPM`, and `orig key` fields fill capo, original key, and BPM independently

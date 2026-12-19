@@ -1,9 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { SearchIcon, FilterIcon, ChevronRight, MusicIcon, PlusIcon } from '../components/Icons';
 import TagPanel from '../components/TagPanel';
 import { useSongs, useTags } from '../hooks';
 import { readSongSortPreference, SONG_SORTS, sortSongs, writeSongSortPreference } from '../lib/songSort';
 import { assignedGenreNames } from '../lib/songMetadata';
+import { jumpTarget, MIN_SONGS_FOR_INDEX, songIndexEntries } from '../lib/songIndex';
+import SongIndexRail from '../components/SongIndexRail';
 
 export default function HomeView({ online, onSelectSong, onNewSong }) {
   const [query,      setQuery]      = useState('');
@@ -19,6 +21,40 @@ export default function HomeView({ online, onSelectSong, onNewSong }) {
   const { songs,    loading: songsLoading } = useSongs(filters, online);
   const sortedSongs = useMemo(() => sortSongs(songs, sortPreference), [songs, sortPreference]);
   const { tags                            } = useTags(online);
+  const screenRef = useRef(null);
+  const [railBox, setRailBox] = useState({ top: 116, height: 0 });
+  const indexEntries = useMemo(() => songIndexEntries(sortedSongs, sortPreference), [sortedSongs, sortPreference]);
+  const showIndex = sortedSongs.length >= MIN_SONGS_FOR_INDEX && !panelOpen;
+
+  // The strip sits under the sort controls and above the bottom navigation.
+  useLayoutEffect(() => {
+    const screen = screenRef.current;
+    if (!screen) return undefined;
+    const measure = () => {
+      const controls = screen.querySelector('.song-sort-controls');
+      const nav = parseFloat(getComputedStyle(screen).paddingBottom) || 0;
+      const top = controls
+        ? Math.round(controls.getBoundingClientRect().bottom - screen.getBoundingClientRect().top + screen.scrollTop + 4)
+        : 116;
+      setRailBox(previous => {
+        const height = Math.max(0, screen.clientHeight - nav - top - 8);
+        return previous.top === top && previous.height === height ? previous : { top, height };
+      });
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(screen);
+    return () => observer.disconnect();
+  }, [showIndex]);
+
+  const jumpTo = position => {
+    const index = jumpTarget(indexEntries, position);
+    const screen = screenRef.current;
+    const row = index === null ? null : screen?.querySelector(`[data-song-index="${index}"]`);
+    if (!row) return;
+    screen.scrollTop += row.getBoundingClientRect().top - screen.getBoundingClientRect().top;
+  };
 
   const toggleTag = (tag) => {
     setActiveTags(prev => {
@@ -40,7 +76,11 @@ export default function HomeView({ online, onSelectSong, onNewSong }) {
   const filterActive = activeTags.length > 0 || panelOpen;
 
   return (
-    <div className="screen">
+    <div className={`screen${showIndex ? ' has-song-index' : ''}`} ref={screenRef}>
+      {showIndex && (
+        <SongIndexRail entries={indexEntries} top={railBox.top} height={railBox.height}
+          label="Jump in the song list" onJump={jumpTo} />
+      )}
       {/* Search + filter button */}
       <div className="search-wrap">
         <div className="search-box">
@@ -131,8 +171,8 @@ export default function HomeView({ online, onSelectSong, onNewSong }) {
         </div>
       )}
 
-      {sortedSongs.map(song => (
-        <div key={song.id} className="song-row" onClick={() => onSelectSong(song, sortedSongs)}>
+      {sortedSongs.map((song, position) => (
+        <div key={song.id} className="song-row" data-song-index={position} onClick={() => onSelectSong(song, sortedSongs)}>
           <div className="song-info">
             <div className="song-title">{song.title}</div>
             <div className="song-meta">

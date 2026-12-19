@@ -58,7 +58,7 @@ function firstVibe(song) {
   return vibes.sort(textCompare)[0] || null;
 }
 
-function sortValue(song, key) {
+export function sortValue(song, key) {
   switch (key) {
     case 'created_at': {
       if (!song.created_at) return null;

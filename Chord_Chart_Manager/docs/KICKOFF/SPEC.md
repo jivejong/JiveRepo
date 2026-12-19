@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.12" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.14" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -59,10 +59,12 @@
     </requirement>
     <requirement id="R-006" priority="SHOULD" origin="code" source="codebase_audit:FR-006">
       <title>Song sorting</title>
-      <statement>The Songs list SHOULD sort by Title, Date added, Artist, primary Genre, Era or first Vibe in either direction, missing values last, ties by title then ID, with the choice persisted per device.</statement>
-      <verification>The Songs list sorts by Title (default), Date added, Artist, primary Genre, Era or alphabetically first Vibe, either direction; missing values sort last in both directions; ties break by title then ID; the choice persists per device in localStorage ccm-song-sort.</verification>
+      <statement>The Songs list SHOULD sort by Title, Date added, Artist, primary Genre, Era or first Vibe in either direction, missing values last, ties by title then ID, with the choice persisted per device. A strip beside the list SHOULD let the owner jump to the songs under a letter (for the Title, Artist, Genre and Vibe sorts), a decade (Era) or a month (Date added), whichever the list is sorted on.</statement>
+      <verification>The Songs list sorts by Title (default), Date added, Artist, primary Genre, Era or alphabetically first Vibe, either direction; missing values sort last in both directions; ties break by title then ID; the choice persists per device in localStorage ccm-song-sort. With 20 or more songs in the list, a strip at the right edge shows # and A to Z in the order the list is shown (reversed when descending), with ? last for songs with no value; for Era it shows the decades and for Date added the months present, in list order. Tapping an entry, or dragging along the strip on a touch screen, scrolls the list so that the first song under it is at the top; a letter with no songs is dimmed and goes to the next letter that has some. The strip is hidden while the tag filter panel is open and on screens less than 480 pixels high, and the rows leave room for it.</verification>
       <evidence kind="code" ref="app/src/lib/songSort.js:3 SONG_SORTS"/>
       <evidence kind="code" ref="app/src/lib/songSort.js:94 sortSongs"/>
+      <evidence kind="code" ref="app/src/lib/songIndex.js songIndexEntries, jumpTarget; app/src/components/SongIndexRail.jsx; app/src/views/HomeView.jsx"/>
+      <evidence kind="test" ref="app/test/unit/songIndex.test.js; app/test/e2e/song-index.spec.js"/>
       <evidence kind="doc" ref="README.md:117-122"/>
     </requirement>
     <requirement id="R-007" priority="MUST" origin="code" source="codebase_audit:FR-007">
@@ -742,11 +744,11 @@
     </requirement>
     <requirement id="R-087" priority="MUST" origin="code" source="codebase_audit:FR-087">
       <title>Alternate-key headings</title>
-      <statement>A heading key D (E) MUST mean written D, alternate E, capo 2; an underivable pair MUST hold the song back (R-131).</statement>
-      <verification>A heading key written D (E) means written in D, alternate key E, capo 2; an underivable pair is a blocking diagnostic that holds the song back (R-131).</verification>
+      <statement>A heading key D (E) MUST mean written D, alternate E, capo 2; an underivable pair MUST hold the song back (R-131). A capo note in a heading field, such as (Capo 4), (G) Capo 5 or Capo 2, MUST NOT become part of the artist, which is the song's identity (R-094).</statement>
+      <verification>A heading key written D (E) means written in D, alternate key E, capo 2; an underivable pair is a blocking diagnostic that holds the song back (R-131). Headings G (Capo 4)<tab>Band, D<tab>(G) Capo 5<tab>Band and G<tab>Capo 2 Band all give the artist Band; the note itself is not stored (the capo number comes only from the key pair or the opening metadata).</verification>
       <evidence kind="code" ref="pipeline/chart_parser.py:443-458 _capo_for_keys"/>
       <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md FR-081"/>
-      <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_parenthesized_heading_key_sets_capo_without_becoming_artist"/>
+      <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_parenthesized_heading_key_sets_capo_without_becoming_artist, test_a_capo_note_in_the_heading_is_not_part_of_the_artist"/>
     </requirement>
     <requirement id="R-088" priority="MUST" origin="code" source="codebase_audit:FR-088">
       <title>Opening metadata</title>
@@ -1349,6 +1351,8 @@
     <entry date="2026-12-18" version="1.10">Owner decision on the first Soul.docx preview: Ooh Child "gets a skip" (its heading key E / G pushed "/ G" into the artist), and songs with no key "get a skip too". Both are now held back like any song that fails parsing (R-131), copied into NeedsFixes.docx until the owner fixes the heading there, with the causes heading_key_missing and heading_artist_does_not_start_like_a_name. The artist test is mine, written to catch Ooh Child without a list of titles: an artist that does not begin with a letter, a digit, a quote or an opening bracket (a capo note such as (Capo 4) is not held back, because Cherry Bomb and Midnight Rider are in the library with one). A song with no artist at all still blocks the batch (R-091), unchanged. Lite.docx and ClassicRock.docx have no song without a key, so their output is unchanged. Requirements: 134 (112 MUST, 22 SHOULD), unchanged.</entry>
     <entry date="2026-12-18" version="1.11">Owner fixed Everyday People in Soul.docx by writing its chords in the parser's inline form, {G}word, and the cleanup step turned the braces back into brackets, so the song still loaded as raw lines. The brace rule of 1.6 now keeps the braces of an inline chord in a line that has words, and still converts any other brace. The artist test of 1.10 also now lets an artist begin with an opening bracket, because Cherry Bomb and Midnight Rider are in the library with a capo note ahead of the artist and would otherwise have been held back. Requirements: 134 (112 MUST, 22 SHOULD), unchanged.</entry>
     <entry date="2026-12-18" version="1.12">The collision check of AltPunk, British and HardRock found two songs with no artist that would have stopped the whole batch (R-091), and the owner asked that a blank artist be held back and that a duplicate song be held back too, with a mark in its heading so that it is clear it is to be deleted. R-131 now holds back a song with no title or no artist, and a copy of a song that another document in the run or the library already holds (the library is read from the database when the pipeline runs, so the copy in the new document is the one held back whatever the order of the documents). A duplicate is copied to NeedsFixes.docx with DELETE DUPLICATE: in front of its title. R-091 and R-094 are unchanged for the loader, which still rejects such songs from a hand-edited songs.json. Requirements: 134 (112 MUST, 22 SHOULD), unchanged.</entry>
+    <entry date="2026-12-18" version="1.13">The preview of AltPunk, British and HardRock held back Cherry Bomb and Midnight Rider as possible renames: the parser put the capo note of their headings into the artist ("(Capo 4) John Mellencamp"), while the owner had corrected the two library songs to the clean artists in the app. R-087 now says a capo note in a heading field is not part of the artist. The note is dropped, not stored: the capo number still comes only from the key pair or the opening metadata. Three artists change in the current documents (Cherry Bomb, Midnight Rider, Baby I Love Your Way). Requirements: 134 (112 MUST, 22 SHOULD), unchanged.</entry>
+    <entry date="2026-12-18" version="1.14">The owner asked for an alphabet on the scroller of the song list, so that the list can be jumped to the title, artist or other value it is sorted on. R-006 (Song sorting, SHOULD) now describes a jump strip beside the list: letters for the Title, Artist, Genre and Vibe sorts, decades for Era and months for Date added; it shows from 20 songs. No new requirement; the 20-song threshold is new and the owner may change it. Requirements: 134 (112 MUST, 22 SHOULD), unchanged.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>
