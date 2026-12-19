@@ -954,3 +954,27 @@ Basis: ACTUAL
 Evidence: the edited file passes a zip test, document.xml is well-formed, only word/document.xml differs from the backup, and a scratch parse of it (host Python, no Docker, Blues left out) gives 1612 songs to load against 1589 before, 30 held back against 53: 23 songs now parse with no warning (Be My Baby Tonight, Blame It On Your Heart, Crazy Little Thing Called Love, Fly By Night, Fool In The Rain, Foolish Heart, Footloose, Help, I Got My Mind Set On You, It Don't Come Easy, Janies Got a Gun, Learn to Fly, Love Train, Misunderstanding, No Woman No Cry, On The Road Again, Rock N Roll Ain't Noise Pollution, Shout it Out Loud, Stagger Lee, Steal My Kisses, True Colors, U + Ur Hand, When I'm 64); no song that already loaded changed, and none newly fails. Not opened in Word, so how the lines look there is unchecked.
 Traces: R-118, R-132, L-078
 Status: open (the remaining 30 songs: 13 for the owner's headings, 9 intro/note lines, 7 indentation, Get Ready; then a real preview)
+
+## L-080 Indentation fixes applied to NeedsFixes.docx
+
+Date: 2026-12-19
+Stage: operate
+Type: CHANGE
+What: The owner made their own fixes (NeedsFixes.docx saved at 00:26) and asked me to handle the indentation faults. I removed the direct paragraph indent (w:ind) from the flagged chord lines of Rio, Good, Liar, Under The Bridge, Pinball Wizard, Be My Lover and Smokin in the Boy's Room, 11 paragraphs in all, the same number per song as in the test of L-078. No lock file existed and the file was unchanged since the dry run; the version before this edit is kept as pipeline/docs/NeedsFixes-before-indent.bak (the version before L-079 is NeedsFixes.bak).
+Why: The owner asked for the indentation issue to be handled.
+Basis: ACTUAL
+Evidence: only word/document.xml differs, the zip test passes and the XML is well-formed. Scratch parses (host Python, no Docker, no database): 1630 songs to load before and 1637 after; the seven songs now parse with no warning, no song that already loaded changed and none newly fails. 5 songs are still held back: Get Ready (mixed font sizes, no tested fix), My Own Worst Enemy (the intro line "Intro: G --- D - C" is unchanged; "Intro: G - D - C" parsed clean in the L-078 test), Beautiful Girls (no key or artist), Wide Open Spaces- G (no key), Something to Talk About (duplicate of the ClassicRock copy in the library). Among the songs new to the library there are no duplicates; Huey "Piano" Smith is spelled with quotes and the library has Huey Piano Smith, and The Pogues / Pogues is still a pair. Not opened in Word.
+Traces: R-118, R-132, L-078, L-079
+Status: open (a real preview needs the owner's yes; about 398 inserts expected)
+
+## L-081 Scratch parse after the owner's last fixes: one song held back
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: The owner made further fixes (NeedsFixes.docx saved at 01:13). A scratch parse (host Python, no Docker, no database, nothing written under pipeline/docs) gives 1641 songs to load and 1 held back: Beautiful Girls, which has no artist and no key. Get Ready, My Own Worst Enemy and Wide Open Spaces now load from NeedsFixes.docx, and Something to Talk About loads again from ClassicRock.docx, where the library has it. No other song changed, and there are no duplicate title and artist pairs. Huey "Piano" Smith is still spelled with quotes (the library has Huey Piano Smith).
+Why: The owner asked for their fixes to be checked.
+Basis: ACTUAL
+Evidence: collide.py on scratch copies: 1637 to load before, 1641 after; 402 more songs than the 1239 in the library, so about 402 inserts are expected in a real preview. The library was taken from the per-document JSON of the last preview, not queried.
+Traces: R-118, R-131, R-133, L-080
+Status: open (the real preview needs the owner's yes)
