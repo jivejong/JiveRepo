@@ -63,6 +63,26 @@ def _unusual_spaces(text: str, is_heading: bool) -> list[Edit]:
             if c != " " and unicodedata.category(c) == "Zs"]
 
 
+_BRACE_CHORD = re.compile(r"\{([^{}\s]+)\}")
+_TWO_LETTERS = re.compile(r"[A-Za-z]{2}")
+
+
+def _braces_to_brackets(text: str, is_heading: bool) -> list[Edit]:
+    """Curly braces become square brackets, except the braces of an inline chord.
+
+    {G}word is the parser's inline chord notation, so in a line that has words of
+    its own a brace holding a chord is kept. A line with no words is a row of
+    chords, which the bracket rules below tidy, so its braces still change.
+    """
+    keep: set[int] = set()
+    if not is_heading and _TWO_LETTERS.search(_BRACE_CHORD.sub("", text)):
+        for match in _BRACE_CHORD.finditer(text):
+            if cp.is_chord_token(match.group(1)):
+                keep.update((match.start(), match.end() - 1))
+    return [Edit(i, i + 1, "[" if c == "{" else "]")
+            for i, c in enumerate(text) if c in "{}" and i not in keep]
+
+
 _HEADING_SEPARATOR = re.compile(r" ([-" + chr(0x2014) + r"])\s")
 _HEADING_KEY_FIELD = re.compile(
     r"[A-G][#b]?(?:m|min|maj|sus|dim|aug|add)?\d*(?:\s*\([A-G][#b]?m?\))?")
@@ -121,8 +141,8 @@ EN_DASH = chr(0x2013)
 ELLIPSIS = chr(0x2026)
 
 RULES: list[Rule] = [
-    Rule("braces_to_brackets", "Curly braces become square brackets",
-         _replace_chars({"{": "[", "}": "]"})),
+    Rule("braces_to_brackets", "Curly braces become square brackets, except the braces of an inline chord such as {G}word",
+         _braces_to_brackets),
     Rule("curly_apostrophes", "Curly apostrophes (and the acute accent used as one) become a straight apostrophe",
          _replace_chars({LEFT_QUOTE: "'", RIGHT_QUOTE: "'", ACUTE: "'"})),
     Rule("chord_only_brackets", "A line made only of bracketed chords loses the brackets",

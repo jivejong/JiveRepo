@@ -108,7 +108,7 @@ def _identity(title, artist) -> tuple[str, str]:
     return match_key(title or ""), match_key(artist or "")
 
 
-_ARTIST_STARTS = "'\"" + chr(0x201C) + chr(0x2018)   # a name may open with a quote
+_ARTIST_STARTS = "'\"(" + chr(0x201C) + chr(0x2018)   # a name may open with a quote, or a capo note in brackets
 
 
 def _heading_problems(item: dict) -> list[str]:

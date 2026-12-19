@@ -88,7 +88,7 @@ def test_cleaning_changes_only_those_characters_and_a_second_pass_changes_nothin
     target = tmp_path / "out.docx"
     again = tmp_path / "again.docx"
     paragraph = ('<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs></w:pPr>'
-                 '<w:r><w:t>Tom &amp; Jerry\u2019s</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>{G}</w:t></w:r></w:p>')
+                 '<w:r><w:t>Tom &amp; Jerry\u2019s</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t>{x2}</w:t></w:r></w:p>')
     _write(source, paragraph)
     before = source.read_bytes()
 
@@ -96,7 +96,7 @@ def test_cleaning_changes_only_those_characters_and_a_second_pass_changes_nothin
 
     assert source.read_bytes() == before
     expected = needs_xml(source).decode("utf-8").replace("\u2019", "'")
-    assert needs_xml(target).decode("utf-8") == expected.replace("{G}", "[G]")
+    assert needs_xml(target).decode("utf-8") == expected.replace("{x2}", "[x2]")
     assert counts["curly_apostrophes"] == 1 and counts["braces_to_brackets"] == 2
     assert sum(cleanup.clean_package(target, again).values()) == 0
     assert needs_xml(again) == needs_xml(target)
@@ -256,4 +256,30 @@ def test_cleaning_gives_a_hyphen_heading_its_key(tmp_path: Path) -> None:
     assert code == 0 and report["cleanup"]["alpha.docx"]["heading_dash"] == 1
     assert (song["title"], song["performance_key"], song["alt_key"], song["artist"]) == (
         "Hyphen Song", "D", "E", "Fine Artist")
+
+
+# R-134
+def test_the_braces_of_an_inline_chord_in_a_lyric_line_are_kept(tmp_path: Path) -> None:
+    texts, counts, _ = _clean(tmp_path, _split("{G}Invented words {C}here {x2}"), _split("{G} {C}"),
+                              _split("{Am}{G}"), _split("Plain {Verse} words"))
+    assert texts == ["{G}Invented words {C}here [x2]", "G C", "[Am][G]", "Plain [Verse] words"]
+    assert counts["braces_to_brackets"] == 12
+
+
+# R-134 R-131
+def test_a_song_written_with_inline_chord_braces_loads_with_its_chords(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    song = [_heading("Brace Song \u2013 G", None, "Fine Artist"), _paragraph("{G}Invented words {C}here"),
+            _paragraph("{G}More invented {D}words")]
+    _write(docs / "alpha.docx", *song)
+
+    code = batch_parse.run(str(docs), str(out), per_doc=False, strict=False)
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    [loaded] = json.loads((out / "songs.json").read_text(encoding="utf-8"))
+    lines = [line for section in loaded["chart_content"]["sections"] for line in section["lines"]]
+    assert code == 0 and report["held_back_songs"] == []
+    assert [len(line["chords"]) for line in lines if line["type"] == "lyric"] == [2, 2]
+    assert report["cleanup"]["alpha.docx"]["braces_to_brackets"] == 0
 

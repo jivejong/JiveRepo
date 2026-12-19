@@ -738,3 +738,63 @@ Basis: ACTUAL
 Evidence: scratch-copy parses on the host with a throwaway rule; songs.json section labels across the three documents.
 Traces: R-134, R-131, L-054
 Status: open (owner decision: fix the Everyday People lines by hand, add a cleanup rule for it, or leave the songs as raw lines)
+
+## L-062 Inline chord braces survive the cleanup; Everyday People loads with its chords (SPEC 1.11)
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: The braces_to_brackets rule (SPEC 1.6) now keeps a brace that holds a chord, as in {G}word, in a paragraph that has words of its own, and still converts every other brace, including a row of braced chords (which the bracket rule then tidies). Separately, the artist test added in 1.10 (L-060) now accepts an artist that begins with an opening bracket. SPEC R-134 and R-131, and the README, were updated; SPEC is 1.11.
+Why: The owner rewrote Everyday People's chords as {G}word after L-061, and the cleanup turned them back into [G]word (245 braces converted instead of 44), so the song stayed 35 raw lines. My earlier advice to fix it by hand with braces was wrong while that rule stood. This closes the question L-061 left open (the owner had already chosen to write the chords with braces). The artist change is a regression fix: the first version of the test would have held back Cherry Bomb and Midnight Rider, which are already in the library with a capo note in the artist.
+Basis: ACTUAL
+Evidence: pytest 215 passed on a scratch database, dropped and verified absent (212 plus 3 new). Mutation: making the brace rule keep nothing failed test_the_braces_of_an_inline_chord_in_a_lyric_line_are_kept and test_a_song_written_with_inline_chord_braces_loads_with_its_chords; cleanup.py restored and hash-checked. Host run on scratch copies against the songs.json of the last real preview: the only song that changed is Everyday People (35 raw lines to 34 lyric lines with 99 chords), the 10 songs held back by L-060 are gone from the load, nothing else changed, and Cherry Bomb and Midnight Rider still load. Lite.docx's one brace pair is not a change in any song. Not run: a Docker preview with this code.
+Traces: R-134, R-131, L-054, L-060, L-061
+Status: active
+
+## L-063 Pop.docx headings normalised to match the other documents
+
+Date: 2026-12-18
+Stage: build
+Type: CHANGE
+What: At the owner's request I edited the headings of pipeline/docs/Pop.docx (the owner's original is kept as pipeline/docs/Pop.bak; only word/document.xml differs). 110 headings lost their trailing BPM field. 11 odd headings were rewritten to the form Title - Key [(Alt)], tab, Artist, optional tab and original key (en dash): Get Outta My Dreams, Lips are Moving, St Elmo's Fire, Who Knew, Man In The Mirror, Mmmbop, Moves Like Jagger (Am(Bm) became Am (Bm)), Poker Face, Roar (artist and key were swapped), and two with the artist in the title field. The original key stays as the third field, as in ClassicRock and Soul. Tabs are untouched elsewhere because the tab runs line the columns up on the page.
+Why: L-057 found that the BPM field made the parser read the original key and BPM into the artist. After the edit no Pop artist carries a key or number.
+Basis: ACTUAL
+Evidence: scratch-copy parse on the host of Lite, ClassicRock, Soul and the edited Pop together: Pop 205 songs, 196 to load, 9 held back (was 12), no blocking collision, no artist with a key or BPM in it, 110 plain BPM removals plus 11 rewrites (121 of 215 Heading1 paragraphs changed; the other 11 are blank).
+Traces: R-134, R-131, L-057
+Status: open (two guesses and one song need the owner: Soul Sister was Title - Train (E) and Take on Me was Title - Reel Big Fish (G), both read as artist plus key; You Make My Dreams Come True keeps its (G) Capo 4 key field and is held back; the possible duplicates Hey Soul Sister / Soul Sister and Baby One More Time / Hit Me Baby One More Time; the artist typos Sabrina Carpetner and Clean Bandits)
+
+## L-064 Real preview of Lite, ClassicRock, Soul and Pop: blocked by three Pop duplicates
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: Ran scripts/import-documents.sh without --apply on the four documents. The dry run reports blocked: Pop's Born to Run (ClassicRock has it), I'm The Only One (ClassicRock) and I'm Yours (Lite) are cross_source_input_collision, so R-094 stops the whole batch. Nothing was written to the library. NeedsFixes.docx now holds 26 songs (7 earlier Soul songs, 10 more Soul songs from the new hold-back rules, 9 Pop songs).
+Why: The owner approved the preview after the Pop heading fix (L-063).
+Basis: ACTUAL
+Evidence: 376 proposed inserts, 42 updates, 344 unchanged, 1 conflict kept as the library has it, 0 blocking identity collisions, 3 parser/validation failures (the three collisions). Same 42 updates and 387 unresolved categories as the Soul-only preview (L-059 to L-062). Everyday People was not in the update list.
+Traces: R-094, R-131, R-132, L-063
+Status: open (owner decision: remove the three songs from Pop, or from the other document; then preview again)
+
+## L-065 Second real preview of the four documents: clean
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: After the owner removed Born to Run, I'm The Only One, I'm Yours and Baby One More Time from Pop.docx and corrected the Manchild artist (Carpetner to Carpenter), scripts/import-documents.sh ran again without --apply. The dry run is a normal preview. Nothing was written to the library.
+Why: Follow-up to L-064.
+Basis: ACTUAL
+Evidence: 789 songs parsed, 763 to load, 26 held back and all 26 already in NeedsFixes.docx. 376 proposed inserts, 42 updates, 344 unchanged, 1 conflict kept as the library has it, 0 renames held, 0 missing, 0 blocking collisions, 0 parser/validation failures, 387 unresolved categories (the existing songs, as in L-059). Pop loads 192 songs.
+Traces: R-094, R-131, L-063, L-064
+Status: closed
+
+## L-066 Applied: Pop and Soul loaded with ClassicRock and Lite (R-118 four-document case)
+
+Date: 2026-12-18
+Stage: operate
+Type: CHANGE
+What: Ran scripts/import-documents.sh --apply with the owner's approval (tablets synced, Gemini enrichment approved). It backed up the database to backups/chords-20261218-135752.dump, loaded the batch (LOAD committed) and enriched the changed songs. The library now holds 763 songs: ClassicRock 262, Lite 125, Pop 192, Soul 184. The 26 held-back songs (Pop 9, Soul 17) stay in pipeline/docs/NeedsFixes.docx and load on a later import once they parse.
+Why: The preview in L-065 was clean and the owner said yes to the apply.
+Basis: ACTUAL
+Evidence: 376 inserts and 42 updates, as previewed. Enrichment: 378 songs changed (the 376 inserts plus Rock This Town and Stray Cat Strut), 385 already complete, 378 Gemini calls of 1000, 11 songs with genres left empty because Gemini gave no usable labels (report parsed_out/enrichment-report-20261218-190418.txt). Read-only queries on chords: 763 songs, none without a performance key, no artist carrying a key or BPM, Everyday People G / original C / 105 BPM / 1968, Manchild by Sabrina Carpenter.
+Traces: R-118, R-094, R-131, L-051, L-063 to L-065
+Status: open (11 songs have no genres; the owner's hand-check of ClassicRock, Soul and Pop charts is not done; NeedsFixes songs wait for hand fixes)

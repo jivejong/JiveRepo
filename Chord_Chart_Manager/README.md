@@ -443,7 +443,10 @@ under `parsed_out/cleaned`, and the copy is what gets parsed. Your document is
 never changed. The rules live in one list in `pipeline/cleanup.py` and grow as
 edge cases turn up:
 
-- curly braces `{ }` become square brackets `[ ]`;
+- curly braces `{ }` become square brackets `[ ]`, except the braces of an
+  inline chord in a line that has words, as in `{G}word {C}more`, which is how
+  inline chords are written (a line starting `[G]word` is read as a section
+  label, not a chord);
 - curly apostrophes, and the acute accent `´` used as one, become a straight `'`;
 - a line made only of bracketed chords, such as `[G] [D] [C] x2`, loses its
   brackets. A chord in brackets inside a lyric line, a lone `[G]`, and a line
@@ -471,7 +474,7 @@ in the library whose text a rule changes shows up as an update.
 parser cannot read (an unresolved Word tab layout, an unresolved plain-text
 body or ordered chord token, an opening-metadata conflict, a chart that does
 not reparse exactly, a heading with no key, or a heading whose artist starts
-with something other than a letter, a digit or a quote) is left out of `songs.json`, and every other song in the
+with something other than a letter, a digit, a quote or an opening bracket) is left out of `songs.json`, and every other song in the
 folder loads as usual. On every preview, `batch_parse.py`:
 
 - copies each newly held-back song, byte for byte, from its document into

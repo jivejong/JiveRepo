@@ -317,3 +317,15 @@ def test_a_song_with_no_key_or_a_faulty_artist_is_held_back_until_it_is_fixed(tm
     assert sorted(s.title for s in chart_parser.parse_docx(str(docs / "NeedsFixes.docx"))) == [
         "Keyless Song", "Odd Artist"]
     assert not any(s["title"] in held for s in songs)
+
+
+# R-131
+def test_an_artist_that_starts_with_a_capo_note_in_brackets_is_not_held_back(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _good("Capo Song", "(Capo 4) Fine Artist"))
+
+    code, report, songs = _run(docs, out)
+
+    assert code == 0 and report["held_back_songs"] == []
+    assert [(s["title"], s["artist"]) for s in songs] == [("Capo Song", "(Capo 4) Fine Artist")]
