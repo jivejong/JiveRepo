@@ -1254,3 +1254,15 @@ Basis: ACTUAL
 Evidence: preview and apply each 0 inserts, 20 updates, 2053 unchanged, 1 conflict kept (Fast Car), 0 held, 0 missing, 0 blocking; backup backups/chords-20261219-154529.dump; LOAD committed; enrichment 2074 in scope, 27 changed, 38 not fully enriched, 64 of 1000 Gemini calls.
 Traces: R-118, R-094, L-101 to L-103
 Status: open (the owner's hand-check)
+
+## L-105 Songs can be changed without touch in a desktop browser
+
+Date: 2026-12-19
+Stage: test
+Type: BUG
+What: The owner found that a desktop browser has no way to move to the next or previous song: the app listened for touch swipes only, and the neighbor titles at the bottom of a chart were plain text. The titles are now buttons, and the right and left arrow keys move to the next and previous song. The keys are ignored with a modifier held, on key repeat, in text fields and on a chart row that scrolls sideways. R-040 and README.md say so; no requirement was added. The running app has the change only after its image is rebuilt.
+Why: A chart could be left only through the song list.
+Basis: ACTUAL
+Evidence: npm test 141 passed; npm run test:t11 passed with 51 browser tests, including a new one for the keys and both titles; ccm_test dropped and the live /api/stats counts unchanged (2074 songs).
+Traces: R-040, R-029
+Status: open (rebuild of the running app; the owner's check on the desktop)
