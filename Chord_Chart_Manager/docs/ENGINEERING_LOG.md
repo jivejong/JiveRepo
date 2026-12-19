@@ -1194,3 +1194,63 @@ Basis: ACTUAL
 Evidence: backup backups/chords-20261219-142052.dump; transaction committed with its own checks; afterwards 2075 songs, 689 artists with songs, none starting with The, Smokestack Lightning twice (Howlin Wolf from DeadSet, Howling Wolf from Blues).
 Traces: R-118, R-094, R-128, L-092, L-098
 Status: open (document headings; Smokestack Lightning; hand-check of every loaded chart)
+
+## L-100 Smokestack Lightning: the Blues copy kept, the DeadSet copy removed
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: On the owner's decision the DeadSet copy of Smokestack Lightning was removed from the library and from pipeline/docs/DeadSet.docx, and the Blues copy took the spelling Howlin Wolf in the library and in its Blues.docx heading; the Howling Wolf artist row, now empty, was deleted. The Blues chart has lyrics only, in the document as in the library; the removed DeadSet chart began with Em G and is kept in the backups. The documents before the edit are DeadSet-before-smokestack.bak and Blues-before-smokestack.bak beside them.
+Why: One copy of the song, without two documents sharing a title and artist.
+Basis: ACTUAL
+Evidence: backup backups/chords-20261219-143801.dump; transaction committed with its own checks; 2074 songs; the host parser finds the song in Blues.docx only.
+Traces: R-118, R-094, L-099
+Status: open (the other document headings of L-099; hand-check of every loaded chart)
+
+## L-101 Hand-check finding: E7s4 in 1999 stops its lines transposing
+
+Date: 2026-12-19
+Stage: test
+Type: BUG
+What: During the hand-check the owner found that 1999 writes E7s4 for E7sus4. The app does not read E7s4 as a chord, and a chord line holding it is left unchanged by a transpose, with no warning. The 28 occurrences in pipeline/docs/Pop.docx were changed to E7sus4, keeping the column positions (the file before the edit is Pop-before-1999.bak beside it). The library still has the old chart until an import. A search of the library with the app's own rule found 297 songs with at least one chord line that a transpose does not fully move; the causes include other short spellings (As4, G7+, Cad9, EmMaj7), words mixed into chord lines and box-drawing bar characters. The list is in pipeline/parsed_out/chord-spellings.txt (not in Git).
+Why: Records a chart fault found by the hand-check and how far it may reach.
+Basis: ACTUAL
+Evidence: app/server/chartParser.js transposeDecoratedRawLines; a test line with E7s4 came back unchanged and the same line with E7sus4 was transposed; a local parse of the edited Pop.docx reads the 1999 verse chords with no warnings.
+Traces: R-118, L-100
+Status: open (import of the 1999 change; the other songs in the list)
+
+## L-102 Short chord spellings written out in the documents
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: At the owner's request, 95 short chord spellings that neither the app nor the parser reads were written out in 11 documents (word/document.xml only, chord lines and bracketed chords): s4 and s2 as sus4 and sus2, ad9 as add9, ma7 as maj7, a trailing + as aug, 7+ as 7#5, mMaj7 as mmaj7, 7-9 as 7b9, and +5 and +9 after a 7 or 9 as #5 and #9, and F+9 as Faug9 (the owner's reading). This is apart from the 28 E7s4 of 1999 (L-101). The files before the edit are the -before-spellings.bak files beside them. A local parse before and after shows the same 2074 songs, none held back, 17 charts changed, and only spelling and newly readable chord lines differing. Forms left for the owner: C+4+9, F+/AG+ (two chords run together) and the other causes listed in L-101. The library keeps the old charts until an import.
+Why: Those lines did not transpose.
+Basis: ACTUAL
+Evidence: parse comparison on copies before the write and again after it; 0 songs lost or held; changed songs include none whose artist was renamed in L-099.
+Traces: R-118, L-099, L-101
+Status: open (import; the owner's hand-check)
+
+## L-103 Document headings match the renamed artists
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: At the owner's request the artist field of 104 song headings in 16 documents was changed to the names of L-099 (word/document.xml only; the files before the edit are the -before-headings.bak files beside them). One of them, He's Gone in DeadSet.docx, had its artist typed twice, which is why the library had Grateful Dead Grateful Dead; the second copy was removed. Two records of NeedsFixes.origins.json took the new artist key, so their songs stay skipped in their own documents (the file before is NeedsFixes.origins-before-headings.bak). A local check with the loader's identity of title, artist and document then matched every library song to a heading.
+Why: With the old headings an import would hold these songs as possible renames and skip their chart changes.
+Basis: ACTUAL
+Evidence: host parse against the library as read from the database: 2074 library songs, 2074 parsed, 0 held back, 95 skipped, 0 unmatched on either side.
+Traces: R-118, R-094, L-099
+Status: open (import of the chart changes of L-101 and L-102; the owner's hand-check)
+
+## L-104 Applied: the chart spelling fixes
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply and then with --apply, each with the owner's approval and the tablet at 0 pending. 20 charts were updated (1999 and those of L-102), no song was added and none was held as a rename, so the headings of L-103 match the library. Gemini enrichment followed. The library holds 2074 songs; no chart has E7s4 and no artist name starts with The.
+Why: Puts the hand-check fixes in the library.
+Basis: ACTUAL
+Evidence: preview and apply each 0 inserts, 20 updates, 2053 unchanged, 1 conflict kept (Fast Car), 0 held, 0 missing, 0 blocking; backup backups/chords-20261219-154529.dump; LOAD committed; enrichment 2074 in scope, 27 changed, 38 not fully enriched, 64 of 1000 Gemini calls.
+Traces: R-118, R-094, L-101 to L-103
+Status: open (the owner's hand-check)
