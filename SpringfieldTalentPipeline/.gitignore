@@ -20,6 +20,7 @@ src/main/resources/application-local.properties
 .idea/
 *.iml
 .vscode/
+bin/
 
 # OS
 .DS_Store
