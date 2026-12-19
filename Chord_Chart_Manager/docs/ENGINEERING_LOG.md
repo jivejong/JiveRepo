@@ -1050,3 +1050,39 @@ Basis: ACTUAL
 Evidence: run() returned 0; 16 documents, 0 failed; 1862 to load, 11 held back, 94 skipped in their own documents. New songs to load: Blues 92, Jazz 21, Metal 60, Oldies 47.
 Traces: R-118, R-131, R-132, L-075, L-086
 Status: open (owner's fixes; preview not run)
+
+## L-088 Owner's fixes to the next batch, and two indents removed from Metal.docx
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: The owner fixed the problems of L-087 in the documents and asked for the indentation to be done for them. The first-line indent was removed from the two chord lines near the end of Rime of the Ancient Mariner in pipeline/docs/Metal.docx (word/document.xml only; the file before the edit is Metal-before-indent.bak beside it). A second local parse then held back only Mack the Knife and Zoot Suit Riot, whose headings still have no artist. Mony Mony still has lines that start with a bracketed chord.
+Why: The parser cannot place chords in an indented tab-aligned line.
+Basis: ACTUAL
+Evidence: run() returned 0; 1869 to load, 2 held back; new songs to load Blues 94, Jazz 22, Metal 63, Oldies 48; no artist spelling or odd-artist findings.
+Traces: R-118, R-132, L-087
+Status: open (two Jazz artists and Mony Mony; preview not run)
+
+## L-089 Mony Mony held after the braces change
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: The owner added the two Jazz artists and changed Mony Mony to inline chords. The local parse now holds back only Mony Mony. The advice of L-087 to use braces did not say that a chord with no word after it cannot take them: the trailing chord groups written with braces do not read back the same, and a line holding one chord alone is still read as a section label. Square brackets on the trailing groups, and the lone chord written plain, were the forms to use.
+Why: Records the cause and corrects the advice.
+Basis: ACTUAL
+Evidence: run() returned 0; 1870 to load, 1 held back; new songs to load Blues 94, Jazz 24, Metal 63, Oldies 47. A scratch copy with square brackets on the trailing groups and the lone chord plain parsed Mony Mony with no warnings and no section named after a chord.
+Traces: R-118, R-132, L-087, L-088
+Status: open (Mony Mony; preview not run)
+
+## L-090 Mony Mony fixed in Oldies.docx; the local parse holds nothing back
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: At the owner's request, seven paragraphs of Mony Mony in pipeline/docs/Oldies.docx were changed (word/document.xml only; the file before the edit is Oldies-before-braces.bak beside it): the six trailing chord groups from braces to square brackets, and the lone chord written plain. The local parse of Blues, Jazz, Metal and Oldies now holds nothing back.
+Why: The form tested in L-089.
+Basis: ACTUAL
+Evidence: run() returned 0; 1871 to load, 0 held back; new songs to load Blues 94, Jazz 24, Metal 63, Oldies 48; no section named after a chord and no artist findings in the four documents.
+Traces: R-118, R-132, L-089
+Status: open (Docker preview not run)
