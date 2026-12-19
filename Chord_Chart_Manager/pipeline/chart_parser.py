@@ -442,6 +442,10 @@ _KEY_TOKEN_RE = re.compile(r"^[A-G][#b]?(m|min|maj|sus|dim|aug|add)?\d*$")
 # Parenthesized sounding key with capo, e.g. written D and sounding (E).
 _ALTKEY_RE = re.compile(r"\(([A-G][#b]?m?)\)")
 _SIMPLE_KEY_RE = re.compile(r"^([A-G])([#b]?)(m?)$")
+# A capo note written in the heading: "(Capo 4)", "(G) Capo 5" or "Capo 2". It is not part
+# of the artist, which is the song's identity (R-094).
+_CAPO_NOTE_RE = re.compile(
+    r"^(?:\(\s*capo\s*\d+\s*\)|\(?[A-G][#b]?m?\)?\s*capo\s*\d+|capo\s*\d+)\s*", re.IGNORECASE)
 _KEY_PITCH = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 
@@ -518,7 +522,8 @@ def parse_title(p: Paragraph) -> TitleInfo:
                 fields.insert(1, leftover)
 
     # Remaining fields (after the first) are artist and/or original key.
-    rest = fields[1:]
+    rest = [stripped for stripped in (_CAPO_NOTE_RE.sub("", f, count=1).strip() for f in fields[1:])
+            if stripped]
     # A trailing lone key-like token = original key.
     if rest and _KEY_TOKEN_RE.match(rest[-1]) and len(rest) >= 2:
         orig_key = rest[-1]

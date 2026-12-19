@@ -1983,3 +1983,27 @@ def test_missing_or_generated_chart_source_is_rejected(chart_source, problem) ->
             "chart_content": legacy_chart, "parser_diagnostics_version": 1,
             "warnings": [],
         }])
+
+
+# R-094
+def test_a_capo_note_in_the_heading_is_not_part_of_the_artist(tmp_path: Path) -> None:
+    document = tmp_path / "capo-note-heading.docx"
+    _write_docx(document, [
+        _heading("Example One \u2013 G (Capo 4)", None, None, "Example Band"),
+        _paragraph("[Verse] G C"),
+        _heading("Example Two \u2013 D", None, "(G) Capo 5", None, "Second Band"),
+        _paragraph("[Verse] D G"),
+        _heading("Example Three \u2013 G", None, "Capo 2 Third Band"),
+        _paragraph("[Verse] G D"),
+        _heading("Example Four \u2013 G (Capo 3)", None, "Fourth Band", None, "Bb"),
+        _paragraph("[Verse] G C"),
+    ])
+
+    songs = chart_parser.parse_docx(str(document))
+
+    assert [(song.title, song.artist, song.performance_key, song.original_key) for song in songs] == [
+        ("Example One", "Example Band", "G", None),
+        ("Example Two", "Second Band", "D", None),
+        ("Example Three", "Third Band", "G", None),
+        ("Example Four", "Fourth Band", "G", "Bb"),
+    ]

@@ -328,7 +328,8 @@ def test_an_artist_that_starts_with_a_capo_note_in_brackets_is_not_held_back(tmp
     code, report, songs = _run(docs, out)
 
     assert code == 0 and report["held_back_songs"] == []
-    assert [(s["title"], s["artist"]) for s in songs] == [("Capo Song", "(Capo 4) Fine Artist")]
+    # the capo note is dropped from the artist, which is the song's identity (R-094)
+    assert [(s["title"], s["artist"]) for s in songs] == [("Capo Song", "Fine Artist")]
 
 
 # R-131 R-132
