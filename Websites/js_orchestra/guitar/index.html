@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Virtual Vanilla Axe — Virtual Guitar Synth</title>
+  <style>
+    :root {
+      --bg-studio: #0e0c0b;
+      --walnut-dark: #2a1810;
+      --walnut-mid: #43271a;
+      --aluminum-bg: #1e2022;
+      --aluminum-light: #2b2e33;
+      --aluminum-border: #3d4249;
+      --brass: #d4a84f;
+      --brass-bright: #f0ca72;
+      --brass-dark: #8c6a23;
+      --tube-off: #3a1f16;
+      --tube-on: #ff6b2b;
+      --tube-glow: rgba(255, 107, 43, 0.7);
+      --text-main: #f3ece2;
+      --text-muted: #9e9386;
+      --accent-green: #4ade80;
+      --accent-cyan: #38bdf8;
+      --accent-red: #f87171;
+      --rosewood-dark: #1f120d;
+      --rosewood-mid: #321d14;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top center, #1d1613 0%, #0d0b0a 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .chassis {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      gap: 10px;
+    }
+
+    /* Wood + Anodized Aluminum Panel Styling */
+    .panel {
+      background: linear-gradient(180deg, var(--aluminum-light) 0%, var(--aluminum-bg) 100%);
+      border: 1px solid var(--aluminum-border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      position: relative;
+    }
+
+    .wood-trim {
+      border-left: 6px solid var(--walnut-mid);
+      border-right: 6px solid var(--walnut-mid);
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 10px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .power-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #141517;
+      border: 1.5px solid var(--brass-dark);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .power-btn:hover {
+      border-color: var(--brass-bright);
+      transform: translateY(-1px);
+    }
+
+    .power-btn.on {
+      background: #231610;
+      border-color: var(--tube-on);
+      box-shadow: 0 0 14px rgba(255, 107, 43, 0.3);
+    }
+
+    .tube-led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--tube-off);
+      border: 1px solid #000;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2);
+      transition: all 0.2s ease;
+    }
+
+    .power-btn.on .tube-led {
+      background: radial-gradient(circle at 35% 35%, #fff2c6 0%, var(--tube-on) 55%, #b52b00 100%);
+      box-shadow: 0 0 10px var(--tube-glow), 0 0 20px rgba(255, 107, 43, 0.45);
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.32);
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .ctrl-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    select {
+      background: #131517;
+      color: var(--brass-bright);
+      border: 1px solid var(--aluminum-border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--brass);
+    }
+
+    .toggle-pill {
+      background: #131517;
+      color: var(--text-muted);
+      border: 1px solid var(--aluminum-border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-pill.active {
+      background: linear-gradient(180deg, var(--brass) 0%, var(--brass-dark) 100%);
+      color: #160f09;
+      border-color: var(--brass-bright);
+    }
+
+    /* MIDDLE: CHORD MATRIX + READOUT */
+    .harmonic-panel {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chord-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .active-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .active-chord-name {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--brass-bright);
+      letter-spacing: 0.02em;
+      min-width: 90px;
+    }
+
+    .fret-readout {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 168, 79, 0.25);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.85rem;
+    }
+
+    .fret-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 24px;
+    }
+
+    .fret-str {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+    }
+
+    .fret-num {
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .fret-num.muted {
+      color: var(--accent-red);
+      opacity: 0.8;
+    }
+
+    .quick-strum-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .strum-btn {
+      background: linear-gradient(180deg, #33271e 0%, #221811 100%);
+      border: 1px solid var(--brass-dark);
+      color: var(--brass-bright);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .strum-btn:hover {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #473324 0%, #2b1e15 100%);
+    }
+
+    .strum-btn:active {
+      transform: scale(0.96);
+    }
+
+    .chord-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .chord-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .chord-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 6px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #272a2f 0%, #17191c 100%);
+      border: 1.5px solid #3a3f47;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.12s ease;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .chord-btn:hover {
+      border-color: var(--brass);
+      transform: translateY(-1px);
+    }
+
+    .chord-btn.active {
+      background: linear-gradient(180deg, #52381c 0%, #31200f 100%);
+      border-color: var(--brass-bright);
+      box-shadow: 0 0 14px rgba(240, 202, 114, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .chord-btn.mod-btn {
+      background: linear-gradient(180deg, #1f2b33 0%, #131b21 100%);
+      border-color: #2f4b5c;
+    }
+
+    .chord-btn.mod-btn.active {
+      background: linear-gradient(180deg, #175c78 0%, #0d3a4d 100%);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+    }
+
+    .key-badge {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.45);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .chord-btn.active .key-badge {
+      color: var(--brass-bright);
+    }
+
+    .roman {
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      font-weight: 700;
+    }
+
+    .chord-btn.active .roman {
+      color: #f5d896;
+    }
+
+    .chord-label {
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .mod-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .chord-btn.mod-btn.active .mod-label {
+      color: #e0f2fe;
+    }
+
+    /* MAIN STAGE: CANVAS STRUMPLATE */
+    .stage-panel {
+      flex: 1;
+      min-height: 290px;
+      padding: 8px;
+      background: linear-gradient(180deg, #2d1b12 0%, #1b0f09 100%);
+      border: 2px solid var(--brass-dark);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 2px 12px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 260px;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    canvas#fretboard {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 0.68rem;
+      letter-spacing: 0.05em;
+      color: rgba(243, 236, 226, 0.6);
+      background: rgba(0, 0, 0, 0.45);
+      padding: 3px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* BOTTOM BAR: PERFORMANCE CONTROLS */
+    .bottom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 10px 16px;
+    }
+
+    .perf-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      border: 1.5px solid var(--aluminum-border);
+      background: #141619;
+      color: var(--text-main);
+      transition: all 0.12s ease;
+    }
+
+    .action-btn.mute.active {
+      background: #422b10;
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+      box-shadow: 0 0 12px rgba(240, 202, 114, 0.35);
+    }
+
+    .action-btn.kill {
+      border-color: #7f2929;
+      color: #fca5a5;
+    }
+
+    .action-btn.kill:hover, .action-btn.kill:active {
+      background: #5c1919;
+      border-color: var(--accent-red);
+      color: #fff;
+    }
+
+    .sliders {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .slider-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .slider-item input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 90px;
+      height: 6px;
+      background: #101214;
+      border-radius: 999px;
+      border: 1px solid #3c4047;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-item input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass-dark) 100%);
+      border: 1px solid #000;
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #111315;
+      border: 1px solid #393d44;
+      color: #d6ccc0;
+      font-family: monospace;
+      font-size: 0.68rem;
+      margin-right: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="chassis">
+    <!-- TOP BAR -->
+    <header class="panel wood-trim top-bar">
+      <div class="brand">
+        <button id="powerBtn" class="power-btn" aria-label="Power On Synth Engine">
+          <span class="tube-led"></span>
+          <span id="powerText">POWER ON</span>
+        </button>
+        <div>
+          <h1 class="brand-title">Virtual Vanilla Axe</h1>
+          <div class="brand-sub">Physical-Modeling String Synthesizer</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Key</span>
+          <select id="keySelect" aria-label="Select Musical Key"></select>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">Slot 7</span>
+          <button id="slot7Toggle" class="toggle-pill" title="Toggle between Diatonic vii° and Borrowed bVII Maj7">
+            vii° (Dim)
+          </button>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">Rig</span>
+          <select id="rigSelect" aria-label="Select Guitar Rig Preset">
+            <option value="nylon">Nylon Classical</option>
+            <option value="steel" selected>Steel Acoustic</option>
+            <option value="strat">Clean Strat</option>
+            <option value="overdrive">Tube Overdrive</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- MIDDLE: HARMONIC CHORD MATRIX -->
+    <section class="panel harmonic-panel">
+      <div class="chord-header">
+        <div class="active-readout">
+          <span id="activeChordName" class="active-chord-name">G</span>
+          <div id="fretReadout" class="fret-readout" aria-label="Active chord fret positions"></div>
+        </div>
+        <div class="quick-strum-btns">
+          <button id="downstrumBtn" class="strum-btn">▼ DOWNSTRUM</button>
+          <button id="upstrumBtn" class="strum-btn">▲ UPSTRUM</button>
+        </div>
+      </div>
+
+      <div id="chordGrid" class="chord-grid"></div>
+    </section>
+
+    <!-- MAIN STAGE: 6-STRING CANVAS STRUMPLATE -->
+    <main class="stage-panel">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="fretboard"></canvas>
+        <div class="stage-hint">Drag across strings or two-finger scroll to strum • Keys H J K L ; ' to fingerpick</div>
+      </div>
+    </main>
+
+    <!-- BOTTOM BAR: PERFORMANCE CONTROLS -->
+    <footer class="panel wood-trim bottom-bar">
+      <div class="perf-actions">
+        <button id="muteBtn" class="action-btn mute">PALM MUTE [Space]</button>
+        <button id="killBtn" class="action-btn kill">KILL [Esc]</button>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-item">
+          <span class="ctrl-label">Vol</span>
+          <input id="volSlider" type="range" min="0" max="1" step="0.01" value="0.82" />
+        </div>
+        <div class="slider-item">
+          <span class="ctrl-label">Reverb</span>
+          <input id="reverbSlider" type="range" min="0" max="0.85" step="0.01" value="0.28" />
+        </div>
+        <div class="slider-item">
+          <span class="ctrl-label">Delay</span>
+          <input id="delaySlider" type="range" min="0" max="0.65" step="0.01" value="0.14" />
+        </div>
+      </div>
+
+      <div class="shortcuts">
+        <span><span class="kbd">1-7</span>Chords</span>
+        <span><span class="kbd">8/Shift</span>7th Mod</span>
+        <span><span class="kbd">H-'</span>Pick 6→1</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. MUSIC THEORY & GUITAR VOICING ENGINE
+      // ============================================================
+      const KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+      const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+      const STRING_OPEN_MIDI = [40, 45, 50, 55, 59, 64]; // E2, A2, D3, G3, B3, E4 (index 0 = Low E)
+      const STRING_LABELS = ['E', 'A', 'D', 'G', 'B', 'e'];
+
+      // Diatonic intervals from major key root: I, ii, iii, IV, V, vi, vii°
+      const DIATONIC_DEFS = [
+        { roman: 'I',    semi: 0,  quality: 'maj' },
+        { roman: 'ii',   semi: 2,  quality: 'min' },
+        { roman: 'iii',  semi: 4,  quality: 'min' },
+        { roman: 'IV',   semi: 5,  quality: 'maj' },
+        { roman: 'V',    semi: 7,  quality: 'maj' },
+        { roman: 'vi',   semi: 9,  quality: 'min' },
+        { roman: 'vii°', semi: 11, quality: 'dim' }
+      ];
+
+      // Movable / open voicing templates relative to root pitch class (0..11)
+      // Computes clean, playable 6-string voicings for any root & chord quality
+      function getPitchClass(midi) {
+        return ((midi % 12) + 12) % 12;
+      }
+
+      function computeVoicing(rootSemi, quality) {
+        // Target chord intervals in semitones from root
+        const intervals = {
+          maj:   [0, 4, 7],
+          min:   [0, 3, 7],
+          dim:   [0, 3, 6],
+          dom7:  [0, 4, 7, 10],
+          min7:  [0, 3, 7, 10],
+          maj7:  [0, 4, 7, 11],
+          m7b5:  [0, 3, 6, 10]
+        }[quality] || [0, 4, 7];
+
+        // Classic open shapes for instant resonance when available
+        const OPEN_SHAPES = {
+          '0_maj':  [-1, 3, 2, 0, 1, 0],  // C
+          '0_dom7': [-1, 3, 2, 3, 1, 0],  // C7
+          '0_maj7': [-1, 3, 2, 0, 0, 0],  // Cmaj7
+          '2_maj':  [-1, -1, 0, 2, 3, 2], // D
+          '2_dom7': [-1, -1, 0, 2, 1, 2], // D7
+          '2_min':  [-1, -1, 0, 2, 3, 1], // Dm
+          '2_min7': [-1, -1, 0, 2, 1, 1], // Dm7
+          '2_maj7': [-1, -1, 0, 2, 2, 2], // Dmaj7
+          '4_maj':  [0, 2, 2, 1, 0, 0],   // E
+          '4_dom7': [0, 2, 0, 1, 0, 0],   // E7
+          '4_min':  [0, 2, 2, 0, 0, 0],   // Em
+          '4_min7': [0, 2, 2, 0, 3, 0],   // Em7
+          '5_maj':  [1, 3, 3, 2, 1, 1],   // F
+          '5_maj7': [-1, -1, 3, 2, 1, 0], // Fmaj7
+          '5_dom7': [1, 3, 1, 2, 1, 1],   // F7
+          '7_maj':  [3, 2, 0, 0, 0, 3],   // G
+          '7_dom7': [3, 2, 0, 0, 0, 1],   // G7
+          '7_maj7': [3, 2, 0, 0, 0, 2],   // Gmaj7
+          '9_maj':  [-1, 0, 2, 2, 2, 0],  // A
+          '9_dom7': [-1, 0, 2, 0, 2, 0],  // A7
+          '9_min':  [-1, 0, 2, 2, 1, 0],  // Am
+          '9_min7': [-1, 0, 2, 0, 1, 0],  // Am7
+          '9_maj7': [-1, 0, 2, 1, 2, 0]   // Amaj7
+        };
+
+        const openKey = `${rootSemi}_${quality}`;
+        if (OPEN_SHAPES[openKey]) return OPEN_SHAPES[openKey];
+
+        // Barre chord fallback using E-shape or A-shape root placement
+        const eFret = (rootSemi - 4 + 12) % 12; // Root on 6th string
+        const aFret = (rootSemi - 9 + 12) % 12; // Root on 5th string
+        const useE = eFret <= 7;
+        const f = useE ? eFret : aFret;
+
+        if (useE) {
+          if (quality === 'maj')  return [f, f + 2, f + 2, f + 1, f, f];
+          if (quality === 'min')  return [f, f + 2, f + 2, f, f, f];
+          if (quality === 'dom7') return [f, f + 2, f, f + 1, f, f];
+          if (quality === 'min7') return [f, f + 2, f, f, f, f];
+          if (quality === 'maj7') return [f, -1, f + 1, f + 1, f, -1];
+          if (quality === 'dim')  return [f, -1, f + 2, f + 1, f + 2, -1];
+          if (quality === 'm7b5') return [f, -1, f, f, f - 1 >= 0 ? f - 1 : f + 11, -1];
+        } else {
+          if (quality === 'maj')  return [-1, f, f + 2, f + 2, f + 2, f];
+          if (quality === 'min')  return [-1, f, f + 2, f + 2, f + 1, f];
+          if (quality === 'dom7') return [-1, f, f + 2, f, f + 2, f];
+          if (quality === 'min7') return [-1, f, f + 2, f, f + 1, f];
+          if (quality === 'maj7') return [-1, f, f + 2, f + 1, f + 2, f];
+          if (quality === 'dim')  return [-1, f, f + 1, f + 2, f + 1, -1];
+          if (quality === 'm7b5') return [-1, f, f + 1, f, f + 1, -1];
+        }
+
+        // Algorithmic nearest-tone fallback (ensures valid chord tones)
+        const targetPcs = intervals.map(i => (rootSemi + i) % 12);
+        return STRING_OPEN_MIDI.map(openMidi => {
+          let best = 0;
+          for (let fret = 0; fret <= 5; fret++) {
+            if (targetPcs.includes(getPitchClass(openMidi + fret))) {
+              best = fret;
+              break;
+            }
+          }
+          return best;
+        });
+      }
+
+      function formatChordName(rootName, quality) {
+        const suffix = {
+          maj: '',
+          min: 'm',
+          dim: 'dim',
+          dom7: '7',
+          min7: 'm7',
+          maj7: 'maj7',
+          m7b5: 'm7♭5'
+        }[quality] || '';
+        return rootName + suffix;
+      }
+
+      function getModifiedQuality(baseQuality, modActive) {
+        if (!modActive) return baseQuality;
+        if (baseQuality === 'maj')  return 'dom7';
+        if (baseQuality === 'min')  return 'min7';
+        if (baseQuality === 'dim')  return 'm7b5';
+        if (baseQuality === 'maj7') return 'dom7';
+        return baseQuality;
+      }
+
+      // ============================================================
+      // 2. APPLICATION STATE
+      // ============================================================
+      const state = {
+        powered: false,
+        keyIndex: 7, // Default: G Major
+        slot7Borrowed: false, // false = vii° (F#dim), true = bVII (Fmaj7)
+        activeChordIdx: 0, // 0..6
+        dom7Mod: false,
+        dom7Held: false,
+        rig: 'steel',
+        palmMute: false,
+        volume: 0.82,
+        reverbMix: 0.28,
+        delayMix: 0.14,
+        chords: [], // Array of 7 chord objects
+        // String animation states (0 = low E, 5 = high e)
+        strings: Array.from({ length: 6 }, () => ({
+          amp: 0,
+          phase: 0,
+          freq: 110,
+          glow: 0,
+          fret: 0
+        }))
+      };
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function rebuildChords() {
+        const keyRoot = state.keyIndex;
+        const modOn = state.dom7Mod || state.dom7Held;
+
+        state.chords = DIATONIC_DEFS.map((def, idx) => {
+          let semi = def.semi;
+          let baseQuality = def.quality;
+          let roman = def.roman;
+
+          if (idx === 6 && state.slot7Borrowed) {
+            semi = 10; // bVII (e.g., F in G Major)
+            baseQuality = 'maj7';
+            roman = 'bVII';
+          }
+
+          const rootSemi = (keyRoot + semi) % 12;
+          const rootName = NOTE_NAMES[rootSemi];
+          const quality = getModifiedQuality(baseQuality, modOn);
+          const name = formatChordName(rootName, quality);
+          const frets = computeVoicing(rootSemi, quality);
+
+          return { roman, rootSemi, rootName, baseQuality, quality, name, frets };
+        });
+
+        // Update visual fret targets
+        const active = state.chords[state.activeChordIdx];
+        if (active) {
+          active.frets.forEach((f, i) => {
+            state.strings[i].fret = f;
+          });
+        }
+      }
+
+      // ============================================================
+      // 3. WEB AUDIO API — Virtual Vanilla PHYSICAL MODELING ENGINE
+      // ============================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let dryGain = null;
+      let reverbNode = null;
+      let reverbGain = null;
+      let delayNode = null;
+      let delayFeedback = null;
+      let delayGain = null;
+      let rigInput = null;
+      let activeVoices = [];
+
+      const RIG_PRESETS = {
+        nylon: {
+          damp: 0.42,       // Warm, soft decay
+          decay: 0.992,
+          pickFilter: 1900,
+          drive: 0,
+          bodyFreq: 210,
+          bodyQ: 1.4,
+          bodyGain: 4.5,
+          cabFreq: 3400,
+          gain: 0.95
+        },
+        steel: {
+          damp: 0.50,       // Balanced crisp acoustic
+          decay: 0.995,
+          pickFilter: 3800,
+          drive: 0,
+          bodyFreq: 180,
+          bodyQ: 1.2,
+          bodyGain: 3.5,
+          cabFreq: 5600,
+          gain: 0.85
+        },
+        strat: {
+          damp: 0.54,       // Bright glassiness
+          decay: 0.9965,
+          pickFilter: 5200,
+          drive: 4,
+          bodyFreq: 420,
+          bodyQ: 0.9,
+          bodyGain: 2.0,
+          cabFreq: 4800,
+          gain: 0.78
+        },
+        overdrive: {
+          damp: 0.52,       // Singing sustain + tube grit
+          decay: 0.9975,
+          pickFilter: 4400,
+          drive: 48,
+          bodyFreq: 680,
+          bodyQ: 1.1,
+          bodyGain: 4.0,
+          cabFreq: 3100,
+          gain: 0.52
+        }
+      };
+
+      function makeDistortionCurve(amount) {
+        const samples = 1024;
+        const curve = new Float32Array(samples);
+        const k = Math.max(0, amount);
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          curve[i] = k === 0 ? x : ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+        }
+        return curve;
+      }
+
+      function createImpulseResponse(ctx, seconds = 2.1, decay = 2.8) {
+        const length = Math.floor(ctx.sampleRate * seconds);
+        const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decay);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        return impulse;
+      }
+
+      let driveNode = null;
+      let bodyFilter = null;
+      let cabFilter = null;
+      let rigGain = null;
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        rigInput = audioCtx.createGain();
+        driveNode = audioCtx.createWaveShaper();
+        driveNode.oversample = '2x';
+
+        bodyFilter = audioCtx.createBiquadFilter();
+        bodyFilter.type = 'peaking';
+
+        cabFilter = audioCtx.createBiquadFilter();
+        cabFilter.type = 'lowpass';
+
+        rigGain = audioCtx.createGain();
+
+        dryGain = audioCtx.createGain();
+        dryGain.gain.value = 0.85;
+
+        reverbNode = audioCtx.createConvolver();
+        reverbNode.buffer = createImpulseResponse(audioCtx, 2.2, 2.6);
+        reverbGain = audioCtx.createGain();
+
+        delayNode = audioCtx.createDelay(1.0);
+        delayNode.delayTime.value = 0.28;
+        delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.value = 0.34;
+        delayGain = audioCtx.createGain();
+
+        masterGain = audioCtx.createGain();
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -10;
+        compressor.ratio.value = 4;
+
+        // Signal chain
+        rigInput.connect(driveNode);
+        driveNode.connect(bodyFilter);
+        bodyFilter.connect(cabFilter);
+        cabFilter.connect(rigGain);
+
+        rigGain.connect(dryGain);
+        dryGain.connect(masterGain);
+
+        rigGain.connect(reverbNode);
+        reverbNode.connect(reverbGain);
+        reverbGain.connect(masterGain);
+
+        rigGain.connect(delayNode);
+        delayNode.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayNode.connect(delayGain);
+        delayGain.connect(masterGain);
+
+        masterGain.connect(compressor);
+        compressor.connect(audioCtx.destination);
+
+        applyRigPreset();
+        updateAudioParams();
+      }
+
+      function applyRigPreset() {
+        if (!audioCtx) return;
+        const p = RIG_PRESETS[state.rig];
+        driveNode.curve = makeDistortionCurve(p.drive);
+        bodyFilter.frequency.setTargetAtTime(p.bodyFreq, audioCtx.currentTime, 0.02);
+        bodyFilter.Q.setTargetAtTime(p.bodyQ, audioCtx.currentTime, 0.02);
+        bodyFilter.gain.setTargetAtTime(p.bodyGain, audioCtx.currentTime, 0.02);
+        cabFilter.frequency.setTargetAtTime(p.cabFreq, audioCtx.currentTime, 0.02);
+        rigGain.gain.setTargetAtTime(p.gain, audioCtx.currentTime, 0.02);
+      }
+
+      function updateAudioParams() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        masterGain.gain.setTargetAtTime(state.powered ? state.volume : 0, now, 0.02);
+        reverbGain.gain.setTargetAtTime(state.reverbMix, now, 0.02);
+        delayGain.gain.setTargetAtTime(state.delayMix, now, 0.02);
+      }
+
+      /**
+       * Synthesizes a single Virtual Vanilla plucked string into a pre-rendered AudioBuffer.
+       * Zero external samples, zero AudioWorklet CORS issues when opened via file://.
+       */
+      function synthesizeKarplusStrong(freq, velocity = 0.85, stringIdx = 0) {
+        const sr = audioCtx.sampleRate;
+        const p = RIG_PRESETS[state.rig];
+        const muted = state.palmMute;
+        const duration = muted ? 0.55 : (stringIdx < 2 ? 3.2 : 2.6);
+        const totalSamples = Math.floor(sr * duration);
+
+        const buffer = audioCtx.createBuffer(1, totalSamples, sr);
+        const out = buffer.getChannelData(0);
+
+        // Fractional delay period estimate
+        const period = Math.max(2, Math.round(sr / freq));
+        const ring = new Float32Array(period);
+
+        // Excitation burst (shaped noise filtered by pick brightness)
+        let prevNoise = 0;
+        const pickBright = Math.min(0.95, 0.25 + velocity * 0.65);
+        for (let i = 0; i < period; i++) {
+          const white = (Math.random() * 2 - 1) * velocity;
+          prevNoise = prevNoise + pickBright * (white - prevNoise);
+          ring[i] = prevNoise;
+        }
+
+        // Loop decay & damping factor
+        const decayBase = muted ? 0.962 : p.decay;
+        // Slightly faster decay on higher strings for realism
+        const decay = decayBase - stringIdx * (muted ? 0.004 : 0.00045);
+        const damp = muted ? 0.22 : p.damp;
+
+        let idx = 0;
+        let last = 0;
+        for (let n = 0; n < totalSamples; n++) {
+          const curr = ring[idx];
+          // One-pole lowpass inside feedback loop: high harmonics decay faster than fundamental
+          const next = (curr * damp + last * (1 - damp)) * decay;
+          ring[idx] = next;
+          last = curr;
+          out[n] = curr;
+          idx++;
+          if (idx >= period) idx = 0;
+        }
+
+        return buffer;
+      }
+
+      function pluckString(stringIdx, velocity = 0.82, delaySec = 0) {
+        const chord = state.chords[state.activeChordIdx];
+        if (!chord) return;
+        const fret = chord.frets[stringIdx];
+        if (fret < 0) return; // Muted string ('x')
+
+        const midi = STRING_OPEN_MIDI[stringIdx] + fret;
+        const freq = midiToFreq(midi);
+
+        // Visual vibration feedback even if audio isn't powered yet
+        const s = state.strings[stringIdx];
+        s.amp = Math.min(1.0, 0.45 + velocity * 0.55);
+        s.freq = freq;
+        s.glow = 1.0;
+        s.fret = fret;
+
+        if (!state.powered || !audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const buffer = synthesizeKarplusStrong(freq, velocity, stringIdx);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+
+        const gainNode = audioCtx.createGain();
+        const now = audioCtx.currentTime + delaySec;
+        gainNode.gain.setValueAtTime(Math.max(0.12, Math.min(1.0, velocity)), now);
+
+        src.connect(gainNode);
+        gainNode.connect(rigInput);
+        src.start(now);
+
+        const voice = { src, gainNode };
+        activeVoices.push(voice);
+        src.onended = () => {
+          const i = activeVoices.indexOf(voice);
+          if (i >= 0) activeVoices.splice(i, 1);
+        };
+      }
+
+      function strumChord(direction = 'down', velocity = 0.85) {
+        const order = direction === 'down' ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1, 0];
+        const spread = 0.022 + (1 - velocity) * 0.024;
+        let delay = 0;
+        order.forEach(idx => {
+          const chord = state.chords[state.activeChordIdx];
+          if (chord && chord.frets[idx] >= 0) {
+            pluckString(idx, velocity * (0.86 + Math.random() * 0.14), delay);
+            delay += spread;
+          }
+        });
+      }
+
+      function killAllStrings() {
+        const now = audioCtx ? audioCtx.currentTime : 0;
+        activeVoices.forEach(v => {
+          try {
+            v.gainNode.gain.cancelScheduledValues(now);
+            v.gainNode.gain.setTargetAtTime(0, now, 0.015);
+            v.src.stop(now + 0.08);
+          } catch (_) {}
+        });
+        activeVoices = [];
+        state.strings.forEach(s => {
+          s.amp = 0;
+          s.glow = 0;
+        });
+      }
+
+      // ============================================================
+      // 4. UI RENDERING
+      // ============================================================
+      const keySelect = document.getElementById('keySelect');
+      const slot7Toggle = document.getElementById('slot7Toggle');
+      const rigSelect = document.getElementById('rigSelect');
+      const chordGrid = document.getElementById('chordGrid');
+      const activeChordNameEl = document.getElementById('activeChordName');
+      const fretReadoutEl = document.getElementById('fretReadout');
+      const powerBtn = document.getElementById('powerBtn');
+      const powerText = document.getElementById('powerText');
+      const muteBtn = document.getElementById('muteBtn');
+      const killBtn = document.getElementById('killBtn');
+      const downstrumBtn = document.getElementById('downstrumBtn');
+      const upstrumBtn = document.getElementById('upstrumBtn');
+      const volSlider = document.getElementById('volSlider');
+      const reverbSlider = document.getElementById('reverbSlider');
+      const delaySlider = document.getElementById('delaySlider');
+
+      KEYS.forEach((k, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${k} Major`;
+        if (idx === state.keyIndex) opt.selected = true;
+        keySelect.appendChild(opt);
+      });
+
+      function renderChords() {
+        chordGrid.innerHTML = '';
+        state.chords.forEach((ch, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'chord-btn' + (idx === state.activeChordIdx ? ' active' : '');
+          btn.innerHTML = `
+            <span class="key-badge">${idx + 1}</span>
+            <span class="roman">${ch.roman}</span>
+            <span class="chord-label">${ch.name}</span>
+          `;
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            state.activeChordIdx = idx;
+            rebuildChords();
+            renderChords();
+            if (state.powered) strumChord('down', 0.78);
+          });
+          chordGrid.appendChild(btn);
+        });
+
+        // 8th Button: DOM7 / 7th Modifier
+        const modActive = state.dom7Mod || state.dom7Held;
+        const modBtn = document.createElement('button');
+        modBtn.className = 'chord-btn mod-btn' + (modActive ? ' active' : '');
+        modBtn.innerHTML = `
+          <span class="key-badge">8</span>
+          <span class="roman">MOD</span>
+          <span class="mod-label">7th<br>${modActive ? 'ON' : 'OFF'}</span>
+        `;
+        modBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          state.dom7Mod = !state.dom7Mod;
+          rebuildChords();
+          renderChords();
+        });
+        chordGrid.appendChild(modBtn);
+
+        // Active chord readout & frets
+        const active = state.chords[state.activeChordIdx];
+        if (active) {
+          activeChordNameEl.textContent = active.name;
+          fretReadoutEl.innerHTML = active.frets.map((f, i) => `
+            <div class="fret-cell">
+              <span class="fret-str">${STRING_LABELS[i]}</span>
+              <span class="fret-num ${f < 0 ? 'muted' : ''}">${f < 0 ? '×' : f}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Event Listeners
+      powerBtn.addEventListener('click', () => {
+        if (!state.powered) {
+          initAudio();
+          state.powered = true;
+          powerBtn.classList.add('on');
+          powerText.textContent = 'POWER ON';
+          updateAudioParams();
+        } else {
+          state.powered = false;
+          powerBtn.classList.remove('on');
+          powerText.textContent = 'STANDBY';
+          killAllStrings();
+          updateAudioParams();
+        }
+      });
+
+      keySelect.addEventListener('change', (e) => {
+        state.keyIndex = parseInt(e.target.value, 10);
+        rebuildChords();
+        renderChords();
+      });
+
+      slot7Toggle.addEventListener('click', () => {
+        state.slot7Borrowed = !state.slot7Borrowed;
+        slot7Toggle.classList.toggle('active', state.slot7Borrowed);
+        slot7Toggle.textContent = state.slot7Borrowed ? 'bVII (Maj7)' : 'vii° (Dim)';
+        rebuildChords();
+        renderChords();
+      });
+
+      rigSelect.addEventListener('change', (e) => {
+        state.rig = e.target.value;
+        applyRigPreset();
+      });
+
+      muteBtn.addEventListener('click', () => {
+        state.palmMute = !state.palmMute;
+        muteBtn.classList.toggle('active', state.palmMute);
+      });
+
+      killBtn.addEventListener('click', killAllStrings);
+      downstrumBtn.addEventListener('click', () => strumChord('down', 0.85));
+      upstrumBtn.addEventListener('click', () => strumChord('up', 0.8));
+
+      volSlider.addEventListener('input', (e) => {
+        state.volume = parseFloat(e.target.value);
+        updateAudioParams();
+      });
+      reverbSlider.addEventListener('input', (e) => {
+        state.reverbMix = parseFloat(e.target.value);
+        updateAudioParams();
+      });
+      delaySlider.addEventListener('input', (e) => {
+        state.delayMix = parseFloat(e.target.value);
+        updateAudioParams();
+      });
+
+      // Keyboard Controls
+      const PICK_KEYS = {
+        KeyH: 0, KeyJ: 1, KeyK: 2, KeyL: 3, Semicolon: 4, Quote: 5
+      };
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          killAllStrings();
+          return;
+        }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!state.palmMute) {
+            state.palmMute = true;
+            muteBtn.classList.add('active');
+          }
+          return;
+        }
+        if (e.key === 'Shift' && !e.repeat) {
+          state.dom7Held = true;
+          rebuildChords();
+          renderChords();
+          return;
+        }
+
+        if (e.key >= '1' && e.key <= '7') {
+          const idx = parseInt(e.key, 10) - 1;
+          state.activeChordIdx = idx;
+          rebuildChords();
+          renderChords();
+          if (!e.repeat && state.powered) strumChord('down', 0.78);
+          return;
+        }
+        if (e.key === '8' && !e.repeat) {
+          state.dom7Mod = !state.dom7Mod;
+          rebuildChords();
+          renderChords();
+          return;
+        }
+
+        if (PICK_KEYS[e.code] !== undefined && !e.repeat) {
+          pluckString(PICK_KEYS[e.code], 0.85);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          state.palmMute = false;
+          muteBtn.classList.remove('active');
+        }
+        if (e.key === 'Shift') {
+          state.dom7Held = false;
+          rebuildChords();
+          renderChords();
+        }
+      });
+
+      // ============================================================
+      // 5. CANVAS 6-STRING ROSEWOOD FRETBOARD & STRUMPLATE
+      // ============================================================
+      const canvasWrap = document.getElementById('canvasWrap');
+      const canvas = document.getElementById('fretboard');
+      const ctx = canvas.getContext('2d');
+
+      let width = 800;
+      let height = 280;
+
+      function resizeCanvas() {
+        const rect = canvasWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(300, rect.width);
+        height = Math.max(220, rect.height);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      function getStringY(idx) {
+        // String 0 (low E) at bottom, String 5 (high e) at top — like looking at a fretboard/tab
+        const padY = height * 0.14;
+        const usable = height - padY * 2;
+        return height - padY - (idx / 5) * usable;
+      }
+
+      // Pointer / Touch Strum Tracking
+      let isStrumming = false;
+      let lastPointerY = null;
+      let lastPointerTime = 0;
+
+      function checkStrumCrossing(y1, y2, speed) {
+        const minY = Math.min(y1, y2);
+        const maxY = Math.max(y1, y2);
+        const vel = Math.max(0.38, Math.min(1.0, 0.35 + speed * 0.045));
+        for (let i = 0; i < 6; i++) {
+          const sy = getStringY(i);
+          if (sy >= minY && sy <= maxY) {
+            pluckString(i, vel);
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.powered) {
+          initAudio();
+          state.powered = true;
+          powerBtn.classList.add('on');
+          powerText.textContent = 'POWER ON';
+          updateAudioParams();
+        }
+        canvas.setPointerCapture(e.pointerId);
+        const rect = canvas.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        isStrumming = true;
+        lastPointerY = y;
+        lastPointerTime = performance.now();
+
+        // Direct tap plucks nearest string
+        let nearest = 0;
+        let minDist = Infinity;
+        for (let i = 0; i < 6; i++) {
+          const d = Math.abs(getStringY(i) - y);
+          if (d < minDist) { minDist = d; nearest = i; }
+        }
+        if (minDist < 22) pluckString(nearest, 0.85);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isStrumming || lastPointerY === null) return;
+        const rect = canvas.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const now = performance.now();
+        const dt = Math.max(1, now - lastPointerTime);
+        const speed = Math.abs(y - lastPointerY) / dt * 16;
+
+        checkStrumCrossing(lastPointerY, y, speed);
+        lastPointerY = y;
+        lastPointerTime = now;
+      });
+
+      const endStrum = () => {
+        isStrumming = false;
+        lastPointerY = null;
+      };
+      canvas.addEventListener('pointerup', endStrum);
+      canvas.addEventListener('pointercancel', endStrum);
+
+      // Two-finger trackpad scroll strumming
+      let wheelCooldown = 0;
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const now = performance.now();
+        if (now - wheelCooldown < 95) return;
+        wheelCooldown = now;
+        const vel = Math.max(0.45, Math.min(1.0, Math.abs(e.deltaY) / 45));
+        strumChord(e.deltaY > 0 ? 'down' : 'up', vel);
+      }, { passive: false });
+
+      // Render Loop
+      let lastFrame = performance.now();
+      function draw(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+
+        // Rosewood gradient background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+        bgGrad.addColorStop(0, '#23130d');
+        bgGrad.addColorStop(0.5, '#3b2116');
+        bgGrad.addColorStop(1, '#1c0f0a');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Soundhole / Magnetic Pickup subtle highlight
+        const holeX = width * 0.68;
+        const holeY = height * 0.5;
+        const holeR = Math.min(width, height) * 0.34;
+        const holeGrad = ctx.createRadialGradient(holeX, holeY, holeR * 0.1, holeX, holeY, holeR);
+        holeGrad.addColorStop(0, '#090605');
+        holeGrad.addColorStop(0.84, '#110a07');
+        holeGrad.addColorStop(0.88, '#9b7433');
+        holeGrad.addColorStop(0.92, '#2d1a11');
+        holeGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = holeGrad;
+        ctx.beginPath();
+        ctx.arc(holeX, holeY, holeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fret wires (left side representing neck)
+        const numFrets = 5;
+        const neckW = width * 0.44;
+        // Nut
+        ctx.fillStyle = '#e7dcc8';
+        ctx.fillRect(28, 0, 7, height);
+
+        for (let f = 1; f <= numFrets; f++) {
+          const x = 35 + (f / numFrets) * (neckW - 35);
+          ctx.strokeStyle = 'rgba(212, 195, 165, 0.45)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+
+          // Inlay dots on frets 3 and 5
+          if (f === 3 || f === 5) {
+            const dotX = x - (neckW - 35) / (numFrets * 2);
+            ctx.fillStyle = 'rgba(240, 224, 195, 0.28)';
+            ctx.beginPath();
+            ctx.arc(dotX, height * 0.5, 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Draw 6 strings with decaying sine displacement physics
+        const gauges = [4.6, 3.8, 3.0, 2.3, 1.7, 1.2];
+        const baseColors = ['#c99e52', '#d0a85f', '#d7b471', '#d8d2c7', '#e5e2db', '#f0eee9'];
+
+        for (let i = 0; i < 6; i++) {
+          const s = state.strings[i];
+          const y = getStringY(i);
+          const muted = s.fret < 0;
+
+          // Update decay
+          const decayRate = state.palmMute ? 6.5 : 1.9;
+          s.amp *= Math.exp(-decayRate * dt);
+          s.glow *= Math.exp(-3.4 * dt);
+          s.phase += dt * (28 + i * 7);
+
+          const vib = s.amp > 0.005 ? Math.sin(s.phase) * s.amp * 10.5 : 0;
+
+          ctx.save();
+          if (s.glow > 0.05) {
+            ctx.shadowColor = '#f5ca70';
+            ctx.shadowBlur = 14 * s.glow;
+          }
+          ctx.strokeStyle = muted ? 'rgba(130, 110, 95, 0.35)' : baseColors[i];
+          ctx.lineWidth = gauges[i];
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.quadraticCurveTo(width * 0.5, y + vib, width, y);
+          ctx.stroke();
+          ctx.restore();
+
+          // Left-edge string label
+          ctx.fillStyle = muted ? '#f87171' : '#f3ece2';
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText(muted ? '×' : STRING_LABELS[i], 10, y + 4);
+
+          // Draw fret finger dot on neck
+          if (s.fret > 0 && s.fret <= numFrets) {
+            const x = 35 + ((s.fret - 0.5) / numFrets) * (neckW - 35);
+            ctx.fillStyle = '#f0ca72';
+            ctx.beginPath();
+            ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#1b1109';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(s.fret, x, y + 3.5);
+            ctx.textAlign = 'left';
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      // Boot sequence
+      rebuildChords();
+      renderChords();
+      resizeCanvas();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

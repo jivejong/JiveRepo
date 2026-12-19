@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Virtual Jaw Harp — JS Orchestra</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-dark: #0f0d0b;
+      --brass: #d4a84f;
+      --brass-bright: #f2cf7a;
+      --brass-dark: #7d5d1d;
+      --amber: #ff9f1c;
+      --green: #38e58d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top center, #2a2118 0%, #0d0b09 75%);
+      color: #f3ece2;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #27221d 0%, #171411 100%);
+      border: 1px solid #3f362d;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .harp-btn {
+      background: linear-gradient(180deg, #2e2822 0%, #1a1613 100%);
+      border: 1.5px solid #4d4237;
+      color: #f3ece2;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .harp-btn:hover {
+      border-color: var(--brass-bright);
+      transform: translateY(-1px);
+    }
+
+    .harp-btn:active {
+      transform: scale(0.97);
+    }
+
+    .harp-btn.active {
+      background: linear-gradient(180deg, #5a421b 0%, #33240d 100%);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+      box-shadow: 0 0 14px rgba(242, 207, 122, 0.35);
+    }
+
+    .harp-btn.live {
+      background: linear-gradient(180deg, #1b5438 0%, #0d2e1e 100%);
+      border-color: var(--green);
+      color: #caffdf;
+      box-shadow: 0 0 14px rgba(56, 229, 141, 0.35);
+    }
+
+    input[type="range"].brass-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1b1612 0%, #4d3b24 50%, #1b1612 100%);
+      border: 1.5px solid var(--brass-dark);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].brass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff2c6 0%, var(--brass) 60%, #7d5d1d 100%);
+      border: 2px solid #000;
+      box-shadow: 0 0 12px rgba(242, 207, 122, 0.55);
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <div class="max-w-4xl mx-auto flex flex-col gap-3">
+    <!-- HEADER -->
+    <header class="panel p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-widest uppercase text-[#f2cf7a]">Virtual Jaw Harp</h1>
+        <p class="text-[11px] uppercase tracking-[0.16em] text-[#a19689]">Breath-Driven Formant Reed &bull; JS Orchestra</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="powerBtn" class="harp-btn">Power On / Arm Mic</button>
+        <button id="autoTwangBtn" class="harp-btn" title="Auto-pluck rhythm so you can shape vowels hands-free">Auto-Twang</button>
+        <button id="twangBtn" class="harp-btn active">Twang [Space]</button>
+      </div>
+    </header>
+
+    <!-- STATUS & TUNING BAR -->
+    <section class="panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-3 font-mono text-[#a19689]">
+        <span>MIC: <strong id="micStatus" class="text-[#f3ece2]">STANDBY</strong></span>
+        <span>REED: <strong id="reedNoteText" class="text-[#f2cf7a]">E2 (82.4 Hz)</strong></span>
+        <span>FORMANT: <strong id="formantText" class="text-[#ff9f1c]">620 Hz</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="keySelect" class="text-[11px] font-bold uppercase tracking-wider text-[#a19689]">Key</label>
+        <select id="keySelect" class="bg-[#12100e] text-[#f2cf7a] border border-[#4d4237] rounded-lg px-2.5 py-1 text-xs font-bold outline-none cursor-pointer">
+          <option value="36">C2</option>
+          <option value="38">D2</option>
+          <option value="40" selected>E2</option>
+          <option value="41">F2</option>
+          <option value="43">G2</option>
+          <option value="45">A2</option>
+          <option value="46">Bb2</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE CANVAS: BRASS HARP & VIBRATING REED -->
+    <main class="panel p-2 relative overflow-hidden">
+      <div id="canvasWrap" class="w-full h-56 sm:h-64 rounded-xl bg-[#100e0c] border border-[#3a3128] relative cursor-pointer touch-none overflow-hidden">
+        <canvas id="harpCanvas" class="w-full h-full block"></canvas>
+        <div class="absolute bottom-2 right-3 text-[11px] text-[#f3ece2]/60 bg-black/50 px-2.5 py-1 rounded-md pointer-events-none">
+          Tap/Swipe the steel reed to twang &bull; Drag horizontally to shift mouth shape
+        </div>
+      </div>
+    </main>
+
+    <!-- MOUTH FORMANT & BREATH CONTROLS -->
+    <section class="panel p-4 flex flex-col gap-4">
+      <!-- Vowel Presets -->
+      <div class="flex flex-col gap-2">
+        <div class="flex justify-between items-center text-[11px] font-bold uppercase tracking-wider text-[#a19689]">
+          <span>Mouth Shape / Overtone Formant</span>
+          <span id="vowelLabel" class="text-[#ff9f1c]">OHH</span>
+        </div>
+        <div class="grid grid-cols-5 gap-2">
+          <button class="harp-btn vowel-btn !px-1 !py-2 text-[11px]" data-freq="280" data-label="OOO">OOO</button>
+          <button class="harp-btn vowel-btn active !px-1 !py-2 text-[11px]" data-freq="620" data-label="OHH">OHH</button>
+          <button class="harp-btn vowel-btn !px-1 !py-2 text-[11px]" data-freq="1050" data-label="AHH">AHH</button>
+          <button class="harp-btn vowel-btn !px-1 !py-2 text-[11px]" data-freq="1680" data-label="EEE">EEE</button>
+          <button class="harp-btn vowel-btn !px-1 !py-2 text-[11px]" data-freq="2450" data-label="YEE">YEE</button>
+        </div>
+        <input id="formantSlider" class="brass-slider mt-1" type="range" min="220" max="2800" step="5" value="620" />
+      </div>
+
+      <!-- Breath Pressure & Hold to Blow -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+        <div class="sm:col-span-2 flex flex-col gap-1.5">
+          <div class="flex justify-between text-[11px] font-bold uppercase tracking-wider text-[#a19689]">
+            <span>Breath Intensity (Mic or Hold Button)</span>
+            <span id="breathPct" class="text-[#38e58d] font-mono">0%</span>
+          </div>
+          <div class="w-full h-4 bg-[#0b0a08] rounded-full border border-[#3a3128] overflow-hidden">
+            <div id="breathBar" class="h-full w-0 bg-gradient-to-r from-[#38e58d] via-[#ff9f1c] to-[#ff595e] transition-all duration-75"></div>
+          </div>
+        </div>
+        <button id="blowBtn" class="harp-btn h-11">Hold to Blow</button>
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-[#9a9288] px-2">
+      Click <strong>Power On / Arm Mic</strong>, tap the reed (or press <strong>Spacebar</strong>), then slide the <strong>Mouth Shape</strong> bar while blowing into your mic for authentic <em>boing-wau-wee-wau</em> jaw harp overtones.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+      const state = {
+        audioReady: false,
+        micArmed: false,
+        reedMidi: 40,        // E2 = 82.4 Hz
+        formantFreq: 620,
+        breathGain: 2.8,
+        noiseFloor: 0.008,
+        micBreath: 0,
+        btnBreath: false,
+        effectiveBreath: 0,
+        reedAmp: 0,
+        reedPhase: 0,
+        reedGlow: 0,
+        autoTwang: false
+      };
+
+      let autoTimer = null;
+      let audioCtx = null;
+      let masterGain = null;
+      let oscSaw = null;
+      let oscSquare = null;
+      let oscRing = null;
+      let reedGain = null;
+      let formantFilter = null;
+      let dryGain = null;
+      let micStream = null;
+      let analyserBreath = null;
+      let breathData = null;
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      function midiToName(m) {
+        return NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+      }
+
+      // DOM refs
+      const powerBtn = document.getElementById('powerBtn');
+      const autoTwangBtn = document.getElementById('autoTwangBtn');
+      const twangBtn = document.getElementById('twangBtn');
+      const blowBtn = document.getElementById('blowBtn');
+      const keySelect = document.getElementById('keySelect');
+      const formantSlider = document.getElementById('formantSlider');
+      const formantText = document.getElementById('formantText');
+      const vowelLabel = document.getElementById('vowelLabel');
+      const reedNoteText = document.getElementById('reedNoteText');
+      const micStatus = document.getElementById('micStatus');
+      const breathBar = document.getElementById('breathBar');
+      const breathPct = document.getElementById('breathPct');
+      const canvasWrap = document.getElementById('canvasWrap');
+      const canvas = document.getElementById('harpCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+
+          // Reed harmonic generator: sawtooth + square + subtle metallic ring
+          oscSaw = audioCtx.createOscillator();
+          oscSquare = audioCtx.createOscillator();
+          oscRing = audioCtx.createOscillator();
+          oscSaw.type = 'sawtooth';
+          oscSquare.type = 'square';
+          oscRing.type = 'triangle';
+
+          const gSaw = audioCtx.createGain();
+          const gSq = audioCtx.createGain();
+          const gRing = audioCtx.createGain();
+          gSaw.gain.value = 0.65;
+          gSq.gain.value = 0.25;
+          gRing.gain.value = 0.14;
+
+          reedGain = audioCtx.createGain();
+          reedGain.gain.value = 0;
+
+          // Mouth cavity formant resonator (high-Q bandpass creates classic jaw harp overtones)
+          formantFilter = audioCtx.createBiquadFilter();
+          formantFilter.type = 'bandpass';
+          formantFilter.frequency.value = state.formantFreq;
+          formantFilter.Q.value = 8.5;
+
+          dryGain = audioCtx.createGain();
+          dryGain.gain.value = 0.16;
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.9;
+
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -10;
+          comp.ratio.value = 4;
+
+          oscSaw.connect(gSaw);
+          oscSquare.connect(gSq);
+          oscRing.connect(gRing);
+          gSaw.connect(reedGain);
+          gSq.connect(reedGain);
+          gRing.connect(reedGain);
+
+          reedGain.connect(formantFilter);
+          reedGain.connect(dryGain);
+          formantFilter.connect(masterGain);
+          dryGain.connect(masterGain);
+
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+
+          updateReedFreq();
+          oscSaw.start();
+          oscSquare.start();
+          oscRing.start();
+
+          state.audioReady = true;
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function updateReedFreq() {
+        const f = midiToFreq(state.reedMidi);
+        reedNoteText.textContent = `${midiToName(state.reedMidi)} (${f.toFixed(1)} Hz)`;
+        if (audioCtx && oscSaw) {
+          const now = audioCtx.currentTime;
+          oscSaw.frequency.setTargetAtTime(f, now, 0.01);
+          oscSquare.frequency.setTargetAtTime(f, now, 0.01);
+          oscRing.frequency.setTargetAtTime(f * 3.01, now, 0.01);
+        }
+      }
+
+      async function armMic() {
+        if (micStream) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          micStatus.textContent = 'UNAVAILABLE';
+          return;
+        }
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          const src = audioCtx.createMediaStreamSource(micStream);
+          const hpf = audioCtx.createBiquadFilter();
+          hpf.type = 'highpass';
+          hpf.frequency.value = 200;
+          analyserBreath = audioCtx.createAnalyser();
+          analyserBreath.fftSize = 512;
+          breathData = new Uint8Array(analyserBreath.fftSize);
+          src.connect(hpf);
+          hpf.connect(analyserBreath);
+          state.micArmed = true;
+          micStatus.textContent = 'ARMED (200Hz HPF)';
+        } catch (_) {
+          micStatus.textContent = 'DENIED (USE BUTTON)';
+        }
+      }
+
+      function twang(velocity = 0.95) {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.3, Math.min(1, velocity));
+
+        state.reedAmp = 1.0;
+        state.reedGlow = 1.0;
+
+        // Sharp metallic pluck envelope with slight breath sustain floor
+        const boost = 1 + state.effectiveBreath * 0.7;
+        reedGain.gain.cancelScheduledValues(now);
+        reedGain.gain.setValueAtTime(0.01, now);
+        reedGain.gain.linearRampToValueAtTime(Math.min(1.0, v * 0.82 * boost), now + 0.008);
+        reedGain.gain.exponentialRampToValueAtTime(Math.max(0.001, state.effectiveBreath * 0.25), now + 0.95);
+
+        // Quick pitch-bent metallic snap on the attack
+        const f = midiToFreq(state.reedMidi);
+        oscSaw.frequency.setValueAtTime(f * 1.08, now);
+        oscSaw.frequency.exponentialRampToValueAtTime(f, now + 0.045);
+      }
+
+      function setFormant(freq, labelText) {
+        state.formantFreq = Math.max(220, Math.min(2800, freq));
+        formantSlider.value = Math.round(state.formantFreq);
+        formantText.textContent = `${Math.round(state.formantFreq)} Hz`;
+        if (labelText) vowelLabel.textContent = labelText;
+        if (audioCtx && formantFilter) {
+          formantFilter.frequency.setTargetAtTime(state.formantFreq, audioCtx.currentTime, 0.02);
+        }
+      }
+
+      // Events
+      powerBtn.addEventListener('click', async () => {
+        initAudio();
+        powerBtn.classList.add('live');
+        powerBtn.textContent = 'Engine Live';
+        await armMic();
+        twang(0.8);
+      });
+
+      twangBtn.addEventListener('click', () => twang(0.95));
+
+      autoTwangBtn.addEventListener('click', () => {
+        initAudio();
+        state.autoTwang = !state.autoTwang;
+        autoTwangBtn.classList.toggle('active', state.autoTwang);
+        if (state.autoTwang) {
+          twang(0.9);
+          autoTimer = setInterval(() => twang(0.85), 340);
+        } else {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+      });
+
+      blowBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        state.btnBreath = true;
+        blowBtn.classList.add('active');
+        twang(0.9);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => {
+        blowBtn.addEventListener(ev, () => {
+          state.btnBreath = false;
+          blowBtn.classList.remove('active');
+        });
+      });
+
+      keySelect.addEventListener('change', (e) => {
+        state.reedMidi = parseInt(e.target.value, 10);
+        updateReedFreq();
+        if (state.audioReady) twang(0.85);
+      });
+
+      formantSlider.addEventListener('input', (e) => {
+        setFormant(parseFloat(e.target.value), 'CUSTOM');
+      });
+
+      document.querySelectorAll('.vowel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.vowel-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          setFormant(parseFloat(btn.dataset.freq), btn.dataset.label);
+          if (state.audioReady) twang(0.8);
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!e.repeat) twang(0.95);
+        }
+      });
+
+      // Canvas resize & pointer interaction
+      let w = 800, h = 240;
+      function resize() {
+        const rect = canvasWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = Math.max(280, rect.width);
+        h = Math.max(180, rect.height);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+
+      let dragging = false;
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        const rect = canvas.getBoundingClientRect();
+        const normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        setFormant(220 + normX * 2580, 'LIVE');
+        twang(0.95);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        setFormant(220 + normX * 2580, 'LIVE');
+      });
+
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+        canvas.addEventListener(ev, () => { dragging = false; });
+      });
+
+      // Main animation & DSP loop
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        // Mic breath RMS
+        let rms = 0;
+        if (analyserBreath && breathData) {
+          analyserBreath.getByteTimeDomainData(breathData);
+          let sum = 0;
+          for (let i = 0; i < breathData.length; i++) {
+            const v = (breathData[i] - 128) / 128;
+            sum += v * v;
+          }
+          rms = Math.sqrt(sum / breathData.length);
+        }
+
+        state.micBreath = Math.min(1, Math.max(0, (rms - state.noiseFloor) * state.breathGain * 4.5));
+        const targetBreath = Math.max(state.micBreath, state.btnBreath ? 0.9 : 0);
+        state.effectiveBreath += (targetBreath - state.effectiveBreath) * 0.25;
+
+        const pct = Math.round(state.effectiveBreath * 100);
+        breathBar.style.width = pct + '%';
+        breathPct.textContent = pct + '%';
+
+        // Gently keep the reed ringing if user blows continuously
+        if (audioCtx && state.audioReady && state.effectiveBreath > 0.12 && state.reedAmp < 0.35) {
+          const t = audioCtx.currentTime;
+          reedGain.gain.setTargetAtTime(state.effectiveBreath * 0.55, t, 0.04);
+          state.reedAmp = Math.max(state.reedAmp, state.effectiveBreath * 0.55);
+        }
+
+        // Visual physics
+        state.reedAmp *= Math.exp(-3.2 * dt);
+        state.reedGlow *= Math.exp(-3.6 * dt);
+        state.reedPhase += dt * (46 + (state.formantFreq / 80));
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Draw brass teardrop frame
+        const cx = w * 0.35;
+        const cy = h * 0.5;
+        const r = Math.min(h * 0.36, 78);
+
+        ctx.save();
+        ctx.strokeStyle = '#d4a84f';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(212, 168, 79, 0.35)';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, Math.PI * 0.22, Math.PI * 1.78, false);
+        ctx.lineTo(w * 0.84, cy - 22);
+        ctx.moveTo(cx + Math.cos(Math.PI * 0.22) * r, cy + Math.sin(Math.PI * 0.22) * r);
+        ctx.lineTo(w * 0.84, cy + 22);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw vibrating steel tongue (reed)
+        const vib = state.reedAmp > 0.01 ? Math.sin(state.reedPhase) * state.reedAmp * 18 : 0;
+        const reedStartX = cx - r * 0.72;
+        const reedEndX = w * 0.82;
+
+        ctx.save();
+        if (state.reedGlow > 0.04) {
+          ctx.shadowColor = '#f2cf7a';
+          ctx.shadowBlur = 18 * state.reedGlow;
+        }
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 5.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(reedStartX, cy);
+        ctx.quadraticCurveTo((reedStartX + reedEndX) * 0.5, cy + vib, reedEndX, cy + vib * 1.4);
+        ctx.stroke();
+
+        // Curled pluck trigger tip
+        ctx.fillStyle = '#f2cf7a';
+        ctx.beginPath();
+        ctx.arc(reedEndX, cy + vib * 1.4, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Formant resonance indicator arc
+        const fx = ((state.formantFreq - 220) / 2580) * w;
+        ctx.fillStyle = 'rgba(255, 159, 28, 0.14)';
+        ctx.fillRect(fx - 26, 0, 52, h);
+        ctx.fillStyle = '#ff9f1c';
+        ctx.fillRect(fx - 1.5, 0, 3, h);
+
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

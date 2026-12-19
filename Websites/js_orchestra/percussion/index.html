@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Virtual Hand Percussion — JS Orchestra</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-dark: #0e0c0a;
+      --brass: #d4a84f;
+      --brass-bright: #f2cf7a;
+      --amber: #ff9f1c;
+      --green: #38e58d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top center, #2a1e15 0%, #0b0908 75%);
+      color: #f3ece2;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #27201b 0%, #161310 100%);
+      border: 1px solid #3f342b;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .perc-btn {
+      background: linear-gradient(180deg, #2d251f 0%, #191411 100%);
+      border: 1.5px solid #4a3d32;
+      color: #f3ece2;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .perc-btn:hover {
+      border-color: var(--brass-bright);
+    }
+
+    .perc-btn:active {
+      transform: scale(0.96);
+    }
+
+    .perc-btn.active {
+      background: linear-gradient(180deg, #5c421a 0%, #33220c 100%);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+      box-shadow: 0 0 14px rgba(242, 207, 122, 0.35);
+    }
+
+    .perc-btn.live {
+      background: linear-gradient(180deg, #1b5438 0%, #0d2e1e 100%);
+      border-color: var(--green);
+      color: #caffdf;
+      box-shadow: 0 0 14px rgba(56, 229, 141, 0.35);
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <div class="max-w-4xl mx-auto flex flex-col gap-3">
+    <!-- HEADER -->
+    <header class="panel p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-widest uppercase text-[#f2cf7a]">Virtual Hand Percussion</h1>
+        <p class="text-[11px] uppercase tracking-[0.16em] text-[#a19689]">Tap, Swipe &amp; Shake &bull; JS Orchestra</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="powerBtn" class="perc-btn">Power On</button>
+        <button id="motionBtn" class="perc-btn" title="Enable phone accelerometer for shaking">Enable Shake</button>
+      </div>
+    </header>
+
+    <!-- INSTRUMENT SELECTOR -->
+    <section class="panel p-3 flex flex-col gap-2">
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="instGrid">
+        <button class="perc-btn active" data-inst="tambourine">Tambourine</button>
+        <button class="perc-btn" data-inst="cowbell">Cowbell</button>
+        <button class="perc-btn" data-inst="clave">Clave</button>
+        <button class="perc-btn" data-inst="castanet">Castanet</button>
+        <button class="perc-btn" data-inst="shaker">Shaker / Cabasa</button>
+        <button class="perc-btn" data-inst="guiro">Güiro</button>
+      </div>
+      <div class="flex flex-wrap justify-between items-center text-[11px] font-mono text-[#a19689] px-1 pt-1">
+        <span>MODE: <strong id="modeText" class="text-[#f2cf7a]">TAMBOURINE</strong></span>
+        <span>SHAKE: <strong id="shakeStatus" class="text-[#f3ece2]">OFF</strong></span>
+        <span>ACTION: <strong id="actionHint" class="text-[#ff9f1c]">Tap pad or press Space</strong></span>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE CANVAS PAD -->
+    <main class="panel p-2">
+      <div id="padWrap" class="w-full h-72 sm:h-80 rounded-xl bg-[#0f0c0a] border border-[#3a3027] relative overflow-hidden cursor-pointer touch-none">
+        <canvas id="percCanvas" class="w-full h-full block"></canvas>
+        <div id="overlayText" class="absolute bottom-3 left-1/2 -translate-x-1/2 text-[11px] font-bold uppercase tracking-widest text-[#f3ece2]/70 bg-black/55 px-3 py-1 rounded-full pointer-events-none whitespace-nowrap">
+          Tap or swipe anywhere on the stage
+        </div>
+      </div>
+    </main>
+
+    <!-- QUICK CONTROLS & VOLUME -->
+    <footer class="panel p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 flex-1 min-w-[180px]">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-[#a19689]">Master Vol</span>
+        <input id="volSlider" type="range" min="0" max="1" step="0.01" value="0.9" class="flex-1 accent-[#d4a84f] cursor-pointer" />
+        <strong id="volVal" class="text-xs font-mono text-[#f2cf7a] w-9 text-right">90%</strong>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-[11px] text-[#a19689]">
+        <span class="px-2 py-1 rounded bg-black/35 border border-[#3a3027]"><strong>Space</strong> Hit</span>
+        <span class="px-2 py-1 rounded bg-black/35 border border-[#3a3027]"><strong>1–6</strong> Switch</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const INSTRUMENTS = [
+        { id: 'tambourine', label: 'TAMBOURINE', hint: 'Tap for hit • Shake/Swipe for jingles' },
+        { id: 'cowbell',    label: 'COWBELL',    hint: 'Tap pad or press Space for classic clang' },
+        { id: 'clave',      label: 'CLAVE',      hint: 'Tap pad for resonant hollow wood knock' },
+        { id: 'castanet',   label: 'CASTANET',   hint: 'Tap pad for snappy dual-click flam' },
+        { id: 'shaker',     label: 'SHAKER / CABASA', hint: 'Shake phone or swipe (long swipe = cabasa)' },
+        { id: 'guiro',      label: 'GÜIRO',      hint: 'Swipe back and forth across the wooden ridges' }
+      ];
+
+      const state = {
+        inst: 'tambourine',
+        volume: 0.9,
+        hitEnergy: 0,
+        rippleX: 0.5,
+        rippleY: 0.5,
+        lastGuiroNotch: -1,
+        lastShakerTime: 0,
+        motionEnabled: false,
+        lastAccelMag: 0
+      };
+
+      let audioCtx = null;
+      let masterGain = null;
+      let jingleBus = null;
+      let noiseBuffer = null;
+
+      // DOM refs
+      const powerBtn = document.getElementById('powerBtn');
+      const motionBtn = document.getElementById('motionBtn');
+      const modeText = document.getElementById('modeText');
+      const shakeStatus = document.getElementById('shakeStatus');
+      const actionHint = document.getElementById('actionHint');
+      const volSlider = document.getElementById('volSlider');
+      const volVal = document.getElementById('volVal');
+      const padWrap = document.getElementById('padWrap');
+      const canvas = document.getElementById('percCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.volume;
+
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -10;
+          comp.ratio.value = 4;
+
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+
+          // Shimmer / chorus multi-tap delay bus for fuller tambourine jingles
+          jingleBus = audioCtx.createGain();
+          jingleBus.gain.value = 0.52;
+          const jingleOut = audioCtx.createGain();
+          jingleOut.gain.value = 0.55;
+
+          const taps = [
+            { delay: 0.014, fb: 0.22, pan: 0 },
+            { delay: 0.029, fb: 0.28, pan: 0 },
+            { delay: 0.047, fb: 0.18, pan: 0 }
+          ];
+          taps.forEach((tap, idx) => {
+            const d = audioCtx.createDelay(0.2);
+            d.delayTime.value = tap.delay;
+
+            // Gentle LFO pitch shimmer (chorus effect)
+            const lfo = audioCtx.createOscillator();
+            const lfoGain = audioCtx.createGain();
+            lfo.frequency.value = 2.4 + idx * 1.1;
+            lfoGain.gain.value = 0.0014;
+            lfo.connect(lfoGain);
+            lfoGain.connect(d.delayTime);
+            lfo.start();
+
+            const fb = audioCtx.createGain();
+            fb.gain.value = tap.fb;
+
+            jingleBus.connect(d);
+            d.connect(fb);
+            fb.connect(d);
+            d.connect(jingleOut);
+          });
+          jingleOut.connect(masterGain);
+
+          // Shared white noise buffer (1.5s)
+          noiseBuffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 1.5), audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        powerBtn.classList.add('live');
+        powerBtn.textContent = 'Engine Live';
+      }
+
+      // ============================================================
+      // PROCEDURAL PERCUSSION SYNTHESIZERS
+      // ============================================================
+      function playTambourine(vel = 0.9, shakeOnly = false) {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.2, Math.min(1, vel));
+
+        if (!shakeOnly) {
+          // Subtle wooden frame tap (kept light so it doesn't sound like a snare)
+          const osc = audioCtx.createOscillator();
+          const og = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.03);
+          og.gain.setValueAtTime(v * 0.18, now);
+          og.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+          osc.connect(og);
+          og.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        }
+
+        // Inharmonic metallic zill/bell partials for real tambourine shimmer
+        const partials = [3920, 5180, 6640, 7950, 9420];
+        const bellCount = shakeOnly ? 3 : 5;
+        for (let i = 0; i < bellCount; i++) {
+          const t = now + i * 0.011 + Math.random() * 0.008;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = partials[i % partials.length] + (Math.random() - 0.5) * 320;
+          const dur = shakeOnly ? 0.11 : 0.22;
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(v * 0.11, t + 0.003);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g);
+          g.connect(masterGain);
+          g.connect(jingleBus);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        }
+
+        // Crisp high-Q metallic jingle burst cluster
+        const count = shakeOnly ? 4 : 6;
+        for (let i = 0; i < count; i++) {
+          const t = now + i * 0.013 + Math.random() * 0.007;
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 7600 + Math.random() * 2400;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 9200 + Math.random() * 3400;
+          bp.Q.value = 3.6;
+
+          const g = audioCtx.createGain();
+          const dur = shakeOnly ? 0.095 : 0.19;
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(v * (shakeOnly ? 0.18 : 0.22), t + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          src.connect(hp);
+          hp.connect(bp);
+          bp.connect(g);
+          g.connect(masterGain);
+          g.connect(jingleBus);
+          src.start(t, Math.random() * 0.6);
+          src.stop(t + dur + 0.02);
+        }
+        state.hitEnergy = Math.max(state.hitEnergy, v);
+      }
+
+      function playCowbell(vel = 0.9) {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.25, Math.min(1, vel));
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 720;
+        bp.Q.value = 2.6;
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(v * 0.72, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+        bp.connect(g);
+        g.connect(masterGain);
+
+        [540, 800].forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'square';
+          osc.frequency.value = freq;
+          osc.connect(bp);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        });
+        state.hitEnergy = Math.max(state.hitEnergy, v);
+      }
+
+      function playClave(vel = 0.9) {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.25, Math.min(1, vel));
+
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2520, now);
+        osc.frequency.exponentialRampToValueAtTime(2380, now + 0.06);
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(v * 0.85, now + 0.002);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.11);
+        state.hitEnergy = Math.max(state.hitEnergy, v);
+      }
+
+      function playCastanet(vel = 0.9) {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.25, Math.min(1, vel));
+
+        // Authentic dual-click flam
+        [0, 0.018].forEach((offset, idx) => {
+          const t = now + offset;
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = idx === 0 ? 1950 : 2350;
+          bp.Q.value = 3.2;
+
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(v * (idx === 0 ? 0.95 : 1.55), t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.036);
+
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(masterGain);
+          src.start(t);
+          src.stop(t + 0.04);
+        });
+        state.hitEnergy = Math.max(state.hitEnergy, v);
+      }
+
+      function playShaker(vel = 0.7, dur = 0.07) {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.18, Math.min(1, vel));
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 4800 + Math.random() * 1400;
+        bp.Q.value = 1.4;
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(v * 0.55, now + Math.min(0.018, dur * 0.35));
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(masterGain);
+        src.start(now, Math.random() * 0.8);
+        src.stop(now + dur + 0.02);
+        state.hitEnergy = Math.max(state.hitEnergy, v * 0.85);
+      }
+
+      function playGuiroTick(vel = 0.8, pitchOffset = 0) {
+        initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.2, Math.min(1, vel));
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1850 + pitchOffset * 280;
+        bp.Q.value = 3.2;
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(v * 1.45, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(masterGain);
+        src.start(now, Math.random() * 0.7);
+        src.stop(now + 0.045);
+        state.hitEnergy = Math.max(state.hitEnergy, v * 0.9);
+      }
+
+      function triggerActive(vel = 0.9) {
+        if (state.inst === 'tambourine') playTambourine(vel, false);
+        else if (state.inst === 'cowbell') playCowbell(vel);
+        else if (state.inst === 'clave') playClave(vel);
+        else if (state.inst === 'castanet') playCastanet(vel);
+        else if (state.inst === 'shaker') playShaker(vel, 0.09);
+        else if (state.inst === 'guiro') {
+          // Quick rhythmic scrape burst when tapping or pressing Space
+          for (let i = 0; i < 6; i++) {
+            setTimeout(() => playGuiroTick(vel * 0.75, i * 0.35), i * 28);
+          }
+        }
+      }
+
+      // ============================================================
+      // INSTRUMENT SELECTION & UI
+      // ============================================================
+      function selectInstrument(id) {
+        const meta = INSTRUMENTS.find(x => x.id === id);
+        if (!meta) return;
+        state.inst = id;
+        modeText.textContent = meta.label;
+        actionHint.textContent = meta.hint;
+        document.querySelectorAll('#instGrid button').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.inst === id);
+        });
+      }
+
+      document.querySelectorAll('#instGrid button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          initAudio();
+          selectInstrument(btn.dataset.inst);
+          triggerActive(0.8);
+        });
+      });
+
+      powerBtn.addEventListener('click', () => {
+        initAudio();
+        triggerActive(0.75);
+      });
+
+      volSlider.addEventListener('input', (e) => {
+        state.volume = parseFloat(e.target.value);
+        volVal.textContent = Math.round(state.volume * 100) + '%';
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(state.volume, audioCtx.currentTime, 0.02);
+        }
+      });
+
+      // Phone accelerometer shake support (iOS 13+ permission compliant)
+      async function enableShake() {
+        initAudio();
+        try {
+          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            const res = await DeviceMotionEvent.requestPermission();
+            if (res !== 'granted') {
+              shakeStatus.textContent = 'DENIED';
+              return;
+            }
+          }
+          if (!state.motionEnabled) {
+            window.addEventListener('devicemotion', onDeviceMotion);
+            state.motionEnabled = true;
+            motionBtn.classList.add('live');
+            motionBtn.textContent = 'Shake Active';
+            shakeStatus.textContent = 'ON';
+          }
+        } catch (_) {
+          shakeStatus.textContent = 'UNAVAILABLE';
+        }
+      }
+
+      function onDeviceMotion(e) {
+        const a = e.accelerationIncludingGravity;
+        if (!a) return;
+        const mag = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
+        const delta = Math.abs(mag - state.lastAccelMag);
+        state.lastAccelMag = mag;
+
+        const now = performance.now();
+        if (delta > 9 && (now - state.lastShakerTime) > 85) {
+          state.lastShakerTime = now;
+          const vel = Math.min(1, delta / 22);
+          if (state.inst === 'tambourine') playTambourine(vel, true);
+          else if (state.inst === 'shaker') playShaker(vel, 0.085);
+          else triggerActive(vel);
+        }
+      }
+
+      motionBtn.addEventListener('click', enableShake);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!e.repeat) triggerActive(0.92);
+          return;
+        }
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= 6 && !e.repeat) {
+          selectInstrument(INSTRUMENTS[num - 1].id);
+          triggerActive(0.8);
+        }
+      });
+
+      // ============================================================
+      // CANVAS RENDERING & SWIPE / SCRAPE INTERACTION
+      // ============================================================
+      let w = 800, h = 300;
+      let isDragging = false;
+      let lastX = 0, lastY = 0;
+
+      function resize() {
+        const rect = padWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = Math.max(280, rect.width);
+        h = Math.max(200, rect.height);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        isDragging = true;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        state.rippleX = x / rect.width;
+        state.rippleY = y / rect.height;
+        lastX = x;
+        lastY = y;
+        state.lastGuiroNotch = Math.floor((x / rect.width) * 18);
+
+        if (state.inst !== 'guiro') {
+          triggerActive(0.9);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const dx = x - lastX;
+        const dy = y - lastY;
+        const dist = Math.hypot(dx, dy);
+        state.rippleX = x / rect.width;
+        state.rippleY = y / rect.height;
+
+        const now = performance.now();
+        if (state.inst === 'guiro') {
+          const notch = Math.floor((x / rect.width) * 18);
+          if (notch !== state.lastGuiroNotch && notch >= 0 && notch < 18) {
+            state.lastGuiroNotch = notch;
+            const speedVel = Math.min(1, 0.35 + dist / 28);
+            playGuiroTick(speedVel, (notch - 9) * 0.15);
+          }
+        } else if (state.inst === 'shaker' || state.inst === 'tambourine') {
+          if (dist > 10 && (now - state.lastShakerTime) > 48) {
+            state.lastShakerTime = now;
+            const vel = Math.min(1, 0.3 + dist / 40);
+            const dur = Math.min(0.18, 0.05 + dist / 420);
+            if (state.inst === 'shaker') playShaker(vel, dur);
+            else playTambourine(vel, true);
+          }
+        }
+
+        lastX = x;
+        lastY = y;
+      });
+
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+        canvas.addEventListener(ev, () => { isDragging = false; });
+      });
+
+      let lastTs = performance.now();
+      function draw(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        state.hitEnergy *= Math.exp(-5.5 * dt);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Background glow pulse on hit
+        if (state.hitEnergy > 0.02) {
+          const rx = state.rippleX * w;
+          const ry = state.rippleY * h;
+          const grad = ctx.createRadialGradient(rx, ry, 8, rx, ry, Math.max(w, h) * 0.48);
+          grad.addColorStop(0, `rgba(242, 207, 122, ${state.hitEnergy * 0.38})`);
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        const cx = w / 2;
+        const cy = h / 2;
+
+        if (state.inst === 'guiro') {
+          // Draw ribbed wooden güiro body
+          const gw = Math.min(w * 0.82, 560);
+          const gh = Math.min(h * 0.44, 120);
+          const gx = cx - gw / 2;
+          const gy = cy - gh / 2;
+
+          ctx.fillStyle = '#5c3c20';
+          ctx.strokeStyle = '#9c6c3b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(gx, gy, gw, gh, gh / 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // 18 scraper notches
+          for (let i = 1; i < 18; i++) {
+            const nx = (i / 18) * w;
+            const active = i === state.lastGuiroNotch && isDragging;
+            ctx.strokeStyle = active ? '#f2cf7a' : 'rgba(20, 10, 4, 0.65)';
+            ctx.lineWidth = active ? 4.5 : 3;
+            ctx.beginPath();
+            ctx.moveTo(nx, gy + 12);
+            ctx.lineTo(nx, gy + gh - 12);
+            ctx.stroke();
+          }
+        } else if (state.inst === 'tambourine') {
+          const r = Math.min(w, h) * 0.34 + state.hitEnergy * 10;
+          ctx.strokeStyle = '#d4a84f';
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let i = 0; i < 10; i++) {
+            const ang = (i / 10) * Math.PI * 2;
+            const jx = cx + Math.cos(ang) * r;
+            const jy = cy + Math.sin(ang) * r;
+            ctx.fillStyle = state.hitEnergy > 0.2 ? '#fff2c6' : '#c5d0d8';
+            ctx.beginPath();
+            ctx.arc(jx, jy, 9 + state.hitEnergy * 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (state.inst === 'cowbell') {
+          const s = 1 + state.hitEnergy * 0.08;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(s, s);
+          ctx.fillStyle = '#2b2d30';
+          ctx.strokeStyle = '#d4a84f';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-42, -62);
+          ctx.lineTo(42, -62);
+          ctx.lineTo(72, 62);
+          ctx.lineTo(-72, 62);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        } else if (state.inst === 'clave' || state.inst === 'castanet') {
+          const spread = state.hitEnergy * 14;
+          ctx.strokeStyle = '#d4a84f';
+          ctx.lineWidth = 16;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - 90, cy - 22 - spread);
+          ctx.lineTo(cx + 90, cy + 12 - spread);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - 90, cy + 28 + spread);
+          ctx.lineTo(cx + 90, cy - 6 + spread);
+          ctx.stroke();
+        } else {
+          // Shaker / Cabasa bead ring
+          const r = Math.min(w, h) * 0.26 + state.hitEnergy * 14;
+          ctx.fillStyle = '#4f3a26';
+          ctx.strokeStyle = '#d4a84f';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          for (let i = 0; i < 16; i++) {
+            const ang = (i / 16) * Math.PI * 2 + (state.hitEnergy * 0.35);
+            ctx.fillStyle = '#c9d4dc';
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(ang) * (r * 0.72), cy + Math.sin(ang) * (r * 0.72), 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      resize();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

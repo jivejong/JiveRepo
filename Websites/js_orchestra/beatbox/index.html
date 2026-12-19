@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BEATBOX LAB — Voice-to-Drum Synthesizer</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --panel: #161a22;
+      --panel-light: #1f2530;
+      --border: #2c3545;
+      --text: #eef2f7;
+      --muted: #8b96a8;
+      --kick: #ff5d47;
+      --snare: #ffb703;
+      --chat: #38bdf8;
+      --ohat: #a855f7;
+      --green: #38e58d;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #1b2230 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--panel-light) 0%, var(--panel) 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      background: #232a37;
+      border: 1px solid #3c475c;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.74rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    button:hover:not(:disabled) { border-color: #7c8da8; transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.primary { background: #1e4b38; border-color: var(--green); color: #caffdf; }
+    button.primary.active { background: var(--green); color: #081c12; box-shadow: 0 0 12px rgba(56, 229, 141, 0.45); }
+    button.rec { background: #4a1e24; border-color: var(--kick); color: #ffd4d0; }
+    button.rec.active { background: var(--kick); color: #fff; box-shadow: 0 0 12px rgba(255, 93, 71, 0.55); }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .status-strip strong { color: var(--text); }
+
+    /* 3-Band Classifier */
+    .bands {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .bands { grid-template-columns: 1fr; }
+    }
+
+    .band-card {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .band-card.kick { border-top: 3px solid var(--kick); }
+    .band-card.snare { border-top: 3px solid var(--snare); }
+    .band-card.hat { border-top: 3px solid var(--chat); }
+
+    .band-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .band-title { font-size: 0.82rem; font-weight: 800; }
+    .band-freq { font-size: 0.66rem; color: var(--muted); font-family: monospace; }
+
+    .meter-wrap {
+      position: relative;
+      height: 16px;
+      background: #0b0e14;
+      border: 1px solid #2b3342;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.04s linear;
+    }
+
+    .kick .meter-fill { background: var(--kick); }
+    .snare .meter-fill { background: var(--snare); }
+    .hat .meter-fill { background: linear-gradient(90deg, var(--chat), var(--ohat)); }
+
+    .thresh-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 6px #fff;
+      pointer-events: none;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #fff;
+      cursor: pointer;
+    }
+
+    /* Manual Pads */
+    .pads {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .pads { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .pad {
+      padding: 14px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #1a202c;
+      text-align: center;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.08s ease;
+    }
+
+    .pad small { display: block; font-size: 0.68rem; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .pad.kick.hit { background: var(--kick); color: #fff; box-shadow: 0 0 18px rgba(255, 93, 71, 0.7); transform: scale(0.97); }
+    .pad.snare.hit { background: var(--snare); color: #1a1200; box-shadow: 0 0 18px rgba(255, 183, 3, 0.7); transform: scale(0.97); }
+    .pad.chat.hit { background: var(--chat); color: #051824; box-shadow: 0 0 18px rgba(56, 189, 248, 0.7); transform: scale(0.97); }
+    .pad.ohat.hit { background: var(--ohat); color: #fff; box-shadow: 0 0 18px rgba(168, 85, 247, 0.7); transform: scale(0.97); }
+
+    /* Step Sequencer */
+    .seq-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .bpm-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .bpm-box strong { color: #fff; font-family: monospace; min-width: 34px; }
+
+    .seq-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .seq-row {
+      display: grid;
+      grid-template-columns: 78px repeat(16, minmax(26px, 1fr));
+      gap: 4px;
+      align-items: center;
+    }
+
+    .seq-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .step {
+      height: 28px;
+      border-radius: 5px;
+      background: #11151d;
+      border: 1px solid #2a3242;
+      cursor: pointer;
+      transition: all 0.08s ease;
+    }
+
+    .step.beat-start { border-left: 2px solid #4d5b75; }
+    .step.playhead { box-shadow: inset 0 0 0 2px #fff; }
+    .step.on.kick { background: var(--kick); border-color: #ff9c8f; }
+    .step.on.snare { background: var(--snare); border-color: #ffe08a; }
+    .step.on.chat { background: var(--chat); border-color: #a6e3ff; }
+    .step.on.ohat { background: var(--ohat); border-color: #dab4ff; }
+
+    .footer-hint {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .footer-hint strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="panel topbar">
+      <div class="brand">
+        <h1>BEATBOX LAB &mdash; Voice-to-Drum Synthesizer</h1>
+        <p>3-Band Spectral Transient Classifier &bull; 808/909 Drum Synth &bull; 4&times;16 Step Sequencer</p>
+      </div>
+      <div class="btn-row">
+        <button id="powerBtn" class="primary">Power On / Arm Mic</button>
+        <button id="calibBtn" disabled>Calibrate Noise Floor</button>
+        <button id="clearBtn">Clear Grid</button>
+      </div>
+    </header>
+
+    <div class="panel status-strip">
+      <span>AUDIO: <strong id="audioStatus">STANDBY</strong></span>
+      <span>MIC: <strong id="micStatus">DISARMED</strong></span>
+      <span>FLOOR: <strong id="floorVal">0.012</strong></span>
+      <span>LAST HIT: <strong id="lastHit">&mdash;</strong></span>
+    </div>
+
+    <section class="panel bands">
+      <!-- LOW -> KICK -->
+      <div class="band-card kick">
+        <div class="band-head">
+          <span class="band-title">LOW &rarr; Kick ("Boots")</span>
+          <span class="band-freq">LPF 180 Hz &bull; 160ms &bull; Re-arm Gate</span>
+        </div>
+        <div class="meter-wrap">
+          <div class="meter-fill" id="meterKick"></div>
+          <div class="thresh-line" id="lineKick"></div>
+        </div>
+        <div class="slider-row">
+          <span>THRESH</span>
+          <input id="threshKick" type="range" min="0.08" max="0.75" step="0.01" value="0.34" />
+          <strong id="valKick">0.34</strong>
+        </div>
+      </div>
+
+      <!-- MID -> SNARE -->
+      <div class="band-card snare">
+        <div class="band-head">
+          <span class="band-title">MID &rarr; Snare ("Kuh / t")</span>
+          <span class="band-freq">BPF 1100 Hz (Q=1.2) &bull; 110ms</span>
+        </div>
+        <div class="meter-wrap">
+          <div class="meter-fill" id="meterSnare"></div>
+          <div class="thresh-line" id="lineSnare"></div>
+        </div>
+        <div class="slider-row">
+          <span>THRESH</span>
+          <input id="threshSnare" type="range" min="0.05" max="0.60" step="0.01" value="0.13" />
+          <strong id="valSnare">0.13</strong>
+        </div>
+      </div>
+
+      <!-- HIGH -> CLOSED ("chh") & OPEN ("chhhh") HI-HAT -->
+      <div class="band-card hat">
+        <div class="band-head">
+          <span class="band-title">HIGH &rarr; Hat ("chh" / "chhhh")</span>
+          <span class="band-freq">HPF 6200 Hz &bull; 1.4x &bull; Ratio Gate</span>
+        </div>
+        <div class="meter-wrap">
+          <div class="meter-fill" id="meterHat"></div>
+          <div class="thresh-line" id="lineHat"></div>
+        </div>
+        <div class="slider-row">
+          <span>THRESH</span>
+          <input id="threshHat" type="range" min="0.04" max="0.50" step="0.01" value="0.19" />
+          <strong id="valHat">0.19</strong>
+        </div>
+        <div class="slider-row">
+          <span>HAT GAIN</span>
+          <input id="hatGainSlider" type="range" min="0.5" max="3.5" step="0.1" value="1.4" />
+          <strong id="valHatGain">1.4x</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel pads">
+      <div class="pad kick" data-drum="kick">KICK<small>Key: B / 1</small></div>
+      <div class="pad snare" data-drum="snare">SNARE<small>Key: P / 2</small></div>
+      <div class="pad chat" data-drum="chat">CLOSED HAT<small>Key: T / 3</small></div>
+      <div class="pad ohat" data-drum="ohat">OPEN HAT<small>Key: Y / 4</small></div>
+    </section>
+
+    <section class="panel">
+      <div class="seq-controls">
+        <div class="btn-row">
+          <button id="playBtn" class="primary">Play [Space]</button>
+          <button id="recBtn" class="rec">Arm Rec</button>
+        </div>
+        <div class="bpm-box">
+          <span>BPM</span>
+          <input id="bpmSlider" type="range" min="70" max="165" value="110" />
+          <strong id="bpmVal">110</strong>
+        </div>
+      </div>
+      <div class="seq-grid" id="seqGrid"></div>
+    </section>
+
+    <div class="footer-hint">
+      Beatbox into your mic: <strong>"boots"</strong> = Kick, percussive <strong>"kuh" / "t"</strong> = Snare, short <strong>"chh"</strong> = Closed Hat, held <strong>"chhhh"</strong> = Open Hat. Manual pads: <strong>B/1</strong> Kick, <strong>P/2</strong> Snare, <strong>T/3</strong> Closed Hat, <strong>Y/4</strong> Open Hat, <strong>Space</strong> Play/Stop.
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const DRUMS = ['kick', 'snare', 'chat', 'ohat'];
+      const LABELS = { kick: 'Kick', snare: 'Snare', chat: 'C. Hat', ohat: 'O. Hat' };
+      const STEPS = 16;
+
+      const state = {
+        audioReady: false,
+        micArmed: false,
+        playing: false,
+        recording: false,
+        bpm: 110,
+        currentStep: 0,
+        noiseFloor: 0.012,
+        calibrating: false,
+        calibSamples: [],
+        calibEnd: 0,
+        thresholds: {
+          kick: 0.34,
+          snare: 0.13,
+          hat: 0.19
+        },
+        hatInputGain: 1.4,
+        hatMidRatio: 1.15,
+        snareToHatBlankMs: 120,
+        cooldowns: { kick: 160, snare: 110, hat: 65 },
+        lastTrigger: { kick: 0, snare: 0, hat: 0 },
+        kickArmed: true,
+        // Hi-Hat sustain-duration classifier ("chh" vs "chhhh")
+        hatActive: false,
+        hatStartMs: 0,
+        hatPeakVel: 0,
+        hatOpened: false,
+        hatOpenAfterMs: 68, // Sustained hiss ("chhhh") longer than ~68ms fires Open Hi-Hat
+        grid: {
+          kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+          snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          chat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,0,0],
+          ohat:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0]
+        }
+      };
+
+      let audioCtx = null;
+      let masterGain = null;
+      let noiseBuffer = null;
+      let micStream = null;
+      let micSource = null;
+      let bands = null;
+      let seqTimer = null;
+
+      // DOM refs
+      const powerBtn = document.getElementById('powerBtn');
+      const calibBtn = document.getElementById('calibBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const playBtn = document.getElementById('playBtn');
+      const recBtn = document.getElementById('recBtn');
+      const bpmSlider = document.getElementById('bpmSlider');
+      const bpmVal = document.getElementById('bpmVal');
+      const audioStatus = document.getElementById('audioStatus');
+      const micStatus = document.getElementById('micStatus');
+      const floorVal = document.getElementById('floorVal');
+      const lastHit = document.getElementById('lastHit');
+      const seqGrid = document.getElementById('seqGrid');
+
+      const ui = {
+        kick:  { meter: document.getElementById('meterKick'),  line: document.getElementById('lineKick'),  slider: document.getElementById('threshKick'),  val: document.getElementById('valKick') },
+        snare: { meter: document.getElementById('meterSnare'), line: document.getElementById('lineSnare'), slider: document.getElementById('threshSnare'), val: document.getElementById('valSnare') },
+        hat:   { meter: document.getElementById('meterHat'),   line: document.getElementById('lineHat'),   slider: document.getElementById('threshHat'),   val: document.getElementById('valHat') }
+      };
+      const hatGainSlider = document.getElementById('hatGainSlider');
+      const valHatGain = document.getElementById('valHatGain');
+
+      function updateThreshLines() {
+        ui.kick.line.style.left = Math.min(100, state.thresholds.kick * 100) + '%';
+        ui.snare.line.style.left = Math.min(100, state.thresholds.snare * 100) + '%';
+        ui.hat.line.style.left = Math.min(100, state.thresholds.hat * 100) + '%';
+      }
+
+      ['kick', 'snare', 'hat'].forEach(k => {
+        ui[k].slider.addEventListener('input', (e) => {
+          state.thresholds[k] = parseFloat(e.target.value);
+          ui[k].val.textContent = state.thresholds[k].toFixed(2);
+          updateThreshLines();
+        });
+      });
+
+      hatGainSlider.addEventListener('input', (e) => {
+        state.hatInputGain = parseFloat(e.target.value);
+        valHatGain.textContent = state.hatInputGain.toFixed(1) + 'x';
+      });
+
+      // Build sequencer grid
+      const stepEls = {};
+      function buildGrid() {
+        seqGrid.innerHTML = '';
+        DRUMS.forEach(drum => {
+          const row = document.createElement('div');
+          row.className = 'seq-row';
+          const lbl = document.createElement('div');
+          lbl.className = 'seq-label';
+          lbl.textContent = LABELS[drum];
+          row.appendChild(lbl);
+          stepEls[drum] = [];
+          for (let i = 0; i < STEPS; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'step' + (i % 4 === 0 ? ' beat-start' : '') + (state.grid[drum][i] ? ` on ${drum}` : '');
+            cell.addEventListener('click', () => {
+              state.grid[drum][i] = state.grid[drum][i] ? 0 : 1;
+              cell.classList.toggle('on', !!state.grid[drum][i]);
+              cell.classList.toggle(drum, !!state.grid[drum][i]);
+            });
+            row.appendChild(cell);
+            stepEls[drum].push(cell);
+          }
+          seqGrid.appendChild(row);
+        });
+      }
+
+      function refreshGrid() {
+        DRUMS.forEach(drum => {
+          for (let i = 0; i < STEPS; i++) {
+            const on = !!state.grid[drum][i];
+            stepEls[drum][i].classList.toggle('on', on);
+            stepEls[drum][i].classList.toggle(drum, on);
+          }
+        });
+      }
+
+      // Audio synthesis
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.88;
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -10;
+          comp.ratio.value = 4;
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+
+          noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          state.audioReady = true;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioStatus.textContent = audioCtx.state.toUpperCase();
+      }
+
+      function triggerDrum(drum, vel = 0.85, fromMic = false) {
+        if (!audioCtx) initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.25, Math.min(1.0, vel));
+
+        if (drum === 'kick') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(155, now);
+          osc.frequency.exponentialRampToValueAtTime(44, now + 0.14);
+          g.gain.setValueAtTime(v * 0.95, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(g); g.connect(masterGain);
+          osc.start(now); osc.stop(now + 0.36);
+        } else if (drum === 'snare') {
+          // Body
+          const osc = audioCtx.createOscillator();
+          const og = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.1);
+          og.gain.setValueAtTime(v * 0.5, now);
+          og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(og); og.connect(masterGain);
+          osc.start(now); osc.stop(now + 0.18);
+          // Noise snap
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.9;
+          const ng = audioCtx.createGain();
+          ng.gain.setValueAtTime(v * 0.72, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          src.connect(bp); bp.connect(ng); ng.connect(masterGain);
+          src.start(now); src.stop(now + 0.24);
+        } else if (drum === 'chat' || drum === 'ohat') {
+          const isOpen = drum === 'ohat';
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass'; hp.frequency.value = isOpen ? 5800 : 7200;
+          const ng = audioCtx.createGain();
+          ng.gain.setValueAtTime(v * (isOpen ? 0.42 : 0.48), now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + (isOpen ? 0.36 : 0.075));
+          src.connect(hp); hp.connect(ng); ng.connect(masterGain);
+          src.start(now); src.stop(now + (isOpen ? 0.38 : 0.09));
+        }
+
+        // Flash pad
+        const pad = document.querySelector(`.pad[data-drum="${drum}"]`);
+        if (pad) {
+          pad.classList.add('hit');
+          setTimeout(() => pad.classList.remove('hit'), 110);
+        }
+        lastHit.textContent = drum.toUpperCase() + (fromMic ? ' (MIC)' : '');
+
+        // Record into sequencer grid
+        if (fromMic && state.recording && state.playing) {
+          state.grid[drum][state.currentStep] = 1;
+          refreshGrid();
+        }
+      }
+
+      // Mic 3-band spectral classifier
+      async function armMic() {
+        if (micStream) return;
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          micSource = audioCtx.createMediaStreamSource(micStream);
+
+          const makeBand = (type, freq, q = 1.0) => {
+            const f = audioCtx.createBiquadFilter();
+            f.type = type; f.frequency.value = freq; f.Q.value = q;
+            const a = audioCtx.createAnalyser();
+            a.fftSize = 256;
+            const data = new Uint8Array(a.fftSize);
+            micSource.connect(f); f.connect(a);
+            return { analyser: a, data };
+          };
+
+          bands = {
+            kick:  makeBand('lowpass', 180, 0.9),
+            snare: makeBand('bandpass', 1100, 1.2),
+            hat:   makeBand('highpass', 6200, 0.8)
+          };
+
+          state.micArmed = true;
+          micStatus.textContent = 'ARMED (3-BAND)';
+          calibBtn.disabled = false;
+        } catch (err) {
+          micStatus.textContent = 'DENIED';
+        }
+      }
+
+      function getRms(band) {
+        band.analyser.getByteTimeDomainData(band.data);
+        let sum = 0;
+        for (let i = 0; i < band.data.length; i++) {
+          const v = (band.data[i] - 128) / 128;
+          sum += v * v;
+        }
+        return Math.sqrt(sum / band.data.length);
+      }
+
+      function loop() {
+        if (bands) {
+          const now = performance.now();
+          const rawKick = Math.max(0, (getRms(bands.kick) - state.noiseFloor) * 3.1);
+          const rawSnare = Math.max(0, (getRms(bands.snare) - state.noiseFloor) * 3.2);
+          const rawHat = Math.max(0, (getRms(bands.hat) - state.noiseFloor * 0.65) * 3.0 * state.hatInputGain);
+
+          // Noise floor calibration
+          if (state.calibrating) {
+            state.calibSamples.push(Math.max(getRms(bands.kick), getRms(bands.snare)));
+            if (now >= state.calibEnd) {
+              state.calibrating = false;
+              const avg = state.calibSamples.reduce((a, b) => a + b, 0) / Math.max(1, state.calibSamples.length);
+              state.noiseFloor = Math.max(0.006, Math.min(0.10, avg * 1.35 + 0.004));
+              floorVal.textContent = state.noiseFloor.toFixed(3);
+              calibBtn.textContent = 'Calibrate Noise Floor';
+              calibBtn.disabled = false;
+            }
+          }
+
+          ui.kick.meter.style.width = Math.min(100, rawKick * 100) + '%';
+          ui.snare.meter.style.width = Math.min(100, rawSnare * 100) + '%';
+          ui.hat.meter.style.width = Math.min(100, rawHat * 100) + '%';
+
+          // ---- 1. KICK: High threshold + 160ms cooldown + 62% drop-back re-arm gate ----
+          if (!state.kickArmed && rawKick < state.thresholds.kick * 0.62) {
+            state.kickArmed = true;
+          }
+          if (state.kickArmed && rawKick > state.thresholds.kick && (now - state.lastTrigger.kick) > state.cooldowns.kick) {
+            state.kickArmed = false;
+            state.lastTrigger.kick = now;
+            triggerDrum('kick', Math.min(1, rawKick * 1.25), true);
+          }
+
+          // ---- 2. SNARE: percussive "kuh" / "t" ----
+          if (rawSnare > state.thresholds.snare && rawSnare > rawKick * 0.72 && (now - state.lastTrigger.snare) > state.cooldowns.snare) {
+            state.lastTrigger.snare = now;
+            state.hatActive = false; // Cancel any pending hat onset during snare slap
+            triggerDrum('snare', Math.min(1, rawSnare * 1.35), true);
+          }
+
+          // ---- 3. HI-HAT: 6200 Hz + Spectral Ratio Gate + 120ms Snare Blanking + "chh" vs "chhhh" ----
+          const hatThresh = state.thresholds.hat;
+          const hatSustainFloor = hatThresh * 0.58;
+          const inSnareBlanking = (now - state.lastTrigger.snare) < state.snareToHatBlankMs;
+          const hatDominatesMid = rawHat > rawSnare * state.hatMidRatio;
+
+          if (inSnareBlanking) {
+            state.hatActive = false;
+          } else if (!state.hatActive) {
+            if (rawHat > hatThresh && hatDominatesMid && (now - state.lastTrigger.hat) > state.cooldowns.hat) {
+              state.hatActive = true;
+              state.hatStartMs = now;
+              state.hatPeakVel = Math.min(1, rawHat * 1.45);
+              state.hatOpened = false;
+            }
+          } else {
+            const dur = now - state.hatStartMs;
+            state.hatPeakVel = Math.max(state.hatPeakVel, Math.min(1, rawHat * 1.45));
+
+            if (rawHat > hatSustainFloor && hatDominatesMid) {
+              // Sustained hiss ("chhhh") -> fire Open Hi-Hat
+              if (!state.hatOpened && dur >= state.hatOpenAfterMs) {
+                state.hatOpened = true;
+                state.lastTrigger.hat = now;
+                triggerDrum('ohat', state.hatPeakVel, true);
+              }
+            } else {
+              // Short sharp burst ("chh") -> fire Closed Hi-Hat
+              if (!state.hatOpened) {
+                state.lastTrigger.hat = now;
+                triggerDrum('chat', state.hatPeakVel, true);
+              }
+              state.hatActive = false;
+            }
+          }
+        }
+        requestAnimationFrame(loop);
+      }
+
+      // Sequencer clock
+      function advanceStep() {
+        DRUMS.forEach(d => stepEls[d].forEach(el => el.classList.remove('playhead')));
+        const s = state.currentStep;
+        DRUMS.forEach(d => {
+          stepEls[d][s].classList.add('playhead');
+          if (state.grid[d][s]) triggerDrum(d, 0.85, false);
+        });
+        state.currentStep = (s + 1) % STEPS;
+      }
+
+      function togglePlay() {
+        initAudio();
+        state.playing = !state.playing;
+        playBtn.classList.toggle('active', state.playing);
+        playBtn.textContent = state.playing ? 'Stop [Space]' : 'Play [Space]';
+        if (state.playing) {
+          state.currentStep = 0;
+          advanceStep();
+          const stepMs = (60 / state.bpm / 4) * 1000;
+          seqTimer = setInterval(advanceStep, stepMs);
+        } else {
+          clearInterval(seqTimer);
+          seqTimer = null;
+          DRUMS.forEach(d => stepEls[d].forEach(el => el.classList.remove('playhead')));
+        }
+      }
+
+      // Controls
+      powerBtn.addEventListener('click', async () => {
+        initAudio();
+        powerBtn.classList.add('active');
+        powerBtn.textContent = 'Engine Live';
+        await armMic();
+      });
+
+      calibBtn.addEventListener('click', () => {
+        state.calibrating = true;
+        state.calibSamples = [];
+        state.calibEnd = performance.now() + 1000;
+        calibBtn.textContent = 'Calibrating...';
+        calibBtn.disabled = true;
+      });
+
+      clearBtn.addEventListener('click', () => {
+        DRUMS.forEach(d => state.grid[d].fill(0));
+        refreshGrid();
+      });
+
+      playBtn.addEventListener('click', togglePlay);
+      recBtn.addEventListener('click', () => {
+        state.recording = !state.recording;
+        recBtn.classList.toggle('active', state.recording);
+        recBtn.textContent = state.recording ? 'Recording...' : 'Arm Rec';
+      });
+
+      bpmSlider.addEventListener('input', (e) => {
+        state.bpm = parseInt(e.target.value, 10);
+        bpmVal.textContent = state.bpm;
+        if (state.playing) {
+          clearInterval(seqTimer);
+          seqTimer = setInterval(advanceStep, (60 / state.bpm / 4) * 1000);
+        }
+      });
+
+      document.querySelectorAll('.pad').forEach(pad => {
+        pad.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          triggerDrum(pad.dataset.drum, 0.9, false);
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
+        if (e.repeat) return;
+        if (e.code === 'KeyB' || e.key === '1') triggerDrum('kick', 0.92, false);
+        if (e.code === 'KeyP' || e.key === '2') triggerDrum('snare', 0.9, false);
+        if (e.code === 'KeyT' || e.key === '3') triggerDrum('chat', 0.85, false);
+        if (e.code === 'KeyY' || e.key === '4') triggerDrum('ohat', 0.85, false);
+      });
+
+      buildGrid();
+      updateThreshLines();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

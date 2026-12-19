@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MIGHTY WIND — Breath Controller</title>
+  <style>
+    :root {
+      --bg-dark: #0e1012;
+      --chassis-top: #26292e;
+      --chassis-bot: #16181b;
+      --panel-border: #3a3f47;
+      --walnut-mid: #432619;
+      --brass: #d4a84f;
+      --brass-bright: #f2cf7a;
+      --brass-dark: #7d5d1d;
+      --amber: #ff9f1c;
+      --amber-glow: rgba(255, 159, 28, 0.55);
+      --green: #38e58d;
+      --green-glow: rgba(56, 229, 141, 0.5);
+      --red: #ff595e;
+      --magenta: #ff2ae6;
+      --magenta-bright: #ff8df3;
+      --magenta-glow: rgba(255, 42, 230, 0.65);
+      --text-main: #f1ece4;
+      --text-muted: #9a9288;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top center, #1e2126 0%, #0a0b0d 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      transition: background 0.45s ease;
+    }
+
+    body.talkbox-active {
+      background: radial-gradient(circle at top center, #2d0930 0%, #0b020d 100%);
+    }
+
+    .app-shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--chassis-top) 0%, var(--chassis-bot) 100%);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-left: 6px solid var(--walnut-mid);
+      border-right: 6px solid var(--walnut-mid);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    body.talkbox-active .panel {
+      border-color: var(--magenta);
+      border-left-color: #7a0c6d;
+      border-right-color: #7a0c6d;
+      box-shadow: 0 0 28px rgba(255, 42, 230, 0.25), inset 0 1px 0 rgba(255, 141, 243, 0.22);
+    }
+
+    /* HEADER */
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 10px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tubes {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tube-led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #2b1d14;
+      border: 1px solid #000;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2);
+      transition: all 0.25s ease;
+    }
+
+    .tube-led.on {
+      background: radial-gradient(circle at 35% 35%, #fff5d6 0%, var(--amber) 55%, #9c4a00 100%);
+      box-shadow: 0 0 10px var(--amber-glow), 0 0 18px rgba(255, 159, 28, 0.35);
+    }
+
+    body.talkbox-active .tube-led.on {
+      background: radial-gradient(circle at 35% 35%, #ffe6fc 0%, var(--magenta) 55%, #750068 100%);
+      box-shadow: 0 0 12px var(--magenta-glow), 0 0 22px rgba(255, 42, 230, 0.55);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+    }
+
+    body.talkbox-active .brand-title {
+      color: var(--magenta-bright);
+      text-shadow: 0 0 14px var(--magenta-glow);
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #2b2f36 0%, #191b1f 100%);
+      border: 1.5px solid #454b54;
+      color: var(--text-main);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--brass-bright);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #543e1b 0%, #33240d 100%);
+      border-color: var(--brass);
+      color: var(--brass-bright);
+    }
+
+    .btn-primary.live {
+      background: linear-gradient(180deg, #1b5438 0%, #0d2e1e 100%);
+      border-color: var(--green);
+      color: #c7ffe1;
+      box-shadow: 0 0 12px rgba(56, 229, 141, 0.35);
+    }
+
+    .btn-panic {
+      border-color: #7d2c2f;
+      color: #ffadb0;
+    }
+
+    .btn-panic:hover {
+      background: #52181a;
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .btn-exit-tb {
+      display: none;
+      background: linear-gradient(180deg, #7a0c6d 0%, #44053d 100%);
+      border-color: var(--magenta-bright);
+      color: #ffe6fc;
+      box-shadow: 0 0 14px var(--magenta-glow);
+    }
+
+    body.talkbox-active .btn-exit-tb {
+      display: inline-block;
+    }
+
+    /* DIAGNOSTIC BAR */
+    .diag-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 7px 14px;
+      font-size: 0.72rem;
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      color: var(--text-muted);
+    }
+
+    .diag-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .diag-item strong {
+      color: var(--text-main);
+    }
+
+    .diag-error {
+      color: #ff9c9f;
+      font-weight: 700;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #555;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .dot.ok { background: var(--green); box-shadow: 0 0 7px var(--green-glow); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 7px var(--amber-glow); }
+    .dot.tb { background: var(--magenta); box-shadow: 0 0 8px var(--magenta-glow); }
+    .dot.err { background: var(--red); }
+
+    /* VOICE PRESETS + CONTROLS */
+    .controls-panel {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .voice-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .voice-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .voice-btn {
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #272a30 0%, #17191d 100%);
+      border: 1.5px solid #3f444d;
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .voice-btn:hover {
+      border-color: var(--brass);
+    }
+
+    .voice-btn.active {
+      background: linear-gradient(180deg, #5a421b 0%, #31230c 100%);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+      box-shadow: 0 0 12px rgba(242, 207, 122, 0.25);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .ctrl-box.controls-box {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 640px) {
+      .ctrl-box.controls-box {
+        grid-column: span 1;
+      }
+    }
+
+    .scope-wrap {
+      position: relative;
+      background: #080b09;
+      border: 2px solid #2e333a;
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 145px;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
+    }
+
+    body.talkbox-active .scope-wrap {
+      border-color: var(--magenta);
+      background: #110412;
+    }
+
+    canvas#scopeCanvas {
+      display: block;
+      width: 100%;
+      height: 145px;
+    }
+
+    .scope-badge {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--green);
+      background: rgba(0, 0, 0, 0.55);
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(56, 229, 141, 0.3);
+    }
+
+    body.talkbox-active .scope-badge {
+      color: var(--magenta-bright);
+      border-color: var(--magenta);
+      box-shadow: 0 0 10px var(--magenta-glow);
+    }
+
+    .meter-card {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid #353a42;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .note-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .note-big {
+      font-size: 1.7rem;
+      font-weight: 900;
+      color: var(--amber);
+      font-family: monospace;
+    }
+
+    body.talkbox-active .note-big {
+      color: var(--magenta-bright);
+    }
+
+    .freq-small {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    .breath-bar-bg {
+      width: 100%;
+      height: 18px;
+      background: #0d0f11;
+      border-radius: 999px;
+      border: 1px solid #3b4048;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .breath-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green) 0%, var(--amber) 72%, var(--red) 100%);
+      box-shadow: 0 0 12px rgba(56, 229, 141, 0.45);
+      transition: width 0.04s linear;
+    }
+
+    body.talkbox-active .breath-bar-fill {
+      background: linear-gradient(90deg, #9b22ff 0%, var(--magenta) 70%, #fff0fd 100%);
+      box-shadow: 0 0 14px var(--magenta-glow);
+    }
+
+    .perf-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .perf-mini .btn {
+      flex: 1 1 88px;
+      padding: 6px 8px;
+      font-size: 0.68rem;
+      white-space: nowrap;
+    }
+
+    .perf-mini .btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 0.68rem;
+    }
+
+    /* KEYBOARD */
+    .keys-panel {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .keys-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .key-row {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 640px) {
+      .key-row {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .note-key {
+      position: relative;
+      padding: 12px 6px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #2d3138 0%, #181a1e 100%);
+      border: 1.5px solid #41464f;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.09s ease;
+    }
+
+    .note-key:hover {
+      border-color: var(--brass);
+    }
+
+    .note-key.active {
+      background: linear-gradient(180deg, #5d4017 0%, #342108 100%);
+      border-color: var(--amber);
+      box-shadow: 0 0 14px var(--amber-glow);
+      transform: translateY(1px);
+    }
+
+    body.talkbox-active .note-key.active {
+      background: linear-gradient(180deg, #7e0f71 0%, #41063a 100%);
+      border-color: var(--magenta-bright);
+      box-shadow: 0 0 14px var(--magenta-glow);
+    }
+
+    .key-char {
+      font-size: 0.65rem;
+      font-family: monospace;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.45);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .key-note {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .hint-bar {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      padding: 2px 6px;
+    }
+
+    .hint-bar strong { color: var(--brass-bright); }
+    body.talkbox-active .hint-bar strong { color: var(--magenta-bright); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="panel header-bar">
+      <div class="brand">
+        <div class="tubes">
+          <span class="tube-led"></span>
+          <span class="tube-led"></span>
+          <span class="tube-led"></span>
+        </div>
+        <div>
+          <h1 class="brand-title">Mighty Wind — Breath Controller</h1>
+          <div class="brand-sub" id="modeSubtitle">Unified Synth Bus &bull; Zero-Feedback Mic Breath DSP</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="exitTalkboxBtn" class="btn btn-exit-tb">Exit Talk Box</button>
+        <button id="testToneBtn" class="btn" title="Play a 440Hz chime through the exact same masterGain bus">Test Tone</button>
+        <button id="calibrateBtn" class="btn" disabled>Calibrate Noise Floor</button>
+        <button id="panicBtn" class="btn btn-panic">Panic [Esc]</button>
+        <button id="powerBtn" class="btn btn-primary">Power On / Arm Mic</button>
+      </div>
+    </header>
+
+    <!-- LIVE DIAGNOSTIC / STATUS BAR -->
+    <div class="panel diag-bar">
+      <div class="diag-group">
+        <span class="diag-item"><span class="dot" id="audioDot"></span>AUDIO: <strong id="audioStateText">UNINITIALIZED</strong></span>
+        <span class="diag-item"><span class="dot" id="micDot"></span>MIC: <strong id="micStateText">STANDBY</strong></span>
+        <span class="diag-item">MODE: <strong id="modeStateText">WIND</strong></span>
+        <span class="diag-item">NOTE: <strong id="diagNoteText">C4</strong></span>
+        <span class="diag-item">BREATH: <strong id="diagBreathText">0%</strong></span>
+        <span class="diag-item">FLOOR: <strong id="diagFloorText">0.008</strong></span>
+      </div>
+      <div class="diag-error" id="errorText"></div>
+    </div>
+
+    <!-- VOICE PRESETS & CONTROLS -->
+    <section class="panel controls-panel">
+      <div class="voice-strip" id="voiceStrip">
+        <button class="voice-btn active" data-voice="flute">Bamboo Flute</button>
+        <button class="voice-btn" data-voice="sax">Jazz Tenor Sax</button>
+        <button class="voice-btn" data-voice="trumpet">Brass Trumpet</button>
+        <button class="voice-btn" data-voice="ocarina">Ocarina</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-box">
+          <label class="ctrl-label" for="keySelect">Key</label>
+          <select id="keySelect">
+            <option value="0" selected>C</option>
+            <option value="7">G</option>
+            <option value="2">D</option>
+            <option value="9">A</option>
+            <option value="4">E</option>
+            <option value="5">F</option>
+            <option value="10">Bb</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <label class="ctrl-label" for="scaleSelect">Scale</label>
+          <select id="scaleSelect">
+            <option value="major" selected>Major</option>
+            <option value="minor">Natural Minor</option>
+            <option value="pentatonic">Pentatonic</option>
+            <option value="dorian">Dorian</option>
+            <option value="hirajoshi">Hirajoshi</option>
+          </select>
+        </div>
+
+        <div class="ctrl-box">
+          <label class="ctrl-label" for="sensSlider">
+            Sensitivity <span class="ctrl-val" id="sensVal">2.4x</span>
+          </label>
+          <input id="sensSlider" type="range" min="0.5" max="6.0" step="0.1" value="2.4" />
+        </div>
+
+        <div class="ctrl-box">
+          <label class="ctrl-label" for="volSlider">
+            Master Vol <span class="ctrl-val" id="volVal">85%</span>
+          </label>
+          <input id="volSlider" type="range" min="0" max="1" step="0.01" value="0.85" />
+        </div>
+
+        <div class="ctrl-box controls-box">
+          <span class="ctrl-label">Controls</span>
+          <div class="perf-mini">
+            <button id="latchBtn" class="btn btn-primary" title="Blowing sounds the last played note (or root note) without holding a key">Latch: ON</button>
+            <button id="overblowBtn" class="btn" title="Jump up +1 octave (same as holding Shift)">+1 Oct</button>
+            <button id="pitchModeBtn" class="btn" title="Toggle Chromatic (snapped) vs Microtonal (continuous legato glide) [P]">Chromatic</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISUALIZER -->
+    <section class="panel viz-panel">
+      <div class="scope-wrap">
+        <canvas id="scopeCanvas"></canvas>
+        <div class="scope-badge" id="scopeBadge">OSCILLOSCOPE &bull; WIND MODE</div>
+      </div>
+
+      <div class="meter-card">
+        <div>
+          <div class="ctrl-label">Active Pitch</div>
+          <div class="note-display">
+            <span class="note-big" id="noteDisplay">C4</span>
+            <span class="freq-small" id="freqDisplay">261.6 Hz</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="ctrl-label">
+            <span>Breath Pressure</span>
+            <span class="ctrl-val" id="breathPct">0%</span>
+          </div>
+          <div class="breath-bar-bg">
+            <div class="breath-bar-fill" id="breathFill"></div>
+          </div>
+        </div>
+
+        <button id="breathHoldBtn" class="btn" title="Press & hold to simulate breath pressure with mouse/touch">Hold to Blow</button>
+      </div>
+    </section>
+
+    <!-- PLAYABLE KEYBOARD -->
+    <section class="panel keys-panel">
+      <div class="keys-header">
+        <span>UPPER OCTAVE: <strong>A S D F J K L ;</strong></span>
+        <span>Hold <strong>SPACE</strong> = Hands-Free Breath &bull; Hold <strong>SHIFT</strong> = +1 Octave</span>
+      </div>
+      <div class="key-row" id="upperKeys"></div>
+
+      <div class="keys-header" style="margin-top:6px;">
+        <span>LEGATO PITCH SLIDE / BEND (&minus;12 &rarr; +12 st)</span>
+        <span class="ctrl-val" id="pitchSlideVal">0 st</span>
+      </div>
+      <input id="pitchSlide" type="range" min="-12" max="12" step="1" value="0" style="width:100%;" />
+      <div id="lowerKeys" style="display:none;"></div>
+    </section>
+
+    <div class="hint-bar">
+      Click <strong>Power On / Arm Mic</strong>, click/press any note key, hold <strong>Spacebar</strong>, or blow into your mic. Say <em>"once upon a time, long ago"</em> (Chromium) to unlock the secret <strong>12-Band Talk Box Vocoder</strong>.
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. CONSTANTS, SCALES, VOICES & STATE
+      // ============================================================
+      const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+      const SCALES = {
+        major:      [0, 2, 4, 5, 7, 9, 11, 12],
+        minor:      [0, 2, 3, 5, 7, 8, 10, 12],
+        pentatonic: [0, 2, 4, 7, 9, 12, 14, 16],
+        dorian:     [0, 2, 3, 5, 7, 9, 10, 12],
+        hirajoshi:  [0, 2, 3, 7, 8, 12, 14, 15]
+      };
+
+      const UPPER_CODES = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'];
+      const UPPER_LABELS = ['A', 'S', 'D', 'F', 'J', 'K', 'L', ';'];
+      const LOWER_CODES = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma'];
+      const LOWER_LABELS = ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ','];
+
+      const VOICES = {
+        flute: {
+          wave1: 'sine',
+          wave2: 'triangle',
+          detune2: 4,
+          osc2Gain: 0.35,
+          filterBase: 700,
+          filterRange: 2600,
+          filterQ: 1.5,
+          airGain: 0.14,
+          vibRate: 5.2,
+          vibDepth: 3.5
+        },
+        sax: {
+          wave1: 'sawtooth',
+          wave2: 'triangle',
+          detune2: -6,
+          osc2Gain: 0.4,
+          filterBase: 450,
+          filterRange: 3000,
+          filterQ: 3.2,
+          airGain: 0.06,
+          vibRate: 4.8,
+          vibDepth: 5.0
+        },
+        trumpet: {
+          wave1: 'sawtooth',
+          wave2: 'sawtooth',
+          detune2: 9,
+          osc2Gain: 0.5,
+          filterBase: 550,
+          filterRange: 4200,
+          filterQ: 2.0,
+          airGain: 0.04,
+          vibRate: 5.5,
+          vibDepth: 4.0
+        },
+        ocarina: {
+          wave1: 'sine',
+          wave2: 'sine',
+          detune2: 2,
+          osc2Gain: 0.12,
+          filterBase: 900,
+          filterRange: 1400,
+          filterQ: 1.0,
+          airGain: 0.08,
+          vibRate: 5.8,
+          vibDepth: 6.0
+        }
+      };
+
+      const VOCODER_FREQS = [120, 175, 250, 355, 500, 710, 1000, 1400, 1950, 2650, 3400, 4200];
+
+      const state = {
+        audioReady: false,
+        micArmed: false,
+        talkboxMode: false,
+        voice: 'flute',
+        keyRoot: 0, // C
+        scale: 'major',
+        breathGain: 2.4,
+        noiseFloor: 0.008,
+        masterVol: 0.85,
+        latchMode: true,
+        microtonal: false,
+        pitchOffset: 0,
+        overblowToggle: false,
+        shiftHeld: false,
+        spaceBreath: false,
+        buttonBreath: false,
+        calibrating: false,
+        calibSamples: [],
+        calibEndTime: 0,
+        heldKeys: new Set(),
+        activeMidi: 60, // Default root C4
+        micBreath: 0,
+        effectiveBreath: 0,
+        lastError: ''
+      };
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function midiToName(midi) {
+        return NOTE_NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+      }
+
+      function setError(msg) {
+        state.lastError = msg || '';
+        errorText.textContent = state.lastError ? `ERR: ${state.lastError}` : '';
+      }
+
+      // ============================================================
+      // 2. UNIFIED WEB AUDIO ENGINE
+      // ============================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let compressor = null;
+      let outAnalyser = null;
+      let outData = null;
+
+      // Continuous wind voice oscillators (started immediately on initAudio)
+      let osc1 = null;
+      let osc2 = null;
+      let osc2Gain = null;
+      let lfo = null;
+      let lfoGain = null;
+      let airSource = null;
+      let airFilter = null;
+      let airGain = null;
+      let voiceFilter = null;
+      let voiceGain = null;
+
+      // Mic & dual-path nodes
+      let micStream = null;
+      let micSource = null;
+      let breathHpf = null;
+      let analyserBreath = null;
+      let breathData = null;
+
+      // Talk Box 12-band vocoder
+      let vocoderHpf = null;
+      let carrierOsc1 = null;
+      let carrierOsc2 = null;
+      let carrierMix = null;
+      let vocoderOutGain = null;
+      let vocoderBands = [];
+
+      let recognition = null;
+
+      function createNoiseBuffer(ctx) {
+        const len = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        return buf;
+      }
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+
+          // Master Bus: masterGain -> DynamicsCompressorNode -> destination
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.masterVol;
+
+          compressor = audioCtx.createDynamicsCompressor();
+          compressor.threshold.value = -12;
+          compressor.ratio.value = 4;
+
+          outAnalyser = audioCtx.createAnalyser();
+          outAnalyser.fftSize = 1024;
+          outData = new Uint8Array(outAnalyser.frequencyBinCount);
+
+          masterGain.connect(compressor);
+          compressor.connect(outAnalyser);
+          outAnalyser.connect(audioCtx.destination);
+
+          // Continuous Wind Voice: osc1 + osc2 + airNoise -> voiceFilter -> voiceGain -> masterGain
+          osc1 = audioCtx.createOscillator();
+          osc2 = audioCtx.createOscillator();
+          osc2Gain = audioCtx.createGain();
+
+          // Vibrato LFO modulating frequency smoothly
+          lfo = audioCtx.createOscillator();
+          lfoGain = audioCtx.createGain();
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc1.frequency);
+          lfoGain.connect(osc2.frequency);
+
+          airSource = audioCtx.createBufferSource();
+          airSource.buffer = createNoiseBuffer(audioCtx);
+          airSource.loop = true;
+
+          airFilter = audioCtx.createBiquadFilter();
+          airFilter.type = 'bandpass';
+          airFilter.frequency.value = 2200;
+          airFilter.Q.value = 1.4;
+
+          airGain = audioCtx.createGain();
+          airGain.gain.value = 0;
+
+          voiceFilter = audioCtx.createBiquadFilter();
+          voiceFilter.type = 'lowpass';
+
+          voiceGain = audioCtx.createGain();
+          voiceGain.gain.value = 0; // Starts at 0; zero-gain gated
+
+          osc1.connect(voiceFilter);
+          osc2.connect(osc2Gain);
+          osc2Gain.connect(voiceFilter);
+          airSource.connect(airFilter);
+          airFilter.connect(airGain);
+          airGain.connect(voiceFilter);
+
+          voiceFilter.connect(voiceGain);
+          voiceGain.connect(masterGain);
+
+          // Set initial pitch and start immediately
+          const startFreq = midiToFreq(state.activeMidi);
+          osc1.frequency.value = startFreq;
+          osc2.frequency.value = startFreq;
+          osc1.start();
+          osc2.start();
+          lfo.start();
+          airSource.start();
+
+          applyVoicePreset(state.voice);
+
+          // Talk Box 12-Band Channel Vocoder (carrier started immediately, muted until unlocked)
+          vocoderHpf = audioCtx.createBiquadFilter();
+          vocoderHpf.type = 'highpass';
+          vocoderHpf.frequency.value = 80;
+
+          carrierOsc1 = audioCtx.createOscillator();
+          carrierOsc2 = audioCtx.createOscillator();
+          carrierOsc1.type = 'sawtooth';
+          carrierOsc2.type = 'sawtooth';
+          carrierOsc2.detune.value = 11;
+          carrierOsc1.frequency.value = startFreq;
+          carrierOsc2.frequency.value = startFreq * 0.5;
+
+          carrierMix = audioCtx.createGain();
+          carrierMix.gain.value = 0.45;
+          carrierOsc1.connect(carrierMix);
+          carrierOsc2.connect(carrierMix);
+          carrierOsc1.start();
+          carrierOsc2.start();
+
+          vocoderOutGain = audioCtx.createGain();
+          vocoderOutGain.gain.value = 0;
+          vocoderOutGain.connect(masterGain);
+
+          vocoderBands = VOCODER_FREQS.map(freq => {
+            const modBp = audioCtx.createBiquadFilter();
+            modBp.type = 'bandpass';
+            modBp.frequency.value = freq;
+            modBp.Q.value = 4.2;
+
+            const modAnalyser = audioCtx.createAnalyser();
+            modAnalyser.fftSize = 256;
+            const modData = new Uint8Array(modAnalyser.frequencyBinCount);
+
+            vocoderHpf.connect(modBp);
+            modBp.connect(modAnalyser);
+
+            const carBp = audioCtx.createBiquadFilter();
+            carBp.type = 'bandpass';
+            carBp.frequency.value = freq;
+            carBp.Q.value = 4.6;
+
+            const carGain = audioCtx.createGain();
+            carGain.gain.value = 0;
+
+            carrierMix.connect(carBp);
+            carBp.connect(carGain);
+            carGain.connect(vocoderOutGain);
+
+            return { modAnalyser, modData, carGain };
+          });
+
+          state.audioReady = true;
+          tubes.forEach(t => t.classList.add('on'));
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(err => setError(err.message));
+        }
+      }
+
+      async function armMicrophone() {
+        if (micStream) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          micStateText.textContent = 'UNAVAILABLE (USE SPACE/KEYS)';
+          micDot.className = 'dot warn';
+          return;
+        }
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+          micSource = audioCtx.createMediaStreamSource(micStream);
+
+          // Path A: 200Hz high-pass -> analyserBreath (cuts proximity effect & rumble)
+          breathHpf = audioCtx.createBiquadFilter();
+          breathHpf.type = 'highpass';
+          breathHpf.frequency.value = 200;
+
+          analyserBreath = audioCtx.createAnalyser();
+          analyserBreath.fftSize = 512;
+          breathData = new Uint8Array(analyserBreath.fftSize);
+
+          micSource.connect(breathHpf);
+          breathHpf.connect(analyserBreath);
+
+          // Path B: 80Hz high-pass -> 12-band Talk Box vocoder (NEVER routed to destination)
+          micSource.connect(vocoderHpf);
+
+          state.micArmed = true;
+          micDot.className = 'dot ok';
+          micStateText.textContent = 'ARMED (200Hz HPF)';
+          calibrateBtn.disabled = false;
+
+          startSpeechRecognition();
+        } catch (err) {
+          micDot.className = 'dot err';
+          micStateText.textContent = 'DENIED (SPACE/KEYS OK)';
+          setError('Mic: ' + (err && err.message ? err.message : 'permission denied'));
+        }
+      }
+
+      function applyVoicePreset(name) {
+        state.voice = name;
+        if (!audioCtx || !osc1) return;
+        const v = VOICES[name] || VOICES.flute;
+        const now = audioCtx.currentTime;
+        osc1.type = v.wave1;
+        osc2.type = v.wave2;
+        osc2.detune.setTargetAtTime(v.detune2, now, 0.02);
+        osc2Gain.gain.setTargetAtTime(v.osc2Gain, now, 0.02);
+        voiceFilter.Q.setTargetAtTime(v.filterQ, now, 0.02);
+        lfo.frequency.setTargetAtTime(v.vibRate, now, 0.02);
+        lfoGain.gain.setTargetAtTime(v.vibDepth, now, 0.02);
+      }
+
+      function playTestTone() {
+        try {
+          initAudio();
+          const now = audioCtx.currentTime;
+          const chime = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          chime.type = 'sine';
+          chime.frequency.setValueAtTime(440, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.32, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          chime.connect(g);
+          g.connect(masterGain);
+          chime.start(now);
+          chime.stop(now + 0.42);
+        } catch (err) {
+          setError(err.message);
+        }
+      }
+
+      // ============================================================
+      // 3. TALK BOX VOICE EASTER EGG (CHROMIUM)
+      // ============================================================
+      function startSpeechRecognition() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec || recognition) return;
+        try {
+          recognition = new SpeechRec();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.lang = 'en-US';
+          recognition.onresult = (event) => {
+            let text = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              text += ' ' + event.results[i][0].transcript;
+            }
+            const clean = text.toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim();
+            if (clean.includes('once upon a time') && clean.includes('long ago')) {
+              activateTalkBox();
+            }
+          };
+          recognition.onend = () => {
+            if (state.micArmed && !state.talkboxMode) {
+              try { recognition.start(); } catch (_) {}
+            }
+          };
+          recognition.start();
+        } catch (_) {}
+      }
+
+      function activateTalkBox() {
+        state.talkboxMode = true;
+        document.body.classList.add('talkbox-active');
+        modeStateText.textContent = 'TALK BOX';
+        scopeBadge.textContent = 'TALK BOX ACTIVE • 12-BAND VOCODER';
+        modeSubtitle.textContent = 'Secret Protocol Unlocked • 12-Band Channel Vocoder';
+        if (audioCtx && voiceGain) {
+          voiceGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        }
+      }
+
+      function exitTalkBox() {
+        state.talkboxMode = false;
+        document.body.classList.remove('talkbox-active');
+        modeStateText.textContent = 'WIND';
+        scopeBadge.textContent = 'OSCILLOSCOPE • WIND MODE';
+        modeSubtitle.textContent = 'Unified Synth Bus • Zero-Feedback Mic Breath DSP';
+        if (audioCtx && vocoderOutGain) {
+          vocoderOutGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        }
+      }
+
+      // ============================================================
+      // 4. UI REFERENCES & EVENTS
+      // ============================================================
+      const powerBtn = document.getElementById('powerBtn');
+      const testToneBtn = document.getElementById('testToneBtn');
+      const calibrateBtn = document.getElementById('calibrateBtn');
+      const panicBtn = document.getElementById('panicBtn');
+      const exitTalkboxBtn = document.getElementById('exitTalkboxBtn');
+      const latchBtn = document.getElementById('latchBtn');
+      const overblowBtn = document.getElementById('overblowBtn');
+      const pitchModeBtn = document.getElementById('pitchModeBtn');
+      const pitchSlide = document.getElementById('pitchSlide');
+      const pitchSlideVal = document.getElementById('pitchSlideVal');
+      const breathHoldBtn = document.getElementById('breathHoldBtn');
+      const keySelect = document.getElementById('keySelect');
+      const scaleSelect = document.getElementById('scaleSelect');
+      const sensSlider = document.getElementById('sensSlider');
+      const sensVal = document.getElementById('sensVal');
+      const volSlider = document.getElementById('volSlider');
+      const volVal = document.getElementById('volVal');
+      const noteDisplay = document.getElementById('noteDisplay');
+      const freqDisplay = document.getElementById('freqDisplay');
+      const breathFill = document.getElementById('breathFill');
+      const breathPct = document.getElementById('breathPct');
+      const scopeBadge = document.getElementById('scopeBadge');
+      const modeSubtitle = document.getElementById('modeSubtitle');
+      const audioDot = document.getElementById('audioDot');
+      const audioStateText = document.getElementById('audioStateText');
+      const micDot = document.getElementById('micDot');
+      const micStateText = document.getElementById('micStateText');
+      const modeStateText = document.getElementById('modeStateText');
+      const diagNoteText = document.getElementById('diagNoteText');
+      const diagBreathText = document.getElementById('diagBreathText');
+      const diagFloorText = document.getElementById('diagFloorText');
+      const errorText = document.getElementById('errorText');
+      const upperKeysEl = document.getElementById('upperKeys');
+      const lowerKeysEl = document.getElementById('lowerKeys');
+      const tubes = document.querySelectorAll('.tube-led');
+
+      function getMidiForKeyCode(code) {
+        const intervals = SCALES[state.scale] || SCALES.major;
+        const uIdx = UPPER_CODES.indexOf(code);
+        if (uIdx >= 0) return 60 + state.keyRoot + intervals[uIdx];
+        const lIdx = LOWER_CODES.indexOf(code);
+        if (lIdx >= 0) return 48 + state.keyRoot + intervals[lIdx];
+        return null;
+      }
+
+      function renderKeys() {
+        const buildRow = (container, codes, labels, baseMidi) => {
+          container.innerHTML = '';
+          const intervals = SCALES[state.scale] || SCALES.major;
+          codes.forEach((code, idx) => {
+            const midi = baseMidi + state.keyRoot + intervals[idx];
+            const btn = document.createElement('button');
+            btn.className = 'note-key';
+            btn.dataset.code = code;
+            btn.innerHTML = `
+              <span class="key-char">${labels[idx]}</span>
+              <span class="key-note">${midiToName(midi)}</span>
+            `;
+
+            const press = (e) => {
+              e.preventDefault();
+              try {
+                initAudio();
+                state.heldKeys.add(code);
+                state.activeMidi = midi;
+                state.buttonBreath = true; // Clicking a key sounds immediately!
+                updateKeyHighlights();
+              } catch (err) {
+                setError(err.message);
+              }
+            };
+            const release = (e) => {
+              e.preventDefault();
+              state.heldKeys.delete(code);
+              if (state.heldKeys.size === 0) {
+                state.buttonBreath = false;
+                if (!state.latchMode) state.activeMidi = null;
+              } else {
+                state.activeMidi = getMidiForKeyCode(Array.from(state.heldKeys).pop());
+              }
+              updateKeyHighlights();
+            };
+
+            btn.addEventListener('pointerdown', press);
+            btn.addEventListener('pointerup', release);
+            btn.addEventListener('pointerleave', release);
+            btn.addEventListener('pointercancel', release);
+            container.appendChild(btn);
+          });
+        };
+
+        buildRow(upperKeysEl, UPPER_CODES, UPPER_LABELS, 60);
+        buildRow(lowerKeysEl, LOWER_CODES, LOWER_LABELS, 48);
+        updateKeyHighlights();
+      }
+
+      function updateKeyHighlights() {
+        document.querySelectorAll('.note-key').forEach(el => {
+          el.classList.toggle('active', state.heldKeys.has(el.dataset.code));
+        });
+      }
+
+      // Power On: initialize synth FIRST, then arm mic
+      powerBtn.addEventListener('click', async () => {
+        try {
+          setError('');
+          initAudio();
+          powerBtn.textContent = 'Engine Live';
+          powerBtn.classList.add('live');
+          await armMicrophone();
+        } catch (err) {
+          setError(err.message);
+        }
+      });
+
+      testToneBtn.addEventListener('click', playTestTone);
+
+      calibrateBtn.addEventListener('click', () => {
+        if (!analyserBreath) return;
+        state.calibrating = true;
+        state.calibSamples = [];
+        state.calibEndTime = performance.now() + 1000;
+        calibrateBtn.textContent = 'Calibrating...';
+        calibrateBtn.disabled = true;
+      });
+
+      function panicMute() {
+        state.heldKeys.clear();
+        state.spaceBreath = false;
+        state.buttonBreath = false;
+        state.micBreath = 0;
+        state.effectiveBreath = 0;
+        updateKeyHighlights();
+        if (audioCtx && voiceGain && vocoderOutGain) {
+          const now = audioCtx.currentTime;
+          voiceGain.gain.setTargetAtTime(0, now, 0.015);
+          airGain.gain.setTargetAtTime(0, now, 0.015);
+          vocoderOutGain.gain.setTargetAtTime(0, now, 0.015);
+        }
+      }
+
+      panicBtn.addEventListener('click', panicMute);
+      exitTalkboxBtn.addEventListener('click', exitTalkBox);
+
+      document.querySelectorAll('.voice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.voice-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyVoicePreset(btn.dataset.voice);
+        });
+      });
+
+      latchBtn.addEventListener('click', () => {
+        state.latchMode = !state.latchMode;
+        latchBtn.textContent = state.latchMode ? 'Latch: ON' : 'Latch: OFF';
+        latchBtn.classList.toggle('btn-primary', state.latchMode);
+        if (state.latchMode && state.activeMidi === null) {
+          state.activeMidi = 60 + state.keyRoot;
+        }
+      });
+
+      overblowBtn.addEventListener('click', () => {
+        state.overblowToggle = !state.overblowToggle;
+        overblowBtn.classList.toggle('btn-primary', state.overblowToggle);
+      });
+
+      function togglePitchMode() {
+        state.microtonal = !state.microtonal;
+        pitchModeBtn.textContent = state.microtonal ? 'Microtonal' : 'Chromatic';
+        pitchModeBtn.classList.toggle('btn-primary', state.microtonal);
+        pitchSlide.step = state.microtonal ? '0.01' : '1';
+        if (!state.microtonal) {
+          state.pitchOffset = Math.round(state.pitchOffset);
+          pitchSlide.value = state.pitchOffset;
+        }
+        pitchSlideVal.textContent = (state.pitchOffset >= 0 ? '+' : '') + state.pitchOffset.toFixed(state.microtonal ? 2 : 0) + ' st';
+      }
+
+      pitchModeBtn.addEventListener('click', togglePitchMode);
+
+      pitchSlide.addEventListener('input', (e) => {
+        state.pitchOffset = parseFloat(e.target.value);
+        pitchSlideVal.textContent = (state.pitchOffset >= 0 ? '+' : '') + state.pitchOffset.toFixed(state.microtonal ? 2 : 0) + ' st';
+      });
+
+      // Hold-to-blow button
+      breathHoldBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        initAudio();
+        state.buttonBreath = true;
+        breathHoldBtn.blur();
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => {
+        breathHoldBtn.addEventListener(ev, () => { state.buttonBreath = false; });
+      });
+
+      keySelect.addEventListener('change', (e) => {
+        state.keyRoot = parseInt(e.target.value, 10);
+        if (state.heldKeys.size === 0) state.activeMidi = 60 + state.keyRoot;
+        renderKeys();
+      });
+
+      scaleSelect.addEventListener('change', (e) => {
+        state.scale = e.target.value;
+        renderKeys();
+      });
+
+      sensSlider.addEventListener('input', (e) => {
+        state.breathGain = parseFloat(e.target.value);
+        sensVal.textContent = state.breathGain.toFixed(1) + 'x';
+      });
+
+      volSlider.addEventListener('input', (e) => {
+        state.masterVol = parseFloat(e.target.value);
+        volVal.textContent = Math.round(state.masterVol * 100) + '%';
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(state.masterVol, audioCtx.currentTime, 0.02);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          try {
+            initAudio();
+            state.spaceBreath = true;
+            if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+              document.activeElement.blur();
+            }
+          } catch (err) {
+            setError(err.message);
+          }
+          return;
+        }
+        if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+        try {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            panicMute();
+            return;
+          }
+          if (e.key === 'Shift') {
+            state.shiftHeld = true;
+            return;
+          }
+          if (e.code === 'KeyP' && !e.repeat) {
+            togglePitchMode();
+            return;
+          }
+          const midi = getMidiForKeyCode(e.code);
+          if (midi !== null && !e.repeat) {
+            initAudio();
+            state.heldKeys.add(e.code);
+            state.activeMidi = midi;
+            updateKeyHighlights();
+          }
+        } catch (err) {
+          setError(err.message);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          state.spaceBreath = false;
+          return;
+        }
+        if (e.key === 'Shift') {
+          state.shiftHeld = false;
+          return;
+        }
+        if (state.heldKeys.has(e.code)) {
+          state.heldKeys.delete(e.code);
+          if (state.heldKeys.size === 0) {
+            if (!state.latchMode) state.activeMidi = null;
+          } else {
+            state.activeMidi = getMidiForKeyCode(Array.from(state.heldKeys).pop());
+          }
+          updateKeyHighlights();
+        }
+      });
+
+      // ============================================================
+      // 5. REAL-TIME DSP LOOP & OSCILLOSCOPE
+      // ============================================================
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const scopeCtx = scopeCanvas.getContext('2d');
+
+      function resizeScope() {
+        const rect = scopeCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        scopeCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        scopeCanvas.height = Math.floor(145 * dpr);
+        scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeScope);
+
+      function tick() {
+        try {
+          // Diagnostic AudioContext state
+          if (audioCtx) {
+            audioStateText.textContent = audioCtx.state.toUpperCase();
+            audioDot.className = audioCtx.state === 'running' ? 'dot ok' : 'dot warn';
+          }
+
+          // Measure mic RMS from 200Hz high-pass path
+          let rms = 0;
+          if (analyserBreath && breathData) {
+            analyserBreath.getByteTimeDomainData(breathData);
+            let sum = 0;
+            for (let i = 0; i < breathData.length; i++) {
+              const v = (breathData[i] - 128) / 128;
+              sum += v * v;
+            }
+            rms = Math.sqrt(sum / breathData.length);
+          }
+
+          // 1-second noise floor calibration
+          if (state.calibrating) {
+            state.calibSamples.push(rms);
+            if (performance.now() >= state.calibEndTime) {
+              state.calibrating = false;
+              const avg = state.calibSamples.reduce((a, b) => a + b, 0) / Math.max(1, state.calibSamples.length);
+              state.noiseFloor = Math.max(0.004, Math.min(0.12, avg * 1.35 + 0.003));
+              diagFloorText.textContent = state.noiseFloor.toFixed(3);
+              calibrateBtn.textContent = 'Calibrate Noise Floor';
+              calibrateBtn.disabled = false;
+            }
+          }
+
+          // Independent breath sources: Math.max(micBreath, spacebarBreath, buttonBreath)
+          state.micBreath = Math.min(1, Math.max(0, (rms - state.noiseFloor) * state.breathGain * 4.5));
+          const spaceVal = state.spaceBreath ? 0.85 : 0;
+          const btnVal = state.buttonBreath ? 0.85 : 0;
+          const targetBreath = Math.max(state.micBreath, spaceVal, btnVal);
+
+          // Smooth envelope
+          const coeff = targetBreath > state.effectiveBreath ? 0.35 : 0.16;
+          state.effectiveBreath += (targetBreath - state.effectiveBreath) * coeff;
+
+          const pct = Math.round(state.effectiveBreath * 100);
+          breathFill.style.width = pct + '%';
+          breathPct.textContent = pct + '%';
+          diagBreathText.textContent = pct + '%';
+
+          // Drive synth voice
+          const overblow = state.shiftHeld || state.overblowToggle;
+          const hasNote = state.activeMidi !== null;
+
+          if (hasNote) {
+            const offset = state.microtonal ? state.pitchOffset : Math.round(state.pitchOffset);
+            const playMidi = state.activeMidi + (overblow ? 12 : 0) + offset;
+            const freq = midiToFreq(playMidi);
+            const name = midiToName(Math.round(playMidi));
+            const glideTc = state.microtonal ? 0.045 : 0.008;
+            noteDisplay.textContent = name;
+            diagNoteText.textContent = name;
+            freqDisplay.textContent = freq.toFixed(1) + ' Hz';
+
+            if (audioCtx && state.audioReady) {
+              const now = audioCtx.currentTime;
+              if (!state.talkboxMode) {
+                const v = VOICES[state.voice] || VOICES.flute;
+                const p = state.effectiveBreath;
+                osc1.frequency.setTargetAtTime(freq, now, glideTc);
+                osc2.frequency.setTargetAtTime(freq, now, glideTc);
+                voiceFilter.frequency.setTargetAtTime(v.filterBase + p * v.filterRange, now, 0.02);
+                voiceGain.gain.setTargetAtTime(p > 0.012 ? p * 0.55 : 0, now, 0.018);
+                airGain.gain.setTargetAtTime(p > 0.02 ? p * v.airGain : 0, now, 0.018);
+                vocoderOutGain.gain.setTargetAtTime(0, now, 0.02);
+              } else {
+                voiceGain.gain.setTargetAtTime(0, now, 0.02);
+                airGain.gain.setTargetAtTime(0, now, 0.02);
+                carrierOsc1.frequency.setTargetAtTime(freq, now, glideTc);
+                carrierOsc2.frequency.setTargetAtTime(freq * 0.5, now, glideTc);
+                vocoderOutGain.gain.setTargetAtTime(1.85, now, 0.02);
+
+                for (let i = 0; i < vocoderBands.length; i++) {
+                  const band = vocoderBands[i];
+                  band.modAnalyser.getByteFrequencyData(band.modData);
+                  let sum = 0;
+                  for (let j = 0; j < band.modData.length; j++) sum += band.modData[j];
+                  const env = (sum / (band.modData.length * 255)) * state.breathGain * 2.8;
+                  band.carGain.gain.setTargetAtTime(Math.min(1.2, env), now, 0.014);
+                }
+              }
+            }
+          } else {
+            noteDisplay.textContent = '--';
+            diagNoteText.textContent = '--';
+            freqDisplay.textContent = '0.0 Hz';
+            if (audioCtx && state.audioReady) {
+              const now = audioCtx.currentTime;
+              voiceGain.gain.setTargetAtTime(0, now, 0.02);
+              airGain.gain.setTargetAtTime(0, now, 0.02);
+              vocoderOutGain.gain.setTargetAtTime(0, now, 0.02);
+            }
+          }
+
+          // Oscilloscope draw
+          const w = scopeCanvas.width / Math.min(window.devicePixelRatio || 1, 2);
+          const h = 145;
+          scopeCtx.fillStyle = state.talkboxMode ? 'rgba(17, 4, 18, 0.35)' : 'rgba(8, 11, 9, 0.35)';
+          scopeCtx.fillRect(0, 0, w, h);
+
+          scopeCtx.strokeStyle = state.talkboxMode ? 'rgba(255, 42, 230, 0.18)' : 'rgba(56, 229, 141, 0.14)';
+          scopeCtx.lineWidth = 1;
+          scopeCtx.beginPath();
+          scopeCtx.moveTo(0, h / 2);
+          scopeCtx.lineTo(w, h / 2);
+          scopeCtx.stroke();
+
+          if (outAnalyser && outData) {
+            outAnalyser.getByteTimeDomainData(outData);
+            scopeCtx.strokeStyle = state.talkboxMode ? '#ff2ae6' : '#38e58d';
+            scopeCtx.lineWidth = 2.2;
+            scopeCtx.shadowColor = state.talkboxMode ? '#ff2ae6' : '#38e58d';
+            scopeCtx.shadowBlur = 10;
+            scopeCtx.beginPath();
+            const slice = w / outData.length;
+            for (let i = 0; i < outData.length; i++) {
+              const y = ((outData[i] / 128.0) * h) / 2;
+              if (i === 0) scopeCtx.moveTo(0, y);
+              else scopeCtx.lineTo(i * slice, y);
+            }
+            scopeCtx.stroke();
+            scopeCtx.shadowBlur = 0;
+          }
+        } catch (err) {
+          setError(err.message);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      // Boot
+      renderKeys();
+      resizeScope();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

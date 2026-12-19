@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Virtual Washtub Bass — JS Orchestra</title>
+  <style>
+    :root {
+      --bg-dark: #0f0d0b;
+      --panel: #1d1a17;
+      --panel-light: #2a2520;
+      --border: #423930;
+      --brass: #d4a84f;
+      --brass-bright: #f2cf7a;
+      --galv: #8f9aa3;
+      --galv-dark: #4f5861;
+      --wood: #6e4526;
+      --wood-dark: #3d2411;
+      --text: #f3ece2;
+      --muted: #a19689;
+      --green: #38e58d;
+      --amber: #ff9f1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top center, #261f1a 0%, var(--bg-dark) 72%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--panel-light) 0%, var(--panel) 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      background: #171411;
+      border: 1.5px solid #4a4036;
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    button:hover { border-color: var(--brass-bright); }
+    button:active { transform: scale(0.97); }
+
+    button.primary {
+      background: linear-gradient(180deg, #543e1b 0%, #33240d 100%);
+      border-color: var(--brass);
+      color: var(--brass-bright);
+    }
+
+    button.primary.active {
+      background: linear-gradient(180deg, #1b5438 0%, #0d2e1e 100%);
+      border-color: var(--green);
+      color: #caffdf;
+      box-shadow: 0 0 12px rgba(56, 229, 141, 0.35);
+    }
+
+    /* TONE & MODE BAR */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tone-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tone-btn.active {
+      background: linear-gradient(180deg, var(--brass) 0%, #8c6a23 100%);
+      color: #160f08;
+      border-color: var(--brass-bright);
+    }
+
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .readout {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 168, 79, 0.3);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .note-big {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--amber);
+      min-width: 48px;
+    }
+
+    .freq-small {
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-width: 72px;
+    }
+
+    /* MAIN STAGE: CANVAS + PITCH SLIDER */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--galv-dark);
+      background: radial-gradient(circle at center, #26221e 0%, #12100e 100%);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    canvas#tubCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 0.68rem;
+      color: rgba(243, 236, 226, 0.65);
+      background: rgba(0, 0, 0, 0.45);
+      padding: 3px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* 2-OCTAVE PITCH SLIDER */
+    .pitch-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pitch-deck-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pitch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2a2119 0%, #4d3a24 50%, #2a2119 100%);
+      border: 1.5px solid var(--brass-dark);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .pitch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff2c6 0%, var(--brass) 60%, #7d5d1d 100%);
+      border: 2px solid #000;
+      box-shadow: 0 0 12px rgba(242, 207, 122, 0.6);
+    }
+
+    .fret-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, monospace;
+      font-size: 0.66rem;
+      color: var(--muted);
+      padding: 0 6px;
+    }
+
+    .fret-ticks span.root {
+      color: var(--brass-bright);
+      font-weight: 900;
+    }
+
+    /* FOOTER */
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .vol-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vol-group input[type="range"] {
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="panel header">
+      <div class="brand">
+        <h1>Virtual Washtub Bass</h1>
+        <p>Single-String Gutbucket &bull; 2-Octave Range (E2–E4) &bull; JS Orchestra</p>
+      </div>
+      <div class="btn-row">
+        <button id="powerBtn" class="primary">Power On</button>
+        <button id="pluckBtn">Pluck [Space]</button>
+        <button id="muteBtn">Mute [Esc]</button>
+      </div>
+    </header>
+
+    <!-- TONES, FRETTED/FRETLESS & READOUT -->
+    <section class="panel controls-bar">
+      <div class="tone-group" id="toneGroup">
+        <button class="tone-btn active" data-tone="upright">Upright</button>
+        <button class="tone-btn" data-tone="electric">Electric</button>
+        <button class="tone-btn" data-tone="slap">Slap</button>
+        <button class="tone-btn" data-tone="synth">Synth Bass</button>
+      </div>
+
+      <div class="mode-group">
+        <button id="fretModeBtn" class="primary active" title="Toggle between Fretless continuous slide and Fretted chromatic snap">Fretless</button>
+      </div>
+
+      <div class="readout">
+        <span class="note-big" id="noteDisplay">E2</span>
+        <span class="freq-small" id="freqDisplay">82.4 Hz</span>
+      </div>
+    </section>
+
+    <!-- STAGE -->
+    <section class="panel stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="tubCanvas"></canvas>
+        <div class="canvas-hint">Click or swipe across the clothesline string to pluck &bull; Slide pitch below</div>
+      </div>
+
+      <div class="pitch-deck">
+        <div class="pitch-deck-head">
+          <span>Broomstick Pitch Tension (E2 &rarr; E4)</span>
+          <span id="modeHint">Continuous Glide</span>
+        </div>
+        <input id="pitchSlider" class="pitch-slider" type="range" min="0" max="24" step="0.01" value="0" />
+        <div class="fret-ticks" id="fretTicks"></div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="panel footer">
+      <div class="vol-group">
+        <span>MASTER VOL</span>
+        <input id="volSlider" type="range" min="0" max="1" step="0.01" value="0.85" />
+        <strong id="volVal">85%</strong>
+      </div>
+      <div>
+        Keys: <strong>Space</strong> Pluck &bull; <strong>&larr;/&rarr;</strong> Step Pitch &bull; <strong>F</strong> Fretless/Fretted &bull; <strong>Esc</strong> Mute
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const BASE_MIDI = 40; // E2 = 82.41 Hz (up 1 octave for small speakers)
+
+      const state = {
+        powered: false,
+        tone: 'upright',     // upright | electric | slap | synth
+        fretless: true,      // true = continuous, false = chromatic snap
+        semitones: 0,        // 0..24 (E2 to E4)
+        volume: 0.85,
+        stringAmp: 0,
+        stringPhase: 0,
+        stringGlow: 0,
+        activeFreq: 82.4
+      };
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function midiToNote(midi) {
+        const rounded = Math.round(midi);
+        const name = NOTE_NAMES[((rounded % 12) + 12) % 12];
+        const oct = Math.floor(rounded / 12) - 1;
+        return name + oct;
+      }
+
+      function getTargetMidi() {
+        const s = state.fretless ? state.semitones : Math.round(state.semitones);
+        return BASE_MIDI + s;
+      }
+
+      // Build visual fret tick labels
+      const fretTicks = document.getElementById('fretTicks');
+      for (let i = 0; i <= 24; i += 2) {
+        const span = document.createElement('span');
+        const name = midiToNote(BASE_MIDI + i);
+        span.textContent = name;
+        if (i === 0 || i === 12 || i === 24) span.className = 'root';
+        fretTicks.appendChild(span);
+      }
+
+      // ============================================================
+      // WEB AUDIO ENGINE (MONOPHONIC CONTINUOUS GLIDE BASS)
+      // ============================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let comp = null;
+      let oscMain = null;
+      let oscSub = null;
+      let oscSubGain = null;
+      let bodyFilter = null;
+      let midFilter = null;
+      let driveNode = null;
+      let ampGain = null;
+      let noiseBuf = null;
+
+      function makeDriveCurve(amount) {
+        const samples = 512;
+        const curve = new Float32Array(samples);
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          curve[i] = amount === 0 ? x : ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+        }
+        return curve;
+      }
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+
+          oscMain = audioCtx.createOscillator();
+          oscSub = audioCtx.createOscillator();
+          oscSubGain = audioCtx.createGain();
+          oscSubGain.gain.value = 0.45;
+
+          bodyFilter = audioCtx.createBiquadFilter();
+          bodyFilter.type = 'lowpass';
+
+          midFilter = audioCtx.createBiquadFilter();
+          midFilter.type = 'peaking';
+          midFilter.frequency.value = 400;
+          midFilter.Q.value = 1.4;
+          midFilter.gain.value = 0;
+
+          driveNode = audioCtx.createWaveShaper();
+          driveNode.curve = makeDriveCurve(0);
+
+          ampGain = audioCtx.createGain();
+          ampGain.gain.value = 0;
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.volume;
+
+          comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -12;
+          comp.ratio.value = 4;
+
+          oscMain.connect(bodyFilter);
+          oscSub.connect(oscSubGain);
+          oscSubGain.connect(bodyFilter);
+          bodyFilter.connect(midFilter);
+          midFilter.connect(driveNode);
+          driveNode.connect(ampGain);
+          ampGain.connect(masterGain);
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+
+          noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.15, audioCtx.sampleRate);
+          const nd = noiseBuf.getChannelData(0);
+          for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1);
+
+          const f = midiToFreq(getTargetMidi());
+          oscMain.frequency.value = f;
+          oscSub.frequency.value = f * 0.5;
+          oscMain.start();
+          oscSub.start();
+
+          applyToneSettings();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        state.powered = true;
+        powerBtn.classList.add('active');
+        powerBtn.textContent = 'Powered On';
+      }
+
+      function applyToneSettings() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        if (state.tone === 'upright') {
+          oscMain.type = 'triangle';
+          oscSub.type = 'sine';
+          oscSubGain.gain.setTargetAtTime(0.55, now, 0.02);
+          bodyFilter.Q.setTargetAtTime(1.8, now, 0.02);
+          midFilter.gain.setTargetAtTime(0, now, 0.02);
+          driveNode.curve = makeDriveCurve(2);
+        } else if (state.tone === 'electric') {
+          oscMain.type = 'triangle';
+          oscSub.type = 'sine';
+          oscSubGain.gain.setTargetAtTime(0.55, now, 0.02);
+          bodyFilter.Q.setTargetAtTime(0.9, now, 0.02);
+          midFilter.frequency.setTargetAtTime(400, now, 0.02);
+          midFilter.Q.setTargetAtTime(1.6, now, 0.02);
+          midFilter.gain.setTargetAtTime(7.5, now, 0.02);
+          driveNode.curve = makeDriveCurve(3.2);
+        } else if (state.tone === 'slap') {
+          oscMain.type = 'triangle';
+          oscSub.type = 'triangle';
+          oscSubGain.gain.setTargetAtTime(0.32, now, 0.02);
+          bodyFilter.Q.setTargetAtTime(1.8, now, 0.02);
+          midFilter.gain.setTargetAtTime(0, now, 0.02);
+          driveNode.curve = makeDriveCurve(4);
+        } else {
+          // synth bass
+          oscMain.type = 'sawtooth';
+          oscSub.type = 'sawtooth';
+          oscSubGain.gain.setTargetAtTime(0.4, now, 0.02);
+          bodyFilter.Q.setTargetAtTime(4.8, now, 0.02);
+          midFilter.gain.setTargetAtTime(0, now, 0.02);
+          driveNode.curve = makeDriveCurve(10);
+        }
+      }
+
+      function updatePitch() {
+        const midi = getTargetMidi();
+        const freq = midiToFreq(midi);
+        state.activeFreq = freq;
+        noteDisplay.textContent = midiToNote(midi);
+        freqDisplay.textContent = freq.toFixed(1) + ' Hz';
+
+        if (audioCtx && oscMain && oscSub) {
+          const tc = state.fretless ? 0.025 : 0.008;
+          const now = audioCtx.currentTime;
+          oscMain.frequency.setTargetAtTime(freq, now, tc);
+          const subMult = state.tone === 'synth' ? 0.503 : (state.tone === 'slap' ? 1.002 : 0.5);
+          oscSub.frequency.setTargetAtTime(freq * subMult, now, tc);
+        }
+      }
+
+      function pluck(velocity = 0.9) {
+        if (!state.powered) initAudio();
+        const now = audioCtx.currentTime;
+        const v = Math.max(0.2, Math.min(1.0, velocity));
+
+        // Visual kick
+        state.stringAmp = Math.min(1.0, 0.55 + v * 0.45);
+        state.stringGlow = 1.0;
+
+        // Cancel prior envelopes cleanly
+        ampGain.gain.cancelScheduledValues(now);
+        bodyFilter.frequency.cancelScheduledValues(now);
+
+        if (state.tone === 'upright') {
+          ampGain.gain.setValueAtTime(0.001, now);
+          ampGain.gain.linearRampToValueAtTime(v * 0.95, now + 0.012);
+          ampGain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+
+          bodyFilter.frequency.setValueAtTime(920, now);
+          bodyFilter.frequency.exponentialRampToValueAtTime(210, now + 0.25);
+        } else if (state.tone === 'electric') {
+          ampGain.gain.setValueAtTime(0.001, now);
+          ampGain.gain.linearRampToValueAtTime(v * 0.92, now + 0.01);
+          ampGain.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+
+          bodyFilter.frequency.setValueAtTime(1150, now);
+          bodyFilter.frequency.exponentialRampToValueAtTime(280, now + 0.24);
+        } else if (state.tone === 'slap') {
+          ampGain.gain.setValueAtTime(0.001, now);
+          ampGain.gain.linearRampToValueAtTime(v * 0.95, now + 0.004);
+          ampGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+
+          bodyFilter.frequency.setValueAtTime(2600, now);
+          bodyFilter.frequency.exponentialRampToValueAtTime(340, now + 0.11);
+
+          // Thumb-on-string thump transient (adds organic percussive knock)
+          const thump = audioCtx.createOscillator();
+          const tGain = audioCtx.createGain();
+          thump.type = 'sine';
+          thump.frequency.setValueAtTime(240, now);
+          thump.frequency.exponentialRampToValueAtTime(75, now + 0.045);
+          tGain.gain.setValueAtTime(v * 0.5, now);
+          tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          thump.connect(tGain);
+          tGain.connect(masterGain);
+          thump.start(now);
+          thump.stop(now + 0.06);
+
+          // Tight string-on-fret clack burst
+          const nSrc = audioCtx.createBufferSource();
+          nSrc.buffer = noiseBuf;
+          const nBp = audioCtx.createBiquadFilter();
+          nBp.type = 'bandpass';
+          nBp.frequency.value = 2800;
+          nBp.Q.value = 2.4;
+          const nGain = audioCtx.createGain();
+          nGain.gain.setValueAtTime(v * 0.26, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          nSrc.connect(nBp);
+          nBp.connect(nGain);
+          nGain.connect(masterGain);
+          nSrc.start(now);
+          nSrc.stop(now + 0.035);
+        } else {
+          // synth bass
+          ampGain.gain.setValueAtTime(0.001, now);
+          ampGain.gain.linearRampToValueAtTime(v * 0.78, now + 0.006);
+          ampGain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+
+          bodyFilter.frequency.setValueAtTime(2400, now);
+          bodyFilter.frequency.exponentialRampToValueAtTime(180, now + 0.28);
+        }
+      }
+
+      function muteString() {
+        if (audioCtx && ampGain) {
+          const now = audioCtx.currentTime;
+          ampGain.gain.cancelScheduledValues(now);
+          ampGain.gain.setTargetAtTime(0, now, 0.015);
+        }
+        state.stringAmp = 0;
+        state.stringGlow = 0;
+      }
+
+      // ============================================================
+      // UI EVENTS
+      // ============================================================
+      const powerBtn = document.getElementById('powerBtn');
+      const pluckBtn = document.getElementById('pluckBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const fretModeBtn = document.getElementById('fretModeBtn');
+      const modeHint = document.getElementById('modeHint');
+      const pitchSlider = document.getElementById('pitchSlider');
+      const volSlider = document.getElementById('volSlider');
+      const volVal = document.getElementById('volVal');
+      const noteDisplay = document.getElementById('noteDisplay');
+      const freqDisplay = document.getElementById('freqDisplay');
+
+      powerBtn.addEventListener('click', () => {
+        initAudio();
+        pluck(0.75);
+      });
+
+      pluckBtn.addEventListener('click', () => pluck(0.92));
+      muteBtn.addEventListener('click', muteString);
+
+      document.querySelectorAll('.tone-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.tone = btn.dataset.tone;
+          applyToneSettings();
+          if (state.powered) pluck(0.85);
+        });
+      });
+
+      function toggleFretMode() {
+        state.fretless = !state.fretless;
+        fretModeBtn.textContent = state.fretless ? 'Fretless' : 'Fretted';
+        fretModeBtn.classList.toggle('active', state.fretless);
+        modeHint.textContent = state.fretless ? 'Continuous Glide' : 'Chromatic Snap';
+        pitchSlider.step = state.fretless ? '0.01' : '1';
+        if (!state.fretless) {
+          state.semitones = Math.round(state.semitones);
+          pitchSlider.value = state.semitones;
+        }
+        updatePitch();
+      }
+
+      fretModeBtn.addEventListener('click', toggleFretMode);
+
+      pitchSlider.addEventListener('input', (e) => {
+        state.semitones = parseFloat(e.target.value);
+        updatePitch();
+      });
+
+      volSlider.addEventListener('input', (e) => {
+        state.volume = parseFloat(e.target.value);
+        volVal.textContent = Math.round(state.volume * 100) + '%';
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(state.volume, audioCtx.currentTime, 0.02);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!e.repeat) pluck(0.92);
+        } else if (e.code === 'Escape') {
+          e.preventDefault();
+          muteString();
+        } else if (e.code === 'KeyF' && !e.repeat) {
+          toggleFretMode();
+        } else if (e.code === 'ArrowRight' || e.code === 'ArrowUp') {
+          e.preventDefault();
+          state.semitones = Math.min(24, state.semitones + 1);
+          pitchSlider.value = state.semitones;
+          updatePitch();
+        } else if (e.code === 'ArrowLeft' || e.code === 'ArrowDown') {
+          e.preventDefault();
+          state.semitones = Math.max(0, state.semitones - 1);
+          pitchSlider.value = state.semitones;
+          updatePitch();
+        }
+      });
+
+      // ============================================================
+      // CANVAS VISUALIZER: WASHTUB + FLEXING BROOMSTICK + 1 STRING
+      // ============================================================
+      const canvasWrap = document.getElementById('canvasWrap');
+      const canvas = document.getElementById('tubCanvas');
+      const ctx = canvas.getContext('2d');
+      let w = 800, h = 290;
+
+      function resize() {
+        const rect = canvasWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = Math.max(300, rect.width);
+        h = Math.max(220, rect.height);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        pluck(0.92);
+      });
+
+      let lastTs = performance.now();
+      function draw(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        state.stringAmp *= Math.exp(-2.1 * dt);
+        state.stringGlow *= Math.exp(-3.2 * dt);
+        state.stringPhase += dt * (20 + (state.semitones * 1.4));
+
+        ctx.clearRect(0, 0, w, h);
+
+        const tension = state.semitones / 24; // 0 (loose/low) -> 1 (tight/high)
+        const tubCx = w * 0.25;
+        const tubY = h * 0.56;
+        const tubR = Math.min(w * 0.16, 110);
+
+        // Galvanized washtub silhouette
+        const tubGrad = ctx.createLinearGradient(tubCx - tubR, tubY - 50, tubCx + tubR, tubY + 75);
+        tubGrad.addColorStop(0, '#a8b4be');
+        tubGrad.addColorStop(0.5, '#64707a');
+        tubGrad.addColorStop(1, '#363d45');
+        ctx.fillStyle = tubGrad;
+        ctx.beginPath();
+        ctx.ellipse(tubCx, tubY, tubR, tubR * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#c5d0d8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Tub rim side wall
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath();
+        ctx.arc(tubCx, tubY - 8, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Broomstick pivoting from tub rim edge based on tension
+        const pivotX = tubCx + tubR * 0.85;
+        const pivotY = tubY + 6;
+        const stickLen = w * 0.55;
+        const stickAngle = -0.18 + tension * 0.34;
+        const tipX = pivotX + Math.cos(stickAngle) * stickLen;
+        const tipY = pivotY + Math.sin(stickAngle) * stickLen - (h * 0.26);
+
+        ctx.strokeStyle = '#7c4d28';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#a46c3e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY - 3);
+        ctx.lineTo(tipX, tipY - 3);
+        ctx.stroke();
+
+        // Single clothesline string from tub center to broomstick tip
+        const startX = tubCx;
+        const startY = tubY - 8;
+        const midX = (startX + tipX) * 0.5;
+        const midY = (startY + tipY) * 0.5;
+        const vib = state.stringAmp > 0.005 ? Math.sin(state.stringPhase) * state.stringAmp * 26 : 0;
+
+        ctx.save();
+        if (state.stringGlow > 0.04) {
+          ctx.shadowColor = '#f2cf7a';
+          ctx.shadowBlur = 18 * state.stringGlow;
+        }
+        ctx.strokeStyle = '#f3ece2';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.quadraticCurveTo(midX, midY + vib, tipX, tipY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Tie knot at broomstick tip
+        ctx.fillStyle = '#f2cf7a';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        requestAnimationFrame(draw);
+      }
+
+      updatePitch();
+      resize();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
