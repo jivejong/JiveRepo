@@ -906,3 +906,27 @@ Basis: ACTUAL
 Evidence: scratchpad collide.py, collide2.py (copy check bypassed on the scratch copy only, to finish the run), diag.py and artists.py: 13 documents processed, 0 failed, 1638 songs to load in all (1239 + 394 + 5), 105 held back (59 earlier, 51 new, minus 5 now loading), 0 new-vs-new and 0 new-vs-library collisions. Nothing was changed in the repository (git status clean).
 Traces: R-118, R-131, R-132, R-091, R-094
 Status: open (owner decisions: the two Blues copies, the two trailing capo notes, the Reggae prefix, the Pogues pair; then the real preview, which needs a yes)
+
+## L-076 Collision check repeated after the owner's fixes, without Blues
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: The owner set Blues aside for now (too many of its songs would go to NeedsFixes.docx), fixed the two trailing capo notes in Country.docx and the "(Reggae)" prefix in ReggaeSka.docx, and left the Pogues/The Pogues pair for the SQL reconciliation at the end. I repeated the L-075 check on scratch copies (host Python, no Docker, no database, nothing written under pipeline/docs) with Blues.docx left out of the scratch copy, because it was still in the folder; the owner will remove it. The NeedsFixes copy check now passes with no bypass, since the two Blues songs it refused are no longer in the run (the cause itself is not fixed; see L-075). Results: 12 documents processed, 0 failed; 312 new songs to load (Celtic 28, Country 130, DeadSet 99, ReggaeSka 55) and 38 held back (Celtic 13, Country 15, DeadSet 6, ReggaeSka 4); the five NeedsFixes.docx songs of L-075 still load, so 317 inserts are expected in a real preview (1556 songs to load, 1239 already in the library). No identity collision between new songs or with the library. No artist with a capo note or genre prefix is left; the only remaining spelling pair is The Pogues / Pogues. Big Boss Man (Jimmy Reed) now loads from DeadSet because its other copy was in Blues; if Blues is added later it will be the held duplicate there, or this one must go. The 6 held-back DeadSet songs include 3 duplicates (Big River and Mama Tried also in Country, Iko Iko in the library from Soul) marked DELETE DUPLICATE. A real preview will append the 38 held-back songs to NeedsFixes.docx and record them in NeedsFixes.origins.json.
+Why: The owner's decisions on the L-075 findings.
+Basis: ACTUAL
+Evidence: scratchpad collide.py (EXCLUDE=Blues.docx) and artists.py: run() returned 0, 1556 to load, 92 held back (54 still in NeedsFixes.docx, 38 new), 0 new-vs-new and 0 new-vs-library collisions, 0 warnings among the new songs, every new song has a key. Library taken from the last apply's per-document JSON, not queried.
+Traces: R-118, R-131, R-132, R-094, L-075
+Status: open (Blues.docx has since left the folder; the real preview needs a yes)
+
+## L-077 Real preview of Celtic, Country, DeadSet and ReggaeSka with the seven loaded documents
+
+Date: 2026-12-18
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply on the eleven documents plus NeedsFixes.docx, with the owner's approval (Docker build of the pipeline image, parse, dry-run of the loader). The preview exits 0 and nothing was written to the library. The library was consulted for duplicates (no note printed). The run appended the 38 newly held-back songs to pipeline/docs/NeedsFixes.docx (123076 to 167100 bytes) and recorded them in NeedsFixes.origins.json (11054 to 18050 bytes), as designed; no source document was changed. Blues.docx was set aside by the owner and is not in the run. The five songs the owner fixed in NeedsFixes.docx (Funkytown, Reach Out I'll Be There, That's The Way I Like It, Dynamite, Purple Rain) load as inserts from NeedsFixes.docx.
+Why: The owner approved the preview after the collision checks of L-075 and L-076.
+Basis: ACTUAL
+Evidence: 1648 songs parsed, 1556 to load, 92 held back (54 still failing in NeedsFixes.docx, 38 new: Celtic 13, Country 15, DeadSet 6, ReggaeSka 4) and 59 skipped in their own documents because NeedsFixes.docx has them; 317 proposed inserts (Celtic 28, Country 130, DeadSet 99, ReggaeSka 55, NeedsFixes 5), 0 updates, 1238 unchanged, 1 conflict kept as the library has it, 0 held as renames, 0 library songs missing from the document, 0 blocking identity collisions, 0 parser/validation failures, 0 documents failed. 629 unresolved categories: the genre labels ClassicRock 262, AltPunk 142 and Lite 125 (the 529 of L-072), DeadSet 99 and NeedsFixes 1 (Reach Out I'll Be There, which has no genre of its own); the new songs get their genres from enrichment, as the earlier documents did.
+Traces: R-118, R-131, R-132, L-075, L-076
+Status: open (an apply needs the owner's go-ahead, synced tablets, and approval of the backup, the load and the Gemini enrichment; the Pogues/The Pogues pair and Blues remain open)
