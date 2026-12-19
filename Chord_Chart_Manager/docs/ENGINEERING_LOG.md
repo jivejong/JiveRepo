@@ -1086,3 +1086,39 @@ Basis: ACTUAL
 Evidence: run() returned 0; 1871 to load, 0 held back; new songs to load Blues 94, Jazz 24, Metal 63, Oldies 48; no section named after a chord and no artist findings in the four documents.
 Traces: R-118, R-132, L-089
 Status: open (Docker preview not run)
+
+## L-091 Preview of the Blues, Jazz, Metal and Oldies batch is clean
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply, with the owner's approval. Nothing was written to the library, and NeedsFixes.docx and NeedsFixes.origins.json were byte-identical before and after. No song is held back and nothing blocks the load. The 87 new Metal and Jazz songs would have no primary genre, because their document labels are not genre tags, as with the four labels of L-084.
+Why: The preview compares the batch with the library itself before the apply.
+Basis: ACTUAL
+Evidence: exit 0; 16 documents processed, 0 failed; 1871 songs to load, 0 held back, 94 skipped in their own documents; 229 proposed inserts, 0 updates, 1641 unchanged, 1 conflict kept as the library has it, 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 730 unresolved genre categories (643 before, plus 63 Metal and 24 Jazz).
+Traces: R-118, R-094, L-090
+Status: open (apply not run)
+
+## L-092 Applied: Blues, Jazz, Metal and Oldies loaded
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh --apply, with the owner's approval and the tablets synced. 229 songs were inserted and no song was held back; the library holds 1871 songs from 16 documents. Gemini enrichment followed. Read-only checks afterwards found no song without a key or without a genre, and 730 without a primary genre. Two Jazz songs loaded with a wrong artist, which the local check of L-087 to L-090 did not catch: Shake Rattle & Roll as Blues and Caldonia as Blues Louis Jordan, because the style word sits before the tab in those headings. Other spellings for the SQL pass: Elvis and Elvis Presley; Freddie King and Freddy King; Howlin Wolf and Howling Wolf; Pgoues, Pogues and The Pogues; Ozzy Osborne, Richie Valens, Royal Crown Review and Leslie Gore. 21 artist rows have no songs (earlier test data and corrected names). The loader matches a song to the library by title and artist name, so an artist renamed only in the library makes a later import hold that song as a possible rename; the document heading has to change with it.
+Why: Completes the load of the batch.
+Basis: ACTUAL
+Evidence: exit 0; backup backups/chords-20261219-050451.dump; LOAD committed; 229 inserts, 0 updates, 1641 unchanged, 1 conflict kept, 0 held, 0 blocking; enrichment 1871 in scope, 1632 already complete, 232 changed, 8 not fully enriched, 239 of 1000 Gemini calls; 699 artists with songs; pipeline/load_songs.py _plan and _rename_candidates.
+Traces: R-118, R-094, L-091
+Status: open (immediate-rerun preview; hand-check of every loaded chart; two Jazz artists; artist spellings)
+
+## L-093 Rerun preview after the Jazz corrections changes nothing (R-118)
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: The owner corrected the two Jazz songs of L-092 in the documents and in the app: Caldonia is now by Louis Jordan, and the Jazz copy of Shake Rattle & Roll is gone, leaving the Big Joe Turner song from Blues.docx. scripts/import-documents.sh without --apply then proposed no change. Nothing was written to the library, and NeedsFixes.docx and NeedsFixes.origins.json were byte-identical before and after. The library holds 1870 songs, the same number the documents give. No song of the 16 documents is waiting for a fix.
+Why: R-118 requires a rerun to change nothing.
+Basis: ACTUAL
+Evidence: exit 0; 16 documents processed, 0 failed; 1870 to load, 0 held back, 94 skipped in their own documents; 0 proposed inserts, 0 updates, 1869 unchanged, 1 conflict kept as the library has it (Fast Car, Lite.docx, chart text), 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 729 unresolved genre categories.
+Traces: R-118, R-094, L-092
+Status: open (what remains for R-118: the owner's hand-check of every loaded chart; artist spellings by SQL)
