@@ -496,8 +496,11 @@ folder loads as usual. So is a duplicate: a song whose title and artist another 
   folded title and artist, and also on a small record,
   `pipeline/docs/NeedsFixes.origins.json`, of where each song came from, so
   correcting a title or artist inside NeedsFixes.docx does not bring the
-  original back. The record also keeps the document's Genre for the song. Leave
-  that file in place; the import ignores it as a document.
+  original back. The record also keeps the document's Genre for the song, and
+  under `reasons` why the song was held back when it was copied (the same causes
+  as the needs-fixes report, but kept from run to run). Songs recorded before
+  this was added have no `reasons`. Leave that file in place; the import ignores
+  it as a document.
 - writes `parsed_out/needs-fixes-report.txt`, the one list of what needs hand
   work: each held-back song with its document, section, line and cause, then
   each loaded song that lacks a key or artist, then any title page of more

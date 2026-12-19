@@ -398,7 +398,8 @@ def _copy_held_back(folder: Path, needs_path: Path, to_copy: list[dict],
             new_origins.append({
                 "source_document": os.path.basename(path),
                 "title_key": c["key"][0], "artist_key": c["key"][1],
-                "genre": c["genre"], "genre_source": c["genre_source"]})
+                "genre": c["genre"], "genre_source": c["genre_source"],
+                "reasons": c["entry"]["problems"]})
         nf.write_origins(folder, new_origins)
 
 

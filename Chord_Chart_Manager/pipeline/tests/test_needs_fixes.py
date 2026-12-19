@@ -208,6 +208,21 @@ def test_a_song_moved_to_needs_fixes_keeps_the_genre_of_its_document(tmp_path: P
         "NeedsFixes.docx", "alpha", "filename_fallback")
 
 
+# R-133
+def test_the_origins_record_says_why_a_song_was_held_back(tmp_path: Path) -> None:
+    docs, out = tmp_path / "docs", tmp_path / "out"
+    docs.mkdir()
+    _write(docs / "alpha.docx", _bad("Bad One", "Other Artist"))
+
+    _, report, _ = _run(docs, out)
+
+    [held] = report["held_back_songs"]
+    [record] = json.loads(
+        (docs / "NeedsFixes.origins.json").read_text(encoding="utf-8"))["songs"]
+    assert record["reasons"] == held["problems"]
+    assert any("word_tab_placement_unresolved" in reason for reason in record["reasons"])
+
+
 # R-132
 def test_nothing_is_written_while_needs_fixes_is_open_in_word(tmp_path: Path) -> None:
     docs, out = tmp_path / "docs", tmp_path / "out"

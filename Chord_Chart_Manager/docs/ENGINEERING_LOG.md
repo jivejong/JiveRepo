@@ -990,3 +990,15 @@ Basis: ACTUAL
 Evidence: 12 documents processed, 0 failed; 1642 songs to load, 0 held back, 94 skipped in their own documents; 403 proposed inserts (NeedsFixes 92, Celtic 28, Country 129, DeadSet 99, ReggaeSka 55), 0 updates, 1238 unchanged, 1 conflict kept as the library has it, 0 held as renames, 0 missing, 0 blocking collisions, 0 parser/validation failures; 679 unresolved genre categories (Alt/Punk 151, ClassicRock 262, Lite 125, DeadSet 101, NeedsFixes 40). The match back to origin records was read-only.
 Traces: R-118, R-133, L-077, L-081
 Status: open (owner decision on the origins records; then an apply needs the owner's go-ahead, synced tablets and approval of the backup, the load and the Gemini enrichment)
+
+## L-083 Genre records for the 40 retitled songs, and the origins record says why a song was rejected (SPEC 1.15)
+
+Date: 2026-12-19
+Stage: build
+Type: CHANGE
+What: With the owner's approval I added 40 records to pipeline/docs/NeedsFixes.origins.json (97 to 137), one under the new title and artist of each moved song of L-082, with its original document and genre; the old records are kept, and the file as it was is NeedsFixes.origins.json.bak. A scratch parse then gives 1642 songs to load, 0 held back, no song from NeedsFixes.docx without a document genre, and the same songs and charts as the preview of L-082. At the owner's request, batch_parse.py now also writes, under reasons, why a song was held back into the record it makes when it copies the song to NeedsFixes.docx. The text is the same as in the needs-fixes report and holds no chart text. It is written only when the song is copied: the records that already exist have none, a song that cannot be copied has no record (its cause is in the report), and a later run does not update the reasons. R-133, the SPEC version (1.15) and README.md are updated to match. The genre lookup gap of L-082 is not fixed in code.
+Why: The owner approved the records and asked that a rejected song carry its reason in the JSON; I read "the json" as NeedsFixes.origins.json.
+Basis: ACTUAL
+Evidence: pytest 221 passed on the scratch database ccm_loader_c1_1219012825, dropped and verified absent (220 plus test_the_origins_record_says_why_a_song_was_held_back). Mutation: removing the reasons line failed that test; batch_parse.py was restored and hash-checked, the image rebuilt and the test passed again. The chords database was not touched.
+Traces: R-132, R-133, L-082
+Status: open (a code fix for the genre lookup is undecided; an apply needs the owner's go-ahead, synced tablets and approval of the backup, the load and the Gemini enrichment)
