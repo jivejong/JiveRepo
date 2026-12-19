@@ -22,7 +22,7 @@
       <evidence kind="code" ref="app/src/tagMutations.js:82 filterSongList"/>
       <evidence kind="code" ref="app/src/hooks.js:56 useSongs"/>
       <evidence kind="doc" ref="README.md:99-110"/>
-      <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:295"/>
+      <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:315"/>
     </requirement>
     <requirement id="R-002" priority="MUST" origin="code" source="codebase_audit:FR-002">
       <title>Filter combination</title>
@@ -346,12 +346,13 @@
     </requirement>
     <requirement id="R-040" priority="MUST" origin="code" source="codebase_audit:FR-040">
       <title>Swipe navigation</title>
-      <statement>Swipe left and right MUST move to the next and previous song in the current list or setlist, with neighbor titles shown.</statement>
-      <verification>On an open chart, a horizontal swipe over 60 px and 1.5 times the vertical distance moves left to next and right to previous in the current list or setlist; neighbor titles show at the bottom.</verification>
+      <statement>Swipe left and right MUST move to the next and previous song in the current list or setlist, with neighbor titles shown. Without touch, selecting a neighbor title or pressing the right or left arrow key MUST do the same.</statement>
+      <verification>On an open chart, a horizontal swipe over 60 px and 1.5 times the vertical distance moves left to next and right to previous in the current list or setlist; neighbor titles show at the bottom. Selecting the right title or pressing the right arrow key moves to the next song, and the left title or left arrow key to the previous one.</verification>
       <evidence kind="code" ref="app/src/hooks.js:26 useSwipe"/>
       <evidence kind="code" ref="app/src/views/ChartView.jsx:106,332-344"/>
       <evidence kind="doc" ref="README.md:151-153"/>
       <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:109"/>
+      <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:193"/>
     </requirement>
     <requirement id="R-041" priority="SHOULD" origin="code" source="codebase_audit:FR-041">
       <title>Bottom navigation hidden</title>
@@ -498,7 +499,7 @@
       <verification>After a successful sync, every song (with chart), every setlist with entries, and facets are cached in IndexedDB; search, filter, sort, chart reading and setlist reading work with no network.</verification>
       <evidence kind="code" ref="app/src/lib/cache.js:1056-1093 syncWithServer"/>
       <evidence kind="doc" ref="README.md:300-313"/>
-      <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:193"/>
+      <evidence kind="test" ref="app/test/e2e/chart-cache-open.spec.js:213"/>
     </requirement>
     <requirement id="R-058" priority="MUST" origin="code" source="codebase_audit:FR-058">
       <title>Offline song changes</title>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft, EditIcon, ChevronLeft, ChevronRight } from '../components/Icons';
 import { renderChart } from '../lib/chartRenderer';
 import { transposeDecoratedRawLines } from '../lib/chartParser';
-import { shouldIgnoreChartRowSwipe } from '../lib/chartSwipe';
+import { chartArrowDirection, shouldIgnoreChartRowSwipe } from '../lib/chartSwipe';
 import { transposeChart, transposeChord, soundingKey, keyDelta, keyAfter } from '../../transpose';
 import { useSong, useSwipe } from '../hooks';
 import * as api from '../lib/api';
@@ -88,6 +88,16 @@ export default function ChartView({
   }, [prevSong, onNavigateSong]);
 
   const swipeHandlers = useSwipe(goNext, goPrev, shouldIgnoreChartRowSwipe);
+
+  useEffect(() => {
+    const onKeyDown = event => {
+      const direction = chartArrowDirection(event);
+      if (direction === 'next') goNext();
+      else if (direction === 'previous') goPrev();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [goNext, goPrev]);
 
   const onChartScroll = () => {
     const element = scrollRef.current;
@@ -309,17 +319,21 @@ export default function ChartView({
       {/* Chart content */}
       {renderChart(transposedContent, displayContent)}
 
-      {/* Swipe navigation hint */}
+      {/* Neighbor songs: swipe on touch screens, select or use the arrow keys elsewhere. */}
       {(prevSong || nextSong) && (
         <div className="swipe-hint">
           {prevSong
-            ? <><ChevronLeft size={14} /><span>{prevSong.title}</span></>
+            ? <button className="swipe-hint-song" onClick={goPrev} aria-label={`Previous song: ${prevSong.title}`}>
+                <ChevronLeft size={14} /><span>{prevSong.title}</span>
+              </button>
             : <span style={{ opacity: 0 }}>—</span>}
           <span style={{ flex: 1, textAlign: 'center', color: 'var(--text-muted)', fontSize: 11 }}>
             swipe to navigate
           </span>
           {nextSong
-            ? <><span>{nextSong.title}</span><ChevronRight size={14} /></>
+            ? <button className="swipe-hint-song" onClick={goNext} aria-label={`Next song: ${nextSong.title}`}>
+                <span>{nextSong.title}</span><ChevronRight size={14} />
+              </button>
             : <span style={{ opacity: 0 }}>—</span>}
         </div>
       )}

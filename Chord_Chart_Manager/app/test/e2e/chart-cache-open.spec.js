@@ -190,6 +190,26 @@ test('R-040 R-068 cached charts open promptly on song selection, swipe, and brow
       await context.setOffline(false).catch(() => {});
     }
   });
+test('R-040 arrow keys and neighbor titles move between songs without touch',
+  async ({ page, cachedOpenFixtures }) => {
+    const { prefix, titles } = cachedOpenFixtures;
+    await page.goto('/');
+    await page.getByPlaceholder('Search songs, artists…').fill(prefix);
+    for (const title of titles) await expect(page.locator('.song-row').filter({ hasText: title })).toBeVisible();
+    await page.locator('.song-row').filter({ hasText: titles[0] }).click();
+    const heading = page.locator('.chart-topbar-title');
+    await expect(heading).toHaveText(titles[0]);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(heading).toHaveText(titles[1]);
+    await page.keyboard.press('ArrowLeft');
+    await expect(heading).toHaveText(titles[0]);
+    await page.getByRole('button', { name: `Next song: ${titles[1]}` }).click();
+    await expect(heading).toHaveText(titles[1]);
+    await page.getByRole('button', { name: `Previous song: ${titles[0]}` }).click();
+    await expect(heading).toHaveText(titles[0]);
+  });
+
 test('R-057 R-068 cached song list appears before an unreachable online request and on browser-offline navigation',
   async ({ page, context, cachedOpenFixtures }) => {
     const { prefix, titles } = cachedOpenFixtures;

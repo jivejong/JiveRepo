@@ -976,6 +976,21 @@ body {
   color: var(--text-muted);
   border-top: 1px solid var(--border);
 }
+.swipe-hint-song {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.swipe-hint-song:hover { color: var(--text-primary); }
 
 /* ── Forms / inputs ───────────────────────────────────────────────────────── */
 .form-group { margin-bottom: var(--space-4); }
