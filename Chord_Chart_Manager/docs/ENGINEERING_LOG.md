@@ -1014,3 +1014,15 @@ Basis: ACTUAL
 Evidence: 403 inserts, 0 updates, 1238 unchanged, 1 conflict kept as the library has it, 0 blocking, 0 parser/validation failures. Enrichment: 1642 songs in scope, 1236 already complete, 405 changed, 10 not fully enriched (9 release years, 4 BPM, and the genre answer for Poker Face), 406 Gemini calls of the 1000-call run cap (report parsed_out/enrichment-report-20261219-064018.txt). Read-only checks: 1642 songs, none without a performance key, none without any genre, 643 without a primary genre (document labels that are not genre tags, mostly ClassicRock, AltPunk, Lite and DeadSet); /api/stats 1642 songs, 86 tags, 0 setlists. Artist spellings to reconcile by SQL at the end, found by comparing names (in addition to L-051 and the handoff list): Brooks & Dunn / Brooks and Dunn; Earth Wind and Fire / Earth, Wind and Fire; Grateful Dead / Grateful Dead Grateful Dead; KC & The Sunshine Band / KC and the Sunshine Band; Martha & the Vandellas / Martha and the Vandellas; Outfield / The Outfield Reggae Version; Pogues / The Pogues / Pgoues; Police / The Police; Red Hot Chili Peppers / Red HHot Chili Peppers / Red Hot Chlii Peppers; Toots & The Maytals / Toots and the Maytals; Zac Brown / Zac Brown Band.
 Traces: R-118, R-094, L-082, L-083
 Status: open (immediate-rerun preview not run; the owner's hand-check of the new charts; artist spellings; Blues and the NeedsFixes copy check of L-075)
+
+## L-085 Immediate-rerun preview changes nothing (R-118)
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply again, right after the apply of L-084, with the owner's approval. Nothing was written to the library, and NeedsFixes.docx and NeedsFixes.origins.json were byte-identical before and after. The immediate-rerun rule of R-118 is met for the eleven documents and NeedsFixes.docx.
+Why: R-118 requires an immediate rerun to change nothing.
+Basis: ACTUAL
+Evidence: exit 0; 12 documents processed, 0 failed; 1642 songs to load, 0 held back, 94 skipped in their own documents; 0 proposed inserts, 0 updates, 1641 unchanged, 1 conflict kept as the library has it, 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 643 unresolved genre categories (the songs without a primary genre of L-084).
+Traces: R-118, L-084
+Status: open (what remains for R-118: the owner's hand-check of the loaded charts, DEC-19)
