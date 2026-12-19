@@ -1146,3 +1146,51 @@ Basis: ACTUAL
 Evidence: run() returned 0; 2075 to load, 0 held back, 95 skipped in their own documents; new songs to load Holiday 79, Kids 27, TV 61, Trad 38; no artist spelling finding.
 Traces: R-118, R-132, L-094
 Status: open (Docker preview not run)
+
+## L-096 Preview of the Trad, Holiday, TV and Kids batch is clean
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply, with the owner's approval. Nothing was written to the library, and NeedsFixes.docx and NeedsFixes.origins.json were byte-identical before and after. No song is held back and nothing blocks the load. The 126 new TV, Trad and Kids songs would have no primary genre, because their document labels are not genre tags.
+Why: The preview compares the batch with the library itself before the apply.
+Basis: ACTUAL
+Evidence: exit 0; 20 documents processed, 0 failed; 2075 songs to load, 0 held back, 95 skipped in their own documents; 205 proposed inserts, 0 updates, 1869 unchanged, 1 conflict kept as the library has it (Fast Car), 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 855 unresolved genre categories (729 before, plus 61 TV, 38 Trad and 27 Kids).
+Traces: R-118, R-094, L-095
+Status: open (apply not run)
+
+## L-097 Applied: Trad, Holiday, TV and Kids loaded
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh --apply, with the owner's approval. 205 songs were inserted and no song was held back; the library holds 2075 songs from 20 documents. Gemini enrichment followed. Read-only checks afterwards found no song without a key or without a genre, and 855 without a primary genre. 64 songs are not fully enriched, mostly traditional, holiday and children's songs for which Gemini gave no release year.
+Why: Completes the load of the batch.
+Basis: ACTUAL
+Evidence: exit 0; backup backups/chords-20261219-135726.dump; LOAD committed; 205 inserts, 0 updates, 1869 unchanged, 1 conflict kept, 0 held, 0 blocking; enrichment 2075 in scope, 1862 already complete, 206 changed, 64 not fully enriched, 213 of 1000 Gemini calls.
+Traces: R-118, R-094, L-096
+Status: open (immediate-rerun preview; hand-check of every loaded chart; artist spellings by SQL)
+
+## L-098 Rerun preview after the last load changes nothing (R-118)
+
+Date: 2026-12-19
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply, right after the apply of L-097, with the owner's approval. Nothing was written to the library, and NeedsFixes.docx and NeedsFixes.origins.json were byte-identical before and after. The library holds 2075 songs, the same number the 20 documents give, and no song is waiting for a fix.
+Why: R-118 requires an immediate rerun to change nothing.
+Basis: ACTUAL
+Evidence: exit 0; 20 documents processed, 0 failed; 2075 to load, 0 held back, 95 skipped in their own documents; 0 proposed inserts, 0 updates, 2074 unchanged, 1 conflict kept as the library has it (Fast Car, Lite.docx, chart text), 0 held as renames, 0 missing from the document, 0 blocking collisions, 0 parser/validation failures, 855 unresolved genre categories.
+Traces: R-118, R-094, L-097
+Status: open (what remains for R-118: the owner's hand-check of every loaded chart; artist spellings by SQL)
+
+## L-099 Artist names cleaned by SQL: leading The removed and double spellings merged
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: At the owner's request the chords database was changed by SQL, in one transaction after a backup. A leading The was removed from every artist name, and clear double spellings and typing errors were merged or corrected (Howlin Wolf, Freddie King, Traveling Wilburys, Elvis Presley, Ozzy Osbourne and others). 103 songs have a new artist name; artist rows emptied by a merge were deleted; no song was added or removed. The Blues copy of Smokestack Lightning keeps the spelling Howling Wolf, because merging it would put the DeadSet copy and the Blues copy under one title and artist, which blocks every later import. The documents were not changed: until their headings match, an import holds these songs as possible renames. The old and new name of each song are in backups/artist-rename-20261219.tsv (not in Git).
+Why: The owner wants artists filed without The, and one spelling per artist.
+Basis: ACTUAL
+Evidence: backup backups/chords-20261219-142052.dump; transaction committed with its own checks; afterwards 2075 songs, 689 artists with songs, none starting with The, Smokestack Lightning twice (Howlin Wolf from DeadSet, Howling Wolf from Blues).
+Traces: R-118, R-094, R-128, L-092, L-098
+Status: open (document headings; Smokestack Lightning; hand-check of every loaded chart)
