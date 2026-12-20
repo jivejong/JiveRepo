@@ -1302,3 +1302,27 @@ Basis: ACTUAL
 Evidence: build and start exited 0; /healthz ok; /api/stats 2074 songs, 86 tags, 0 setlists.
 Traces: R-040, L-107
 Status: open (the owner's check)
+
+## L-109 Section names one size larger
+
+Date: 2026-12-20
+Stage: test
+Type: CHANGE
+What: At the owner's request the section names on a chart (Intro, Chorus, Bridge and so on) went from 11px to 12px (.chart-section-label in app/src/index.css). Like before, the size does not follow the chart text size setting. The running app has the change only after its image is rebuilt.
+Why: The owner wants the names easier to see.
+Basis: ACTUAL
+Evidence: npm run test:t11: 144 unit tests and 52 browser tests passed; ccm_test dropped and the live /api/stats counts unchanged (2074 songs).
+Traces: R-029, R-045
+Status: open (rebuild of the running app; the owner's check)
+
+## L-110 The running app rebuilt with the larger section names
+
+Date: 2026-12-20
+Stage: test
+Type: CHANGE
+What: With the owner's approval the app container was rebuilt and restarted with docker compose up -d --build app, so the running app has the change of L-109. The database container stayed running.
+Why: The client is built into the image.
+Basis: ACTUAL
+Evidence: build and start exited 0; /healthz ok; /api/stats 2074 songs, 86 tags, 0 setlists; the served style sheet gives .chart-section-label 12px.
+Traces: R-029, L-109
+Status: open (the owner's check)
