@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Import every .docx in pipeline/docs: parse, preview, and (with --apply) back up,
-# load and enrich in one run. New songs are added; songs already in the library are
-# updated where the document changed (see docs/UPDATE_PLAN.md). Without --apply
-# nothing in the database changes.
-#   --take-document 12,45  settle conflicts for those song IDs in the document's favor
+# load and enrich in one run. New songs are added and enriched; songs already in the
+# library are left exactly as they are, because the library is the record of them.
+# Without --apply nothing in the database changes.
+#   --update-existing      also update songs already in the library where their document
+#                          changed (see docs/UPDATE_PLAN.md), and enrich every song of
+#                          the documents, as imports did before
+#   --take-document 12,45  with --update-existing, settle conflicts for those song IDs
+#                          in the document's favor
 #   --add-held             add songs held back as possible renames instead of holding them
 #   --record-baseline      one time: record what the originally loaded documents say for
 #                          songs already in the library; changes no song, runs no enrichment
@@ -20,10 +24,11 @@ LOAD_OPTIONS=()
 while (($#)); do case "$1" in
   --apply) APPLY=1; shift;;
   --add-held) LOAD_OPTIONS+=(--add-held); shift;;
+  --update-existing) LOAD_OPTIONS+=(--update-existing); shift;;
   --record-baseline) RECORD=1; LOAD_OPTIONS+=(--record-baseline); shift;;
   --take-document) [[ $# -ge 2 ]] || { echo 'usage: --take-document ID[,ID...]' >&2; exit 2; }
     LOAD_OPTIONS+=(--take-document "$2"); shift 2;;
-  *) echo 'usage: import-documents.sh [--apply] [--take-document IDS] [--add-held] [--record-baseline]' >&2; exit 2;;
+  *) echo 'usage: import-documents.sh [--apply] [--update-existing] [--take-document IDS] [--add-held] [--record-baseline]' >&2; exit 2;;
 esac; done
 
 "${COMPOSE[@]}" --profile pipeline build pipeline

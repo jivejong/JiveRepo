@@ -354,11 +354,12 @@ trusted HTTPS origin away from `localhost`.
 ## Import a `.docx` library
 
 The Python 3.10 pipeline converts Word chord charts to JSON, and its loader
-adds them to the database. New songs are inserted. A song already in the library
-(same title, artist and source document) is updated in place, but only where the
-document changed since its last import, so app edits and enrichment survive;
-songs are never deleted. Duplicate identities and same-title/artist entries from
-another source stop the batch for review. See
+adds them to the database. New songs are inserted and enriched. A song already in
+the library (same title, artist and source document) is left exactly as it is:
+once a song is loaded, the library is the record of it, and everything you change
+in the app stays. Songs are never deleted. Duplicate identities and
+same-title/artist entries from another source stop the batch for review. To have
+a changed document update its songs, run the import with `--update-existing`; see
 [Re-importing an edited document](#re-importing-an-edited-document).
 
 Enrichment is optional and runs only when `load_songs.py` is given `--enrich`
@@ -446,8 +447,10 @@ target before any apply.
 **One command.** `scripts/import-documents.ps1` (or `.sh`) runs steps 3 to 5
 and stops: it parses `pipeline/docs`, then prints the dry-run preview, and
 changes nothing. After you have reviewed the preview, run it again with
-`-Apply` (`--apply` for the shell version). That takes a backup, loads the
-songs and enriches them in one run. If the backup fails, nothing is loaded.
+`-Apply` (`--apply` for the shell version). That takes a backup, loads the new
+songs and enriches them in one run. If the backup fails, nothing is loaded. Songs
+already in the library are not changed; `-UpdateExisting` (`--update-existing`)
+turns the update behaviour back on.
 
 **Cleanup before parsing.** Each document is first cleaned into a working copy
 under `parsed_out/cleaned`, and the copy is what gets parsed. Your document is
@@ -479,7 +482,8 @@ edge cases turn up:
   lines of text were dropped.
 
 The preview prints how many edits each rule made per document. A song already
-in the library whose text a rule changes shows up as an update.
+in the library whose text a rule changes is left as it is, unless the import runs
+with `--update-existing`, where it shows up as an update.
 
 **Songs that fail parsing are held back, not blocking.** A song whose chart the
 parser cannot read (an unresolved Word tab layout, an unresolved plain-text
@@ -520,10 +524,12 @@ document would still collide across sources (R-094) once fixed in NeedsFixes.doc
 
 ### Enrichment
 
-`load_songs.py --enrich` runs after a committed load, over **every** song whose
-`source_document` is in that `songs.json`, not only new inserts. A rerun fills
-only what is still missing, so a complete document makes no requests and no
-changes.
+`load_songs.py --enrich` runs after a committed load, over the songs that load
+added. Songs already in the library are not read or changed, so a field you
+cleared on purpose stays empty; a load that adds no songs makes no requests and
+writes no report. With `--update-existing` it runs over **every** song whose
+`source_document` is in that `songs.json`, as it did before. A rerun fills only
+what is still missing, so a complete document makes no requests and no changes.
 
 - **What it fills.** Only a missing `release_year`, `original_key` or `bpm`,
   Vibes only when the song has none (at most 3), and Genres only when the song
@@ -565,11 +571,13 @@ file, ignored by Git).
 
 ### How the loader works
 
-**Preview** is read-only. It reports proposed inserts, updates, unchanged songs,
-conflicts, songs held back as possible renames, songs missing from the document,
+**Preview** is read-only. It reports proposed inserts, existing songs left as they
+are, songs held back as possible renames, songs missing from the document,
 blocking identity collisions, unresolved categories, and parser/validation
-failures. It prints identities, field names and category labels only, never chart
-bodies; chart differences go to `parsed_out/update-diff-<stamp>.txt`. Planning runs in
+failures; with `--update-existing` it also reports updates and conflicts. It
+prints identities, field names and category labels only, never chart bodies;
+chart differences (only with `--update-existing`) go to
+`parsed_out/update-diff-<stamp>.txt`. Planning runs in
 a repeatable-read, read-only transaction and does not advance sequences.
 
 **Identity.** Title and artist comparisons ignore case, curly versus straight
@@ -582,10 +590,22 @@ matching database song exists. There is no fuzzy matching or aliasing.
 
 ### Re-importing an edited document
 
-Edit the Word document, keep its filename, and run the import again. For each
-song already in the library, the loader compares three things per field: what the
-document says now, what it said at the song's last import (the *baseline*, stored
-in `song_import_baselines`), and what the library holds.
+By default a re-import changes no song already in the library: it adds the songs
+that are new in the documents and reports the rest as left as they are. The
+library is the record of those songs, so fix a chart in the app's editor, not in
+the Word document. Two things follow. A song you rename in the app (a different
+title or artist) no longer matches its document heading, so the import holds the
+document's copy back as a possible rename instead of adding a duplicate; leave it
+held, or remove it from the document. A song you delete in the app comes back at
+the next import while its document still has it, as a new song; delete it from
+the document too.
+
+To update songs from an edited document instead, run the import with
+`-UpdateExisting` (`--update-existing`). Edit the Word document, keep its
+filename, and run the import again. For each song already in the library, the
+loader compares three things per field: what the document says now, what it said
+at the song's last import (the *baseline*, stored in `song_import_baselines`), and
+what the library holds.
 
 | Document now vs baseline | Library vs baseline | Result |
 | --- | --- | --- |
@@ -600,8 +620,8 @@ in `song_import_baselines`), and what the library holds.
   song with no primary Genre gets the document's Genre when it matches a managed
   one.
 - **Conflicts:** `-TakeDocument 12,45` (`--take-document` in the shell script and
-  in `load_songs.py`) takes the document's values for those song IDs only. Or
-  edit either side until they agree.
+  in `load_songs.py`, which needs `--update-existing`) takes the document's values
+  for those song IDs only. Or edit either side until they agree.
 - **Renames:** a new song that shares a title, an artist or the chart with a song
   the document no longer has is held back and reported. Rename the song in the
   app and import again, or pass `-AddHeld` (`--add-held`) to add it as a new
@@ -633,8 +653,9 @@ ID order with `FOR SHARE`, then takes locks on the artist, song, and assignment
 tables in that order. It does not table-lock the definition catalogs, so an
 existing definition cannot be renamed or deleted between lookup and insert. The
 complete batch commits together or every inserted row rolls back; there are no
-per-song savepoints or partial commits, and no `--truncate` or update mode. A
-rerun of a committed batch inserts zero rows for existing matches.
+per-song savepoints or partial commits, and no `--truncate`; songs already in the
+library change only with `--update-existing`. A rerun of a committed batch inserts
+zero rows for existing matches.
 
 **Preflight.** Before opening the database, the loader rejects a batch that
 contains any of the following. This also applies to `--dry-run`. (A normal

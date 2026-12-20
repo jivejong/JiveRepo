@@ -1,14 +1,19 @@
 param(
     [switch]$Apply,
     [switch]$AddHeld,
+    [switch]$UpdateExisting,
     [switch]$RecordBaseline,
     [int[]]$TakeDocument = @()
 )
 # Import every .docx in pipeline/docs: parse, preview, and (with -Apply) back up,
-# load and enrich in one run. New songs are added; songs already in the library are
-# updated where the document changed (see docs/UPDATE_PLAN.md). Without -Apply
-# nothing in the database changes.
-#   -TakeDocument 12,45  settle conflicts for those song IDs in the document's favor
+# load and enrich in one run. New songs are added and enriched; songs already in the
+# library are left exactly as they are, because the library is the record of them.
+# Without -Apply nothing in the database changes.
+#   -UpdateExisting      also update songs already in the library where their document
+#                        changed (see docs/UPDATE_PLAN.md), and enrich every song of
+#                        the documents, as imports did before
+#   -TakeDocument 12,45  with -UpdateExisting, settle conflicts for those song IDs
+#                        in the document's favor
 #   -AddHeld             add songs held back as possible renames instead of holding them
 #   -RecordBaseline      one time: record what the originally loaded documents say for
 #                        songs already in the library; changes no song, runs no enrichment
@@ -27,6 +32,7 @@ function Invoke-Pipeline([string[]]$PipelineArgs) {
 
 $loadOptions = @()
 if ($AddHeld) { $loadOptions += '--add-held' }
+if ($UpdateExisting) { $loadOptions += '--update-existing' }
 if ($RecordBaseline) { $loadOptions += '--record-baseline' }
 if ($TakeDocument.Count -gt 0) { $loadOptions += @('--take-document', ($TakeDocument -join ',')) }
 

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.15" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.17" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -785,7 +785,7 @@
     <requirement id="R-092" priority="MUST" origin="code" source="codebase_audit:FR-092">
       <title>Dry-run preview</title>
       <statement>--dry-run MUST be read-only and report counts and identities for every plan category without printing chart text.</statement>
-      <verification>--dry-run plans in a REPEATABLE READ read-only transaction and prints counts and identities for inserts, updates, unchanged songs, conflicts, held songs, songs missing from the document, baselines to record, collisions, unresolved categories and failures; it never prints chart text.</verification>
+      <verification>--dry-run plans in a REPEATABLE READ read-only transaction and prints counts and identities for inserts, existing songs left as they are (with --update-existing also updates and conflicts), held songs, songs missing from the document, baselines to record, collisions, unresolved categories and failures; it never prints chart text.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:664-678,735-746"/>
       <evidence kind="doc" ref="README.md:476-481"/>
       <evidence kind="test" ref="pipeline/tests/test_update.py test_reimport_updates_only_what_the_document_changed_and_keeps_app_edits_and_enrichment"/>
@@ -793,7 +793,7 @@
     <requirement id="R-093" priority="MUST" origin="code" source="codebase_audit:FR-093">
       <title>Chart diff file</title>
       <statement>Chart differences MUST go to a private update-diff file beside songs.json, and no file when there are none.</statement>
-      <verification>Chart differences for updates and conflicts are written to update-diff-{UTC stamp}.txt beside songs.json, on dry runs and loads; no file is written when there are none.</verification>
+      <verification>With --update-existing, chart differences for updates and conflicts are written to update-diff-{UTC stamp}.txt beside songs.json, on dry runs and loads; no file is written when there are none, and none without --update-existing.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:714-732,822-824"/>
       <evidence kind="doc" ref="README.md:479-480"/>
       <evidence kind="test" ref="pipeline/tests/test_update.py test_chart_differences_go_to_a_private_file_and_an_unchanged_run_writes_none"/>
@@ -808,15 +808,16 @@
     </requirement>
     <requirement id="R-095" priority="MUST" origin="code" source="codebase_audit:FR-095">
       <title>Three-way update</title>
-      <statement>Re-import MUST update document-managed fields only where the document changed since the baseline and the library did not, never touching preferred key, release year, secondary Genres, Vibes, setlists or song ID.</statement>
-      <verification>Given a matched song, each of title, written key, original key, alternate key, capo, BPM, BeatBuddy structure and chart text (with its structure) is updated only when the document changed since the stored baseline and the library still equals the baseline; with no baseline a blank document value leaves the library alone; preferred key, release year, secondary Genres, Vibes, setlists and the song ID are never changed.</verification>
+      <statement>An import MUST leave every song already in the library unchanged, baseline included; with --update-existing it MUST update document-managed fields only where the document changed since the baseline and the library did not, never touching preferred key, release year, secondary Genres, Vibes, setlists or song ID.</statement>
+      <verification>Without --update-existing a matched song is counted as left as it is, whatever its document says, and no song, baseline or version changes; new songs are still inserted. With --update-existing, given a matched song, each of title, written key, original key, alternate key, capo, BPM, BeatBuddy structure and chart text (with its structure) is updated only when the document changed since the stored baseline and the library still equals the baseline; with no baseline a blank document value leaves the library alone; preferred key, release year, secondary Genres, Vibes, setlists and the song ID are never changed.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:41-44,360-396,637-648"/>
       <evidence kind="doc" ref="README.md:491-511"/>
       <evidence kind="test" ref="pipeline/tests/test_update.py test_three_way_merge_rules"/>
+      <evidence kind="test" ref="pipeline/tests/test_update.py test_an_import_adds_new_songs_and_leaves_existing_ones_as_the_library_has_them"/>
     </requirement>
     <requirement id="R-096" priority="MUST" origin="code" source="codebase_audit:FR-096">
       <title>Conflicts and take-document</title>
-      <statement>Fields changed on both sides MUST keep the library value and be reported every run; --take-document MUST apply the document's values for the named songs.</statement>
+      <statement>With --update-existing, fields changed on both sides MUST keep the library value and be reported every run; --take-document, which needs --update-existing, MUST apply the document's values for the named songs.</statement>
       <verification>When document and library both moved from the baseline to different values, the library value is kept and reported on every run; --take-document IDs take the document's values for those songs; named IDs with no conflict are reported.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:390-395,426-429,526,744-746"/>
       <evidence kind="doc" ref="README.md:512-514"/>
@@ -840,7 +841,7 @@
     </requirement>
     <requirement id="R-099" priority="MUST" origin="code" source="codebase_audit:FR-099">
       <title>Primary Genre on update</title>
-      <statement>A matched song without a primary Genre MUST get the document's managed Genre as primary; an existing primary MUST never be replaced.</statement>
+      <statement>With --update-existing, a matched song without a primary Genre MUST get the document's managed Genre as primary; an existing primary MUST never be replaced.</statement>
       <verification>A matched song with no primary Genre gets the document's Genre as primary when it matches a managed Genre, by adding or promoting; an existing primary is never replaced.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:436-445,650-661"/>
       <evidence kind="doc" ref="README.md:509-511"/>
@@ -856,8 +857,8 @@
     </requirement>
     <requirement id="R-101" priority="MUST" origin="code" source="codebase_audit:FR-101">
       <title>Import baselines</title>
-      <statement>Import baselines MUST be stored per song on insert and update; --record-baseline MUST only record baselines.</statement>
-      <verification>What the document said is stored per song in song_import_baselines on insert and update; --record-baseline only records baselines, changes no song, and refuses --enrich, --take-document and --add-held; a missing baseline table stops the import with a message to restart the app.</verification>
+      <statement>Import baselines MUST be stored per song on insert and, with --update-existing, on update; --record-baseline MUST only record baselines.</statement>
+      <verification>What the document said is stored per song in song_import_baselines on insert and, with --update-existing, on update; --record-baseline only records baselines, changes no song, and refuses --enrich, --take-document, --add-held and --update-existing; a missing baseline table stops the import with a message to restart the app.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:314-320,418-423,629-634,788-794"/>
       <evidence kind="code" ref="app/db/migrations/0005_song_import_baselines.sql:4-8"/>
       <evidence kind="doc" ref="README.md:519-524"/>
@@ -880,15 +881,15 @@
     </requirement>
     <requirement id="R-104" priority="MUST" origin="code" source="codebase_audit:FR-104">
       <title>Import advances versions</title>
-      <statement>Loader updates MUST advance the song version so devices resync.</statement>
+      <statement>Loader updates (--update-existing) MUST advance the song version so devices resync.</statement>
       <verification>A loader update, including a primary-Genre-only change, advances the song's updated_at so devices re-sync it.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:647-661"/>
       <evidence kind="doc" ref="README.md:522-523"/>
     </requirement>
     <requirement id="R-105" priority="MUST" origin="code" source="codebase_audit:FR-105">
       <title>Enrichment scope</title>
-      <statement>--enrich MUST run after a committed load over every song of the imported documents, never with --dry-run, and its failure MUST leave the load committed.</statement>
-      <verification>Given --enrich and a committed load, enrichment runs over every song whose source_document is in songs.json; --enrich with --dry-run is refused; an enrichment failure leaves the load committed.</verification>
+      <statement>--enrich MUST run after a committed load over the songs that load inserted, and with --update-existing over every song of the imported documents; never with --dry-run, and its failure MUST leave the load committed.</statement>
+      <verification>Given --enrich and a committed load, enrichment reads and changes only the songs that load inserted, and makes no request and writes no report when it inserted none; with --update-existing it runs over every song whose source_document is in songs.json; --enrich with --dry-run is refused; an enrichment failure leaves the load committed.</verification>
       <evidence kind="code" ref="pipeline/load_songs.py:749-761,788-790,825-826"/>
       <evidence kind="doc" ref="README.md:431-434"/>
       <evidence kind="test" ref="pipeline/tests/test_enrichment.py test_loader_enriches_only_when_asked_and_only_after_a_committed_load"/>
@@ -960,7 +961,7 @@
     <requirement id="R-114" priority="MUST" origin="code" source="codebase_audit:FR-114">
       <title>One-command import</title>
       <statement>scripts/import-documents MUST parse and preview by default and, with apply, back up first (stopping on failure) and then load and enrich.</statement>
-      <verification>scripts/import-documents builds the pipeline image, parses pipeline/docs and prints the dry run; with -Apply or --apply it takes a backup (stopping if it fails), then loads with --enrich, or with --record-baseline and no enrichment. The preview also cleans each document into a working copy (R-134), holds back failing songs and writes pipeline/docs/NeedsFixes.docx and the needs-fixes report (R-131 to R-133), and finishes with exit status 0 when held-back songs are the only problem.</verification>
+      <verification>scripts/import-documents builds the pipeline image, parses pipeline/docs and prints the dry run; with -Apply or --apply it takes a backup (stopping if it fails), then loads with --enrich, or with --record-baseline and no enrichment; -UpdateExisting or --update-existing is passed through to the loader. The preview also cleans each document into a working copy (R-134), holds back failing songs and writes pipeline/docs/NeedsFixes.docx and the needs-fixes report (R-131 to R-133), and finishes with exit status 0 when held-back songs are the only problem.</verification>
       <evidence kind="code" ref="scripts/import-documents.ps1:33-51"/>
       <evidence kind="code" ref="scripts/import-documents.sh"/>
       <evidence kind="doc" ref="README.md:423-428"/>
@@ -1355,6 +1356,8 @@
     <entry date="2026-12-18" version="1.13">The preview of AltPunk, British and HardRock held back Cherry Bomb and Midnight Rider as possible renames: the parser put the capo note of their headings into the artist ("(Capo 4) John Mellencamp"), while the owner had corrected the two library songs to the clean artists in the app. R-087 now says a capo note in a heading field is not part of the artist. The note is dropped, not stored: the capo number still comes only from the key pair or the opening metadata. Three artists change in the current documents (Cherry Bomb, Midnight Rider, Baby I Love Your Way). Requirements: 134 (112 MUST, 22 SHOULD), unchanged.</entry>
     <entry date="2026-12-18" version="1.14">The owner asked for an alphabet on the scroller of the song list, so that the list can be jumped to the title, artist or other value it is sorted on. R-006 (Song sorting, SHOULD) now describes a jump strip beside the list: letters for the Title, Artist, Genre and Vibe sorts, decades for Era and months for Date added; it shows from 20 songs. No new requirement; the 20-song threshold is new and the owner may change it. Requirements: 134 (112 MUST, 22 SHOULD), unchanged.</entry>
     <entry date="2026-12-19" version="1.15">Owner request during import testing: when a song is rejected, the record of where it came from says why. R-133 amended: each record written when a song is copied to NeedsFixes.docx also holds the causes it was held back for, under reasons. Earlier records have none.</entry>
+    <entry date="2026-12-19" version="1.16">Owner requests while hand-checking charts: R-040 amended. In a desktop browser, selecting a neighbor title or pressing the right or left arrow key moves to the next or previous song, and after an edit is saved the chart stays in the same list or setlist. No requirement added.</entry>
+    <entry date="2026-12-20" version="1.17">Owner decision after hand-checking half of the loaded charts: the library is now the record of every song it holds, so an import changes only by adding new songs. R-095, R-096, R-099, R-101, R-104 and R-114 now apply their update behavior only with --update-existing (-UpdateExisting), which keeps the earlier behavior; R-092 and R-093 report updates, conflicts and the update-diff file only then. R-105 amended: enrichment runs over the songs a load inserted, and over every song of the documents only with --update-existing. R-097 (held renames) and R-098 (removed songs reported) are unchanged. Requirements: unchanged.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

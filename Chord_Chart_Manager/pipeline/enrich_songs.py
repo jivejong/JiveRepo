@@ -75,8 +75,9 @@ SONG_QUERY = """SELECT s.id, s.title, a.name, s.release_year, s.original_key, s.
        EXISTS (SELECT 1 FROM public.song_genres g WHERE g.song_id = s.id AND NOT g.is_primary),
        EXISTS (SELECT 1 FROM public.song_vibes v WHERE v.song_id = s.id)
   FROM public.songs s JOIN public.artists a ON a.id = s.artist_id
- WHERE s.source_document = ANY(%s)
- ORDER BY s.id"""
+ WHERE s.source_document = ANY(%s)"""
+SONG_ORDER = " ORDER BY s.id"
+SONG_ONLY_IDS = " AND s.id = ANY(%s)"
 
 
 @dataclass(frozen=True)
@@ -381,7 +382,7 @@ class Enricher:
 
 # --- Database -------------------------------------------------------------
 
-def run(conn, documents, settings: Settings, *, http=urllib_http, now=None) -> RunResult:
+def run(conn, documents, settings: Settings, *, http=urllib_http, now=None, song_ids=None) -> RunResult:
     started = (now or (lambda: datetime.now(timezone.utc)))()
     documents = sorted(set(documents))
     if conn.info.transaction_status != TransactionStatus.IDLE:
@@ -392,7 +393,11 @@ def run(conn, documents, settings: Settings, *, http=urllib_http, now=None) -> R
             genres = cur.fetchall()
             cur.execute("SELECT id, name FROM public.vibes ORDER BY id")
             vibes = cur.fetchall()
-            cur.execute(SONG_QUERY, (documents,))
+            if song_ids is None:
+                cur.execute(SONG_QUERY + SONG_ORDER, (documents,))
+            else:
+                # Only the songs a load just added; a song already in the library is not read.
+                cur.execute(SONG_QUERY + SONG_ONLY_IDS + SONG_ORDER, (documents, sorted(set(song_ids))))
             songs = [Song.from_row(row) for row in cur.fetchall()]
 
     enricher = Enricher(settings, genres=genres, vibes=vibes, http=http)
@@ -531,14 +536,15 @@ def write_report(result: RunResult, directory: Path) -> Path:
     raise RuntimeError("could not choose a new report file name")
 
 
-def enrich_and_report(conn, documents, report_dir: Path) -> int:
-    """Entry point for load_songs.py --enrich. Returns a process exit code."""
+def enrich_and_report(conn, documents, report_dir: Path, song_ids=None) -> int:
+    """Entry point for load_songs.py --enrich. Returns a process exit code.
+    song_ids limits the run to those songs; None means every song of the documents."""
     try:
         settings = Settings.from_env(os.environ)
     except ValueError as error:
         print(f"Enrichment not run: {error}", file=sys.stderr)
         return 2
-    result = run(conn, documents, settings)
+    result = run(conn, documents, settings, song_ids=song_ids)
     path = write_report(result, Path(report_dir))
     for line in summary_lines(result):
         print(line)

@@ -440,14 +440,16 @@ def test_loader_enriches_only_when_asked_and_only_after_a_committed_load(tmp_pat
     monkeypatch.setattr(loader, "_validate_batch", lambda data: ([], []))
     monkeypatch.setattr(loader.json, "load", lambda handle: songs)
     monkeypatch.setattr(loader.psycopg, "connect", lambda *args, **kwargs: _DummyConnection())
-    committed = {"state": "committed", "counts": {key: 0 for key in (
+    committed = {"state": "committed", "inserted": [{"song_id": 7}, {"song_id": 3}],
+                 "counts": {key: 0 for key in (
         "proposed_inserts", "exact_skips", "blocking_collisions", "unresolved_categories",
         "parser_validation_failures")}, "proposed_inserts": [], "exact_skips": [], "blocking_collisions": [],
         "unresolved_categories": [], "parser_validation_failures": []}
     monkeypatch.setattr(loader, "load", lambda conn, data, dry_run=False, **options: committed)
     seen = []
     monkeypatch.setattr(enrich_songs, "enrich_and_report",
-                        lambda conn, documents, report_dir: seen.append((documents, report_dir)) or 0)
+                        lambda conn, documents, report_dir, song_ids=None:
+                        seen.append((documents, report_dir, song_ids)) or 0)
 
     monkeypatch.setattr("sys.argv", ["load_songs.py", str(songs_json), "--database-url", "postgresql://x/y"])
     assert loader.main() == 0
@@ -455,11 +457,23 @@ def test_loader_enriches_only_when_asked_and_only_after_a_committed_load(tmp_pat
 
     monkeypatch.setattr("sys.argv", ["load_songs.py", str(songs_json), "--database-url", "postgresql://x/y", "--enrich"])
     assert loader.main() == 0
-    assert seen == [(["A.docx", "B.docx"], tmp_path)]
+    # By default only the songs this load added are enriched.
+    assert seen == [(["A.docx", "B.docx"], tmp_path, [7, 3])]
+
+    monkeypatch.setattr("sys.argv", ["load_songs.py", str(songs_json), "--database-url", "postgresql://x/y",
+                                     "--enrich", "--update-existing"])
+    assert loader.main() == 0
+    assert seen[-1] == (["A.docx", "B.docx"], tmp_path, None)
+
+    committed["inserted"] = []
+    monkeypatch.setattr("sys.argv", ["load_songs.py", str(songs_json), "--database-url", "postgresql://x/y", "--enrich"])
+    assert loader.main() == 0
+    assert "added no new songs" in capsys.readouterr().out
+    assert len(seen) == 2
 
     monkeypatch.setattr("sys.argv", ["load_songs.py", str(songs_json), "--dry-run", "--enrich"])
     assert loader.main() == 2
-    assert len(seen) == 1
+    assert len(seen) == 2
 
 
 class _DummyConnection:

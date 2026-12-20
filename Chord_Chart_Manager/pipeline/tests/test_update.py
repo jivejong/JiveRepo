@@ -19,7 +19,13 @@ from psycopg.types.json import Jsonb
 
 import chart_parser
 import load_songs as loader
-from load_songs import load
+from load_songs import load as _load
+
+
+def load(conn, songs, **options):
+    """The update tests below cover --update-existing; the default is tested apart."""
+    options.setdefault("update_existing", True)
+    return _load(conn, songs, **options)
 
 CURLY = chr(0x2019)
 EN_DASH = chr(0x2013)
@@ -110,15 +116,22 @@ def test_a_missing_baseline_table_is_reported_with_the_fix() -> None:
 
 
 # R-096 R-101
-@pytest.mark.parametrize("extra", [["--enrich"], ["--take-document", "1"], ["--add-held"]])
+@pytest.mark.parametrize("extra", [["--enrich"], ["--take-document", "1"], ["--add-held"], ["--update-existing"]])
 def test_record_baseline_refuses_options_that_change_songs(extra, monkeypatch) -> None:
     monkeypatch.setattr("sys.argv", ["load_songs.py", "songs.json", "--record-baseline", *extra])
     assert loader.main() == 2
 
 
 def test_take_document_needs_song_ids(monkeypatch) -> None:
-    monkeypatch.setattr("sys.argv", ["load_songs.py", "songs.json", "--take-document", "12,abc"])
+    monkeypatch.setattr("sys.argv", ["load_songs.py", "songs.json", "--update-existing", "--take-document", "12,abc"])
     assert loader.main() == 2
+
+
+# R-096
+def test_take_document_needs_update_existing(monkeypatch, capsys) -> None:
+    monkeypatch.setattr("sys.argv", ["load_songs.py", "songs.json", "--take-document", "12"])
+    assert loader.main() == 2
+    assert "--update-existing" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------- scratch database
@@ -252,6 +265,41 @@ def test_reimport_updates_only_what_the_document_changed_and_keeps_app_edits_and
     state = snapshot(conn)
     rerun = load(conn, v2)
     assert rerun["counts"]["updates"] == 0 and rerun["counts"]["exact_skips"] == 3
+    assert snapshot(conn) == state
+
+
+# R-095
+def test_an_import_adds_new_songs_and_leaves_existing_ones_as_the_library_has_them(conn) -> None:
+    tag = uuid.uuid4().hex[:8]
+    source = f"keep-{tag}.docx"
+    artist = f"Keep Artist {tag}"
+    a, b, new = f"Alpha {tag}", f"Bravo {tag}", f"Delta {tag}"
+    v1 = [make_song(a, artist, source, chart("alpha one"), performance_key="G"),
+          make_song(b, f"{artist} B", source, chart("bravo one"), performance_key="C")]
+    ids = ids_by_title(_load(conn, v1))
+    sql(conn, "UPDATE songs SET chart_source=%s, bpm=90 WHERE id=%s", (chart("alpha edited in the app"), ids[a]))
+    before = {name: song_row(conn, song_id) for name, song_id in ids.items()}
+    baselines = {name: baseline(conn, song_id) for name, song_id in ids.items()}
+
+    # The document changes both songs and gains one: only the new song may reach the library.
+    v2 = [make_song(a, artist, source, chart("alpha two"), performance_key="D"),
+          make_song(b, f"{artist} B", source, chart("bravo two"), performance_key="E"),
+          make_song(new, f"{artist} D", source, chart("delta one"), performance_key="A")]
+    preview = _load(conn, v2, dry_run=True)
+    assert preview["counts"]["updates"] == 0 and preview["counts"]["conflicts"] == 0
+    assert preview["counts"]["exact_skips"] == 2 and preview["counts"]["proposed_inserts"] == 1
+    assert preview["counts"]["baseline_records"] == 0
+    diffs = []
+    result = _load(conn, v2, diffs=diffs)
+    assert [item["title"] for item in result["inserted"]] == [new] and diffs == []
+    assert {name: song_row(conn, song_id) for name, song_id in ids.items()} == before
+    assert {name: baseline(conn, song_id) for name, song_id in ids.items()} == baselines
+    assert baseline(conn, result["inserted"][0]["song_id"])["chart_source"] == chart("delta one")
+
+    # The same document again changes nothing.
+    state = snapshot(conn)
+    again = _load(conn, v2)
+    assert again["inserted"] == [] and again["counts"]["exact_skips"] == 3
     assert snapshot(conn) == state
 
 

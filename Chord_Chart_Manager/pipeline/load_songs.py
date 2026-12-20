@@ -45,7 +45,7 @@ MANAGED_FIELDS = (
 REPORT_KEYS = (
     ("proposed_inserts", "proposed inserts"),
     ("updates", "updates to existing songs"),
-    ("exact_skips", "unchanged existing songs"),
+    ("exact_skips", "existing songs left as they are"),
     ("conflicts", "conflicts kept as the library has them"),
     ("held", "held back as possible renames"),
     ("missing_from_document", "library songs missing from the document"),
@@ -84,6 +84,9 @@ class LoadOptions:
     take_document: frozenset = frozenset()
     add_held: bool = False
     record_baseline: bool = False
+    # Off by default: the library is the record of every song it holds, so an
+    # import only adds new songs. On, a changed document updates its songs.
+    update_existing: bool = False
 
 
 def match_key(text: str) -> str:
@@ -421,6 +424,9 @@ def _plan_existing(cur, plan: dict, entry: dict, row: dict, identity: dict,
             plan["baseline_records"].append({
                 "report": {**identity, "song_id": row["id"]}, "song_id": row["id"], "fields": merged})
         return
+    if not options.update_existing:
+        plan["exact_skips"].append(identity)
+        return
     changes, conflicts, taken, new_baseline = merge_fields(
         fields, row["baseline"], row["fields"], take=row["id"] in options.take_document)
     if taken:
@@ -679,8 +685,9 @@ def preview(conn, songs: list[dict], options: LoadOptions | None = None, diffs: 
 
 
 def load(conn, songs: list[dict], *, dry_run=False, take_document=(), add_held=False,
-         record_baseline=False, diffs: list | None = None) -> dict:
-    options = LoadOptions(frozenset(take_document), bool(add_held), bool(record_baseline))
+         record_baseline=False, update_existing=False, diffs: list | None = None) -> dict:
+    options = LoadOptions(frozenset(take_document), bool(add_held), bool(record_baseline),
+                          bool(update_existing))
     prepared, failures = _validate_batch(songs)
     if conn.info.transaction_status != TransactionStatus.IDLE:
         raise RuntimeError("load requires an idle connection")
@@ -746,12 +753,18 @@ def _print_report(report: dict, *, dry_run=False):
               + ", ".join(str(i) for i in report["take_document_unused"]))
 
 
-def _enrich(conn, songs: list[dict], report_dir: Path) -> int:
-    # R-105: every song from the documents in this songs.json, not only new inserts.
+def _enrich(conn, songs: list[dict], report_dir: Path, song_ids: list[int] | None = None) -> int:
+    # R-105: the songs this load inserted; with --update-existing, every song from the
+    # documents in this songs.json.
     documents = sorted({song["source_document"] for song in songs
                         if isinstance(song, dict) and isinstance(song.get("source_document"), str)})
+    if song_ids is not None and not song_ids:
+        print("Enrichment not run: this load added no new songs.")
+        return 0
     try:
-        return enrich_songs.enrich_and_report(conn, documents, report_dir)
+        if song_ids is None:
+            return enrich_songs.enrich_and_report(conn, documents, report_dir)
+        return enrich_songs.enrich_and_report(conn, documents, report_dir, song_ids)
     except Exception as exc:
         conn.rollback()
         sqlstate = getattr(exc, "sqlstate", None)
@@ -775,8 +788,12 @@ def main() -> int:
     parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"),
                         help="Postgres URL (or set DATABASE_URL)")
     parser.add_argument("--enrich", action="store_true",
-                        help="After a committed load, enrich every song from these documents "
+                        help="After a committed load, enrich the songs it added, or with --update-existing "
+                             "every song from these documents "
                              "(run only after a backup; scripts/import-documents does both)")
+    parser.add_argument("--update-existing", action="store_true",
+                        help="Also update songs already in the library where their document changed "
+                             "(by default an import only adds new songs and leaves existing ones as they are)")
     parser.add_argument("--take-document", default="",
                         help="Comma-separated song IDs whose conflicting fields take the document's values")
     parser.add_argument("--add-held", action="store_true",
@@ -788,8 +805,12 @@ def main() -> int:
     if args.enrich and args.dry_run:
         print("--enrich cannot be combined with --dry-run", file=sys.stderr)
         return 2
-    if args.record_baseline and (args.enrich or args.take_document or args.add_held):
-        print("--record-baseline cannot be combined with --enrich, --take-document or --add-held",
+    if args.record_baseline and (args.enrich or args.take_document or args.add_held or args.update_existing):
+        print("--record-baseline cannot be combined with --enrich, --take-document, --add-held "
+              "or --update-existing", file=sys.stderr)
+        return 2
+    if args.take_document and not args.update_existing:
+        print("--take-document needs --update-existing: by default an import leaves existing songs as they are",
               file=sys.stderr)
         return 2
     try:
@@ -817,13 +838,15 @@ def main() -> int:
     diffs: list[dict] = []
     try:
         report = load(conn, songs, dry_run=args.dry_run, take_document=take_document,
-                      add_held=args.add_held, record_baseline=args.record_baseline, diffs=diffs)
+                      add_held=args.add_held, record_baseline=args.record_baseline,
+                      update_existing=args.update_existing, diffs=diffs)
         _print_report(report, dry_run=args.dry_run)
         diff_path = write_chart_diffs(diffs, Path(args.songs_json).parent)
         if diff_path:
             print(f"Chart differences (private, contains chart text): {diff_path}")
         if args.enrich and report.get("state") == "committed":
-            return _enrich(conn, songs, Path(args.songs_json).parent)
+            added = None if args.update_existing else [item["song_id"] for item in report.get("inserted", [])]
+            return _enrich(conn, songs, Path(args.songs_json).parent, added)
         return 0
     except LoadPreflightError as exc:
         try:
