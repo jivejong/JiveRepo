@@ -1326,3 +1326,51 @@ Basis: ACTUAL
 Evidence: build and start exited 0; /healthz ok; /api/stats 2074 songs, 86 tags, 0 setlists; the served style sheet gives .chart-section-label 12px.
 Traces: R-029, L-109
 Status: open (the owner's check)
+
+## L-111 Hand-check: songs A to D look good
+
+Date: 2026-12-20
+Stage: test
+Type: TEST
+What: The owner reports having gone through every song from A to D (over 100) and that they look good. Most faults met can be fixed in the app's editor, and no widespread parsing fault has turned up.
+Why: Records the progress of the hand-check of the loaded charts (DEC-19).
+Basis: ACTUAL
+Evidence: the owner's report; no run or read of the library was made for this entry.
+Traces: R-118, L-104
+Status: open (the hand-check of the remaining songs)
+
+## L-112 Backup after the first hand-check edits
+
+Date: 2026-12-20
+Stage: test
+Type: CHANGE
+What: With the owner's approval the database was backed up with scripts/backup.sh --keep 30, so the edits made in the app during the hand-check are in a backup.
+Why: Those edits are in the database only, not in the Word documents.
+Basis: ACTUAL
+Evidence: backups/chords-20261220-104027.dump, 3006405 bytes, exit 0.
+Traces: R-118, L-111
+Status: resolved
+
+## L-113 Imports add new songs only; the library is the record of existing ones
+
+Date: 2026-12-20
+Stage: test
+Type: CHANGE
+What: At the owner's decision (half of the loaded charts hand-checked, fixes made in the app's editor) an import no longer changes any song already in the library. The loader (pipeline/load_songs.py) counts a matched song as left as it is, whatever its document says: no update, no conflict, no baseline write, no update-diff file. The earlier behavior stays behind --update-existing (-UpdateExisting in import-documents), which --take-document now needs. --enrich reads and fills only the songs the load inserted (pipeline/enrich_songs.py takes a list of song ids), makes no request and writes no report when it inserted none, and with --update-existing covers every song of the documents as before; the owner chose new songs only. Held renames, removed-song reports, collisions and the NeedsFixes steps are unchanged. A song renamed in the app is held back as a possible rename at the next import instead of being added again; a song deleted in the app returns as a new song while its document still has it. README.md, SPEC.md (R-092, R-093, R-095, R-096, R-099, R-101, R-104, R-105, R-114, version 1.16 and 1.17) and the import scripts say so; no requirement was added. SPEC change log 1.16 also records the R-040 changes of L-105 and L-107, which had no entry.
+Why: The owner's fixes live in the database only; a later import must not overwrite them.
+Basis: ACTUAL
+Evidence: pipeline tests 224 passed, run twice in a scratch database that was dropped afterwards (the first attempt of the helper script ended without output and did not repeat); a new test loads a changed document with two edited songs and one new song and finds only the new song written; the update tests now run with --update-existing; a new CLI test refuses --take-document without it. Not run: a preview or apply against the library.
+Traces: R-092, R-093, R-095, R-096, R-097, R-099, R-101, R-104, R-105, R-114, R-118, L-111
+Status: open (a preview on the real documents, with the owner's approval, to see that it reports 0 updates)
+
+## L-114 Preview of the add-only import on the real documents
+
+Date: 2026-12-20
+Stage: test
+Type: TEST
+What: scripts/import-documents.sh without --apply, with the owner's approval, to see the change of L-113 on the 20 documents. 0 updates, 0 conflicts and 0 inserts; 2073 existing songs left as they are, none of them written. One song is held as a possible rename: the document heading is Gallows Pole* in British.docx and the library title is Gallows Pole (song 1698), which the owner changed in the app. The same song is the one library song missing from its document. The database was not changed and no update-diff file was written.
+Why: Confirms that imports no longer reach the owner's edits.
+Basis: ACTUAL
+Evidence: preview exit 0; 20 documents, 0 failed, 2074 to load; counts 0 inserts, 0 updates, 2073 left as they are, 0 conflicts, 1 held, 1 missing, 0 baselines to record, 0 blocking, 0 unresolved, 0 failures.
+Traces: R-092, R-095, R-097, R-118, L-113
+Status: open (the Gallows Pole heading: remove the asterisk in British.docx, or leave it held)
