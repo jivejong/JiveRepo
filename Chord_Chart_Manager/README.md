@@ -159,7 +159,8 @@ tablature, and annotations in parentheses or brackets are left unchanged.
 
 When a chart is open, swipe left for the next song and right for the previous
 song, including while following a setlist. The neighboring titles at the bottom
-of the chart show where each swipe will go. In a desktop browser, select one of
+of the chart show where each swipe will go. Saving an edit returns to the chart
+in the same list or setlist. In a desktop browser, select one of
 those titles or press the right arrow key for the next song and the left arrow
 key for the previous one.
 

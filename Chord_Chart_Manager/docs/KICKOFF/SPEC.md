@@ -347,7 +347,7 @@
     <requirement id="R-040" priority="MUST" origin="code" source="codebase_audit:FR-040">
       <title>Swipe navigation</title>
       <statement>Swipe left and right MUST move to the next and previous song in the current list or setlist, with neighbor titles shown. Without touch, selecting a neighbor title or pressing the right or left arrow key MUST do the same.</statement>
-      <verification>On an open chart, a horizontal swipe over 60 px and 1.5 times the vertical distance moves left to next and right to previous in the current list or setlist; neighbor titles show at the bottom. Selecting the right title or pressing the right arrow key moves to the next song, and the left title or left arrow key to the previous one.</verification>
+      <verification>On an open chart, a horizontal swipe over 60 px and 1.5 times the vertical distance moves left to next and right to previous in the current list or setlist; neighbor titles show at the bottom. Selecting the right title or pressing the right arrow key moves to the next song, and the left title or left arrow key to the previous one. After an edit is saved the chart stays in the same list or setlist.</verification>
       <evidence kind="code" ref="app/src/hooks.js:26 useSwipe"/>
       <evidence kind="code" ref="app/src/views/ChartView.jsx:106,332-344"/>
       <evidence kind="doc" ref="README.md:151-153"/>

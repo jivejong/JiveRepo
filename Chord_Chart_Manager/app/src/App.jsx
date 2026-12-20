@@ -11,6 +11,7 @@ import { useOnline, useSync } from './hooks';
 import { applyTheme, getSystemPrefersDark, readThemePreference, resolveTheme,
   subscribeToSystemTheme, writeThemePreference } from './lib/theme';
 import { chartScale, readChartSize, writeChartSize } from './lib/chartDisplay';
+import { chartContextAfterSave } from './lib/chartContext';
 
 /**
  * Navigation state machine:
@@ -77,7 +78,14 @@ export default function App() {
 
   const openEdit = (song) => {
     const session = advanceNavigationSession();
-    setView({ type: 'edit', song, session });
+    setView(current => ({
+      type: 'edit', song, session,
+      chart: {
+        songList: current.songList,
+        setlistId: current.setlistId,
+        setlistEntry: current.setlistEntry,
+      },
+    }));
   };
 
   const openNew = () => {
@@ -167,8 +175,9 @@ export default function App() {
         onSaved={(updated) => {
           if (navigationSession.current !== view.session) return;
           advanceNavigationSession();
-          // Return to chart view after save
-          setView({ type: 'chart', songId: updated.id, songList: [] });
+          // Return to chart view after save, in the same list or setlist
+          setView({ type: 'chart', songId: updated.id,
+            ...chartContextAfterSave(view.chart, view.song?.id, updated) });
         }}
         onDeleted={() => {
           advanceNavigationSession();

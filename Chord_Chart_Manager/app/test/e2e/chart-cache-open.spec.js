@@ -435,3 +435,23 @@ test('R-001 R-068 late cache fallback after a failed older search cannot replace
       await page.evaluate(() => window.__t13FallbackProbe.heldReads.forEach(release => release())).catch(() => {});
     }
   });
+
+test('R-040 saving an edit keeps the neighboring songs',
+  async ({ page, cachedOpenFixtures }) => {
+    const { prefix, titles } = cachedOpenFixtures;
+    await page.goto('/');
+    await page.getByPlaceholder('Search songs, artists…').fill(prefix);
+    for (const title of titles) await expect(page.locator('.song-row').filter({ hasText: title })).toBeVisible();
+    await page.locator('.song-row').filter({ hasText: titles[0] }).click();
+    const heading = page.locator('.chart-topbar-title');
+    await expect(heading).toHaveText(titles[0]);
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.locator('.form-textarea').fill('Verse\nC\tEdited synthetic lyric');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(heading).toHaveText(titles[0]);
+    await page.keyboard.press('ArrowRight');
+    await expect(heading).toHaveText(titles[1]);
+    await page.keyboard.press('ArrowLeft');
+    await expect(heading).toHaveText(titles[0]);
+  });
