@@ -1278,3 +1278,27 @@ Basis: ACTUAL
 Evidence: build and start exited 0; /healthz ok; /api/stats 2074 songs, 86 tags, 0 setlists; the served script holds the new button labels.
 Traces: R-040, L-105
 Status: open (the owner's check on the desktop)
+
+## L-107 Next and previous were lost after saving an edit
+
+Date: 2026-12-19
+Stage: test
+Type: BUG
+What: The owner found that after editing a chart and saving, the next and previous song no longer work. Saving reopened the chart with an empty song list, and in a setlist it also dropped the setlist and its entry, so the chart opened with the song's own key and capo instead of the setlist's. The editor now carries the list or setlist through and the saved chart returns to it, with the saved title and id in place (app/src/lib/chartContext.js). A new song still has no neighbors. README.md and the R-040 verification say so; no requirement was added. The running app has the change only after its image is rebuilt.
+Why: The editor had to be left through the song list to move on.
+Basis: ACTUAL
+Evidence: npm run test:t11, second run: 144 unit tests and 52 browser tests passed, including a new one that saves an edit and then moves both ways; live /api/stats counts unchanged (2074 songs). The first run had 51 passed and 1 failed: the R-018 ordering test in tag-editing.spec.js, in its fixture cleanup (HTTP 409 deleting its own song in ccm_test); it passed unchanged in the second run, so it looks timing dependent.
+Traces: R-040, R-007, L-105
+Status: open (rebuild of the running app; the intermittent cleanup failure; the owner's check)
+
+## L-108 The running app rebuilt with the list kept after a save
+
+Date: 2026-12-19
+Stage: test
+Type: CHANGE
+What: With the owner's approval the app container was rebuilt and restarted with docker compose up -d --build app, so the running app has the change of L-107. The database container stayed running.
+Why: The client is built into the image.
+Basis: ACTUAL
+Evidence: build and start exited 0; /healthz ok; /api/stats 2074 songs, 86 tags, 0 setlists.
+Traces: R-040, L-107
+Status: open (the owner's check)
