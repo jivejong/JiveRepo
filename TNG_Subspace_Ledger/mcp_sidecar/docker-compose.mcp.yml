@@ -1,0 +1,28 @@
+# Optional Compose overlay adding the loopback-only MCP sidecar without editing docker-compose.yml.
+# Usage from TNG_Subspace_Ledger/:
+#   docker compose -f docker-compose.yml -f mcp_sidecar/docker-compose.mcp.yml up -d --build mcp-sidecar
+services:
+  mcp-sidecar:
+    build:
+      context: ./mcp_sidecar
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      MCP_TRANSPORT: streamable-http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8090"
+      FACTION_BASE_URLS: '{"ferengi":"http://ferengi:8081","federation":"http://federation:8082","cardassian":"http://cardassian:8083","klingon":"http://klingon:8084","romulan":"http://romulan:8085","vulcan":"http://vulcan:8086"}'
+    depends_on:
+      ferengi:
+        condition: service_healthy
+      federation:
+        condition: service_healthy
+      cardassian:
+        condition: service_healthy
+      klingon:
+        condition: service_healthy
+      romulan:
+        condition: service_healthy
+      vulcan:
+        condition: service_healthy
