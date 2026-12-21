@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.3" project="Quadrant Subspace Ledger">
+<requirements_spec source="user_chat" version="0.4" project="Quadrant Subspace Ledger">
 <goal>
 <idea>A six-faction Star Trek: TNG interplanetary log system demonstrating polyglot transactional CRUD, on-demand warehouse assimilation, AI payload synthesis, and unified execution trace observability.</idea>
 <problem>Comparing backend language idioms across realistic enterprise boundaries (concurrency control, idempotency, auditability, type coercion, and analytical normalization) requires a cohesive multi-runtime system rather than isolated single-endpoint examples.</problem>
@@ -8,6 +8,7 @@
 <actor>Faction Service Caller</actor>
 <actor>External Payload Synthesis Service</actor>
 <actor>Analytical Assimilation Worker</actor>
+<actor>MCP Sidecar Client</actor>
 </actors>
 </goal>
 <tier visibility="public">T1; tier rules apply by reference. <deviation>Token usage reporting and an output token ceiling are enforced (R-010); opt-in query execution diagnostics are included as should (R-015).</deviation></tier>
@@ -132,6 +133,14 @@
 <criterion>Given a simulated mutation request where query execution diagnostics are requested, when the request completes, then no extra log records or audit entries are persisted compared to an identical request without diagnostics.</criterion>
 </verification>
 </requirement>
+<requirement id="R-016" priority="should" source="user" status="active">
+<title>Optional Thin MCP Sidecar Server</title>
+<statement>The system SHOULD provide an optional, thin Model Context Protocol (MCP) sidecar server that exposes faction CRUD, opt-in synthesis, confirm-gated assimilation, analytics dashboard reads, and specification and dashboard resources over the existing faction and Borg HTTP contracts without modifying the six faction services, operational DDL, or warehouse code.</statement>
+<verification>
+<criterion>Given configured faction and Borg service base URLs, when an MCP caller invokes read, write, or synthesis tools or reads the specification and dashboard resources, then the sidecar forwards trace and idempotency headers, echoes trace identifiers, and maps upstream RFC 9457 Problem Details failures to structured MCP tool errors.</criterion>
+<criterion>Given an MCP caller invoking Borg assimilation without explicit confirmation, when the sidecar evaluates the request, then it refuses locally without issuing an upstream assimilation call and triggers assimilation only when confirmation is explicitly true.</criterion>
+</verification>
+</requirement>
 </requirements>
 <data_contracts>
 <contract id="DC-01">Faction Log Records: Six distinct faction schemas (Ferengi, Federation, Cardassian, Klingon, Romulan, Vulcan), each containing a primary identifier, immutable sector, three mutable domain attributes, an integer version initialized to 1, created_at, and updated_at; deleted records are hard-deleted from the operational store.</contract>
@@ -166,6 +175,7 @@
 <constraint basis="given" area="working">Follow the gated specification workflow (SPEC.md -&gt; DESIGN.md -&gt; PLAN.md -&gt; BUILD, preceded by spike SP-00 and concluding with a Stage 5 trim pass) across slices S-00 through S-07.</constraint>
 <constraint basis="chosen" area="working">Use a single coding agent executing SP-00 and S-00 through S-07 sequentially, committing after each slice passes its verification gate.</constraint>
 <constraint basis="chosen" area="working">Require explicit human review checkpoints at the SPEC, DESIGN, and PLAN gates and after completing the S-01 Ferengi reference service.</constraint>
+<constraint basis="given" area="technical">Deliver the optional MCP sidecar in mcp_sidecar/ using Python 3.14 and the official mcp Python SDK (stdio default or loopback-only streamable-http, unauthenticated at Tier T1, no third-party LLM SDKs, base URLs supplied via environment variables, and no credentials in code) without modifying the six faction services, assets/postgres_ddl.sql, warehouse code, or harness/verify.py.</constraint>
 </constraints>
 <assumptions_and_debt>
 <assumption status="confirmed">Operational records are hard-deleted from PostgreSQL alongside an atomic DELETE audit event, which drives row removal in BigQuery Silver tables during batch assimilation.</assumption>
@@ -181,6 +191,7 @@
 <entry version="0.1" date="2026-12-04" r_ids="R-001,R-002,R-003,R-004,R-005,R-006,R-007,R-008,R-009,R-010,R-011,R-012,R-013,R-014,R-015">Initial requirements baseline locked after Phase 3 gate approval.</entry>
 <entry version="0.2" date="2026-12-05" r_ids="">Added license exceptions for psycopg v3 (psycopg, psycopg-binary, psycopg-pool; LGPL-3.0) and certifi (MPL-2.0) to the permissive-license constraint.</entry>
 <entry version="0.3" date="2026-12-05" r_ids="">Added a license exception for the operating-system and Java runtime components of official container base images (including GPL and LGPL) to the permissive-license constraint.</entry>
+<entry version="0.4" date="2026-12-20" r_ids="R-016">Added optional thin MCP sidecar requirement (R-016) and technical constraint for mcp_sidecar/ (Python 3.14 + official mcp SDK, loopback-only stdio/streamable-http, RFC 9457 structured tool errors, confirm-gated Borg assimilation, isolated from existing services and warehouse).</entry>
 </change_log>
 <gate_report stage="requirements_chat" date="2026-12-04">
 <check n="1" result="pass">All packet and user-added scope items map to R-001 through R-015.</check>

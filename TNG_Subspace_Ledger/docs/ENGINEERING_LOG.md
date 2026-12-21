@@ -891,3 +891,39 @@ Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`, `README.md`, and final suite at HEAD `83e3433` (`--check-infra` 11 `ok`, `--all-factions --borg` 653 `ok`, 0 failed, 189.33s).
 Traces: L-072
 Status: active
+
+## L-074 SPEC 0.4 adds optional thin MCP sidecar requirement (R-016)
+
+Date: 2026-12-20
+Stage: build
+Type: PLAN_CHANGE
+What: Bumped `SPEC.md` to version 0.4, adding actor `MCP Sidecar Client`, `should` requirement `R-016` (Optional Thin MCP Sidecar Server), and a technical constraint keeping `mcp_sidecar/` isolated from the six faction services, `assets/postgres_ddl.sql`, warehouse code, and `harness/verify.py`.
+Why: Records the user-requested optional MCP sidecar in the highest source of truth alongside the updated `README.md`.
+Basis: ACTUAL
+Evidence: User request on 2026-12-20 to add `mcp_sidecar/` and update `SPEC.md`, `README.md`, and `docs/ENGINEERING_LOG.md`; the 0.4 entry in the `SPEC.md` change_log.
+Traces: R-016, L-073
+Status: active
+
+## L-075 Implement MCP sidecar with Python 3.14, mcp 2.4.0 MCPServer, and standalone Compose overlay
+
+Date: 2026-12-20
+Stage: build
+Type: DECISION
+What: Built `mcp_sidecar/` in an isolated Python 3.14.10 venv (`mcp_sidecar/.venv`) with pinned `mcp==2.4.0` (using the v2 `MCPServer` API, where `FastMCP` was renamed to `MCPServer`), `httpx==0.29.0`, and `pytest==9.2.0` (no third-party LLM SDKs and no credentials in code). Configured `TransportSecuritySettings` to keep DNS rebinding protection enabled while allowing `127.0.0.1` / `localhost` host headers when `MCP_HOST=0.0.0.0` in Docker, and shipped a standalone `mcp_sidecar/docker-compose.mcp.yml` overlay (`build: ./mcp_sidecar`, published on `127.0.0.1:8090` only) so root `docker-compose.yml` and `.dockerignore` stay unmodified.
+Why: Keeps the sidecar thin, loopback-only, unauthenticated at Tier T1, and decoupled from all six faction services and the root container build filter.
+Basis: ACTUAL
+Evidence: `mcp_sidecar/requirements.txt`, `mcp_sidecar/server.py`, `mcp_sidecar/Dockerfile`, and `mcp_sidecar/docker-compose.mcp.yml`. `mcp==2.4.0` raises `ModuleNotFoundError` for `mcp.server.fastmcp` and exposes `mcp.server.mcpserver.MCPServer`.
+Traces: R-016, L-074
+Status: active
+
+## L-076 Optional MCP sidecar (mcp_sidecar/) and offline verification suite
+
+Date: 2026-12-20
+Stage: build
+Type: SLICE
+What: Delivered `mcp_sidecar/` with 9 MCP tools (`list_logs`, `get_log`, `get_borg_dashboard`, `create_log`, `update_log`, `delete_log`, opt-in metered `simulate_create_log` and `simulate_escalate_log`, and `confirm=true`-gated `assimilate_borg`), 2 MCP resources (`ledger://spec/summary` covering `DC-01`–`DC-06` and live `ledger://borg/dashboard`), RFC 9457 `application/problem+json` preservation as structured `CallToolResult(is_error=True)` errors, stable `Idempotency-Key` reuse across transient CRUD transport retries, and an offline `pytest` suite (`httpx.MockTransport`) with no live Postgres, Gemini, or BigQuery calls.
+Why: Lets MCP clients inspect and operate the six faction services and Borg endpoints safely over `stdio` or loopback `streamable-http` without modifying existing services or warehouse code.
+Basis: ACTUAL
+Evidence: In `TNG_Subspace_Ledger/`, `.\mcp_sidecar\.venv\Scripts\python.exe -m pytest -v mcp_sidecar\tests\test_sidecar.py` exited 0 (`16 passed in 3.44s`), `docker compose -f docker-compose.yml -f mcp_sidecar\docker-compose.mcp.yml config --quiet` exited 0, and `git status --short` showed no modifications to any faction service, `assets/postgres_ddl.sql`, `warehouse/`, `harness/verify.py`, or `docker-compose.yml`.
+Traces: R-016, L-074, L-075
+Status: active

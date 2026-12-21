@@ -9,6 +9,7 @@ See [SPEC.md](SPEC.md) for the locked requirements and data contracts.
 ```mermaid
 flowchart LR
     Console["Operations Console & Dashboard<br/>(console/index.html on :8081)"]
+    MCP["Optional MCP Sidecar<br/>(mcp_sidecar/ stdio or :8090)"]
     subgraph Factions["Six Polyglot Faction Services (localhost:8081-8086)"]
         F1["Ferengi :8081<br/>Python / FastAPI / psycopg3<br/>+ Borg Router & Console"]
         F2["Federation :8082<br/>C# .NET 11 / Dapper"]
@@ -22,6 +23,7 @@ flowchart LR
     BQ[("Google BigQuery (Silver & Gold)<br/>staging_batch -> MERGE -> unified_logs<br/>Gold Views (24h query cache)")]
 
     Console -->|CORS HTTP + X-Trace-Id| Factions
+    MCP -.->|HTTP + X-Trace-Id / Idempotency-Key| Factions
     Factions -->|POST /simulate/*| Gemini
     Factions -->|Explicit SQL txns, pool 5-10| PG
     F1 -->|POST /borg/assimilate<br/>Batch Load + MERGE| BQ
@@ -51,6 +53,10 @@ flowchart LR
    - `GET /borg/dashboard` queries `subspace_silver.unified_logs` and two Gold SQL views (`subspace_gold.faction_severity_summary` and `subspace_gold.assimilation_overview`) with BigQuery 24-hour query caching enabled, combined with live `bronze.borg_watermarks`.
    - `console/index.html` is a zero-build single-file browser client that triggers CRUD, synthesis (with optional `?explain=true`), two-request concurrent version-conflict simulations sharing one `X-Trace-Id`, and assimilation while rendering live traces, RFC 9457 problems, and cross-faction analytics.
 
+5. **Optional MCP Sidecar (`mcp_sidecar/` -> Faction & Borg HTTP Routes):**
+   - Exposes 9 tools over `stdio` (default) or loopback-only `streamable-http` (`127.0.0.1:8090`): read tools (`list_logs`, `get_log`, `get_borg_dashboard`), CRUD write tools (`create_log`, `update_log`, `delete_log` reusing a stable `Idempotency-Key` across transient transport retries), opt-in metered Gemini synthesis tools (`simulate_create_log`, `simulate_escalate_log`, no auto-retry on `502`/`503`), and confirm-gated `assimilate_borg(confirm=true)`.
+   - Publishes 2 resources (`ledger://spec/summary` and live `ledger://borg/dashboard`), preserves RFC 9457 `application/problem+json` fields (`type`, `title`, `status`, `detail`, `trace_id`) as structured MCP tool errors, and requires no credentials inside the sidecar.
+
 ## Tech Stack
 
 | Faction | Port | Runtime & Framework | Database Layer | Validation | Native PostgreSQL Idioms Exercised |
@@ -68,6 +74,7 @@ flowchart LR
 - **Synthesis:** Direct HTTPS REST to `gemini-3.1-flash-lite` (`v1beta` `generateContent`).
 - **Delivery:** Six multi-stage Dockerfiles running as non-root users (`nobody`, `app`, `node`), orchestrated by `docker-compose.yml` with loopback-only port publishing and bash `/dev/tcp` healthchecks.
 - **Verification:** Shared Python black-box contract harness (`harness/verify.py`) with a local HTTP Gemini stub (`harness/gemini_stub.py`).
+- **Optional MCP sidecar:** Python 3.14, official `mcp` SDK (`2.4.0`, `MCPServer`), `httpx`, standalone `mcp_sidecar/Dockerfile` and `mcp_sidecar/docker-compose.mcp.yml` overlay (`127.0.0.1:8090`), and offline `pytest` suite (`httpx.MockTransport`).
 
 ## Engineering Skills & Patterns Represented
 
@@ -132,6 +139,21 @@ Verify the stack with the black-box harness (start Compose with `GEMINI_API_BASE
 .\.venv\Scripts\python.exe harness\verify.py --all-factions --borg
 ```
 
+### Optional MCP Sidecar
+
+See [mcp_sidecar/README.md](mcp_sidecar/README.md) for full tool, resource, and error-mapping documentation.
+
+```powershell
+# Local stdio mode (default)
+.\mcp_sidecar\.venv\Scripts\python.exe -m mcp_sidecar.server
+
+# Optional Compose overlay (loopback-only on 127.0.0.1:8090)
+docker compose -f docker-compose.yml -f mcp_sidecar/docker-compose.mcp.yml up -d --build mcp-sidecar
+
+# Offline test suite (no live Postgres, Gemini, or BigQuery)
+.\mcp_sidecar\.venv\Scripts\python.exe -m pytest -v mcp_sidecar\tests\test_sidecar.py
+```
+
 ## Configuration
 
 | Variable | Purpose |
@@ -144,3 +166,8 @@ Verify the stack with the black-box harness (start Compose with `GEMINI_API_BASE
 | `GOOGLE_APPLICATION_CREDENTIALS` | Path to the GCP credentials JSON file (mounted read-only into the `ferengi` container by Compose) |
 | `BQ_DATASET_SILVER` | BigQuery Silver dataset name (`subspace_silver`) |
 | `BQ_DATASET_GOLD` | BigQuery Gold dataset name (`subspace_gold`) |
+| `FACTION_BASE_URLS` | Optional `mcp_sidecar/` JSON object or CSV `faction=url` override (defaults to `http://127.0.0.1:8081`–`8086`) |
+| `BORG_BASE_URL` | Optional `mcp_sidecar/` override for `/borg/*` routes (defaults to resolved `ferengi` URL) |
+| `MCP_TRANSPORT` | Optional `mcp_sidecar/` transport: `stdio` (default) or `streamable-http` |
+| `MCP_HOST` | Optional `mcp_sidecar/` bind address for `streamable-http` (default `127.0.0.1`) |
+| `MCP_PORT` | Optional `mcp_sidecar/` listen port for `streamable-http` (default `8090`) |
