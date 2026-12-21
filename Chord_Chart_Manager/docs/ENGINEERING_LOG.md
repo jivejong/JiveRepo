@@ -1542,3 +1542,27 @@ Basis: ACTUAL
 Evidence: the owner's statement and answer on 2026-12-20; widths from L-127. The fit was calculated from the Courier New cell width and not yet seen in Word.
 Traces: R-136, L-127
 Status: open (check on the slice 1 sample in Word)
+
+## L-129 Slice 1: the Word export writer
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's go-ahead, installed docx 9.18.0 (MIT) in app/server and added app/server/exportDocx.js (songs in, .docx out, written key, songs in the order given) with app/test/unit/exportDocx.test.js. Nothing calls it yet. Choices made in the code, for the owner to see on the sample: headings in Calibri 14 pt bold, the details block in 9 pt grey, spell check off on chart lines, tabs laid out on 8-column stops as on the chart screen, leading and trailing blank lines of a chart dropped, characters XML cannot hold dropped.
+Why: Slice 1 of docs/PLAN-export.md.
+Basis: ACTUAL
+Evidence: npm test 150 passed (22 files), twice. A first full run reported all 22 files failed with no tests run; its cause was not captured and it did not recur. A sample of four made-up songs was opened read-only in Word by automation: the two wide lines sit on one line each at 6.5 pt. A library-sized export of made-up data (2,074 songs of 60 lines) took 1.2 s and peaked at about 730 MB of memory. The dev compose file sets no memory limit; docker-compose.prod.yml, which nothing invokes, limits the app to 256 MB. npm reported 2 vulnerabilities (1 moderate, 1 high) after the install; which packages was not checked. The app image was not rebuilt, so the package is not yet proven on its Node 22.
+Traces: R-136, L-127, L-128
+Status: open (the owner's look at the sample)
+
+## L-130 The owner approves the sample; slice 1 done
+
+Date: 2026-12-21
+Stage: build
+Type: DECISION
+What: The owner looked at the slice 1 sample of made-up songs and said it looks good. No change was asked for. The plan marks slice 1 done.
+Why: Slice 1 is done when the owner approves the look.
+Basis: ASSUMED (the owner's report)
+Evidence: the owner's statement on 2026-12-21.
+Traces: R-136, L-129
+Status: closed

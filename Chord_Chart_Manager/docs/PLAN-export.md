@@ -39,7 +39,7 @@ Each slice ends with its tests green, a log entry and one commit.
 | # | Builds | Done when | Needs your yes |
 | --- | --- | --- | --- |
 | 0 | Done: counts of the library (log L-127) | The counts are in the log | Given |
-| 1 | The writer: `app/server/exportDocx.js`, songs in, file out, written key | Unit tests pass; **you open a sample of made-up songs in Word and approve the look** | Given for the `docx` install |
+| 1 | Done (log L-129, L-130). The writer: `app/server/exportDocx.js`, songs in, file out, written key | Unit tests pass; **you open a sample of made-up songs in Word and approve the look** | Given for the `docx` install |
 | 2 | Setlist pages: chart lines from the structure, in the played key | Unit tests compare transposed lines with what the chart screen shows | Nothing |
 | 3 | The route: `POST /api/export/docx` with the selection and filter | API tests on `ccm_test`; `GET /api/export` unchanged | Nothing |
 | 4 | The Export screen under Settings | Browser tests, including offline and unsynced edits | Nothing |

@@ -1,0 +1,126 @@
+/*
+ * exportDocx.js — songs in, one Word file out (SPEC R-136).
+ *
+ * Songs are written in the order given; choosing and sorting them is the
+ * caller's job. The layout is in docs/PLAN-export.md, "The file".
+ */
+const { Document, HeadingLevel, Packer, Paragraph, Tab, TextRun } = require("docx");
+
+// US Letter, portrait. Measures are twentieths of a point. The side margins are
+// a hair under half an inch: 90 Courier New characters are just over 7.5 inches.
+const PAGE = { width: 12240, height: 15840 };
+const MARGIN = { top: 720, bottom: 720, left: 700, right: 700 };
+const TEXT_WIDTH_PT = (PAGE.width - MARGIN.left - MARGIN.right) / 20;
+const CELL_EM = 1229 / 2048; // Courier New advance width
+const NORMAL_HALF_POINTS = 20;
+const SMALLEST_HALF_POINTS = 2; // Word's own floor of 1 point
+
+// Characters XML cannot hold; one of them would make Word refuse the whole file.
+const UNWRITABLE = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+const writable = (value) => String(value ?? "").replace(UNWRITABLE, "");
+const oneLine = (value) => writable(value).replace(/\s*[\r\n\t]+\s*/g, " ");
+
+// The editor and the chart screen put tab stops every 8 columns; Word does not.
+function expandTabs(line) {
+  let out = "";
+  for (const char of line) out += char === "\t" ? " ".repeat(8 - (out.length % 8)) : char;
+  return out;
+}
+
+function chartLines(source) {
+  const lines = writable(source).split(/\r?\n/).map(expandTabs);
+  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines;
+}
+
+// R-136: 10 point, or for a song with a line over 90 characters the largest half
+// point at which its widest line does not wrap.
+function chartHalfPoints(lines) {
+  const columns = lines.reduce((widest, line) => Math.max(widest, line.trimEnd().length), 0);
+  if (!columns) return NORMAL_HALF_POINTS;
+  const fits = Math.floor((TEXT_WIDTH_PT * 2) / (columns * CELL_EM));
+  return Math.max(SMALLEST_HALF_POINTS, Math.min(NORMAL_HALF_POINTS, fits));
+}
+
+// Title – Key (Alt)<tab>Artist<tab>OriginalKey, as in the source documents.
+function headingParagraph(song) {
+  const key = [song.performance_key, song.alt_key && `(${song.alt_key})`].filter(Boolean).join(" ");
+  const title = [song.title, key].filter(Boolean).map(oneLine).join(" – ");
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_2,
+    children: [new TextRun({
+      children: [title, new Tab(), oneLine(song.artist), new Tab(), oneLine(song.original_key)],
+    })],
+  });
+}
+
+function detailLines(song) {
+  const genres = [...(song.genres ?? [])]
+    .sort((a, b) => Number(b.is_primary) - Number(a.is_primary))
+    .map((genre) => genre.name);
+  const vibes = song.vibes ?? [];
+  const facts = [
+    song.capo_fret ? `Capo ${song.capo_fret}` : "",
+    song.preferred_key ? `Saved key ${song.preferred_key}` : "",
+    song.bpm ? `${song.bpm} BPM` : "",
+    song.release_year ? String(song.release_year) : "",
+  ];
+  const tags = [
+    genres.length ? `Genres: ${genres.join(", ")}` : "",
+    vibes.length ? `Vibes: ${vibes.join(", ")}` : "",
+  ];
+  return [
+    facts.filter(Boolean).join(" | "),
+    tags.filter(Boolean).join(" | "),
+    song.bb_structure ? `BeatBuddy: ${song.bb_structure}` : "",
+  ].filter(Boolean).map(oneLine);
+}
+
+function songParagraphs(song) {
+  const lines = chartLines(song.chart_source);
+  const halfPoints = chartHalfPoints(lines);
+  // Only a shrunk song sets a size on its text, so restyling "CCM Chart" in Word
+  // still changes every other song at once.
+  const size = halfPoints === NORMAL_HALF_POINTS ? undefined : halfPoints;
+  return [
+    headingParagraph(song),
+    // The empty line keeps the chart apart from the heading and the details.
+    ...[...detailLines(song), ""].map((text) => new Paragraph({ style: "CCMDetails", text })),
+    ...lines.map((text) => new Paragraph({ style: "CCMChart", children: [new TextRun({ text, size })] })),
+  ];
+}
+
+const TIGHT = { before: 0, after: 0, line: 240, lineRule: "auto" };
+
+async function buildExportDocx(songs) {
+  const document = new Document({
+    styles: {
+      default: {
+        document: { run: { font: "Calibri", size: 22 } },
+        heading2: {
+          run: { font: "Calibri", size: 28, bold: true, color: "000000" },
+          paragraph: { spacing: { before: 360, after: 40 }, keepNext: true, outlineLevel: 1 },
+        },
+      },
+      paragraphStyles: [
+        {
+          id: "CCMDetails", name: "CCM Details", basedOn: "Normal", quickFormat: true,
+          run: { size: 18, color: "555555" }, paragraph: { spacing: TIGHT },
+        },
+        {
+          id: "CCMChart", name: "CCM Chart", basedOn: "Normal", quickFormat: true,
+          run: { font: "Courier New", size: NORMAL_HALF_POINTS, noProof: true },
+          paragraph: { spacing: TIGHT },
+        },
+      ],
+    },
+    sections: [{
+      properties: { page: { size: PAGE, margin: MARGIN } },
+      children: songs.flatMap(songParagraphs),
+    }],
+  });
+  return Packer.toBuffer(document);
+}
+
+module.exports = { buildExportDocx, chartHalfPoints, chartLines, CELL_EM, TEXT_WIDTH_PT };
