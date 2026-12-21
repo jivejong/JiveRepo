@@ -1458,3 +1458,15 @@ Basis: ASSUMED (the owner's report; nothing here ran on a tablet)
 Evidence: the owner's statement on 2026-12-20.
 Traces: R-119, R-118, L-120
 Status: closed by the owner's report; reopen if a checklist step was not run
+
+## L-122 Ingestion phase closed; handoff for the export function
+
+Date: 2026-12-20
+Stage: close
+Type: CLOSE
+What: At the owner's request the document-ingestion phase is closed. Added docs/HANDOFF-export.md (state of the library and app, what changed late in the phase that matters for an export, the questions to put to the owner before designing one, open items carried over, tools and rules) and a banner on docs/HANDOFF-ingestion-testing.md saying it is history. The owner wants an export function in a new session; nothing about it is decided.
+Why: The next session starts cold and must not guess what the export should be.
+Basis: ACTUAL
+Evidence: the owner's statement on 2026-12-20; library 2,074 songs / 86 tags / 0 setlists; pytest 225, npm run test:t11 144 unit and 52 browser passed on the last run.
+Traces: R-118, R-119, L-120, L-121
+Status: closed

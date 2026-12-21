@@ -1,5 +1,7 @@
 # Handoff: ingestion testing (R-118), rewritten 2026-12-18 (late night)
 
+> **Closed 2026-12-20 (L-120).** This file is history: the library now holds 2,074 songs from 20 documents, all hand-checked, and an import only adds new songs. The current handoff is docs/HANDOFF-export.md. The batch cycle, the pipeline notes and the tools section below are still right for adding more documents, apart from the counts and the merge rules (SPEC 1.17, R-095 and R-096).
+
 For a new session picking up the document-ingestion tests of Chord_Chart_Manager. This file replaces the earlier dated handoff and its stack of updates. The detail of each step is in docs/ENGINEERING_LOG.md (L-050 to L-074). The rules the pipeline follows are in docs/KICKOFF/SPEC.md (version 1.14; R-118, R-122, R-114, R-131 to R-134, R-006). Read this file, then the last five or six log entries, then the SPEC sections you need.
 
 ## Where things stand
