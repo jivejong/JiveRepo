@@ -1530,3 +1530,15 @@ Basis: ACTUAL
 Evidence: two GET requests to 127.0.0.1:3000/api/export; nothing written to the database; no chart text printed or saved.
 Traces: R-136, L-126
 Status: open (the owner picks the font size or page direction on the slice 1 sample)
+
+## L-128 Wide songs print in a smaller font
+
+Date: 2026-12-20
+Stage: design
+Type: DECISION
+What: The owner decided that a chart line wider than 90 characters makes the font smaller, and chose that the whole song shrinks until its widest line fits, with no smallest size, rather than stopping at 8 point or shrinking only the wide lines. SPEC 1.22 (R-136), README and the plan follow. Added while writing: chart text is 10 point on a portrait page, the size steps are half points, and the side margins are a little under half an inch so that 90 characters fit.
+Why: A wrapped line puts chords over the wrong words (L-127).
+Basis: ACTUAL
+Evidence: the owner's statement and answer on 2026-12-20; widths from L-127. The fit was calculated from the Courier New cell width and not yet seen in Word.
+Traces: R-136, L-127
+Status: open (check on the slice 1 sample in Word)

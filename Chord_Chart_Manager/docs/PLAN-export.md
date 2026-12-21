@@ -49,10 +49,10 @@ Each slice ends with its tests green, a log entry and one commit.
 
 - **Chords that grow.** A transposed chord can be wider (C to Db). Slice 2 keeps
   chords apart the way the chart screen does (R-028).
-- **Wide lines.** On a portrait page with half-inch margins, 10 point Courier New
-  holds about 90 columns. 50 songs have a wider line (13 pass 100, 2 pass 120),
-  and a wrapped line puts chords over the wrong words. You pick the font size or
-  page direction when you look at the slice 1 sample.
+- **Wide lines.** Decided (R-136): 10 point, and a song with a line over 90
+  characters shrinks as a whole until it fits. The side margins are a hair under
+  half an inch, because 90 characters of Courier New are very slightly wider than
+  7.5 inches. The widest line, 171 characters, comes out at about 5 point.
 - **Time limit.** The app gives up on a request after 15 seconds. Slice 5 times
   an export of the whole library. If it comes close, I will ask before changing
   the number.

@@ -340,6 +340,9 @@ entry's key, else your saved key, else the written key. The heading shows that
 key, the block shows the capo and the entry's note, and the saved key is left
 out.
 
+The page is portrait, with chart text at 10 point. A song with a line longer
+than 90 characters is printed smaller, all of it, so that no line wraps.
+
 Export will need a connection, and edits still waiting to sync will not be in the
 file.
 
