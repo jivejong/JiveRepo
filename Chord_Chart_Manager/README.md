@@ -318,11 +318,11 @@ saved on the device and sent at the next sync.
 
 ### Export to Word (planned, not built yet)
 
-This section describes what the export will do (SPEC R-135 to R-138). The app
+This section describes what the export will do (SPEC R-135 to R-137). The app
 does not have it yet.
 
-An **Export** screen under Settings will download one Word file, to edit, send to
-someone or load into the app again. You choose:
+An **Export** screen under Settings will download one Word file, to edit or send to
+someone. You choose:
 
 - **What goes in.** The entire library, or a selection of one kind (Genres,
   artists, Vibes or setlists) with as many values as you like.
@@ -338,12 +338,10 @@ and note. Other selections are sorted by title.
 Export will need a connection, and edits still waiting to sync will not be in the
 file.
 
-To load an export again you will put it in the pipeline's documents folder and
-run `scripts/import-documents` on the computer. It will add only songs the
-library does not hold, so changes you make in Word to existing songs are
-ignored. Into an empty library it restores the songs with their details, not the
-setlists. Songs the importer holds back, such as a song with no artist or no
-key, are listed. The Word file is not a replacement for database backups.
+The app cannot load the file back, and it is not a backup; use the database
+backups for that. Do not put an export in the importer's documents folder: the
+importer would read it as a source document, take the details block for chart
+text and hold back the songs the library already has.
 
 ## Offline use and synchronization
 

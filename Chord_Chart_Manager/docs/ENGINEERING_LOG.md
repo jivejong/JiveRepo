@@ -1482,3 +1482,27 @@ Basis: ACTUAL
 Evidence: the owner's answers on 2026-12-20. Importer behavior read in SPEC R-089, R-094, R-100, R-131 and R-134; no migration seeds Genres or Vibes. Nothing was run and the database was not read.
 Traces: R-135, R-136, R-137, R-138, R-089, R-094, R-100, R-131, R-134, DEC-21
 Status: open (owner's look at the SPEC text and the added choices; then the build plan. Open for the build: how the importer recognizes an export file, the exact layout of the details block, which .docx writer to use, and how cleanup leaves exported chart text alone)
+
+## L-124 Build plan for the export drafted
+
+Date: 2026-12-20
+Stage: design
+Type: CHANGE
+What: At the owner's request the build plan is drafted in docs/PLAN-export.md: a read-only measurement of the library (slice 0), then writer, reader, loader rules, route, screen and acceptance, one commit each. It proposes three choices for the owner: the docx npm package as a new server dependency; a separate reader for export files that takes chart text as it stands, without the R-134 cleanup or the Word tab handling; and held-back export songs listed but not copied to NeedsFixes.docx, which would need a sentence in R-132.
+Why: The design (L-123) left the file format, the reader and the writer open.
+Basis: ACTUAL
+Evidence: read of chart_parser.py, batch_parse.py, load_songs.py, server.js, db.js, api.js, EditView.jsx and the ignore rules. Nothing was run against the database or Docker.
+Traces: R-135, R-136, R-137, R-138, R-132, R-134, L-123
+Status: open (the owner's approval of the plan and of its three choices)
+
+## L-125 Loading an export back into the app is dropped
+
+Date: 2026-12-20
+Stage: design
+Type: DECISION
+What: The owner removed the reload requirement before any code. SPEC 1.20 takes out R-138 and the exceptions 1.19 added to R-089, R-094, R-100, R-131 and R-134 (137 requirements, 115 MUST, 22 SHOULD). README and docs/PLAN-export.md follow: the plan loses the export reader and the loader rules, and two of the three choices of L-124 lapse; the docx dependency is still to be approved. The other export decisions of L-123 are unchanged. README warns not to put an export in the importer's documents folder, because it would be read as a source document.
+Why: An import only adds new songs, so reloading would complicate the importer for little use.
+Basis: ACTUAL
+Evidence: the owner's statement on 2026-12-20. The README warning follows from R-131 and was not tried.
+Traces: R-135, R-136, R-137, DEC-21, L-123, L-124
+Status: open (the owner's approval of the revised plan)
