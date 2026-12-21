@@ -1422,3 +1422,15 @@ Basis: ACTUAL
 Evidence: npm run test:t11 passed: 144 unit and 52 browser tests, ccm_test dropped, live counts 2074/86/0. The first run failed my new measurement in chart-alignment.spec.js (it measured the wrapper box, which already holds the row margin); the test now measures from the last text to the label and expects one spacer's height, within 1.5px. Not yet rebuilt.
 Traces: R-030, L-115, L-117
 Status: open (a rebuild needs the owner's go-ahead, then the owner's look at the desktop and the tablet)
+
+## L-119 Rebuild of the app for the one-line gap
+
+Date: 2026-12-20
+Stage: test
+Type: TEST
+What: With the owner's approval, docker compose up -d --build app from app/ so the running app has the change of L-118.
+Why: The owner saw two line breaks before a section label; the fix is in the stylesheet.
+Basis: ACTUAL
+Evidence: build exit 0; the container reached healthy; /healthz ok; /api/stats 2074 songs / 86 tags / 0 setlists; the served stylesheet (assets/index-weLobm6O.css) has the margin-top rule for the spacer that ends a section.
+Traces: R-030, L-118
+Status: open (the owner's look at the desktop and the tablet)
