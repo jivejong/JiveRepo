@@ -1590,3 +1590,27 @@ Basis: ACTUAL
 Evidence: npm run test:t11 passed: 164 unit, 21 API and 52 browser tests; ccm_test dropped; live counts 2074 / 86 / 0. Not measured: the route against the real library. Two earlier npm test runs on 2026-12-21 (one during slice 1, one during this slice) failed every test file before running any test, with "Cannot read properties of undefined (reading 'config')"; the reruns passed and the cause is not known.
 Traces: R-135, R-136, R-137, DC-02, L-129
 Status: open (the screen; the app rebuild; the unexplained test start failure)
+
+## L-133 Slice 4: the Export screen
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's go-ahead added app/src/views/ExportView.jsx, opened from Settings as Export to Word: the entire library or one kind with several values, an optional filter of another kind, and a search box over each list. It downloads the file and says which changes are still waiting to sync. Choices made in the code: changing what is exported clears the values and the filter; the screen asks GET /healthz whether the server answers, because the service worker can serve the /api/ lists from its cache when it does not; the download keeps the 15 s request limit of R-121. The Vite dev server now forwards /healthz. The README says the export is built and not yet accepted.
+Why: Slice 4 of docs/PLAN-export.md (R-137).
+Basis: ACTUAL
+Evidence: npm run test:t11 passed: 164 unit, 21 API and 55 browser tests; ccm_test dropped; live counts 2074 / 86 / 0. The three new tests (app/test/e2e/export.spec.js) also passed five runs in a row. They cover download and filtering, offline, an unreachable server, an unsent edit, and a setlist page compared line by line with the chart screen, chords placed by where they are drawn. A first version of the setlist test failed in three of its runs with a blank chart screen; the cause is L-134, and the test now blocks that one song-list request. Not run: the tests with a service worker active (they block it), a tablet, the running app.
+Traces: R-135, R-136, R-137, R-121, L-131, L-134
+Status: open (the app rebuild and acceptance, slice 5)
+
+## L-134 Found: opening a setlist removes the charts from the cached songs
+
+Date: 2026-12-21
+Stage: build
+Type: DEFECT
+What: app/src/views/SetlistView.jsx saves the rows of GET /api/songs to the offline cache with cacheSongs, which replaces each record. Those rows carry no chart_content or chart_source. This is older code, not part of the export. After a setlist is opened online, cached songs have no chart until the next sync, so a chart opened offline is blank. If the save lands while a chart is loading, the chart stays blank online too. A record holding an unsent edit is replaced as well.
+Why: Seen while testing slice 4.
+Basis: ACTUAL
+Evidence: A temporary browser test on ccm_test, then removed. After a sync the cached song had its chart; after opening the setlist it had none, and offline the chart screen drew no chart. With a BPM edit queued, the setlist screen put the old BPM back in the cache and dropped the pending mark; the queued change still reached the server after reconnecting. Not tried: a queued change to chart text, or the running app.
+Traces: R-057, R-025
+Status: open (not fixed; needs the owner's decision)

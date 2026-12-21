@@ -316,12 +316,13 @@ saved on the device and sent at the next sync.
 - **Sync status.** Connectivity, last-synced time, pending changes, conflicts,
   and library totals, plus **Sync now**.
 
-### Export to Word (planned, not built yet)
+### Export to Word (not accepted yet)
 
-This section describes what the export will do (SPEC R-135 to R-137). The app
-does not have it yet.
+The export (SPEC R-135 to R-137) is built and tested on made-up songs. It has not
+been tried on the whole library, and the running app gets the screen at its next
+rebuild.
 
-An **Export** screen under Settings will download one Word file, to edit or send to
+**Settings → Export to Word** downloads one Word file, to edit or send to
 someone. You choose:
 
 - **What goes in.** The entire library, or a selection of one kind (Genres,
@@ -343,8 +344,9 @@ out.
 The page is portrait, with chart text at 10 point. A song with a line longer
 than 90 characters is printed smaller, all of it, so that no line wraps.
 
-Export will need a connection, and edits still waiting to sync will not be in the
-file.
+Export needs a connection. The download button is off while the device is offline
+or the server cannot be reached. Edits still waiting to sync are not in the file,
+and the screen says how many there are.
 
 The app cannot load the file back, and it is not a backup; use the database
 backups for that. Do not put an export in the importer's documents folder: the

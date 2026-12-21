@@ -6,6 +6,7 @@ import SetlistListView from './views/SetlistListView';
 import SetlistView  from './views/SetlistView';
 import EditView     from './views/EditView';
 import SettingsView from './views/SettingsView';
+import ExportView   from './views/ExportView';
 import TagDefinitionManager from './components/TagDefinitionManager';
 import { useOnline, useSync } from './hooks';
 import { applyTheme, getSystemPrefersDark, readThemePreference, resolveTheme,
@@ -22,6 +23,8 @@ import { chartContextAfterSave } from './lib/chartContext';
  *       { type: 'chart', songId, songList }
  *       { type: 'edit',  song }
  *       { type: 'setlist', setlistId }
+ *       { type: 'tag-definitions', category }   (opened from Settings)
+ *       { type: 'export' }                      (opened from Settings)
  */
 
 export default function App() {
@@ -110,6 +113,18 @@ export default function App() {
     setView({ type: 'tag-definitions', category, session });
   };
 
+  const openExport = () => {
+    const session = advanceNavigationSession();
+    setView({ type: 'export', session });
+  };
+
+  const backToSettings = session => {
+    if (navigationSession.current !== session) return;
+    advanceNavigationSession();
+    setTab('settings');
+    setView(null);
+  };
+
   // ── Render active view ──────────────────────────────────────────────────────
 
   let activeView;
@@ -121,12 +136,15 @@ export default function App() {
         category={view.category}
         online={online}
         onSync={syncNow}
-        onBack={() => {
-          if (navigationSession.current !== view.session) return;
-          advanceNavigationSession();
-          setTab('settings');
-          setView(null);
-        }}
+        onBack={() => backToSettings(view.session)}
+      />
+    );
+  } else if (view?.type === 'export') {
+    activeView = (
+      <ExportView
+        online={online}
+        pendingCount={pendingMutations.length}
+        onBack={() => backToSettings(view.session)}
       />
     );
   } else if (view?.type === 'chart') {
@@ -225,6 +243,7 @@ export default function App() {
         chartSize={chartSize}
         onChartSizeChange={chooseChartSize}
         onManageDefinitions={openTagDefinitions}
+        onExport={openExport}
       />
     );
   } else {

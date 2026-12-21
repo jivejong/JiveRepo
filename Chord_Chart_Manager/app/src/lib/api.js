@@ -15,7 +15,7 @@ const BASE = import.meta.env.VITE_API_URL || '';
 // R-121: a request that gets no answer ends with an error so sync can report it.
 const REQUEST_TIMEOUT_MS = 15_000;
 
-async function request(method, path, body) {
+async function send(method, path, body) {
   const opts = {
     method,
     headers: { 'Content-Type': 'application/json' },
@@ -31,6 +31,11 @@ async function request(method, path, body) {
     if (typeof err.category === 'string') error.category = err.category;
     throw error;
   }
+  return res;
+}
+
+async function request(method, path, body) {
+  const res = await send(method, path, body);
   const result = await res.json();
   if (res.headers.get('X-Operation-Replayed') === 'true' && result && typeof result === 'object') {
     Object.defineProperty(result, '_operation_replayed', { value: true });
@@ -74,6 +79,17 @@ export const setlists = {
 // ── Full library export (for offline sync) ────────────────────────────────────
 // Returns { songs: [...full songs incl. chart_content...], facets, exported_at }
 export const library = () => get('/api/export');
+
+// ── Word export (R-135 to R-137) ─────────────────────────────────────────────
+// The selection is described in server/exportSelection.js.
+export async function exportWord(selection) {
+  const res = await send('POST', '/api/export/docx', selection);
+  const named = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '');
+  return { blob: await res.blob(), filename: named?.[1] || 'chord-charts.docx' };
+}
+
+// Outside the service worker's /api/ cache, so an answer comes from the server itself.
+export const health = () => get('/healthz');
 
 // ── Stats & import ───────────────────────────────────────────────────────────
 export const stats  = () => get('/api/stats');

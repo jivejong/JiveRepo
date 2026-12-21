@@ -4,7 +4,7 @@ import * as api from '../lib/api';
 
 export default function SettingsView({
   online, syncing, lastSync, pendingMutations, conflicts, onDismissConflicts, syncError, onSync,
-  themePreference, onThemeChange, onManageDefinitions, chartSize, onChartSizeChange,
+  themePreference, onThemeChange, onManageDefinitions, onExport, chartSize, onChartSizeChange,
 }) {
   const [stats,    setStats]    = useState(null);
   const [checking, setChecking] = useState(false);
@@ -72,6 +72,13 @@ export default function SettingsView({
           </button>
           <button className="definition-nav-link" onClick={() => onManageDefinitions('Vibe')}>
             <span>Manage Vibes</span><ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </section>
+
+        <section className="settings-definition-links" aria-labelledby="settings-export-title">
+          <div id="settings-export-title" className="form-label">Export</div>
+          <button className="definition-nav-link" onClick={onExport}>
+            <span>Export to Word</span><ChevronRight size={20} aria-hidden="true" />
           </button>
         </section>
 
