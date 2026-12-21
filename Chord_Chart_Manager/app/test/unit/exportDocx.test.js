@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const {
-  buildExportDocx, chartHalfPoints, CELL_EM, TEXT_WIDTH_PT,
+  buildExportDocx, buildSetlistDocx, chartHalfPoints, CELL_EM, TEXT_WIDTH_PT,
 } = require('../../server/exportDocx.js');
+const { parseChartBody } = require('../../server/chartParser.js');
 
 // A .docx is a zip file. Walk its central directory to read one part.
 function part(docx, name) {
@@ -29,7 +30,11 @@ const unescape = text => text.replace(/&(lt|gt|quot|apos|amp);/g,
 
 // [{ style, text, sizes }] for every paragraph; sizes are explicit run sizes.
 async function paragraphs(songs) {
-  const xml = part(await buildExportDocx(songs), 'word/document.xml');
+  return read(await buildExportDocx(songs));
+}
+
+function read(docx) {
+  const xml = part(docx, 'word/document.xml');
   return [...xml.matchAll(/<w:p(?: [^>]*)?(?:\/>|>(.*?)<\/w:p>)/gs)].map(([, body = '']) => ({
     style: body.match(/<w:pStyle w:val="([^"]+)"/)?.[1],
     text: unescape([...body.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:tab\/>/g)]
@@ -109,6 +114,37 @@ describe('Word export writer', () => {
       ['CCMDetails', ''],
       ['CCMChart', 'ab      C'],
       ['CCMChart', '        D'],
+    ]);
+  });
+
+  it('R-136 writes each setlist in play order with every song as played', async () => {
+    const lantern = song({
+      alt_key: 'A', preferred_key: 'D', default_capo: 0, chart_written_key: 'G',
+      chart_content: parseChartBody('G\nhello'),
+    });
+    const entry = { song: lantern, transposed_key: 'A', capo_fret: 2, notes: 'Start slow' };
+    const usual = { song: lantern, transposed_key: null, capo_fret: null, notes: null };
+    const docx = await buildSetlistDocx([
+      { name: 'Friday', entries: [entry, usual] },
+      { name: 'Saturday', entries: [usual] },
+    ]);
+    const asSaved = [
+      ['Heading2', 'Paper Lantern – D\tThe Invented\tA'],
+      ['CCMDetails', ''],
+      ['CCMChart', 'D'],
+      ['CCMChart', 'hello'],
+    ];
+    expect(read(docx).map(p => [p.style, p.text])).toEqual([
+      ['Heading1', 'Friday'],
+      ['Heading2', 'Paper Lantern – A\tThe Invented\tA'],
+      ['CCMDetails', 'Capo 2'],
+      ['CCMDetails', 'Note: Start slow'],
+      ['CCMDetails', ''],
+      ['CCMChart', 'A'],
+      ['CCMChart', 'hello'],
+      ...asSaved,
+      ['Heading1', 'Saturday'],
+      ...asSaved,
     ]);
   });
 

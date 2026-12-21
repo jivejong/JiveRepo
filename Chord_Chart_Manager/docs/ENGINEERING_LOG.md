@@ -1566,3 +1566,15 @@ Basis: ASSUMED (the owner's report)
 Evidence: the owner's statement on 2026-12-21.
 Traces: R-136, L-129
 Status: closed
+
+## L-131 Slice 2: setlist pages in the key as played
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's go-ahead added app/server/chartAsPlayed.js (one setlist entry's chart as text lines: the screen's own app/transpose.js and app/src/setlistOverrides.js choose the key and transpose; the layout follows chartRenderer.jsx in character columns) and buildSetlistDocx in exportDocx.js (setlist name as Heading 1, songs in play order, played key in the heading, no alternate or saved key, the entry's note). The runtime image now copies package.json, transpose.js and src/setlistOverrides.js so the server can load them. Choices made in the code: repeat markers and section labels are written as the editor writes them ("(Chorus) x2", not the screen's "Chorus ×2"); a row the screen flags as not or partly transposed gets those words in brackets; chords that only touch after growing stay touching, as on the screen. A setlist's gig date and notes are not written; R-136 does not ask for them. Nothing calls the writer yet.
+Why: Slice 2 of docs/PLAN-export.md (R-136).
+Basis: ACTUAL
+Evidence: npm test 158 passed (23 files), 8 of them new. A sample of one made-up setlist was built with plain Node and its text read back. The layout was checked against the renderer's code, not against a browser rendering; that comparison is added to slice 4. Not run: an image build, so the new COPY lines and the loading of the ES modules on Node 22 are unproven. The library holds 0 setlists, so no real setlist was exported.
+Traces: R-136, R-028, R-054, L-126
+Status: open (the image rebuild; the browser comparison in slice 4)

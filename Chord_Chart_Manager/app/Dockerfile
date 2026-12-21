@@ -25,6 +25,10 @@ RUN apk add --no-cache curl
 
 COPY --chown=node:node --from=deps   /app/node_modules ./node_modules
 COPY --chown=node:node server        ./server
+# Client modules the server shares for the setlist export (server/chartAsPlayed.js);
+# package.json is what makes Node read them as ES modules.
+COPY --chown=node:node package.json transpose.js ./
+COPY --chown=node:node src/setlistOverrides.js ./src/
 COPY --chown=node:node db/migrations ./db/migrations
 COPY --chown=node:node --from=client /client/dist ./dist
 USER node

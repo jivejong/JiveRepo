@@ -1,10 +1,11 @@
 /*
- * exportDocx.js — songs in, one Word file out (SPEC R-136).
+ * exportDocx.js — songs or setlists in, one Word file out (SPEC R-136).
  *
  * Songs are written in the order given; choosing and sorting them is the
  * caller's job. The layout is in docs/PLAN-export.md, "The file".
  */
 const { Document, HeadingLevel, Packer, Paragraph, Tab, TextRun } = require("docx");
+const { chartAsPlayed, expandTabs } = require("./chartAsPlayed");
 
 // US Letter, portrait. Measures are twentieths of a point. The side margins are
 // a hair under half an inch: 90 Courier New characters are just over 7.5 inches.
@@ -19,13 +20,6 @@ const SMALLEST_HALF_POINTS = 2; // Word's own floor of 1 point
 const UNWRITABLE = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const writable = (value) => String(value ?? "").replace(UNWRITABLE, "");
 const oneLine = (value) => writable(value).replace(/\s*[\r\n\t]+\s*/g, " ");
-
-// The editor and the chart screen put tab stops every 8 columns; Word does not.
-function expandTabs(line) {
-  let out = "";
-  for (const char of line) out += char === "\t" ? " ".repeat(8 - (out.length % 8)) : char;
-  return out;
-}
 
 function chartLines(source) {
   const lines = writable(source).split(/\r?\n/).map(expandTabs);
@@ -74,6 +68,7 @@ function detailLines(song) {
     facts.filter(Boolean).join(" | "),
     tags.filter(Boolean).join(" | "),
     song.bb_structure ? `BeatBuddy: ${song.bb_structure}` : "",
+    song.note ? `Note: ${song.note}` : "",
   ].filter(Boolean).map(oneLine);
 }
 
@@ -93,11 +88,15 @@ function songParagraphs(song) {
 
 const TIGHT = { before: 0, after: 0, line: 240, lineRule: "auto" };
 
-async function buildExportDocx(songs) {
+function pack(children) {
   const document = new Document({
     styles: {
       default: {
         document: { run: { font: "Calibri", size: 22 } },
+        heading1: {
+          run: { font: "Calibri", size: 36, bold: true, color: "000000" },
+          paragraph: { spacing: { before: 480, after: 120 }, keepNext: true, outlineLevel: 0 },
+        },
         heading2: {
           run: { font: "Calibri", size: 28, bold: true, color: "000000" },
           paragraph: { spacing: { before: 360, after: 40 }, keepNext: true, outlineLevel: 1 },
@@ -117,10 +116,35 @@ async function buildExportDocx(songs) {
     },
     sections: [{
       properties: { page: { size: PAGE, margin: MARGIN } },
-      children: songs.flatMap(songParagraphs),
+      children,
     }],
   });
   return Packer.toBuffer(document);
 }
 
-module.exports = { buildExportDocx, chartHalfPoints, chartLines, CELL_EM, TEXT_WIDTH_PT };
+async function buildExportDocx(songs) {
+  return pack(songs.flatMap(songParagraphs));
+}
+
+// A setlist page shows the song as played: the entry's key and capo, its note,
+// and neither the alternate key nor the saved key, which would name another one.
+async function pageAsPlayed({ song, ...entry }) {
+  const { key, capo, text } = await chartAsPlayed(song, entry);
+  return {
+    ...song, performance_key: key, alt_key: null, preferred_key: null,
+    capo_fret: capo, chart_source: text, note: entry.notes,
+  };
+}
+
+/* setlists: [{ name, entries: [{ song, transposed_key, capo_fret, notes }] }],
+ * entries in play order. */
+async function buildSetlistDocx(setlists) {
+  const children = [];
+  for (const { name, entries } of setlists) {
+    children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, text: oneLine(name) }));
+    for (const entry of entries) children.push(...songParagraphs(await pageAsPlayed(entry)));
+  }
+  return pack(children);
+}
+
+module.exports = { buildExportDocx, buildSetlistDocx, chartHalfPoints, chartLines, CELL_EM, TEXT_WIDTH_PT };
