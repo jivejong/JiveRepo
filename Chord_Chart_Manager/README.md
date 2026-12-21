@@ -316,6 +316,35 @@ saved on the device and sent at the next sync.
 - **Sync status.** Connectivity, last-synced time, pending changes, conflicts,
   and library totals, plus **Sync now**.
 
+### Export to Word (planned, not built yet)
+
+This section describes what the export will do (SPEC R-135 to R-138). The app
+does not have it yet.
+
+An **Export** screen under Settings will download one Word file, to edit, send to
+someone or load into the app again. You choose:
+
+- **What goes in.** The entire library, or a selection of one kind (Genres,
+  artists, Vibes or setlists) with as many values as you like.
+- **A filter, if wanted.** Values of one other kind. A song passes if it matches
+  any of them. For example, Blues and Jazz filtered by Beach and Dance gives the
+  Blues and Jazz songs that are Beach, Dance or both.
+
+Each song has its heading, a visible block with capo, saved key, BPM, year,
+BeatBuddy structure, Genres and Vibes, and the chart in its written key, as the
+editor shows it. Setlists keep their play order and show each entry's key, capo
+and note. Other selections are sorted by title.
+
+Export will need a connection, and edits still waiting to sync will not be in the
+file.
+
+To load an export again you will put it in the pipeline's documents folder and
+run `scripts/import-documents` on the computer. It will add only songs the
+library does not hold, so changes you make in Word to existing songs are
+ignored. Into an empty library it restores the songs with their details, not the
+setlists. Songs the importer holds back, such as a song with no artist or no
+key, are listed. The Word file is not a replacement for database backups.
+
 ## Offline use and synchronization
 
 For dependable offline use, open the app while online before leaving for a gig

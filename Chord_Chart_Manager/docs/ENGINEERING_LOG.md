@@ -1470,3 +1470,15 @@ Basis: ACTUAL
 Evidence: the owner's statement on 2026-12-20; library 2,074 songs / 86 tags / 0 setlists; pytest 225, npm run test:t11 144 unit and 52 browser passed on the last run.
 Traces: R-118, R-119, L-120, L-121
 Status: closed
+
+## L-123 Export function designed; SPEC 1.19 and README, no code
+
+Date: 2026-12-20
+Stage: design
+Type: DECISION
+What: The owner answered, one question at a time, what the export is for and what it holds. One Word file, to edit, send to others and load into the app again. Selection: the entire library, or one kind (Genres, artists, Vibes, setlists) with several values, optionally filtered by one other kind with several values; a song passes the filter if it matches any of its values. Chords in the written key from the editor's text; a visible details block (capo, saved key, BPM, year, BeatBuddy structure, Genres, Vibes) under each heading; setlists in play order with each entry's key, capo and note, other selections sorted by title. Export screen under Settings, new route, online only. Reload through scripts/import-documents adds new songs only and restores all song details, not setlists. Written as SPEC 1.19 (R-135 to R-138, DEC-21, DC-02) and a README section marked not built. Choices added while writing, which the owner has not been asked about: the route is POST /api/export/docx; the chart is in Courier New; Entire library takes no filter; an empty selection makes no file; the importer creates missing Genre and Vibe definitions for an export file (needed for the empty-library reload, and against R-100 as it stood); for an export file a song already in the library is skipped instead of held back as a duplicate or blocking the batch (needed for add-only reload).
+Why: The owner wants an export; the project records the design before code.
+Basis: ACTUAL
+Evidence: the owner's answers on 2026-12-20. Importer behavior read in SPEC R-089, R-094, R-100, R-131 and R-134; no migration seeds Genres or Vibes. Nothing was run and the database was not read.
+Traces: R-135, R-136, R-137, R-138, R-089, R-094, R-100, R-131, R-134, DEC-21
+Status: open (owner's look at the SPEC text and the added choices; then the build plan. Open for the build: how the importer recognizes an export file, the exact layout of the details block, which .docx writer to use, and how cleanup leaves exported chart text alone)
