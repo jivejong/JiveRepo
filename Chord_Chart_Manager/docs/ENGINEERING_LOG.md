@@ -1578,3 +1578,15 @@ Basis: ACTUAL
 Evidence: npm test 158 passed (23 files), 8 of them new. A sample of one made-up setlist was built with plain Node and its text read back. The layout was checked against the renderer's code, not against a browser rendering; that comparison is added to slice 4. Not run: an image build, so the new COPY lines and the loading of the ES modules on Node 22 are unproven. The library holds 0 setlists, so no real setlist was exported.
 Traces: R-136, R-028, R-054, L-126
 Status: open (the image rebuild; the browser comparison in slice 4)
+
+## L-132 Slice 3: the export route and the selection
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's go-ahead added app/server/exportSelection.js (which songs an export holds, R-135) and POST /api/export/docx in server.js. A setlist selection prints in the order the app lists setlists; a setlist the filter empties is left out. A request that is malformed gets 400, one that matches no song 422, and one naming a setlist that no longer exists 404. SPEC 1.23 records the request format in DC-02. The .docx reading helper of the tests moved to app/test/docxRead.cjs so the unit and API tests share it. GET /api/export is unchanged. No screen calls the route yet.
+Why: Slice 3 of docs/PLAN-export.md.
+Basis: ACTUAL
+Evidence: npm run test:t11 passed: 164 unit, 21 API and 52 browser tests; ccm_test dropped; live counts 2074 / 86 / 0. Not measured: the route against the real library. Two earlier npm test runs on 2026-12-21 (one during slice 1, one during this slice) failed every test file before running any test, with "Cannot read properties of undefined (reading 'config')"; the reruns passed and the cause is not known.
+Traces: R-135, R-136, R-137, DC-02, L-129
+Status: open (the screen; the app rebuild; the unexplained test start failure)

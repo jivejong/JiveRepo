@@ -12,6 +12,8 @@ const express = require("express");
 const db = require("./db");
 const dbx = require("./db_ext");
 const { applySetlistMutation } = require("./setlistMutations");
+const { buildExportDocx, buildSetlistDocx } = require("./exportDocx");
+const { parseExportRequest, setlistIds, pickExport } = require("./exportSelection");
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
@@ -69,6 +71,29 @@ app.get("/api/export", async (_req, res, next) => {
     const data = await db.exportAll();
     data.songs = (data.songs || []).map(dbx.mapSongOut);
     res.json(data);
+  } catch (e) { next(e); }
+});
+
+// The setlists with these ids, in the order the app lists them.
+async function loadSetlists(ids) {
+  if (!ids.length) return [];
+  const listed = (await dbx.listSetlists()).filter((setlist) => ids.includes(setlist.id));
+  if (listed.length !== new Set(ids).size) {
+    throw Object.assign(new Error("Setlist not found"), { status: 404 });
+  }
+  return (await Promise.all(listed.map((setlist) => dbx.getSetlist(setlist.id)))).filter(Boolean);
+}
+
+// The owner's export: a selection of songs as one Word file (R-135 to R-137).
+app.post("/api/export/docx", async (req, res, next) => {
+  try {
+    const request = parseExportRequest(req.body);
+    const songs = (await db.exportAll()).songs.map(dbx.mapSongOut);
+    const picked = pickExport(request, songs, await loadSetlists(setlistIds(request)));
+    const file = picked.setlists
+      ? await buildSetlistDocx(picked.setlists)
+      : await buildExportDocx(picked.songs);
+    res.attachment(`chord-charts-${new Date().toISOString().slice(0, 10)}.docx`).send(file);
   } catch (e) { next(e); }
 });
 

@@ -12,6 +12,7 @@ requireIsolatedTarget({ isolated: process.env.CCM_T11_ISOLATED,
 const { pool } = require('../../server/db.js');
 const dbExt = require('../../server/db_ext.js');
 const app = require('../../server/server.js');
+const { read: readDocx } = require('../docxRead.cjs');
 
 const base = process.env.E2E_BASE_URL;
 const projectRoot = path.resolve(__dirname, '../../..');
@@ -1034,6 +1035,88 @@ test('R-077 removing a song\'s primary Genre promotes the remaining Genre that c
   } finally {
     if (songId !== null) await pool.query('DELETE FROM public.songs WHERE id=$1', [songId]);
     for (const id of definitionIds) await pool.query('DELETE FROM public.genres WHERE id=$1', [id]);
+  }
+});
+
+test('R-135 R-136 R-137 the Word export holds the chosen songs and leaves the sync feed alone', async () => {
+  await verifyHarnessIdentity({ baseUrl: base, runId: process.env.CCM_T11_RUN_ID });
+  assert.equal((await pool.query('SELECT current_database() AS name')).rows[0].name, 'ccm_test');
+  const ids = { songs: [], genres: [], vibes: [], setlists: [] };
+  let artistId;
+  const insert = async (sql, values) => (await pool.query(`${sql} RETURNING id`, values)).rows[0].id;
+  const download = async body => {
+    const response = await fetch(new URL('/api/export/docx', base), {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    });
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal(response.headers.get('content-type'),
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    assert.match(response.headers.get('content-disposition'), /^attachment; filename="chord-charts-.*\.docx"$/);
+    return readDocx(Buffer.from(await response.arrayBuffer()));
+  };
+  const headings = paragraphs => paragraphs.filter(p => p.style?.startsWith('Heading')).map(p => p.text);
+  try {
+    artistId = await insert('INSERT INTO public.artists(name) VALUES ($1)', ['T11 export artist']);
+    for (const name of ['T11 export Blues', 'T11 export Jazz']) {
+      ids.genres.push(await insert('INSERT INTO public.genres(name) VALUES ($1)', [name]));
+    }
+    ids.vibes.push(await insert('INSERT INTO public.vibes(name) VALUES ($1)', ['T11 export Beach']));
+    for (const [title, genre, beach] of [['T11 Zebra', 0, true], ['T11 apple', 1, true], ['T11 Mango', 0, false]]) {
+      const content = { sections: [{ label: null, lines: [
+        { type: 'lyric', text: 'invented words', chords: [{ sym: 'G', pos: 0 }], confidence: 'high' },
+      ] }] };
+      const id = await insert(`INSERT INTO public.songs(title,artist_id,performance_key,chart_content,chart_source)
+        VALUES ($1,$2,'G',$3::jsonb,$4)`, [title, artistId, JSON.stringify(content), 'G\ninvented words']);
+      ids.songs.push(id);
+      await pool.query('INSERT INTO public.song_genres(song_id,genre_id,is_primary) VALUES ($1,$2,true)',
+        [id, ids.genres[genre]]);
+      if (beach) await pool.query('INSERT INTO public.song_vibes(song_id,vibe_id) VALUES ($1,$2)', [id, ids.vibes[0]]);
+    }
+    const setlistId = await insert('INSERT INTO public.setlists(name) VALUES ($1)', ['T11 export night']);
+    ids.setlists.push(setlistId);
+    await pool.query(`INSERT INTO public.setlist_songs(setlist_id,position,song_id,transposed_key,capo_fret,notes)
+      VALUES ($1,1,$2,'A',2,'T11 slow'), ($1,2,$3,NULL,NULL,NULL)`, [setlistId, ids.songs[2], ids.songs[0]]);
+
+    const genres = { kind: 'genre', values: ['T11 export Blues', 'T11 export Jazz'] };
+    assert.deepEqual(headings(await download(genres)), [
+      'T11 apple – G\tT11 export artist\t', 'T11 Mango – G\tT11 export artist\t',
+      'T11 Zebra – G\tT11 export artist\t',
+    ]);
+    assert.deepEqual(headings(await download({
+      ...genres, filter: { kind: 'vibe', values: ['T11 export Beach'] },
+    })).map(text => text.split(' – ')[0]), ['T11 apple', 'T11 Zebra']);
+
+    const night = await download({ kind: 'setlist', values: [setlistId] });
+    assert.deepEqual(headings(night), [
+      'T11 export night', 'T11 Mango – A\tT11 export artist\t', 'T11 Zebra – G\tT11 export artist\t',
+    ]);
+    const lines = night.map(p => p.text);
+    assert.ok(lines.includes('Capo 2') && lines.includes('Note: T11 slow') && lines.includes('A'));
+
+    const all = headings(await download({ kind: 'all' }));
+    assert.ok(['T11 apple', 'T11 Mango', 'T11 Zebra'].every(title => all.some(text => text.startsWith(title))));
+
+    for (const [body, status, code] of [
+      [{ kind: 'tempo', values: ['1'] }, 400, 'INVALID_EXPORT'],
+      [{ ...genres, filter: genres }, 400, 'INVALID_EXPORT'],
+      [{ kind: 'genre', values: ['T11 no such genre'] }, 422, 'EXPORT_EMPTY'],
+      [{ kind: 'setlist', values: [999999] }, 404, undefined],
+    ]) {
+      const refused = await json('POST', '/api/export/docx', body);
+      assert.equal(refused.response.status, status, JSON.stringify(body));
+      assert.equal(refused.value.code, code);
+    }
+
+    const feed = await json('GET', '/api/export');
+    assert.equal(feed.response.status, 200);
+    assert.deepEqual(Object.keys(feed.value).sort(), ['exported_at', 'facets', 'songs']);
+  } finally {
+    for (const id of ids.setlists) await pool.query('DELETE FROM public.setlists WHERE id=$1', [id]);
+    for (const id of ids.songs) await pool.query('DELETE FROM public.songs WHERE id=$1', [id]);
+    for (const id of ids.genres) await pool.query('DELETE FROM public.genres WHERE id=$1', [id]);
+    for (const id of ids.vibes) await pool.query('DELETE FROM public.vibes WHERE id=$1', [id]);
+    if (artistId) await pool.query('DELETE FROM public.artists WHERE id=$1', [artistId]);
   }
 });
 

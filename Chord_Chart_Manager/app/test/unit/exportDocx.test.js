@@ -1,5 +1,4 @@
 import { createRequire } from 'node:module';
-import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
@@ -7,40 +6,10 @@ const {
   buildExportDocx, buildSetlistDocx, chartHalfPoints, CELL_EM, TEXT_WIDTH_PT,
 } = require('../../server/exportDocx.js');
 const { parseChartBody } = require('../../server/chartParser.js');
+const { part, read } = require('../docxRead.cjs');
 
-// A .docx is a zip file. Walk its central directory to read one part.
-function part(docx, name) {
-  let at = docx.readUInt32LE(docx.lastIndexOf(Buffer.from('PK\x05\x06')) + 16);
-  while (docx.readUInt32LE(at) === 0x02014b50) {
-    const [method, packed] = [docx.readUInt16LE(at + 10), docx.readUInt32LE(at + 20)];
-    const [nameLength, extraLength, commentLength] = [28, 30, 32].map(o => docx.readUInt16LE(at + o));
-    const local = docx.readUInt32LE(at + 42);
-    if (docx.toString('utf8', at + 46, at + 46 + nameLength) === name) {
-      const start = local + 30 + docx.readUInt16LE(local + 26) + docx.readUInt16LE(local + 28);
-      const bytes = docx.subarray(start, start + packed);
-      return (method === 8 ? inflateRawSync(bytes) : bytes).toString('utf8');
-    }
-    at += 46 + nameLength + extraLength + commentLength;
-  }
-  throw new Error(`no part ${name}`);
-}
-
-const unescape = text => text.replace(/&(lt|gt|quot|apos|amp);/g,
-  (_, entity) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[entity]);
-
-// [{ style, text, sizes }] for every paragraph; sizes are explicit run sizes.
 async function paragraphs(songs) {
   return read(await buildExportDocx(songs));
-}
-
-function read(docx) {
-  const xml = part(docx, 'word/document.xml');
-  return [...xml.matchAll(/<w:p(?: [^>]*)?(?:\/>|>(.*?)<\/w:p>)/gs)].map(([, body = '']) => ({
-    style: body.match(/<w:pStyle w:val="([^"]+)"/)?.[1],
-    text: unescape([...body.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:tab\/>/g)]
-      .map(match => match[1] ?? '\t').join('')),
-    sizes: [...body.matchAll(/<w:sz w:val="(\d+)"/g)].map(match => Number(match[1])),
-  }));
 }
 
 const lines = async songs => (await paragraphs(songs)).map(p => [p.style, p.text]);
