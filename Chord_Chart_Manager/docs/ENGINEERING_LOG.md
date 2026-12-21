@@ -1506,3 +1506,27 @@ Basis: ACTUAL
 Evidence: the owner's statement on 2026-12-20. The README warning follows from R-131 and was not tried.
 Traces: R-135, R-136, R-137, DEC-21, L-123, L-124
 Status: open (the owner's approval of the revised plan)
+
+## L-126 Plan approved; setlist exports show each song as played
+
+Date: 2026-12-20
+Stage: design
+Type: DECISION
+What: The owner approved the build plan of L-124 as revised by L-125, including the docx dependency, with one change: a setlist export shows each chart in the key as played. Read as what the chart screen opens with from the entry (entry key, else saved key, else written; entry capo, else saved capo), the definition offered when the key was first asked about. SPEC 1.21 (R-136, DEC-21), README and the plan follow. Added while writing, not asked: the heading of a setlist page gives the played key, the saved key is left off those pages, and the transposed chart is built from the structure the chart screen draws with app/transpose.js. The plan gains a slice for this.
+Why: A setlist handed to the band should read as it is played.
+Basis: ACTUAL
+Evidence: the owner's statement on 2026-12-20; setlistOverrides.js, ChartView.jsx and transpose.js read.
+Traces: R-135, R-136, R-054, DEC-21, L-123, L-125
+Status: closed
+
+## L-127 Slice 0: count of the library before the export is built
+
+Date: 2026-12-20
+Stage: build
+Type: TEST
+What: Read-only count over GET /api/export of the running app, with the owner's approval. 2,074 songs: none without stored text, none with a character a Word file cannot hold, none without a written key, none with a carriage return, one with a tab. Lines wider than 80 columns in 166 songs, than 90 in 50, than 100 in 13, than 120 in 2; the longest line is 171 columns.
+Why: A song with no stored text would export with no chart, and a missing written key would be taken as C in a setlist export. Neither case exists. Wide lines would wrap in Word and break chord alignment, which matters for the page layout in slice 1.
+Basis: ACTUAL
+Evidence: two GET requests to 127.0.0.1:3000/api/export; nothing written to the database; no chart text printed or saved.
+Traces: R-136, L-126
+Status: open (the owner picks the font size or page direction on the slice 1 sample)

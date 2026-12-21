@@ -332,8 +332,13 @@ someone. You choose:
 
 Each song has its heading, a visible block with capo, saved key, BPM, year,
 BeatBuddy structure, Genres and Vibes, and the chart in its written key, as the
-editor shows it. Setlists keep their play order and show each entry's key, capo
-and note. Other selections are sorted by title.
+editor shows it, sorted by title.
+
+A setlist export is different: it keeps the play order, and each chart is in the
+key you play it in, as the chart screen opens it from the setlist. That is the
+entry's key, else your saved key, else the written key. The heading shows that
+key, the block shows the capo and the entry's note, and the saved key is left
+out.
 
 Export will need a connection, and edits still waiting to sync will not be in the
 file.

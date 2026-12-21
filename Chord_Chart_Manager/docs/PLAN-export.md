@@ -1,31 +1,36 @@
 # Build plan: export to Word
 
-Draft of 2026-12-20, not yet approved. The behaviour is SPEC 1.20, R-135 to R-137.
+Approved by the owner 2026-12-20. The behaviour is SPEC 1.21, R-135 to R-137.
 This plan covers the order of work and the choices SPEC leaves open.
 
-## Choice to approve first
+## New dependency, approved
 
-**A new server dependency**, the `docx` npm package (MIT), to write the file.
-Installing it downloads from the npm registry. Writing the Word XML and the zip
-by hand is the other way, and is more code to get wrong.
+The `docx` npm package (MIT) in `app/server`, to write the file. It is installed
+in slice 1.
 
 ## The file
 
 | Part | Word style | Content |
 | --- | --- | --- |
 | Setlist name | Heading 1 | setlist exports only |
-| Song heading | Heading 2 | `Title – Key (Alt)<tab>Artist<tab>OriginalKey` |
+| Song heading | Heading 2 | `Title – Key (Alt)<tab>Artist<tab>OriginalKey` (setlists: the played key, no Alt) |
 | Details | CCM Details | the lines below, then one empty line |
-| Chart | CCM Chart (Courier New) | one paragraph for each line of the editor's text |
+| Chart | CCM Chart (Courier New) | one paragraph for each chart line |
 
 ```
 Capo 2 | Saved key A | 128 BPM | 1977
 Genres: Rock, Blues | Vibes: Chill
 BeatBuddy: <structure>
-In this setlist: key G | capo 1 | note: <note>
+Note: <setlist entry note>
 ```
 
-Empty values are left out. The last line appears in setlist exports only.
+Empty values are left out. In a setlist export the capo is the one played, the
+saved key is left out, and the note line appears if the entry has one.
+
+Outside setlists the chart lines are the editor's text. In a setlist they are
+built from the structure the chart screen draws and moved with the app's own
+`app/transpose.js`, so the page matches the screen. The server does not load
+that file today; slice 2 adds it to the app image.
 
 ## Slices
 
@@ -33,19 +38,22 @@ Each slice ends with its tests green, a log entry and one commit.
 
 | # | Builds | Done when | Needs your yes |
 | --- | --- | --- | --- |
-| 0 | Nothing. Counts the songs with no stored text, and those holding a character a Word file cannot hold | The counts are in the log | Reading `/api/export` from the running app |
-| 1 | The writer: `app/server/exportDocx.js`, songs in, file out | Unit tests pass; **you open a sample of made-up songs in Word and approve the look** | The `docx` install |
-| 2 | The route: `POST /api/export/docx` with the selection and filter | API tests on `ccm_test`; `GET /api/export` unchanged | Nothing |
-| 3 | The Export screen under Settings | Browser tests, including offline and unsynced edits | Nothing |
-| 4 | Acceptance: an export of the whole library. README loses "not built yet" | Every song is in the file with its chart text; you have looked through it in Word | The app rebuild; reading the live library |
-
-Slice 0 comes first because a song with no stored text shows as empty in the
-editor, and so would export with no chart. If there are any, we decide what the
-file should show for them.
+| 0 | Done: counts of the library (log L-127) | The counts are in the log | Given |
+| 1 | The writer: `app/server/exportDocx.js`, songs in, file out, written key | Unit tests pass; **you open a sample of made-up songs in Word and approve the look** | Given for the `docx` install |
+| 2 | Setlist pages: chart lines from the structure, in the played key | Unit tests compare transposed lines with what the chart screen shows | Nothing |
+| 3 | The route: `POST /api/export/docx` with the selection and filter | API tests on `ccm_test`; `GET /api/export` unchanged | Nothing |
+| 4 | The Export screen under Settings | Browser tests, including offline and unsynced edits | Nothing |
+| 5 | Acceptance: an export of the whole library. README loses "not built yet" | Every song is in the file with its chart; you have looked through it in Word | The app rebuild; reading the live library |
 
 ## Watch for
 
-- **Time limit.** The app gives up on a request after 15 seconds. Slice 4 times
+- **Chords that grow.** A transposed chord can be wider (C to Db). Slice 2 keeps
+  chords apart the way the chart screen does (R-028).
+- **Wide lines.** On a portrait page with half-inch margins, 10 point Courier New
+  holds about 90 columns. 50 songs have a wider line (13 pass 100, 2 pass 120),
+  and a wrapped line puts chords over the wrong words. You pick the font size or
+  page direction when you look at the slice 1 sample.
+- **Time limit.** The app gives up on a request after 15 seconds. Slice 5 times
   an export of the whole library. If it comes close, I will ask before changing
   the number.
 
