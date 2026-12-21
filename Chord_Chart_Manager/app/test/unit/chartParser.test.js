@@ -36,6 +36,7 @@ describe('shared chart parser', () => {
           chords: [{ sym: 'C', pos: 0 }, { sym: 'G', pos: 4 }], confidence: 'low' },
         { type: 'spacer' },
         { type: 'lyric', text: 'Invented second line', chords: [], confidence: 'high' },
+        { type: 'spacer' },
       ] },
       { label: 'Chorus', lines: [
         { type: 'lyric', text: 'Invented chorus line', chords: [], confidence: 'high' },
@@ -43,8 +44,11 @@ describe('shared chart parser', () => {
     ]);
 
     const separatorBeforeSection = parseChartBody('[Verse]\nInvented verse line\n\n[Chorus]\nInvented chorus line');
-    expect(separatorBeforeSection.sections[0].lines.map(line => line.type)).toEqual(['lyric']);
+    expect(separatorBeforeSection.sections[0].lines.map(line => line.type)).toEqual(['lyric', 'spacer']);
     expect(separatorBeforeSection.sections[1].lines.map(line => line.type)).toEqual(['lyric']);
+
+    const noSeparatorBeforeSection = parseChartBody('[Verse]\nInvented verse line\n[Chorus]\nInvented chorus line');
+    expect(noSeparatorBeforeSection.sections[0].lines.map(line => line.type)).toEqual(['lyric']);
 
     const chordBeforeBlank = parseChartBody('[Verse]\nC G\n\nInvented unpaired lyric');
     expect(chordBeforeBlank.sections[0].lines.map(line => line.type)).toEqual(['progression', 'spacer', 'lyric']);

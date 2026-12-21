@@ -266,8 +266,9 @@
         pendingChord = null;
       }
     };
+    // A blank line before a section label stays as the last line of the
+    // section above it, so the break survives in the structure and the text.
     const newSection = (label) => {
-      if (cur?.lines.at(-1)?.type === "spacer") cur.lines.pop();
       cur = { label: label ? clean(label) : null, lines: [] };
       sections.push(cur);
     };

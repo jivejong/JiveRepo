@@ -1352,9 +1352,40 @@ def test_blank_paragraphs_and_hard_breaks_keep_chart_spacing_separate(tmp_path: 
     sections = song.chart_content["sections"]
     assert [section["label"] for section in sections] == ["Verse 1", "Chorus"]
     assert [line["type"] for line in sections[0]["lines"]] == [
-        "lyric", "spacer", "lyric", "lyric", "lyric",
+        "lyric", "spacer", "lyric", "lyric", "lyric", "spacer",
     ]
     assert [line["type"] for line in sections[1]["lines"]] == ["lyric"]
+
+
+# R-030
+def test_a_blank_line_before_a_section_label_is_kept_and_none_is_added(tmp_path: Path) -> None:
+    document = tmp_path / "label-breaks.docx"
+    paragraphs = [
+        _heading("Label Break Song – C", None, "Test Group"),
+        _paragraph("[Verse]"),
+        _paragraph("Invented verse line."),
+        _paragraph(""),
+        _paragraph("[Chorus]"),
+        _paragraph(""),
+        _paragraph("Invented chorus line."),
+        _paragraph("[Bridge]"),
+        _paragraph("Invented bridge line."),
+    ]
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+           '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+           f"<w:body>{''.join(paragraphs)}<w:sectPr/></w:body></w:document>")
+    with zipfile.ZipFile(document, "w", compression=zipfile.ZIP_DEFLATED) as docx:
+        docx.writestr("word/document.xml", xml.encode("utf-8"))
+
+    song = chart_parser.parse_docx(str(document))[0]
+    sections = song.chart_content["sections"]
+    assert [[line["type"] for line in section["lines"]] for section in sections] == [
+        ["lyric", "spacer"], ["spacer", "lyric"], ["lyric"],
+    ]
+    assert song.chart_source == (
+        "[Verse]\nInvented verse line.\n\n[Chorus]\n\nInvented chorus line.\n"
+        "[Bridge]\nInvented bridge line.\n")
+    assert not any(warning["code"] == "plain_text_body_unresolved" for warning in song.warnings)
 
 
 # R-033 R-090

@@ -1185,8 +1185,8 @@ def parse_songs(paragraphs: list[Paragraph],
 
     def start_section(label: Optional[str], inline_style: Optional[str] = None):
         nonlocal cur_section, chart_started
-        if cur_section and cur_section["lines"] and cur_section["lines"][-1].get("type") == "spacer":
-            cur_section["lines"].pop()
+        # A blank line before a section label stays as the last line of the
+        # section above it, so the break survives in the chart and its text.
         cur_section = _new_section(label)
         cur.chart_content["sections"].append(cur_section)
         if inline_style:

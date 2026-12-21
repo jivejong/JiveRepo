@@ -288,12 +288,13 @@ test('R-022 R-026 R-028 R-032 chart anchors and colliding labels stay visible th
       const sections = [...body.querySelectorAll('.chart-section')];
       const spacers = [...body.querySelectorAll('.chart-spacer')];
       return { spacerHeights: spacers.map(spacer => spacer.getBoundingClientRect().height),
-        explicitBoundaryGap: sections[1].getBoundingClientRect().top - sections[0].getBoundingClientRect().bottom,
+        gapWithoutBlankAbove: sections[1].getBoundingClientRect().top - sections[0].getBoundingClientRect().bottom,
         automaticSectionGap: sections[2].getBoundingClientRect().top - sections[1].getBoundingClientRect().bottom,
         scrollHeight: body.scrollHeight, contentBottom: sections.at(-1).getBoundingClientRect().bottom - body.getBoundingClientRect().top };
     });
     expect(spacing.spacerHeights.every(height => height > 10)).toBeTruthy();
-    expect(Math.abs(spacing.explicitBoundaryGap)).toBeLessThan(1);
+    // No blank line sits above this label, so it gets the automatic gap; the blank line after it stays.
+    expect(spacing.gapWithoutBlankAbove).toBeGreaterThanOrEqual(20);
     expect(spacing.automaticSectionGap).toBeGreaterThanOrEqual(20);
     expect(spacing.scrollHeight).toBeGreaterThanOrEqual(spacing.contentBottom);
     await page.evaluate(async () => { await document.fonts.ready; });
@@ -558,12 +559,12 @@ test('R-022 R-026 R-028 R-032 chart anchors and colliding labels stay visible th
     const tabletSpacing = await page.locator('.chart-body').evaluate(body => {
       const sections = [...body.querySelectorAll('.chart-section')];
       return { spacerHeights: [...body.querySelectorAll('.chart-spacer')].map(spacer => spacer.getBoundingClientRect().height),
-        explicitBoundaryGap: sections[1].getBoundingClientRect().top - sections[0].getBoundingClientRect().bottom,
+        gapWithoutBlankAbove: sections[1].getBoundingClientRect().top - sections[0].getBoundingClientRect().bottom,
         automaticSectionGap: sections[2].getBoundingClientRect().top - sections[1].getBoundingClientRect().bottom,
         scrollHeight: body.scrollHeight };
     });
     expect(tabletSpacing.spacerHeights.every(height => height > 10)).toBeTruthy();
-    expect(Math.abs(tabletSpacing.explicitBoundaryGap)).toBeLessThan(1);
+    expect(tabletSpacing.gapWithoutBlankAbove).toBeGreaterThanOrEqual(20);
     expect(tabletSpacing.automaticSectionGap).toBeGreaterThanOrEqual(20);
     expect(tabletSpacing.scrollHeight).toBeGreaterThan(0);
     console.log('T13a anchor measurements:', JSON.stringify({
@@ -714,7 +715,7 @@ test('R-030 R-058 ordinary chart blanks survive online and offline save, sync, a
     const initial = await (await request.get(`/api/songs/${songId}`)).json();
     expect(initial.chart_source).toBe(source);
     expect(initial.chart_content.sections.map(section => section.lines.map(line => line.type))).toEqual([
-      ['lyric', 'spacer', 'lyric'], ['spacer', 'lyric'],
+      ['lyric', 'spacer', 'lyric', 'spacer'], ['spacer', 'lyric'],
     ]);
     expect(initial.chart_content.sections[0].lines[0].chords.map(chord => chord.pos)).toEqual([0, 4]);
 
@@ -756,7 +757,7 @@ test('R-030 R-058 ordinary chart blanks survive online and offline save, sync, a
       return song;
     }, songId);
     expect(cached.chart_content.sections.map(section => section.lines.map(line => line.type))).toEqual([
-      ['lyric', 'spacer', 'lyric'], ['spacer', 'lyric'],
+      ['lyric', 'spacer', 'lyric', 'spacer'], ['spacer', 'lyric'],
     ]);
     expect(cached.chart_content.sections[0].lines[2].text).toBe('Invented revised line.');
     expect(cached.chart_source).toBe(editedHumanSource);
@@ -771,7 +772,16 @@ test('R-030 R-058 ordinary chart blanks survive online and offline save, sync, a
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByPlaceholder('Search songs, artists…').fill(title);
     await page.getByText(title, { exact: true }).click();
-    await expect(page.locator('.chart-spacer')).toHaveCount(2);
+    await expect(page.locator('.chart-spacer')).toHaveCount(3);
+    await expect(page.locator('.chart-section-ends-with-spacer')).toHaveCount(1);
+    // The blank line above [Chorus] is the gap: it ends the first section, and no extra gap is added.
+    const blankAbove = await page.locator('.chart-body').evaluate(body => {
+      const [first, second] = [...body.querySelectorAll('.chart-section')];
+      return { gap: second.getBoundingClientRect().top - first.getBoundingClientRect().bottom,
+        endsWithSpacer: first.lastElementChild.classList.contains('chart-spacer') };
+    });
+    expect(blankAbove.endsWithSpacer).toBeTruthy();
+    expect(Math.abs(blankAbove.gap)).toBeLessThan(1);
     expect((await (await request.get(`/api/songs/${songId}`)).json()).chart_content)
       .toEqual(cached.chart_content);
   } finally {

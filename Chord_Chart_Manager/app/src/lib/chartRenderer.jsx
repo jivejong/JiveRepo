@@ -338,7 +338,7 @@ export function renderChart(chartContent, originalChartContent = chartContent) {
   return (
     <div className="chart-body">
       {chartContent.sections.map((sec, si) => {
-        const nextHasLeadingSpacer = chartContent.sections[si + 1]?.lines?.[0]?.type === "spacer";
+        const endsWithSpacer = (sec.lines || []).at(-1)?.type === "spacer";
         const renderedLines = [];
         const lines = sec.lines || [];
         for (let li = 0; li < lines.length; li += 1) {
@@ -356,7 +356,7 @@ export function renderChart(chartContent, originalChartContent = chartContent) {
           }
         }
         return (
-          <div key={si} className={`chart-section${nextHasLeadingSpacer ? ' chart-section-before-spacer' : ''}`}>
+          <div key={si} className={`chart-section${endsWithSpacer ? ' chart-section-ends-with-spacer' : ''}`}>
             {sec.label && <div className="chart-section-label">{sec.label}</div>}
             {renderedLines}
           </div>

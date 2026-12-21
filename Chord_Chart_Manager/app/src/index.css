@@ -748,7 +748,8 @@ body {
 }
 
 .chart-section { margin-bottom: var(--space-5); }
-.chart-section-before-spacer { margin-bottom: 0; }
+/* A blank line already ends the section; it stands in for the usual gap. */
+.chart-section-ends-with-spacer { margin-bottom: 0; }
 
 /* Explicit empty chart paragraphs occupy normal flow and count toward scroll height. */
 .chart-spacer {

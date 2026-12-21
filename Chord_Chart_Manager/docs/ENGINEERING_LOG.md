@@ -1374,3 +1374,15 @@ Basis: ACTUAL
 Evidence: preview exit 0; 20 documents, 0 failed, 2074 to load; counts 0 inserts, 0 updates, 2073 left as they are, 0 conflicts, 1 held, 1 missing, 0 baselines to record, 0 blocking, 0 unresolved, 0 failures.
 Traces: R-092, R-095, R-097, R-118, L-113
 Status: open (the Gallows Pole heading: remove the asterisk in British.docx, or leave it held)
+
+## L-115 Keep the blank line before a section label
+
+Date: 2026-12-20
+Stage: build
+Type: CHANGE
+What: While hand-checking, the owner found that the import removed the blank line before a section label such as [CHORUS]; they had put it back by hand in Joy To The World. Both parsers (app/server/chartParser.js newSection and pipeline/chart_parser.py start_section) no longer drop it: it stays as the last line of the section above, so it is in chart_content and in the plain text. Nothing adds a blank line the text lacks. The renderer (app/src/lib/chartRenderer.jsx, app/src/index.css) gives a section that ends in a spacer no extra gap (class chart-section-ends-with-spacer); the old rule that removed the gap above a section whose first line was a spacer is gone, because it hid the gap in front of the label. SPEC.md R-030 and README.md amended (SPEC version 1.18).
+Why: The documents have a blank line before most labels and the app showed none; the owner wants it kept on import and added to the songs already loaded.
+Basis: ACTUAL
+Evidence: pipeline tests 225 passed (scratch database dropped); npm test 144 passed; npm run test:t11 52 browser tests passed on the third run (ccm_test dropped, live counts 2074/86/0). The first run had two failures and the second one: chart-alignment.spec.js:203 still expected the old gap rule (first run only; fixed with the change), and tag-editing.spec.js:476 failed in its fixture cleanup in both runs (HTTP 409 deleting its own song in ccm_test, as in L-107); it passed on the third run. Tests changed: chartParser.test.js (R-030), test_pipeline.py (spacing test, new label-break test), chart-alignment.spec.js (three spacer counts, gap expectations, blank-above check).
+Traces: R-030, R-118, L-111
+Status: open (the one-time update of the songs already in the library, and a rebuild of the app, each need the owner's go-ahead)

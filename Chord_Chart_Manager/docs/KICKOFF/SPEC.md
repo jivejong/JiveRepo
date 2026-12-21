@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.17" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.18" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -259,11 +259,14 @@
     </requirement>
     <requirement id="R-030" priority="MUST" origin="code" source="codebase_audit:FR-030">
       <title>Blank lines</title>
-      <statement>A run of blank lines MUST become one spacer; leading and trailing blanks MUST be dropped; pairing MUST NOT cross a blank line.</statement>
-      <verification>Given blank lines inside a chart, each run becomes one spacer; leading and trailing blanks are dropped; chord/lyric pairing does not cross a blank line.</verification>
-      <evidence kind="code" ref="app/server/chartParser.js parseChartBody (if (!s) branch, trailing-spacer pop)"/>
+      <statement>A run of blank lines MUST become one spacer; a blank line before a section label MUST stay as the last line of the section above it, and an import or a save MUST NOT add one that is not there; leading and trailing blanks of a chart MUST be dropped; pairing MUST NOT cross a blank line.</statement>
+      <verification>Given blank lines inside a chart, each run becomes one spacer; a blank line before a section label is kept as the last line of the section above and none is added where the text has none; leading and trailing blanks of the chart are dropped; chord/lyric pairing does not cross a blank line.</verification>
+      <evidence kind="code" ref="app/server/chartParser.js parseChartBody (if (!s) branch; newSection keeps the spacer)"/>
+      <evidence kind="code" ref="pipeline/chart_parser.py start_section"/>
       <evidence kind="doc" ref="README.md:222-223"/>
       <evidence kind="test" ref="app/test/e2e/chart-alignment.spec.js:704"/>
+      <evidence kind="test" ref="app/test/unit/chartParser.test.js:30"/>
+      <evidence kind="test" ref="pipeline/tests/test_pipeline.py:1361"/>
     </requirement>
     <requirement id="R-031" priority="MUST" origin="code" source="codebase_audit:FR-031">
       <title>Chart header</title>
@@ -289,7 +292,7 @@
       <evidence kind="code" ref="app/vite.config.js:7-37 sharedChartParser"/>
       <evidence kind="code" ref="pipeline/chart_parser.py:1654 parse_ordinary_chart_source"/>
       <evidence kind="doc" ref="docs/v1/REQUIREMENTS.md §2.3, NFR-012"/>
-      <evidence kind="test" ref="app/test/unit/chartParser.test.js:123"/>
+      <evidence kind="test" ref="app/test/unit/chartParser.test.js:127"/>
       <evidence kind="test" ref="pipeline/tests/test_pipeline.py test_ordinary_chord_columns_use_utf16_code_units"/>
     </requirement>
     <requirement id="R-034" priority="MUST" origin="code" source="codebase_audit:FR-034">
@@ -1358,6 +1361,7 @@
     <entry date="2026-12-19" version="1.15">Owner request during import testing: when a song is rejected, the record of where it came from says why. R-133 amended: each record written when a song is copied to NeedsFixes.docx also holds the causes it was held back for, under reasons. Earlier records have none.</entry>
     <entry date="2026-12-19" version="1.16">Owner requests while hand-checking charts: R-040 amended. In a desktop browser, selecting a neighbor title or pressing the right or left arrow key moves to the next or previous song, and after an edit is saved the chart stays in the same list or setlist. No requirement added.</entry>
     <entry date="2026-12-20" version="1.17">Owner decision after hand-checking half of the loaded charts: the library is now the record of every song it holds, so an import changes only by adding new songs. R-095, R-096, R-099, R-101, R-104 and R-114 now apply their update behavior only with --update-existing (-UpdateExisting), which keeps the earlier behavior; R-092 and R-093 report updates, conflicts and the update-diff file only then. R-105 amended: enrichment runs over the songs a load inserted, and over every song of the documents only with --update-existing. R-097 (held renames) and R-098 (removed songs reported) are unchanged. Requirements: unchanged.</entry>
+    <entry date="2026-12-20" version="1.18">Owner request while hand-checking charts: the import removed the blank line before a section label such as [CHORUS]. R-030 amended: a blank line before a section label now stays as the last line of the section above it, in the importer and in the editor's parser, and the renderer lets that blank line stand in for the usual section gap. Nothing adds a blank line where the text has none. Existing songs get the missing blank lines through a one-time database update, recorded in the engineering log. Requirement counts unchanged.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

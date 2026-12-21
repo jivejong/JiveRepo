@@ -235,7 +235,7 @@ chord line stay where they are until you change the spacing:
 
 Chord-only progressions such as `G C D 4x`, bare section names such as `Bridge`,
 and guitar-tab lines are also recognized. Blank lines inside a chart show as
-spacing. Save the song and review the rendered chart to confirm that ambiguous
+spacing, including the one before a section label such as `[Chorus]`. Save the song and review the rendered chart to confirm that ambiguous
 source spacing was interpreted as intended.
 
 A new song is created through the sync queue, online or offline. If an online
@@ -728,10 +728,12 @@ ignored. Manual line breaks and text-wrapping `w:br`/`w:cr` controls split chart
 lines; a terminal break becomes a spacer before the following content, and
 consecutive breaks or adjacent empty paragraphs collapse to one spacer. Page
 and column breaks are layout controls and create no rows. A spacer before a
-section heading becomes the normal section gap; a spacer after a heading stays
-explicit and turns the gap off, so spacing is never doubled. Ordinary chart
-text edited in the app follows the same blank-line rules, and a chord-only line
-is flushed as a progression instead of being paired across a blank line.
+section heading stays as the last line of the section above it and stands in
+for the normal section gap, so spacing is never doubled; a spacer after a
+heading stays explicit too. An import keeps a blank line that the document has
+and never adds one it lacks. Ordinary chart text edited in the app follows the
+same blank-line rules, and a chord-only line is flushed as a progression
+instead of being paired across a blank line.
 
 **Chord rows.** A chord row stays a literal raw line when the structured
 progression form would move punctuation, repeat markers, annotations, or
@@ -997,9 +999,10 @@ normal layout flow, so it counts toward scrolling and element-based height
 measurements. Ordinary human-authored chart text also keeps internal blank-line
 runs as one spacer; leading and trailing empty lines are dropped, and trailing
 spaces on nonblank lyric and raw lines are kept. Chord/lyric pairing does not
-cross a blank line. A blank paragraph before a new section uses the automatic
-section gap, while a spacer after a section heading stays explicit and
-suppresses that gap so the two do not stack.
+cross a blank line. A blank paragraph before a new section stays as the last
+line of the section above it and stands in for the automatic section gap, so
+the two do not stack; a section with no blank line above it gets the automatic
+gap, and a spacer after a section heading stays explicit.
 
 Pipe-separated chord rows that mix chord tokens with separators, annotations, or
 repeat text are kept as literal raw-line text so their order and spacing stay
