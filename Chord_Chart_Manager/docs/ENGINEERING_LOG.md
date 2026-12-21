@@ -1434,3 +1434,27 @@ Basis: ACTUAL
 Evidence: build exit 0; the container reached healthy; /healthz ok; /api/stats 2074 songs / 86 tags / 0 setlists; the served stylesheet (assets/index-weLobm6O.css) has the margin-top rule for the spacer that ends a section.
 Traces: R-030, L-118
 Status: open (the owner's look at the desktop and the tablet)
+
+## L-120 R-118 accepted by the owner: every loaded chart hand-checked
+
+Date: 2026-12-20
+Stage: test
+Type: DECISION
+What: The owner reported that every song in the library has been hand-checked and corrected in the app's editor, and called the document-ingestion testing done. The library holds 2,074 songs from 20 documents, none with an empty chart. The preview of L-114 showed 0 held back, 0 blocking and 0 parser failures; 95 songs are skipped in their own documents because they were fixed and loaded from NeedsFixes.docx. Left as they are: the Gallows Pole heading in British.docx (a held possible rename, harmless under add-only imports) and the flag on One Step Beyond in ReggaeSka.docx (no_content; the library copy has been checked by the owner).
+Why: R-118 passes when every chart from each loaded document is hand-checked and renders correctly and NeedsFixes.docx holds no unfixed song.
+Basis: ASSUMED (the hand-check is the owner's own report; nothing here re-checks the charts)
+Evidence: the owner's statement on 2026-12-20; library counts above read from the database; L-111, L-114.
+Traces: R-118, R-114, DEC-19, L-111, L-114
+Status: closed for R-118. R-119 (physical tablet acceptance) is a separate requirement and is not recorded here.
+
+## L-121 Tablet checked by the owner (R-119)
+
+Date: 2026-12-20
+Stage: test
+Type: DECISION
+What: The owner confirmed that R-118 was the requirement they meant in L-120, and said they have also checked the app on the tablet. They did not list the checklist steps (airplane-mode relaunch, open a cached chart, transpose, an offline edit that queues, reconnect and sync with 0 pending), so this entry records the owner's report and not a step-by-step result. Through this testing the owner synced the tablets to 0 pending before each apply and checked charts on the tablet.
+Why: R-119 asks for the trimmed tablet checklist to pass on the physical tablet.
+Basis: ASSUMED (the owner's report; nothing here ran on a tablet)
+Evidence: the owner's statement on 2026-12-20.
+Traces: R-119, R-118, L-120
+Status: closed by the owner's report; reopen if a checklist step was not run
