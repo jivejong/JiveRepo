@@ -750,6 +750,9 @@ body {
 .chart-section { margin-bottom: var(--space-5); }
 /* A blank line already ends the section; it stands in for the usual gap. */
 .chart-section-ends-with-spacer { margin-bottom: 0; }
+/* The last line above it already carries a bottom margin; cancel it so the blank
+   line before a label is one line tall, not a line plus that margin. */
+.chart-section-ends-with-spacer > .chart-spacer:last-child { margin-top: calc(-1 * var(--space-3)); }
 
 /* Explicit empty chart paragraphs occupy normal flow and count toward scroll height. */
 .chart-spacer {

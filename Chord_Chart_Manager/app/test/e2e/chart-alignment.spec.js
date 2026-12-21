@@ -777,11 +777,17 @@ test('R-030 R-058 ordinary chart blanks survive online and offline save, sync, a
     // The blank line above [Chorus] is the gap: it ends the first section, and no extra gap is added.
     const blankAbove = await page.locator('.chart-body').evaluate(body => {
       const [first, second] = [...body.querySelectorAll('.chart-section')];
+      const spacer = first.lastElementChild;
       return { gap: second.getBoundingClientRect().top - first.getBoundingClientRect().bottom,
-        endsWithSpacer: first.lastElementChild.classList.contains('chart-spacer') };
+        endsWithSpacer: spacer.classList.contains('chart-spacer'),
+        // From the last text to the next label is one blank line, not a line plus the row margin.
+        textToLabel: second.getBoundingClientRect().top
+          - [...first.querySelectorAll('.lyric-line')].at(-1).getBoundingClientRect().bottom,
+        spacerHeight: spacer.getBoundingClientRect().height };
     });
     expect(blankAbove.endsWithSpacer).toBeTruthy();
     expect(Math.abs(blankAbove.gap)).toBeLessThan(1);
+    expect(Math.abs(blankAbove.textToLabel - blankAbove.spacerHeight)).toBeLessThan(1.5);
     expect((await (await request.get(`/api/songs/${songId}`)).json()).chart_content)
       .toEqual(cached.chart_content);
   } finally {

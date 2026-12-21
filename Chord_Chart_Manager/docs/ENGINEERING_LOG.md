@@ -1386,3 +1386,39 @@ Basis: ACTUAL
 Evidence: pipeline tests 225 passed (scratch database dropped); npm test 144 passed; npm run test:t11 52 browser tests passed on the third run (ccm_test dropped, live counts 2074/86/0). The first run had two failures and the second one: chart-alignment.spec.js:203 still expected the old gap rule (first run only; fixed with the change), and tag-editing.spec.js:476 failed in its fixture cleanup in both runs (HTTP 409 deleting its own song in ccm_test, as in L-107); it passed on the third run. Tests changed: chartParser.test.js (R-030), test_pipeline.py (spacing test, new label-break test), chart-alignment.spec.js (three spacer counts, gap expectations, blank-above check).
 Traces: R-030, R-118, L-111
 Status: open (the one-time update of the songs already in the library, and a rebuild of the app, each need the owner's go-ahead)
+
+## L-116 Blank line before every section label, added to the library
+
+Date: 2026-12-20
+Stage: test
+Type: CHANGE
+What: With the owner's approval, backups/chords-20261220-214344.dump (3,030,201 bytes) was taken, then a one-time update gave the songs already loaded the blank line before each section label: if the text already had one it was left alone, otherwise one was added to chart_source, and the section above got a closing spacer in chart_content. 1,668 of 2,074 songs changed (7,168 blank lines added to the text, 7,210 spacers to the structure; the difference is labels whose text already had the blank, and 36 songs whose saved text and structure already disagreed). One transaction, guarded by each song's modified time and the checksum of its text; UPDATE 1668, COMMIT. Each label that follows another label (1,249) got the blank too. The script is not kept in the repository (scratchpad only).
+Why: L-115; the owner wants the break before every section, as in the documents.
+Basis: ACTUAL
+Evidence: before the update every song's planned text parsed to the expected structure, removing the added blanks gave back the old text exactly, and 0 failures; after it, a fresh export planned 0 further changes; 2,074 songs, live /api/stats 2074 songs / 86 tags / 0 setlists; Joy To The World (id 969) first section now ends in a spacer.
+Traces: R-030, R-118, L-115
+Status: open (the app still runs the old code until it is rebuilt; a save in the old editor drops the new spacer from the structure)
+
+## L-117 Rebuild of the app for the blank line before a section label
+
+Date: 2026-12-20
+Stage: test
+Type: TEST
+What: With the owner's approval, docker compose up -d --build app from app/ so the running app uses the parser and chart view of L-115 on the library updated in L-116.
+Why: Until then a save in the old editor would have dropped the new spacer from the structure.
+Basis: ACTUAL
+Evidence: build exit 0; the container reached healthy; /healthz ok; /api/stats 2074 songs / 86 tags / 0 setlists; the served stylesheet has chart-section-ends-with-spacer; the container's server/chartParser.js holds the new newSection.
+Traces: R-030, R-118, L-115, L-116
+Status: closed
+
+## L-118 The blank line before a label looked like two lines
+
+Date: 2026-12-20
+Stage: build
+Type: CHANGE
+What: After the rebuild of L-117 the owner saw the break before a section label as two line breaks. Cause: every chart row carries a 12px bottom margin, and the blank line (a spacer 1.4em tall) came on top of it, about 34px. app/src/index.css now cancels that margin for the spacer that ends a section (.chart-section-ends-with-spacer > .chart-spacer:last-child, margin-top of minus var(--space-3)), so the gap from the last text to the label is one spacer tall (about 22px). Blank lines inside a section are unchanged.
+Why: The owner wants the break to look like the one blank line in the document.
+Basis: ACTUAL
+Evidence: npm run test:t11 passed: 144 unit and 52 browser tests, ccm_test dropped, live counts 2074/86/0. The first run failed my new measurement in chart-alignment.spec.js (it measured the wrapper box, which already holds the row margin); the test now measures from the last text to the label and expects one spacer's height, within 1.5px. Not yet rebuilt.
+Traces: R-030, L-115, L-117
+Status: open (a rebuild needs the owner's go-ahead, then the owner's look at the desktop and the tablet)
