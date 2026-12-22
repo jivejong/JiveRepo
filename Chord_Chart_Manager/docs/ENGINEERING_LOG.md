@@ -1614,3 +1614,27 @@ Basis: ACTUAL
 Evidence: A temporary browser test on ccm_test, then removed. After a sync the cached song had its chart; after opening the setlist it had none, and offline the chart screen drew no chart. With a BPM edit queued, the setlist screen put the old BPM back in the cache and dropped the pending mark; the queued change still reached the server after reconnecting. Not tried: a queued change to chart text, or the running app.
 Traces: R-057, R-025
 Status: open (not fixed; needs the owner's decision)
+
+## L-135 Fixed: the setlist screen no longer removes cached charts
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's go-ahead fixed L-134. cacheSongs now only adds records the cache does not have. SetlistView fetches the full library, with charts, when the server lists a song the device has not cached, and otherwise writes nothing. One difference on screen: the song picker shows the cached title and artist, so a song renamed on another device keeps its old name there until the next sync. The export test dropped its block on the song list.
+Why: R-057 requires cached songs to keep their charts.
+Basis: ACTUAL
+Evidence: The new browser test (app/test/e2e/setlist-cache.spec.js) failed on the old code, with the cached song left without its chart, and passes now. npm run test:t11 passed: 165 unit, 21 API and 56 browser tests; ccm_test dropped; live counts 2074 / 86 / 0. The new test and the export tests passed five more runs. The running app still has the old code until its rebuild; until then, Sync now restores the charts, and opening a setlist online removes them again.
+Traces: R-057, R-025, L-134
+Status: open (reaches the tablet with the app rebuild)
+
+## L-136 App rebuilt with the export screen and the setlist cache fix
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's yes, rebuilt and restarted the app container (slice 5, first step): docker compose up -d --build --no-deps app. The database container was not recreated and no migration was pending.
+Why: Client changes reach the running app only through an image rebuild.
+Basis: ACTUAL
+Evidence: Container healthy; /healthz answered ok. An empty export request was refused with 400, so the route is live and no song was read by it (the refusal in the app log is that request). The served bundle holds the export screen texts. The server loaded the shared client modules inside the image on a made-up empty chart. Before and after: 2074 songs, 46 genres, 40 vibes, 0 setlists, 5 migrations. Not yet checked: an export of the library, and the tablet.
+Traces: L-133, L-135
+Status: open (acceptance export not run)

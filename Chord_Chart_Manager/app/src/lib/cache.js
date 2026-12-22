@@ -134,10 +134,17 @@ function cleanServerSong(song) {
 
 // ── Songs ────────────────────────────────────────────────────────────────────
 
+// Add the songs the cache does not have. A record already there is never
+// replaced: it holds the chart, and possibly an unsent edit.
 export async function cacheSongs(songList) {
   await openDb();
   const store = tx('songs', 'readwrite');
-  for (const song of songList) store.put(cleanServerSong(song));
+  for (const song of songList) {
+    const existing = store.getKey(song.id);
+    existing.onsuccess = () => {
+      if (existing.result === undefined) store.put(cleanServerSong(song));
+    };
+  }
   return transactionDone(store);
 }
 

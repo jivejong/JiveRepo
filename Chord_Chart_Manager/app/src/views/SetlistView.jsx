@@ -54,8 +54,14 @@ export default function SetlistView({ setlistId, online, onSync, onBack, onDelet
   useEffect(() => {
     let cancelled = false;
     cache.getCachedSongs().then(cached => { if (!cancelled) setAllSongs(cached || []); });
+    // A song made elsewhere since the last sync has to be cached before it can be
+    // added. The song list has no charts, so take such songs from the full library.
     if (online) api.songs.list()
-      .then(result => cache.cacheSongs(result.songs || []))
+      .then(async ({ songs: listed = [] }) => {
+        const known = new Set((await cache.getCachedSongs()).map(song => String(song.id)));
+        if (listed.every(song => known.has(String(song.id)))) return;
+        await cache.cacheSongs((await api.library()).songs || []);
+      })
       .then(() => cache.getCachedSongs())
       .then(songs => { if (!cancelled) setAllSongs(songs || []); })
       .catch(err => { if (!cancelled) setError(err.message); });

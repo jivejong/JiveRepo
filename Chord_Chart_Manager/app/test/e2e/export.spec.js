@@ -192,9 +192,6 @@ test('R-136 a setlist page matches what the chart screen shows', async ({ page, 
   const details = paragraphs.filter(p => p.style === 'CCMDetails').map(p => p.text).join('\n');
   const chart = paragraphs.filter(p => p.style === 'CCMChart').map(p => p.text.trimEnd());
 
-  // The setlist screen saves song-list rows, which have no chart, over the cached
-  // songs, and can do so after the chart has loaded (log L-133). Keep it out.
-  await page.route('**/api/songs', route => route.abort('failed'));
   await page.getByRole('button', { name: 'Setlists', exact: true }).click();
   await page.getByText(names.setlist, { exact: true }).click();
   await page.getByText(names.first, { exact: true }).click();

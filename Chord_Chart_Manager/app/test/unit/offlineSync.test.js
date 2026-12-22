@@ -19,6 +19,21 @@ function editorSave(cached, edits, changedFields) {
 }
 
 describe('offline cache and push-then-pull sync', () => {
+  it('R-057 adding songs to the cache never replaces a record already there', async () => {
+    const full = { id: 987601, title: 'Invented kept record', chart_source: 'Invented line',
+      chart_content: { sections: [] }, updated_at: version };
+    const added = { id: 987602, title: 'Invented new record', updated_at: version };
+    try {
+      await cache.cacheSongs([full]);
+      await cache.cacheSongs([{ id: full.id, title: 'Invented list row', updated_at: version }, added]);
+      expect(await cache.getCachedSong(full.id)).toEqual(full);
+      expect(await cache.getCachedSong(added.id)).toEqual(added);
+    } finally {
+      await cache.deleteCachedSong(full.id);
+      await cache.deleteCachedSong(added.id);
+    }
+  });
+
   it('R-022 omits unchanged chart source from queued updates and includes edited text', () => {
     const source = '[Verse]\nG D | C';
     expect(cache.editablePayload({ chart_source: source,
