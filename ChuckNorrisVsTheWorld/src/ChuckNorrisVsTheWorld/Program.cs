@@ -10,6 +10,7 @@ const string DefaultDbPath = "chucknorris.db";
 string assetsDir = Path.GetFullPath(Path.Combine("..", "..", "assets"));
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseStaticWebAssets();
 builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
 builder.Services.AddSingleton(new ContentStore(assetsDir));
 builder.Services.AddSingleton(sp =>

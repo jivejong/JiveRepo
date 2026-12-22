@@ -808,3 +808,15 @@ Basis: ACTUAL
 Evidence: Commit `004fa27`, 13 lines added, shown to the user as a diff before it was applied; ratio from 960 test lines over 1,719 source lines. Smoke check in a scratch copy of the tracked files with a dummy API key: build succeeded, `ingest` without an argument exited 1 with usage, `/` and `/lore` returned 200, `/reference` and `/Reference.md` returned 404, and `chucknorris.db` was created; no live Gemini call.
 Traces: L-053, L-056, L-062, L-063, L-065
 Status: active
+
+## L-068 Enable static web assets in Program.cs for Production dotnet run
+
+Date: 2026-12-21
+Stage: followup
+Type: CHANGE
+What: Added `builder.WebHost.UseStaticWebAssets();` to `src/ChuckNorrisVsTheWorld/Program.cs` so framework static web assets such as `_framework/blazor.web.js` are served when running via `dotnet run` in the default `Production` environment.
+Why: Without `Properties/launchSettings.json`, `dotnet run` starts in `Production`, where `WebApplication.CreateBuilder` does not load static web assets; `/_framework/blazor.web.js` returned 404, preventing Blazor Interactive Server from connecting and causing opponent form submissions to fall back to native HTML `GET /?`.
+Basis: ACTUAL
+Evidence: 1 line added in `src/ChuckNorrisVsTheWorld/Program.cs` (uncommitted); `dotnet test ChuckNorrisVsTheWorld.sln --no-restore` passed 57/57; live `Production`-mode HTTP probe returned 200 for `/`, `/_framework/blazor.web.js` (200,648 bytes, `text/javascript`), `/app.css`, `/lore`, and `POST /_blazor/negotiate?negotiateVersion=1` with `connectionId` and `availableTransports`.
+Traces: R-004, R-011, D-001, L-001, L-009, L-010
+Status: active
