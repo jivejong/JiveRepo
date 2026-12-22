@@ -6,6 +6,7 @@
  */
 const { Document, HeadingLevel, Packer, Paragraph, Tab, TextRun } = require("docx");
 const { chartAsPlayed, expandTabs } = require("./chartAsPlayed");
+const { decoratedChordAnalysis, isDecoratedChordLine, _isChord: isChord } = require("./chartParser");
 
 // US Letter, portrait. Measures are twentieths of a point. The side margins are
 // a hair under half an inch: 90 Courier New characters are just over 7.5 inches.
@@ -26,6 +27,35 @@ function chartLines(source) {
   while (lines.length && !lines[0].trim()) lines.shift();
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
   return lines;
+}
+
+// R-136: the chords of a line are bold. In a row of chords each chord is bold,
+// whether the importer's rules call the row a chord row or every word of it is
+// a chord symbol; any other line has its inline {C} markers bold. Courier New
+// Bold is as wide as the regular face, so the columns do not move.
+// Returns [start, end) pairs.
+function chordSpans(line) {
+  if (isDecoratedChordLine(line)) {
+    return decoratedChordAnalysis(line).spans.map(({ start, end }) => [start, end]);
+  }
+  const words = [...line.matchAll(/\S+/g)];
+  if (words.length && words.every((word) => isChord(word[0]))) {
+    return words.map((word) => [word.index, word.index + word[0].length]);
+  }
+  return [...line.matchAll(/\{[^}]*\}/g)].map((marker) => [marker.index, marker.index + marker[0].length]);
+}
+
+// The line as text runs, its chords bold.
+function chartRuns(line, size) {
+  const runs = [];
+  let at = 0;
+  for (const [start, end] of chordSpans(line)) {
+    if (start > at) runs.push(new TextRun({ text: line.slice(at, start), size }));
+    runs.push(new TextRun({ text: line.slice(start, end), size, bold: true }));
+    at = end;
+  }
+  if (at < line.length || !runs.length) runs.push(new TextRun({ text: line.slice(at), size }));
+  return runs;
 }
 
 // R-136: 10 point, or for a song with a line over 90 characters the largest half
@@ -84,7 +114,7 @@ function songParagraphs(song, newPage) {
     headingParagraph(song, newPage),
     // The empty line keeps the chart apart from the heading and the details.
     ...[...detailLines(song), ""].map((text) => new Paragraph({ style: "CCMDetails", text })),
-    ...lines.map((text) => new Paragraph({ style: "CCMChart", children: [new TextRun({ text, size })] })),
+    ...lines.map((text) => new Paragraph({ style: "CCMChart", children: chartRuns(text, size) })),
   ];
 }
 
@@ -152,4 +182,6 @@ async function buildSetlistDocx(setlists) {
   return pack(children);
 }
 
-module.exports = { buildExportDocx, buildSetlistDocx, chartHalfPoints, chartLines, CELL_EM, TEXT_WIDTH_PT };
+module.exports = {
+  buildExportDocx, buildSetlistDocx, chartHalfPoints, chartLines, chordSpans, CELL_EM, TEXT_WIDTH_PT,
+};

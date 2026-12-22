@@ -346,6 +346,11 @@ than 90 characters is printed smaller, all of it, so that no line wraps. Every
 song starts on a new page; a setlist export also starts each setlist on a new
 page, with its first song under its name.
 
+Chords are bold: every chord on a row of chords, and each `{C}` marker inside
+a line. Words, section labels and notes are plain. The bold is the same width
+as the plain letters, so the chords stay over their words. A row that cannot
+be told from words, such as `( G C G C )`, may stay plain.
+
 Export needs a connection. The download button is off while the device is offline
 or the server cannot be reached. Edits still waiting to sync are not in the file,
 and the screen says how many there are.

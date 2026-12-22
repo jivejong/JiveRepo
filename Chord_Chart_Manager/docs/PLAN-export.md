@@ -15,7 +15,7 @@ in slice 1.
 | Setlist name | Heading 1 | setlist exports only |
 | Song heading | Heading 2 | `Title – Key (Alt)<tab>Artist<tab>OriginalKey` (setlists: the played key, no Alt) |
 | Details | CCM Details | the lines below, then one empty line |
-| Chart | CCM Chart (Courier New) | one paragraph for each chart line |
+| Chart | CCM Chart (Courier New) | one paragraph for each chart line, the chords in bold (L-139) |
 
 ```
 Capo 2 | Saved key A | 128 BPM | 1977

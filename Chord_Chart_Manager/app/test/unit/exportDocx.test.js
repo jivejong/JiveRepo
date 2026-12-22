@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const {
-  buildExportDocx, buildSetlistDocx, chartHalfPoints, CELL_EM, TEXT_WIDTH_PT,
+  buildExportDocx, buildSetlistDocx, chartHalfPoints, chordSpans, CELL_EM, TEXT_WIDTH_PT,
 } = require('../../server/exportDocx.js');
 const { parseChartBody } = require('../../server/chartParser.js');
 const { part, read } = require('../docxRead.cjs');
@@ -133,6 +133,42 @@ describe('Word export writer', () => {
       ['Heading2', 'Paper Lantern – G'],
       ['Heading1', 'Saturday'],
     ]);
+  });
+
+  it('R-136 bolds the chords and nothing else', async () => {
+    const spans = line => chordSpans(line).map(([start, end]) => line.slice(start, end));
+    expect(spans('    G       C#m7/E')).toEqual(['G', 'C#m7/E']);
+    expect(spans('| G | C | Am |')).toEqual(['G', 'C', 'Am']);
+    expect(spans('C G7 Dm7 C#m7')).toEqual(['C', 'G7', 'Dm7', 'C#m7']);
+    expect(spans('Intro: G  C  D')).toEqual(['G', 'C', 'D']);
+    expect(spans('{G}la la {Am7}la')).toEqual(['{G}', '{Am7}']);
+    expect(spans('G')).toEqual(['G']);
+    expect(spans('Am I the one')).toEqual([]);
+    expect(spans('Baby Baby Baby')).toEqual([]);
+    expect(spans('[Chorus]')).toEqual([]);
+    expect(spans('')).toEqual([]);
+
+    const chart = song({ chart_source: '[Verse]\n    G       Am\nHello {C}there my friend\nBaby Baby' });
+    const [, ...rows] = (await paragraphs([chart])).filter(p => p.style === 'CCMChart');
+    expect(rows.map(p => [p.text, p.bold])).toEqual([
+      ['    G       Am', ['G', 'Am']],
+      ['Hello {C}there my friend', ['{C}']],
+      ['Baby Baby', []],
+    ]);
+
+    // A setlist page is built from the structure; its chord row is bold too.
+    const lantern = song({ chart_written_key: 'G', chart_content: parseChartBody('G\nhello') });
+    const entry = { song: lantern, transposed_key: 'A', capo_fret: null, notes: null };
+    const page = read(await buildSetlistDocx([{ name: 'Friday', entries: [entry] }]))
+      .filter(p => p.style === 'CCMChart');
+    expect(page.map(p => [p.text, p.bold])).toEqual([['A', ['A']], ['hello', []]]);
+  });
+
+  it('R-136 bolds chords at the size of the rest of a shrunk song', async () => {
+    const wide = song({ chart_source: `G   C\n${'x'.repeat(100)}` });
+    const sizes = (await paragraphs([wide])).filter(p => p.style === 'CCMChart')
+      .flatMap(p => p.sizes);
+    expect(new Set(sizes).size).toBe(1);
   });
 
   it('R-136 uses a portrait page and Courier New for the chart', async () => {

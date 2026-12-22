@@ -1662,3 +1662,15 @@ Basis: ACTUAL
 Evidence: POST /api/export/docx {kind: all} answered 200 in 2.1 seconds with a 1,352,536 byte file, against the 15 second limit. The file holds 2074 song headings (2074 songs in the database, every title matched), 2073 page breaks before headings, none before the first song and none anywhere else. It holds 91,686 non-blank chart lines, the same as the database; no song is without chart lines. 50 songs are printed smaller, down to 5 point. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: how the file looks in Word, its page count, the tablet, a setlist export of real setlists (there are none).
 Traces: R-135, R-136, R-137, L-136, L-137
 Status: open (the owner looks through the file in Word)
+
+## L-139 Chords are bold in the Word file
+
+Date: 2026-12-21
+Stage: build
+Type: DECISION
+What: The owner asked for the chords to be bold in the Word files. SPEC 1.25 (R-136), README and the plan follow. A chart line is split into runs and each chord is a bold run. A chord is: each chord of a row of chords as the importer's chord-row rule (decoratedChordAnalysis in chartParser.js) finds them, else every word of a line that is a chord symbol ("C G7 Am", or a lone "G"), else an inline {C} marker, braces included. Setlist pages use the same rule on their text. Courier New Bold has the same advance as the regular face, so the 90 column fit and the chord columns are unchanged.
+Why: Chords stand out from the lyrics on paper.
+Basis: ACTUAL
+Evidence: New unit tests in test/unit/exportDocx.test.js (bold chord rows, markers, a lone chord, no bold for lyrics such as "Am I the one" and "Baby Baby", a setlist page, the same size in a shrunk song); the first fails when chordSpans returns nothing. Read-only probe of all 2074 charts (108,592 lines): the importer's rule bolds 24,923 chord rows (753 of them hold words as well, such as "Intro: G C D" or "(harp solo)", and only their chords are bold); it left out single-space rows such as "C G7 C", so the all-chords rule was added, which bolds 6,789 more lines (357 distinct, mostly a lone chord over a lyric). Not bolded and probably chords: a few rows such as "( G C G C )", "D C G Intro" and "(C#  D)   F". No lyric line was found bolded in the samples read; the probe is not a full read of the file.
+Traces: R-136, L-137, L-138
+Status: open (full tests, then the owner looks in Word; the running app has the old writer until it restarts)

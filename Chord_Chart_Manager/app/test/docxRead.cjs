@@ -21,8 +21,9 @@ function part(docx, name) {
 const unescape = text => text.replace(/&(lt|gt|quot|apos|amp);/g,
   (_, entity) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[entity]);
 
-// [{ style, text, sizes, newPage }] for every paragraph; sizes are explicit run
-// sizes, newPage is true when the paragraph starts a page.
+// [{ style, text, sizes, newPage, bold }] for every paragraph; sizes are explicit
+// run sizes, newPage is true when the paragraph starts a page, bold lists the
+// text of the bold runs.
 function read(docx) {
   const xml = part(docx, 'word/document.xml');
   return [...xml.matchAll(/<w:p(?: [^>]*)?(?:\/>|>(.*?)<\/w:p>)/gs)].map(([, body = '']) => ({
@@ -31,6 +32,8 @@ function read(docx) {
       .map(match => match[1] ?? '\t').join('')),
     sizes: [...body.matchAll(/<w:sz w:val="(\d+)"/g)].map(match => Number(match[1])),
     newPage: /<w:pageBreakBefore\/>/.test(body),
+    bold: [...body.matchAll(/<w:r>(?:(?!<\/w:r>).)*?<w:b\/>(?:(?!<\/w:r>).)*?<w:t(?: [^>]*)?>([^<]*)<\/w:t>/gs)]
+      .map(match => unescape(match[1])),
   }));
 }
 
