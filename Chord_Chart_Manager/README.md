@@ -346,10 +346,11 @@ than 90 characters is printed smaller, all of it, so that no line wraps. Every
 song starts on a new page; a setlist export also starts each setlist on a new
 page, with its first song under its name.
 
-A song that would run only 1 to 3 lines onto a second page is printed one point
-smaller instead, so that it stays on one page; a song already printed smaller for
-a wide line goes one point below that size. A song that runs 4 or more lines over
-keeps its size and carries on to the next page. The server works out where Word
+A song that would run only 1 to 7 lines onto a second page has its chart printed
+one point smaller instead, so that it stays on one page; a song already printed
+smaller for a wide line goes one point below that size. The heading and the
+details keep their size. A song that runs 8 or more lines over, or that would
+still not fit one point smaller, keeps its size and carries on to the next page. The server works out where Word
 breaks the page from the fonts and agrees with Word's own count on this
 computer, but another program, or a computer without Calibri or Courier New, may
 break a page one line differently.

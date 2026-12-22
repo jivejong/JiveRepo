@@ -57,8 +57,9 @@ Each slice ends with its tests green, a log entry and one commit.
   page, so a page holds one song at most. The break goes before every song but
   the first (and before every setlist title but the first), so the file does
   not end with a blank page.
-- **Orphans.** Decided by the owner on 2026-12-21 (R-136): a song that runs 1 to 3
-  lines onto a second page is set one point smaller to fit on one page. Songs
+- **Orphans.** Decided by the owner on 2026-12-21 (R-136), widened on 2026-12-22
+  from 3 lines to 7: a song that runs 1 to 7 lines onto a second page has its
+  chart set one point smaller to fit on one page, if one point is enough. Songs
   longer than that are left alone. The page break is calculated, because the
   server cannot ask Word: a chart line is 1.1328 times its size (Courier New),
   a heading line and a details line 1.2207 times theirs (Calibri); Word leaves

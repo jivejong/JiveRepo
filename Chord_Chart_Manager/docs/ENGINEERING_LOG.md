@@ -1697,4 +1697,40 @@ Why: A last page of one to three lines is a waste of paper and hard to read on a
 Basis: ACTUAL
 Evidence: Measured in Word on this computer (a hidden copy of Word started and closed by the session, and the files read-only): the model of where a page breaks agreed with Word's line count for all 42 combinations of chart size 3 to 9.5 point and 0, 2 or 4 detail lines, and for 60 lines at 10 point with no details block, 59 as the first song of a file and 57 / 55 under a setlist title. The first measurements found three corrections: Word leaves out the heading's space before at the top of a page except on the file's first page; Word uses the larger of the title's space after and the heading's space before; the empty-line height above. Whole library built with the rule and counted by Word: 2464 pages against 2711 with the rule off. 247 songs were set one point smaller, each now on one page; Word and the model agree on whether each of the 2074 songs fits one page; no two-page song has 1 to 3 lines on its second page. One song of 3 pages still ends with 1 to 3 lines on its last page; by the owner's choice it is left alone. New unit tests in test/unit/exportDocx.test.js; each of four changes to the writer (rule off, empty-line mark, setlist title, first song of the file) makes one fail. The unit file twice reported "no tests" with "Cannot read properties of undefined (reading 'config')" for several runs in a row, then passed on every rerun, as in L-132; the cause is still unknown. npm run test:t11 passed: 173 unit, the API tests and 56 browser tests; ccm_test dropped; live counts 2074 songs / 86 tags / 0 setlists. The running app has the old writer until its container restarts.
 Traces: R-136, L-137, L-139, L-140
-Status: open (restart, then the owner's look in Word)
+Status: open (restarted and exported in L-142; the owner looks in Word)
+
+## L-142 Whole library exported with the anti-orphan rule
+
+Date: 2026-12-22
+Stage: build
+Type: CHANGE
+What: With the owner's yes, restarted the app container (no rebuild) and had the running app write one more export of the entire library, with page breaks, bold chords and the anti-orphan rule (L-137, L-139, L-141). The file is in the session scratch folder, outside the repository.
+Why: The owner looks through the file in Word to close slice 5.
+Basis: ACTUAL
+Evidence: npm run test:t11 passed first (173 unit, the API tests, 56 browser). The export answered 200 in 4.1 seconds with a 1,571,063 byte file (15 second limit). It holds 2074 song headings, 2073 page breaks and 91,686 non-blank chart lines (as in the database). Word, started hidden and closed by the session, counted 2464 pages for this file: 1699 songs on one page, 364 on two, 9 on three, 1 on four, 1 on six. 247 songs are one point smaller; Word and the page model agree on whether each song fits one page; no two-page song has 1 to 3 lines on its second page; one song of three pages still does, by the owner's choice. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: the file by eye in Word, the tablet.
+Traces: R-135, R-136, L-138, L-140, L-141
+Status: open (the owner looks through the file in Word)
+
+## L-143 Anti-orphan rule widened from 3 lines to 7
+
+Date: 2026-12-22
+Stage: build
+Type: DECISION
+What: After further analysis the owner widened the rule of L-141 from 1 to 3 lines to 1 to 7 lines: reduce the body of the song by one font size, headers and metadata unchanged. SPEC 1.27 (R-136), README and the plan follow. The chart was already the only part resized, so that part needed no change. One point smaller gains 7 lines of a page at 10 point (6 with four detail lines), so a song 7 lines over can still not fit; the writer now shrinks only when one point is enough to put the whole song on its first page, and leaves it alone otherwise, because a smaller song that still spills is worse than either. The owner has not been asked about that guard.
+Why: The owner found a last page of up to seven lines still not worth a page.
+Basis: ACTUAL
+Evidence: Unit tests updated (limit 7, and the guard: with four detail lines a song of 63 lines is shrunk and one of 64 is not); setting the limit back to 3 fails four tests, and removing the guard fails the guard test. Whole library built and counted by Word (a hidden Word started and closed by the session): 2296 pages, against 2464 at 3 lines and 2711 with no rule. 415 songs are one point smaller, each now on one page; Word and the page model agree on whether each of the 2074 songs fits one page; no two-page song has 1 to 7 lines on its second page, and the guard held back no song of the library. Five songs of three or more pages still end with 1 to 7 lines on the last page, by the owner's choice of scope. npm run test:t11 did NOT pass: 174 unit and 21 API tests passed, and 55 of 56 browser tests; ccm_test dropped; live counts unchanged. The one failure is tag-editing.spec.js R-018 "offline export ordering", in its fixture cleanup (HTTP 409 deleting its own song). The trace shows the cause: after the test sets the browser online, the app's sync sends its queued edit (PUT) about 3 ms after the cleanup has read the song and 6 ms before the cleanup deletes it, so the delete's version is stale. That test does not use the Word export. It failed on 5 reruns on its own and once more with the last committed exportDocx.js put back (and restored byte for byte afterwards), so this change is not the cause; it passed in every full run earlier (the last about 25 minutes before), and what changed in the timing is unknown. Not fixed. The running app has the old writer until its container restarts.
+Traces: R-136, L-141, L-142
+Status: open (the failing test is fixed in L-144; restarted in L-144; the owner's look in Word)
+
+## L-144 Fixed: the R-018 browser test no longer races the app's sync
+
+Date: 2026-12-22
+Stage: build
+Type: CHANGE
+What: With the owner's go-ahead fixed the failure recorded in L-143. In tag-editing.spec.js, the test "R-018 offline export ordering ..." now waits, after setting the browser online, until the app's queue of unsent edits is empty, before it returns and the fixture cleanup starts. No product code changed. Also, with the owner's yes, restarted the app container (no rebuild), so the running app now has the 7-line rule of L-143; the whole library was not exported again.
+Why: The app sends its queued edit as soon as it is online. The cleanup read the song, the push landed about 3 ms later, and the cleanup's delete then carried a stale version (HTTP 409).
+Basis: ACTUAL
+Evidence: Before the change the test failed on 6 of 6 runs (5 alone, 1 in the full run) and failed once more with the last committed exportDocx.js; after it, 5 of 5 runs alone passed (about 5 s each) and npm run test:t11 passed: 174 unit, 21 API and 56 browser tests; ccm_test dropped; live counts 2074 songs / 86 tags / 0 setlists. Why the timing changed between 23:55 and 00:25 is still unknown; the fix removes the dependence on it for this test. The same pattern (going online as the last step, then cleanup) may exist in other tests of that file; they have passed so far and were not changed.
+Traces: R-018, L-143
+Status: closed

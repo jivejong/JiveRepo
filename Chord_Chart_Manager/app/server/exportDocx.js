@@ -63,8 +63,9 @@ function chartRuns(line, size) {
   return runs;
 }
 
-// R-136, the end of a song. A song that runs just past one page, by 1 to 3 chart
-// lines, is set one point smaller so that it fits on the page. Where Word breaks
+// R-136, the end of a song. A song that runs just past one page, by 1 to 7 chart
+// lines, is set one point smaller so that it fits on the page, when one point is
+// enough; a smaller song that still ran over would only be harder to read. Where Word breaks
 // the page is worked out here from the line heights of the fonts (ascent plus
 // descent, in em). It matches Word's own count of lines to a page for every
 // details block and chart size measured (docs/PLAN-export.md, "Pages"). Word
@@ -73,7 +74,7 @@ function chartRuns(line, size) {
 const BODY_PT = (PAGE.height - MARGIN.top - MARGIN.bottom) / 20;
 const COURIER_LINE = 2320 / 2048;
 const CALIBRI_LINE = 2500 / 2048;
-const ORPHAN_LINES = 3;
+const ORPHAN_LINES = 7;
 const pt = (halfPoints) => halfPoints / 2;
 // A setlist title above the first song: its line, then the gap before the song's
 // heading, which is no longer at the top of the page. Word makes the gap the larger
@@ -91,7 +92,9 @@ function firstPageLines(detailCount, halfPoints, above) {
 
 function orphanFreeHalfPoints(lineCount, detailCount, halfPoints, above) {
   const over = lineCount - firstPageLines(detailCount, halfPoints, above);
-  return over >= 1 && over <= ORPHAN_LINES ? Math.max(SMALLEST_HALF_POINTS, halfPoints - 2) : halfPoints;
+  if (over < 1 || over > ORPHAN_LINES) return halfPoints;
+  const smaller = Math.max(SMALLEST_HALF_POINTS, halfPoints - 2);
+  return lineCount <= firstPageLines(detailCount, smaller, above) ? smaller : halfPoints;
 }
 
 // R-136: 10 point, or for a song with a line over 90 characters the largest half

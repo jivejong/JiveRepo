@@ -172,8 +172,9 @@ describe('Word export writer', () => {
   });
 
   // The limits below are the lines a page held when Word counted them (L-141): a
-  // song with no details block holds 60 chart lines, 59 as the first of the file;
-  // with a capo and a genres line it holds 58.
+  // song with no details block holds 60 chart lines at 10 point and 67 at 9 point,
+  // 59 as the first of the file; with a capo and a genres line it holds 58 and 65;
+  // with four detail lines 57 and 63.
   const plain = n => song({ chart_source: Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n') });
   const filler = song({ title: 'Filler' });
   const chartSizes = async songs => (await paragraphs(songs))
@@ -184,17 +185,30 @@ describe('Word export writer', () => {
     return sizes.size ? [...sizes] : [];
   };
 
-  it('R-136 sets a song one point smaller when 1 to 3 lines would run onto a second page', async () => {
+  it('R-136 sets a song one point smaller when 1 to 7 lines would run onto a second page', async () => {
     expect(await lastSize([filler, plain(60)])).toEqual([]);
-    for (const n of [61, 62, 63]) expect(await lastSize([filler, plain(n)])).toEqual([18]);
-    expect(await lastSize([filler, plain(64)])).toEqual([]);
+    for (const n of [61, 62, 63, 64, 65, 66, 67]) expect(await lastSize([filler, plain(n)])).toEqual([18]);
+    expect(await lastSize([filler, plain(68)])).toEqual([]);
     expect(await lastSize([filler, plain(75)])).toEqual([]);
+  });
+
+  it('R-136 leaves a song alone when one point smaller would still not fit it on the page', async () => {
+    const heavy = n => ({
+      ...plain(n), capo_fret: 2, preferred_key: 'A', bpm: 120, bb_structure: 'Intro', note: 'x',
+      vibes: ['Chill'], genres: [{ name: 'Rock', is_primary: true }],
+    });
+    expect(await lastSize([filler, heavy(57)])).toEqual([]);
+    expect(await lastSize([filler, heavy(58)])).toEqual([18]);
+    expect(await lastSize([filler, heavy(63)])).toEqual([18]);
+    expect(await lastSize([filler, heavy(64)])).toEqual([]); // 7 over, but 9 point holds only 63
   });
 
   it('R-136 counts the details block and the extra room the first song of the file needs', async () => {
     const detailed = n => ({ ...plain(n), capo_fret: 2, vibes: ['Chill'], genres: [{ name: 'Rock', is_primary: true }] });
     expect(await lastSize([filler, detailed(58)])).toEqual([]);
     expect(await lastSize([filler, detailed(59)])).toEqual([18]);
+    expect(await lastSize([filler, detailed(65)])).toEqual([18]);
+    expect(await lastSize([filler, detailed(66)])).toEqual([]);
     expect(await lastSize([plain(59), filler])).toEqual([]);
     expect((await chartSizes([plain(60), filler])).slice(0, 60).flat()).toEqual(Array(60).fill(18));
   });
@@ -207,8 +221,8 @@ describe('Word export writer', () => {
     expect(size).toBe(17); // and it holds 71 lines of a song with no details block
     expect(await lastSize([filler, wideAt(71, 101)])).toEqual([17]);
     expect(await lastSize([filler, wideAt(72, 101)])).toEqual([15]);
-    expect(await lastSize([filler, wideAt(74, 101)])).toEqual([15]);
-    expect(await lastSize([filler, wideAt(75, 101)])).toEqual([17]);
+    expect(await lastSize([filler, wideAt(78, 101)])).toEqual([15]);
+    expect(await lastSize([filler, wideAt(79, 101)])).toEqual([17]);
   });
 
   it('R-136 gives an empty chart line the size of the others, so a smaller song really is smaller', async () => {
