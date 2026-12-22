@@ -1649,4 +1649,16 @@ Why: One song to a page makes the file easier to print and to send song by song.
 Basis: ACTUAL
 Evidence: The owner's request. New unit test in test/unit/exportDocx.test.js; it fails when the song break is switched off (expected the second and third song to start pages, got none) and passes with it. The test reader (test/docxRead.cjs) now reports newPage. npm run test:t11 passed: 166 unit, the API tests and 56 browser tests; ccm_test dropped; live counts 2074 songs / 46 genres / 40 vibes / 0 setlists. The running app has the old writer until the app container restarts (the server folder is mounted, so no rebuild is needed).
 Traces: R-136, L-128, L-136
-Status: open (restart, then a look in Word)
+Status: open (restarted in L-138; a look in Word)
+
+## L-138 Slice 5: the whole library exported
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's yes, restarted the app container (no rebuild; the server folder is mounted) so it runs the writer with page breaks (L-137), then had the running app write one export of the entire library and checked the file against the database with read-only queries. The file is in the session scratch folder, outside the repository, for the owner to open in Word.
+Why: Slice 5 of docs/PLAN-export.md: every song in the file with its chart, and the time against the app's 15 second limit.
+Basis: ACTUAL
+Evidence: POST /api/export/docx {kind: all} answered 200 in 2.1 seconds with a 1,352,536 byte file, against the 15 second limit. The file holds 2074 song headings (2074 songs in the database, every title matched), 2073 page breaks before headings, none before the first song and none anywhere else. It holds 91,686 non-blank chart lines, the same as the database; no song is without chart lines. 50 songs are printed smaller, down to 5 point. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: how the file looks in Word, its page count, the tablet, a setlist export of real setlists (there are none).
+Traces: R-135, R-136, R-137, L-136, L-137
+Status: open (the owner looks through the file in Word)
