@@ -523,6 +523,10 @@ test('R-018 offline export ordering promotes the first name-ordered secondary an
     expect(afterReadd.queue[0].local_revision).toBeGreaterThan(promoted.queue[0].local_revision);
     expect(afterReadd.song._sync.genres_unchanged).toBe(false);
     await context.setOffline(false);
+    // The app sends its queued edit as soon as it is online again. Wait for that, so the
+    // fixture cleanup does not read the song while the edit is on its way: its delete would
+    // then carry a stale version and get a 409.
+    await expect.poll(async () => (await cachedSongAndQueue(page, song.id)).queue.length).toBe(0);
   });
 
 test('R-016 R-058 an offline metadata-only save queues no Genre or Vibe change and the push omits them', async ({ page, request, context, t09Fixture }) => {
