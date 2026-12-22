@@ -21,16 +21,18 @@ function part(docx, name) {
 const unescape = text => text.replace(/&(lt|gt|quot|apos|amp);/g,
   (_, entity) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[entity]);
 
-// [{ style, text, sizes, newPage, bold }] for every paragraph; sizes are explicit
-// run sizes, newPage is true when the paragraph starts a page, bold lists the
-// text of the bold runs.
+// [{ style, text, sizes, markSize, newPage, bold }] for every paragraph; sizes are
+// the distinct explicit sizes of its runs and mark, markSize the size of the
+// paragraph mark (what an empty line is as tall as), newPage is true when the
+// paragraph starts a page, bold lists the text of the bold runs.
 function read(docx) {
   const xml = part(docx, 'word/document.xml');
   return [...xml.matchAll(/<w:p(?: [^>]*)?(?:\/>|>(.*?)<\/w:p>)/gs)].map(([, body = '']) => ({
     style: body.match(/<w:pStyle w:val="([^"]+)"/)?.[1],
     text: unescape([...body.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:tab\/>/g)]
       .map(match => match[1] ?? '\t').join('')),
-    sizes: [...body.matchAll(/<w:sz w:val="(\d+)"/g)].map(match => Number(match[1])),
+    sizes: [...new Set([...body.matchAll(/<w:sz w:val="(\d+)"/g)].map(match => Number(match[1])))],
+    markSize: Number(body.match(/<w:pPr>(?:(?!<\/w:pPr>).)*?<w:rPr>(?:(?!<\/w:rPr>).)*?<w:sz w:val="(\d+)"/s)?.[1]) || undefined,
     newPage: /<w:pageBreakBefore\/>/.test(body),
     bold: [...body.matchAll(/<w:r>(?:(?!<\/w:r>).)*?<w:b\/>(?:(?!<\/w:r>).)*?<w:t(?: [^>]*)?>([^<]*)<\/w:t>/gs)]
       .map(match => unescape(match[1])),

@@ -1673,4 +1673,28 @@ Why: Chords stand out from the lyrics on paper.
 Basis: ACTUAL
 Evidence: New unit tests in test/unit/exportDocx.test.js (bold chord rows, markers, a lone chord, no bold for lyrics such as "Am I the one" and "Baby Baby", a setlist page, the same size in a shrunk song); the first fails when chordSpans returns nothing. Read-only probe of all 2074 charts (108,592 lines): the importer's rule bolds 24,923 chord rows (753 of them hold words as well, such as "Intro: G C D" or "(harp solo)", and only their chords are bold); it left out single-space rows such as "C G7 C", so the all-chords rule was added, which bolds 6,789 more lines (357 distinct, mostly a lone chord over a lyric). Not bolded and probably chords: a few rows such as "( G C G C )", "D C G Intro" and "(C#  D)   F". No lyric line was found bolded in the samples read; the probe is not a full read of the file.
 Traces: R-136, L-137, L-138
-Status: open (full tests, then the owner looks in Word; the running app has the old writer until it restarts)
+Status: open (restarted and exported in L-140; the owner looks in Word)
+
+## L-140 Whole library exported again, with bold chords
+
+Date: 2026-12-21
+Stage: build
+Type: CHANGE
+What: With the owner's yes, restarted the app container (no rebuild) and had the running app write one more export of the entire library, with the page breaks (L-137) and the bold chords (L-139). The file is in the session scratch folder, outside the repository.
+Why: The owner looks through the file in Word to close slice 5.
+Basis: ACTUAL
+Evidence: npm run test:t11 passed first: 168 unit, the API tests and 56 browser tests. The export answered 200 in 3.6 seconds with a 1,515,050 byte file (15 second limit). It holds 2074 song headings, 2073 page breaks before headings, 91,686 non-blank chart lines (as in the database, L-138), and 99,418 bold runs, all in chart paragraphs; no heading, detail line or other paragraph has a bold run. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: how it looks in Word.
+Traces: R-135, R-136, L-138, L-139
+Status: open (the owner looks through the file in Word)
+
+## L-141 Anti-orphan rule: a song 1 to 3 lines over one page is set one point smaller
+
+Date: 2026-12-21
+Stage: build
+Type: DECISION
+What: The owner asked that a song which would leave 1 to 3 lines at the end on a second page have its font reduced by one so that it fits on one page. The owner answered two questions: only a song one page plus 1 to 3 lines is changed (not the last page of a longer song), and "by one" is one point (10 to 9). SPEC 1.26 (R-136), README and the plan follow. The writer works out how many chart lines the first page holds (the page body, less the heading, the details block with its empty line, and for a setlist the title above) and sets the chart one point smaller when the song is over by 1 to 3 lines; a song already smaller for a wide line goes one point below its own size. Also fixed on the way: an empty chart line took its height from the paragraph mark, which stayed at the style's 10 point, so in a shrunk song the blank lines stayed full height; the mark now has the song's size (this also changes the 50 wide songs, whose blank lines get shorter).
+Why: A last page of one to three lines is a waste of paper and hard to read on a stand.
+Basis: ACTUAL
+Evidence: Measured in Word on this computer (a hidden copy of Word started and closed by the session, and the files read-only): the model of where a page breaks agreed with Word's line count for all 42 combinations of chart size 3 to 9.5 point and 0, 2 or 4 detail lines, and for 60 lines at 10 point with no details block, 59 as the first song of a file and 57 / 55 under a setlist title. The first measurements found three corrections: Word leaves out the heading's space before at the top of a page except on the file's first page; Word uses the larger of the title's space after and the heading's space before; the empty-line height above. Whole library built with the rule and counted by Word: 2464 pages against 2711 with the rule off. 247 songs were set one point smaller, each now on one page; Word and the model agree on whether each of the 2074 songs fits one page; no two-page song has 1 to 3 lines on its second page. One song of 3 pages still ends with 1 to 3 lines on its last page; by the owner's choice it is left alone. New unit tests in test/unit/exportDocx.test.js; each of four changes to the writer (rule off, empty-line mark, setlist title, first song of the file) makes one fail. The unit file twice reported "no tests" with "Cannot read properties of undefined (reading 'config')" for several runs in a row, then passed on every rerun, as in L-132; the cause is still unknown. npm run test:t11 passed: 173 unit, the API tests and 56 browser tests; ccm_test dropped; live counts 2074 songs / 86 tags / 0 setlists. The running app has the old writer until its container restarts.
+Traces: R-136, L-137, L-139, L-140
+Status: open (restart, then the owner's look in Word)

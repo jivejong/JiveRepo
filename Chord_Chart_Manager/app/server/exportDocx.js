@@ -17,6 +17,11 @@ const CELL_EM = 1229 / 2048; // Courier New advance width
 const NORMAL_HALF_POINTS = 20;
 const SMALLEST_HALF_POINTS = 2; // Word's own floor of 1 point
 
+// Styles the page-fit estimate below reads, in half points and twentieths of a point.
+const HEADING1 = { halfPoints: 36, spacing: { before: 480, after: 120 } };
+const HEADING2 = { halfPoints: 28, spacing: { before: 360, after: 40 } };
+const DETAILS_HALF_POINTS = 18;
+
 // Characters XML cannot hold; one of them would make Word refuse the whole file.
 const UNWRITABLE = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const writable = (value) => String(value ?? "").replace(UNWRITABLE, "");
@@ -56,6 +61,37 @@ function chartRuns(line, size) {
   }
   if (at < line.length || !runs.length) runs.push(new TextRun({ text: line.slice(at), size }));
   return runs;
+}
+
+// R-136, the end of a song. A song that runs just past one page, by 1 to 3 chart
+// lines, is set one point smaller so that it fits on the page. Where Word breaks
+// the page is worked out here from the line heights of the fonts (ascent plus
+// descent, in em). It matches Word's own count of lines to a page for every
+// details block and chart size measured (docs/PLAN-export.md, "Pages"). Word
+// leaves out a heading's space before at the top of a page, except on the first
+// page of the file.
+const BODY_PT = (PAGE.height - MARGIN.top - MARGIN.bottom) / 20;
+const COURIER_LINE = 2320 / 2048;
+const CALIBRI_LINE = 2500 / 2048;
+const ORPHAN_LINES = 3;
+const pt = (halfPoints) => halfPoints / 2;
+// A setlist title above the first song: its line, then the gap before the song's
+// heading, which is no longer at the top of the page. Word makes the gap the larger
+// of the title's space after and the heading's space before, not their sum.
+const SETLIST_TITLE_PT = pt(HEADING1.halfPoints) * CALIBRI_LINE
+  + Math.max(HEADING1.spacing.after, HEADING2.spacing.before) / 20;
+
+// How many chart lines the first page of a song holds. `above` is what stands
+// over the heading, in points.
+function firstPageLines(detailCount, halfPoints, above) {
+  const used = above + pt(HEADING2.halfPoints) * CALIBRI_LINE + HEADING2.spacing.after / 20
+    + (detailCount + 1) * pt(DETAILS_HALF_POINTS) * CALIBRI_LINE; // the block ends in an empty line
+  return Math.floor((BODY_PT - used) / (COURIER_LINE * pt(halfPoints)) + 1e-9);
+}
+
+function orphanFreeHalfPoints(lineCount, detailCount, halfPoints, above) {
+  const over = lineCount - firstPageLines(detailCount, halfPoints, above);
+  return over >= 1 && over <= ORPHAN_LINES ? Math.max(SMALLEST_HALF_POINTS, halfPoints - 2) : halfPoints;
 }
 
 // R-136: 10 point, or for a song with a line over 90 characters the largest half
@@ -104,17 +140,23 @@ function detailLines(song) {
   ].filter(Boolean).map(oneLine);
 }
 
-function songParagraphs(song, newPage) {
+// `above` is the height of a setlist title standing over the song on its page.
+function songParagraphs(song, newPage, above = 0) {
   const lines = chartLines(song.chart_source);
-  const halfPoints = chartHalfPoints(lines);
+  const details = detailLines(song);
+  const halfPoints = orphanFreeHalfPoints(lines.length, details.length, chartHalfPoints(lines), above);
   // Only a shrunk song sets a size on its text, so restyling "CCM Chart" in Word
   // still changes every other song at once.
   const size = halfPoints === NORMAL_HALF_POINTS ? undefined : halfPoints;
   return [
     headingParagraph(song, newPage),
     // The empty line keeps the chart apart from the heading and the details.
-    ...[...detailLines(song), ""].map((text) => new Paragraph({ style: "CCMDetails", text })),
-    ...lines.map((text) => new Paragraph({ style: "CCMChart", children: chartRuns(text, size) })),
+    ...[...details, ""].map((text) => new Paragraph({ style: "CCMDetails", text })),
+    // The paragraph mark carries the size too: an empty line has no run, and takes its
+    // height from the mark, which would stay at the style's 10 point in a shrunk song.
+    ...lines.map((text) => new Paragraph({
+      style: "CCMChart", run: size ? { size } : undefined, children: chartRuns(text, size),
+    })),
   ];
 }
 
@@ -126,18 +168,18 @@ function pack(children) {
       default: {
         document: { run: { font: "Calibri", size: 22 } },
         heading1: {
-          run: { font: "Calibri", size: 36, bold: true, color: "000000" },
-          paragraph: { spacing: { before: 480, after: 120 }, keepNext: true, outlineLevel: 0 },
+          run: { font: "Calibri", size: HEADING1.halfPoints, bold: true, color: "000000" },
+          paragraph: { spacing: HEADING1.spacing, keepNext: true, outlineLevel: 0 },
         },
         heading2: {
-          run: { font: "Calibri", size: 28, bold: true, color: "000000" },
-          paragraph: { spacing: { before: 360, after: 40 }, keepNext: true, outlineLevel: 1 },
+          run: { font: "Calibri", size: HEADING2.halfPoints, bold: true, color: "000000" },
+          paragraph: { spacing: HEADING2.spacing, keepNext: true, outlineLevel: 1 },
         },
       },
       paragraphStyles: [
         {
           id: "CCMDetails", name: "CCM Details", basedOn: "Normal", quickFormat: true,
-          run: { size: 18, color: "555555" }, paragraph: { spacing: TIGHT },
+          run: { size: DETAILS_HALF_POINTS, color: "555555" }, paragraph: { spacing: TIGHT },
         },
         {
           id: "CCMChart", name: "CCM Chart", basedOn: "Normal", quickFormat: true,
@@ -155,7 +197,8 @@ function pack(children) {
 }
 
 async function buildExportDocx(songs) {
-  return pack(songs.flatMap((song, at) => songParagraphs(song, at > 0)));
+  const firstPageGap = HEADING2.spacing.before / 20; // the file's first heading keeps its space before
+  return pack(songs.flatMap((song, at) => songParagraphs(song, at > 0, at > 0 ? 0 : firstPageGap)));
 }
 
 // A setlist page shows the song as played: the entry's key and capo, its note,
@@ -176,12 +219,14 @@ async function buildSetlistDocx(setlists) {
     // A setlist starts a page as a song does; its first song stays under its name.
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: at > 0, text: oneLine(name) }));
     for (const [place, entry] of entries.entries()) {
-      children.push(...songParagraphs(await pageAsPlayed(entry), place > 0));
+      const above = place > 0 ? 0 : SETLIST_TITLE_PT + (at > 0 ? 0 : HEADING1.spacing.before / 20);
+      children.push(...songParagraphs(await pageAsPlayed(entry), place > 0, above));
     }
   }
   return pack(children);
 }
 
 module.exports = {
-  buildExportDocx, buildSetlistDocx, chartHalfPoints, chartLines, chordSpans, CELL_EM, TEXT_WIDTH_PT,
+  buildExportDocx, buildSetlistDocx, chartHalfPoints, chartLines, chordSpans, firstPageLines,
+  CELL_EM, TEXT_WIDTH_PT, SETLIST_TITLE_PT,
 };

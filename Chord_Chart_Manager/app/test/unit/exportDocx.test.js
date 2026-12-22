@@ -171,6 +171,77 @@ describe('Word export writer', () => {
     expect(new Set(sizes).size).toBe(1);
   });
 
+  // The limits below are the lines a page held when Word counted them (L-141): a
+  // song with no details block holds 60 chart lines, 59 as the first of the file;
+  // with a capo and a genres line it holds 58.
+  const plain = n => song({ chart_source: Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n') });
+  const filler = song({ title: 'Filler' });
+  const chartSizes = async songs => (await paragraphs(songs))
+    .filter(p => p.style === 'CCMChart').map(p => p.sizes);
+  // The size of the chart of the last song, or none when it keeps the style's 10 point.
+  const lastSize = async songs => {
+    const sizes = new Set((await chartSizes(songs)).slice(-songs.at(-1).chart_source.split('\n').length).flat());
+    return sizes.size ? [...sizes] : [];
+  };
+
+  it('R-136 sets a song one point smaller when 1 to 3 lines would run onto a second page', async () => {
+    expect(await lastSize([filler, plain(60)])).toEqual([]);
+    for (const n of [61, 62, 63]) expect(await lastSize([filler, plain(n)])).toEqual([18]);
+    expect(await lastSize([filler, plain(64)])).toEqual([]);
+    expect(await lastSize([filler, plain(75)])).toEqual([]);
+  });
+
+  it('R-136 counts the details block and the extra room the first song of the file needs', async () => {
+    const detailed = n => ({ ...plain(n), capo_fret: 2, vibes: ['Chill'], genres: [{ name: 'Rock', is_primary: true }] });
+    expect(await lastSize([filler, detailed(58)])).toEqual([]);
+    expect(await lastSize([filler, detailed(59)])).toEqual([18]);
+    expect(await lastSize([plain(59), filler])).toEqual([]);
+    expect((await chartSizes([plain(60), filler])).slice(0, 60).flat()).toEqual(Array(60).fill(18));
+  });
+
+  it('R-136 takes one point off the size a wide song already has, and only for a song that just overflows', async () => {
+    const wideAt = (n, columns) => song({
+      chart_source: ['G', 'x'.repeat(columns), ...Array.from({ length: n - 2 }, (_, i) => `line ${i}`)].join('\n'),
+    });
+    const size = chartHalfPoints(['x'.repeat(101)]); // 17: 8.5 point
+    expect(size).toBe(17); // and it holds 71 lines of a song with no details block
+    expect(await lastSize([filler, wideAt(71, 101)])).toEqual([17]);
+    expect(await lastSize([filler, wideAt(72, 101)])).toEqual([15]);
+    expect(await lastSize([filler, wideAt(74, 101)])).toEqual([15]);
+    expect(await lastSize([filler, wideAt(75, 101)])).toEqual([17]);
+  });
+
+  it('R-136 gives an empty chart line the size of the others, so a smaller song really is smaller', async () => {
+    const wide = song({ chart_source: `G\n\n${'x'.repeat(100)}` });
+    const size = chartHalfPoints(['x'.repeat(100)]);
+    const rows = (await paragraphs([wide])).filter(p => p.style === 'CCMChart');
+    expect(rows[1].text).toBe('');
+    expect(rows.map(p => p.markSize)).toEqual([size, size, size]);
+    // A song kept at 10 point leaves the mark to the style, so restyling still works.
+    const normal = (await paragraphs([song({ chart_source: 'G\n\nhello' })])).filter(p => p.style === 'CCMChart');
+    expect(normal.map(p => p.markSize)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('R-136 allows for a setlist title above the first song of a setlist', async () => {
+    const page = n => {
+      const lines = Array.from({ length: n }, (_, i) => `lyric ${i + 1}`).join('\n');
+      const lantern = song({ chart_written_key: 'G', chart_content: parseChartBody(lines) });
+      return { song: lantern, transposed_key: null, capo_fret: null, notes: null };
+    };
+    const sizeOf = async setlists => {
+      const rows = read(await buildSetlistDocx(setlists)).filter(p => p.style === 'CCMChart');
+      return [...new Set(rows.flatMap(p => p.sizes))];
+    };
+    // The first setlist of the file holds 55 lines under its title, the others 57.
+    expect(await sizeOf([{ name: 'A', entries: [page(55)] }])).toEqual([]);
+    expect(await sizeOf([{ name: 'A', entries: [page(56)] }])).toEqual([18]);
+    expect(await sizeOf([{ name: 'A', entries: [] }, { name: 'B', entries: [page(57)] }])).toEqual([]);
+    expect(await sizeOf([{ name: 'A', entries: [] }, { name: 'B', entries: [page(58)] }])).toEqual([18]);
+    // Its second song starts a page of its own and holds 60 lines.
+    expect(await sizeOf([{ name: 'A', entries: [page(5), page(60)] }])).toEqual([]);
+    expect(await sizeOf([{ name: 'A', entries: [page(5), page(61)] }])).toEqual([18]);
+  });
+
   it('R-136 uses a portrait page and Courier New for the chart', async () => {
     const docx = await buildExportDocx([song()]);
     const document = part(docx, 'word/document.xml');
