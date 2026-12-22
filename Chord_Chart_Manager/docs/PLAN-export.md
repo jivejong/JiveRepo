@@ -53,6 +53,10 @@ Each slice ends with its tests green, a log entry and one commit.
   characters shrinks as a whole until it fits. The side margins are a hair under
   half an inch, because 90 characters of Courier New are very slightly wider than
   7.5 inches. The widest line, 171 characters, comes out at about 5 point.
+- **Pages.** Decided by the owner on 2026-12-21 (R-136): each song starts a new
+  page, so a page holds one song at most. The break goes before every song but
+  the first (and before every setlist title but the first), so the file does
+  not end with a blank page.
 - **Time limit.** The app gives up on a request after 15 seconds. Slice 5 times
   an export of the whole library. If it comes close, I will ask before changing
   the number.
@@ -60,4 +64,4 @@ Each slice ends with its tests green, a log entry and one commit.
 ## Out of scope
 
 Loading the file back into the app, PDF or text export, offline export, and
-printing layout such as page breaks.
+printing layout other than the page break before each song.

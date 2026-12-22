@@ -117,6 +117,24 @@ describe('Word export writer', () => {
     ]);
   });
 
+  it('R-136 starts every song on a new page, but never the first one or an empty page', async () => {
+    const starts = paragraphs => paragraphs.filter(p => p.newPage).map(p => p.text.split('\t')[0]);
+    const three = ['One', 'Two', 'Three'].map(title => song({ title }));
+    expect(starts(await paragraphs(three))).toEqual(['Two – G', 'Three – G']);
+    expect((await paragraphs([three[0]])).some(p => p.newPage)).toBe(false);
+
+    const lantern = song({ chart_written_key: 'G', chart_content: parseChartBody('G\nhello') });
+    const entry = { song: lantern, transposed_key: null, capo_fret: null, notes: null };
+    const docx = await buildSetlistDocx([
+      { name: 'Friday', entries: [entry, entry] },
+      { name: 'Saturday', entries: [entry] },
+    ]);
+    expect(read(docx).filter(p => p.newPage).map(p => [p.style, p.text.split('\t')[0]])).toEqual([
+      ['Heading2', 'Paper Lantern – G'],
+      ['Heading1', 'Saturday'],
+    ]);
+  });
+
   it('R-136 uses a portrait page and Courier New for the chart', async () => {
     const docx = await buildExportDocx([song()]);
     const document = part(docx, 'word/document.xml');

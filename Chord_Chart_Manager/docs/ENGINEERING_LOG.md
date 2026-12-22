@@ -1638,3 +1638,15 @@ Basis: ACTUAL
 Evidence: Container healthy; /healthz answered ok. An empty export request was refused with 400, so the route is live and no song was read by it (the refusal in the app log is that request). The served bundle holds the export screen texts. The server loaded the shared client modules inside the image on a made-up empty chart. Before and after: 2074 songs, 46 genres, 40 vibes, 0 setlists, 5 migrations. Not yet checked: an export of the library, and the tablet.
 Traces: L-133, L-135
 Status: open (acceptance export not run)
+
+## L-137 Every song starts on a new page
+
+Date: 2026-12-21
+Stage: build
+Type: DECISION
+What: After looking at an export in Word, the owner asked for a page break after each song. Page breaks had been out of scope in the plan. SPEC 1.24 (R-136), README and the plan follow. The writer sets "page break before" on each song heading except the first of the file, so the file has no blank page at the end and a song longer than a page still runs on. In a setlist export each setlist title after the first also starts a page, and the first song of a setlist stays under its name.
+Why: One song to a page makes the file easier to print and to send song by song.
+Basis: ACTUAL
+Evidence: The owner's request. New unit test in test/unit/exportDocx.test.js; it fails when the song break is switched off (expected the second and third song to start pages, got none) and passes with it. The test reader (test/docxRead.cjs) now reports newPage. npm run test:t11 passed: 166 unit, the API tests and 56 browser tests; ccm_test dropped; live counts 2074 songs / 46 genres / 40 vibes / 0 setlists. The running app has the old writer until the app container restarts (the server folder is mounted, so no rebuild is needed).
+Traces: R-136, L-128, L-136
+Status: open (restart, then a look in Word)

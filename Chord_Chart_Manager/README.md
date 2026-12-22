@@ -342,7 +342,9 @@ key, the block shows the capo and the entry's note, and the saved key is left
 out.
 
 The page is portrait, with chart text at 10 point. A song with a line longer
-than 90 characters is printed smaller, all of it, so that no line wraps.
+than 90 characters is printed smaller, all of it, so that no line wraps. Every
+song starts on a new page; a setlist export also starts each setlist on a new
+page, with its first song under its name.
 
 Export needs a connection. The download button is off while the device is offline
 or the server cannot be reached. Edits still waiting to sync are not in the file,

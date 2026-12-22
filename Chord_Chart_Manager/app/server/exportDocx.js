@@ -38,11 +38,13 @@ function chartHalfPoints(lines) {
 }
 
 // Title – Key (Alt)<tab>Artist<tab>OriginalKey, as in the source documents.
-function headingParagraph(song) {
+// Every song starts a page (R-136), except the first of the file.
+function headingParagraph(song, newPage) {
   const key = [song.performance_key, song.alt_key && `(${song.alt_key})`].filter(Boolean).join(" ");
   const title = [song.title, key].filter(Boolean).map(oneLine).join(" – ");
   return new Paragraph({
     heading: HeadingLevel.HEADING_2,
+    pageBreakBefore: newPage,
     children: [new TextRun({
       children: [title, new Tab(), oneLine(song.artist), new Tab(), oneLine(song.original_key)],
     })],
@@ -72,14 +74,14 @@ function detailLines(song) {
   ].filter(Boolean).map(oneLine);
 }
 
-function songParagraphs(song) {
+function songParagraphs(song, newPage) {
   const lines = chartLines(song.chart_source);
   const halfPoints = chartHalfPoints(lines);
   // Only a shrunk song sets a size on its text, so restyling "CCM Chart" in Word
   // still changes every other song at once.
   const size = halfPoints === NORMAL_HALF_POINTS ? undefined : halfPoints;
   return [
-    headingParagraph(song),
+    headingParagraph(song, newPage),
     // The empty line keeps the chart apart from the heading and the details.
     ...[...detailLines(song), ""].map((text) => new Paragraph({ style: "CCMDetails", text })),
     ...lines.map((text) => new Paragraph({ style: "CCMChart", children: [new TextRun({ text, size })] })),
@@ -123,7 +125,7 @@ function pack(children) {
 }
 
 async function buildExportDocx(songs) {
-  return pack(songs.flatMap(songParagraphs));
+  return pack(songs.flatMap((song, at) => songParagraphs(song, at > 0)));
 }
 
 // A setlist page shows the song as played: the entry's key and capo, its note,
@@ -140,9 +142,12 @@ async function pageAsPlayed({ song, ...entry }) {
  * entries in play order. */
 async function buildSetlistDocx(setlists) {
   const children = [];
-  for (const { name, entries } of setlists) {
-    children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, text: oneLine(name) }));
-    for (const entry of entries) children.push(...songParagraphs(await pageAsPlayed(entry)));
+  for (const [at, { name, entries }] of setlists.entries()) {
+    // A setlist starts a page as a song does; its first song stays under its name.
+    children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: at > 0, text: oneLine(name) }));
+    for (const [place, entry] of entries.entries()) {
+      children.push(...songParagraphs(await pageAsPlayed(entry), place > 0));
+    }
   }
   return pack(children);
 }
