@@ -43,7 +43,7 @@ Each slice ends with its tests green, a log entry and one commit.
 | 2 | Done (log L-131). Setlist pages: chart lines from the structure, in the played key | Unit tests compare transposed lines with what the chart screen shows | Nothing |
 | 3 | Done (log L-132). The route: `POST /api/export/docx` with the selection and filter | API tests on `ccm_test`; `GET /api/export` unchanged | Nothing |
 | 4 | Done (log L-133). The Export screen under Settings | Browser tests, including offline, unsynced edits and a setlist page compared with the chart screen | Nothing |
-| 5 | Acceptance: an export of the whole library. README loses "not built yet" | Every song is in the file with its chart; you have looked through it in Word | The app rebuild; reading the live library |
+| 5 | Done (log L-146). Acceptance: an export of the whole library. README loses "not built yet" | Every song is in the file with its chart; you have looked through it in Word | The app rebuild; reading the live library |
 
 ## Watch for
 

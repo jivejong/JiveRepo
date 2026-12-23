@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.27" project="Chord_Chart_Manager">
+<requirements_spec source="reconciled_truth" version="1.28" project="Chord_Chart_Manager">
   <goal>
     <idea>Manage the owner's chord charts for gigs, with fast access to a large repertoire.</idea>
     <problem>The owner, a performing musician, needs a large repertoire of chord charts managed in one place and reachable quickly on a gig, from the browser and the mobile (Android tablet) PWA, including with no network.</problem>
@@ -1347,7 +1347,7 @@
     <decision id="DEC-21" bucket="NEW_FEATURE" choice="Owner answers of 2026-12-20 on the export" refs="R-135, R-136, R-137, DC-02">Word only, one file; to edit and send. Select one kind with several values, filter by one other kind with several values, any value on a side matches, or take the entire library. Written key, except that a setlist export shows each song as played. Details block under each heading. Online only. Loading the file back into the app was at first included and was removed by the owner the same day.</decision>
   </decisions>
   <execution_directives>
-    <to_build><ref id="R-091"/><ref id="R-107"/><ref id="R-118"/><ref id="R-119"/><ref id="R-124"/><ref id="R-125"/><ref id="R-135"/><ref id="R-136"/><ref id="R-137"/></to_build>
+    <to_build><ref id="R-091"/><ref id="R-107"/><ref id="R-118"/><ref id="R-119"/><ref id="R-124"/><ref id="R-125"/></to_build>
     <to_delete>
       <item ref="app/public/manifest.json" evidence="No reference in index.html, vite.config.js, src or test; VitePWA generates the served manifest">Unused static manifest</item>
       <item ref="app/src/views/SettingsView.jsx:172-185" evidence="Serves only the unused VITE_API_URL override; contradicts README.md:752-768">Settings Server panel advising a LAN-IP VITE_API_URL</item>
@@ -1387,6 +1387,7 @@
     <entry date="2026-12-21" version="1.25">Owner request: make the chords bold in the Word file. R-136 amended: the chords of a chord row and inline {C} markers are bold, lyrics and labels are not. Requirement counts unchanged.</entry>
     <entry date="2026-12-21" version="1.26">Owner request: an anti-orphan rule for the Word file. A song that would run 1 to 3 lines onto a second page is set one point smaller so it fits on one page. The owner chose that only a song one page plus 1 to 3 lines long is changed, and that the change is one point. R-136 amended; an empty chart line now takes the size of its song. Requirement counts unchanged.</entry>
     <entry date="2026-12-22" version="1.27">Owner decision: the anti-orphan rule of 1.26 reaches 7 lines instead of 3. Only the body of the song is reduced, by one font size (one point); the heading and the details stay. Added while building: a song is left alone when one point smaller would still not fit it on the page. R-136 amended. Requirement counts unchanged.</entry>
+    <entry date="2026-12-22" version="1.28">The export is accepted: the owner exported the whole library and looked through the file in Word, and found it fine. R-135, R-136 and R-137 leave to_build. Before that look the owner corrected two charts in the editor (Foggy Dew and Schnitzelbank Song, each with a chord row joined to its lyric line), which had been set at 5 and 5.5 point by the wide-line rule; no requirement changed. Requirement counts unchanged.</entry>
   </change_log>
   <gate_report stage="reconciler" date="2026-12-14">
     <check n="1" result="pass">DEC-1 to DEC-13 and DEC-19 answered; DEC-14 to DEC-18 record prior decisions and resolved discrepancies; no open questions remain.</check>

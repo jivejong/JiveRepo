@@ -1649,7 +1649,7 @@ Why: One song to a page makes the file easier to print and to send song by song.
 Basis: ACTUAL
 Evidence: The owner's request. New unit test in test/unit/exportDocx.test.js; it fails when the song break is switched off (expected the second and third song to start pages, got none) and passes with it. The test reader (test/docxRead.cjs) now reports newPage. npm run test:t11 passed: 166 unit, the API tests and 56 browser tests; ccm_test dropped; live counts 2074 songs / 46 genres / 40 vibes / 0 setlists. The running app has the old writer until the app container restarts (the server folder is mounted, so no rebuild is needed).
 Traces: R-136, L-128, L-136
-Status: open (restarted in L-138; a look in Word)
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
 
 ## L-138 Slice 5: the whole library exported
 
@@ -1661,7 +1661,7 @@ Why: Slice 5 of docs/PLAN-export.md: every song in the file with its chart, and 
 Basis: ACTUAL
 Evidence: POST /api/export/docx {kind: all} answered 200 in 2.1 seconds with a 1,352,536 byte file, against the 15 second limit. The file holds 2074 song headings (2074 songs in the database, every title matched), 2073 page breaks before headings, none before the first song and none anywhere else. It holds 91,686 non-blank chart lines, the same as the database; no song is without chart lines. 50 songs are printed smaller, down to 5 point. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: how the file looks in Word, its page count, the tablet, a setlist export of real setlists (there are none).
 Traces: R-135, R-136, R-137, L-136, L-137
-Status: open (the owner looks through the file in Word)
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
 
 ## L-139 Chords are bold in the Word file
 
@@ -1673,7 +1673,7 @@ Why: Chords stand out from the lyrics on paper.
 Basis: ACTUAL
 Evidence: New unit tests in test/unit/exportDocx.test.js (bold chord rows, markers, a lone chord, no bold for lyrics such as "Am I the one" and "Baby Baby", a setlist page, the same size in a shrunk song); the first fails when chordSpans returns nothing. Read-only probe of all 2074 charts (108,592 lines): the importer's rule bolds 24,923 chord rows (753 of them hold words as well, such as "Intro: G C D" or "(harp solo)", and only their chords are bold); it left out single-space rows such as "C G7 C", so the all-chords rule was added, which bolds 6,789 more lines (357 distinct, mostly a lone chord over a lyric). Not bolded and probably chords: a few rows such as "( G C G C )", "D C G Intro" and "(C#  D)   F". No lyric line was found bolded in the samples read; the probe is not a full read of the file.
 Traces: R-136, L-137, L-138
-Status: open (restarted and exported in L-140; the owner looks in Word)
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
 
 ## L-140 Whole library exported again, with bold chords
 
@@ -1685,7 +1685,7 @@ Why: The owner looks through the file in Word to close slice 5.
 Basis: ACTUAL
 Evidence: npm run test:t11 passed first: 168 unit, the API tests and 56 browser tests. The export answered 200 in 3.6 seconds with a 1,515,050 byte file (15 second limit). It holds 2074 song headings, 2073 page breaks before headings, 91,686 non-blank chart lines (as in the database, L-138), and 99,418 bold runs, all in chart paragraphs; no heading, detail line or other paragraph has a bold run. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: how it looks in Word.
 Traces: R-135, R-136, L-138, L-139
-Status: open (the owner looks through the file in Word)
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
 
 ## L-141 Anti-orphan rule: a song 1 to 3 lines over one page is set one point smaller
 
@@ -1697,7 +1697,7 @@ Why: A last page of one to three lines is a waste of paper and hard to read on a
 Basis: ACTUAL
 Evidence: Measured in Word on this computer (a hidden copy of Word started and closed by the session, and the files read-only): the model of where a page breaks agreed with Word's line count for all 42 combinations of chart size 3 to 9.5 point and 0, 2 or 4 detail lines, and for 60 lines at 10 point with no details block, 59 as the first song of a file and 57 / 55 under a setlist title. The first measurements found three corrections: Word leaves out the heading's space before at the top of a page except on the file's first page; Word uses the larger of the title's space after and the heading's space before; the empty-line height above. Whole library built with the rule and counted by Word: 2464 pages against 2711 with the rule off. 247 songs were set one point smaller, each now on one page; Word and the model agree on whether each of the 2074 songs fits one page; no two-page song has 1 to 3 lines on its second page. One song of 3 pages still ends with 1 to 3 lines on its last page; by the owner's choice it is left alone. New unit tests in test/unit/exportDocx.test.js; each of four changes to the writer (rule off, empty-line mark, setlist title, first song of the file) makes one fail. The unit file twice reported "no tests" with "Cannot read properties of undefined (reading 'config')" for several runs in a row, then passed on every rerun, as in L-132; the cause is still unknown. npm run test:t11 passed: 173 unit, the API tests and 56 browser tests; ccm_test dropped; live counts 2074 songs / 86 tags / 0 setlists. The running app has the old writer until its container restarts.
 Traces: R-136, L-137, L-139, L-140
-Status: open (restarted and exported in L-142; the owner looks in Word)
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
 
 ## L-142 Whole library exported with the anti-orphan rule
 
@@ -1709,7 +1709,7 @@ Why: The owner looks through the file in Word to close slice 5.
 Basis: ACTUAL
 Evidence: npm run test:t11 passed first (173 unit, the API tests, 56 browser). The export answered 200 in 4.1 seconds with a 1,571,063 byte file (15 second limit). It holds 2074 song headings, 2073 page breaks and 91,686 non-blank chart lines (as in the database). Word, started hidden and closed by the session, counted 2464 pages for this file: 1699 songs on one page, 364 on two, 9 on three, 1 on four, 1 on six. 247 songs are one point smaller; Word and the page model agree on whether each song fits one page; no two-page song has 1 to 3 lines on its second page; one song of three pages still does, by the owner's choice. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: the file by eye in Word, the tablet.
 Traces: R-135, R-136, L-138, L-140, L-141
-Status: open (the owner looks through the file in Word)
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
 
 ## L-143 Anti-orphan rule widened from 3 lines to 7
 
@@ -1721,7 +1721,7 @@ Why: The owner found a last page of up to seven lines still not worth a page.
 Basis: ACTUAL
 Evidence: Unit tests updated (limit 7, and the guard: with four detail lines a song of 63 lines is shrunk and one of 64 is not); setting the limit back to 3 fails four tests, and removing the guard fails the guard test. Whole library built and counted by Word (a hidden Word started and closed by the session): 2296 pages, against 2464 at 3 lines and 2711 with no rule. 415 songs are one point smaller, each now on one page; Word and the page model agree on whether each of the 2074 songs fits one page; no two-page song has 1 to 7 lines on its second page, and the guard held back no song of the library. Five songs of three or more pages still end with 1 to 7 lines on the last page, by the owner's choice of scope. npm run test:t11 did NOT pass: 174 unit and 21 API tests passed, and 55 of 56 browser tests; ccm_test dropped; live counts unchanged. The one failure is tag-editing.spec.js R-018 "offline export ordering", in its fixture cleanup (HTTP 409 deleting its own song). The trace shows the cause: after the test sets the browser online, the app's sync sends its queued edit (PUT) about 3 ms after the cleanup has read the song and 6 ms before the cleanup deletes it, so the delete's version is stale. That test does not use the Word export. It failed on 5 reruns on its own and once more with the last committed exportDocx.js put back (and restored byte for byte afterwards), so this change is not the cause; it passed in every full run earlier (the last about 25 minutes before), and what changed in the timing is unknown. Not fixed. The running app has the old writer until its container restarts.
 Traces: R-136, L-141, L-142
-Status: open (the failing test is fixed in L-144; restarted in L-144; the owner's look in Word)
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
 
 ## L-144 Fixed: the R-018 browser test no longer races the app's sync
 
@@ -1733,4 +1733,28 @@ Why: The app sends its queued edit as soon as it is online. The cleanup read the
 Basis: ACTUAL
 Evidence: Before the change the test failed on 6 of 6 runs (5 alone, 1 in the full run) and failed once more with the last committed exportDocx.js; after it, 5 of 5 runs alone passed (about 5 s each) and npm run test:t11 passed: 174 unit, 21 API and 56 browser tests; ccm_test dropped; live counts 2074 songs / 86 tags / 0 setlists. Why the timing changed between 23:55 and 00:25 is still unknown; the fix removes the dependence on it for this test. The same pattern (going online as the last step, then cleanup) may exist in other tests of that file; they have passed so far and were not changed.
 Traces: R-018, L-143
+Status: closed
+
+## L-145 Whole library exported with the 7-line rule
+
+Date: 2026-12-22
+Stage: build
+Type: CHANGE
+What: With the owner's yes, had the running app (restarted with the 7-line rule in L-144) write one export of the entire library. The file is in the session scratch folder, outside the repository.
+Why: The owner looks through the file in Word to close slice 5.
+Basis: ACTUAL
+Evidence: The export answered 200 in 3.8 seconds with a 1,602,006 byte file (15 second limit). It holds 2074 song headings, 2073 page breaks, 91,686 non-blank chart lines (as in the database) and 99,418 bold runs, all in chart paragraphs. Word, started hidden and closed by the session, counted 2296 pages for this file: 1867 songs on one page, 196 on two, 9 on three, 1 on four, 1 on six. 415 songs are one point smaller; Word and the page model agree on whether each of the 2074 songs fits one page; no two-page song has 1 to 7 lines on its second page; five songs of three or more pages still do, outside the owner's scope. Live counts after: 2074 songs / 46 genres / 40 vibes / 0 setlists. Not checked: the file by eye in Word, the tablet.
+Traces: R-135, R-136, L-142, L-143, L-144
+Status: closed (the owner looked through the whole-library export in Word and found it fine, L-146)
+
+## L-146 Slice 5 accepted: the whole-library export read well in Word
+
+Date: 2026-12-22
+Stage: build
+Type: CHANGE
+What: The owner exported the whole library, looked through the file in Word, and said it looks fine. Slice 5 of docs/PLAN-export.md is closed: README.md loses "not accepted yet" and its paragraph about being built on made-up songs only, the plan row is marked done, SPEC 1.28 takes R-135, R-136 and R-137 out of to_build, and the open statuses of L-137 to L-145 are closed. Before the look, the owner also corrected in the editor the two charts that the wide-line rule had set at 5 and 5.5 point (Foggy Dew, line 17 of 55, 171 characters; Schnitzelbank Song, line 67, 155 characters): each had a chord row or a verse run together on one line. The songs set at 8 to 9.5 point were looked at and are fine.
+Why: The plan names the owner's look through the file in Word as the end of the slice.
+Basis: ACTUAL
+Evidence: After the edits the live library (read-only, GET /api/export) has natural chart sizes 8 pt: 6 songs, 8.5 pt: 5, 9 pt: 11, 9.5 pt: 26, 10 pt: 2026, none smaller. The owner's look was at a file exported by the owner, not the file of L-145; the session did not make or open it. Not checked: the tablets picking up the new client build; a setlist export of real setlists (none exist); other machines and fonts in Word. The code and the data were not changed by this entry.
+Traces: R-135, R-136, R-137, L-137, L-145
 Status: closed

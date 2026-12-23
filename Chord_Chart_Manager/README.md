@@ -316,11 +316,7 @@ saved on the device and sent at the next sync.
 - **Sync status.** Connectivity, last-synced time, pending changes, conflicts,
   and library totals, plus **Sync now**.
 
-### Export to Word (not accepted yet)
-
-The export (SPEC R-135 to R-137) is built and tested on made-up songs. It has not
-been tried on the whole library, and the running app gets the screen at its next
-rebuild.
+### Export to Word
 
 **Settings → Export to Word** downloads one Word file, to edit or send to
 someone. You choose:
