@@ -30,14 +30,19 @@ class FakeModel:
         self.calls = 0
         self.judged_rows = []
         self.repair_requests = []
+        self.generate_fields = []
+        self.judge_fields = []
+        self.repair_fields = []
 
     def generate(self, description, fields, n):
         self.count_call()
         self.requested_counts.append(n)
+        self.generate_fields.append(fields)
         return self.batches.pop(0) if self.batches else self.rows
 
     def judge(self, description, fields, rows):
         self.count_call()
+        self.judge_fields.append(fields)
         start = len(self.judged_rows)
         self.judged_rows += rows
         scripted = self.verdicts[start : start + len(rows)]
@@ -45,6 +50,7 @@ class FakeModel:
 
     def repair(self, description, fields, row, failed_checks):
         self.count_call()
+        self.repair_fields.append(fields)
         self.repair_requests.append((row, failed_checks))
         return self.repairs.pop(0) if self.repairs else {}
 

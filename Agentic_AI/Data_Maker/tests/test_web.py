@@ -9,12 +9,18 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from data_maker.core import SCHEMA_TYPES
 from data_maker.web import create_server, run_form
 from tests.fake_model import FakeModel
-from tests.test_cli import GOOD, GOOD_LINE, HEADER, REPORT, SCHEMA
+from tests.test_cli import GOOD, GOOD_LINE, HEADER, REPORT
 
 IMAGE_FOLDER = Path(__file__).parent.parent / "images"
-FORM_INPUT = {"description": "adult residents of Ohio", "schema": SCHEMA, "rows": "10"}
+FORM_INPUT = {
+    "description": ["adult residents of Ohio"],
+    "col_name": ["name", "age", "score", "registered", "birth_date"],
+    "col_type": ["string", "integer", "decimal", "boolean", "date"],
+    "rows": ["10"],
+}
 
 
 def watch_steps(rows="10", **model_script):
@@ -31,7 +37,7 @@ def watch_steps(rows="10", **model_script):
         count_call()
 
     model.count_call = note_the_page_then_count_the_call
-    run_form(FORM_INPUT | {"rows": rows}, model, shown.append)
+    run_form(FORM_INPUT | {"rows": [rows]}, model, shown.append)
     return shown, at_each_request
 
 
@@ -46,7 +52,7 @@ class WebTest(unittest.TestCase):
         self.host, self.port = self.server.server_address
 
     def fetch(self, path, form=None):
-        body = None if form is None else urlencode(form).encode()
+        body = None if form is None else urlencode(form, doseq=True).encode()
         # The server logs each request to stderr.
         with contextlib.redirect_stderr(io.StringIO()):
             with urlopen(f"http://{self.host}:{self.port}{path}", body) as response:
@@ -57,7 +63,11 @@ class WebTest(unittest.TestCase):
         return headers, body.decode("utf-8")
 
     def submit(self, **changed_fields):
-        return self.request("/run", FORM_INPUT | changed_fields)[1]
+        overrides = {
+            key: value if isinstance(value, list) else [str(value)]
+            for key, value in changed_fields.items()
+        }
+        return self.request("/run", FORM_INPUT | overrides)[1]
 
     def test_r019_r021_valid_form_runs_and_shows_the_report(self):
         self.start_server()
@@ -152,7 +162,7 @@ class WebTest(unittest.TestCase):
 
         self.model.count_call = count_the_call_once_the_browser_has_closed
         # Several parts of the page are still unwritten when the browser closes.
-        body = urlencode(FORM_INPUT | {"rows": "500"}).encode()
+        body = urlencode(FORM_INPUT | {"rows": ["500"]}, doseq=True).encode()
         head = f"POST /run HTTP/1.0\r\nContent-Length: {len(body)}\r\n\r\n".encode()
         with contextlib.redirect_stderr(io.StringIO()):
             address = (self.host, self.port)
@@ -165,3 +175,56 @@ class WebTest(unittest.TestCase):
                 time.sleep(0.01)
         text = self.request("/download")[1]
         self.assertEqual(text.splitlines(), [HEADER] + [GOOD_LINE] * 10)
+
+    def test_r035_column_builder_renders_inputs_dropdown_and_add_button(self):
+        self.start_server()
+        page = self.request("/")[1]
+        self.assertIn('name="col_name"', page)
+        self.assertIn('name="col_type"', page)
+        self.assertIn("addColumn()", page)
+        self.assertIn("removeColumn(this)", page)
+        for field_type in SCHEMA_TYPES:
+            self.assertIn(f'<option value="{field_type}"', page)
+
+    def test_r019_r035_blank_columns_are_rejected_without_model_call(self):
+        self.start_server()
+        page = self.submit(col_name=[""], col_type=["string"])
+        self.assertIn("schema has no fields", page)
+        self.assertEqual(self.model.calls, 0)
+
+    def test_r034_r035_web_run_with_primary_key_and_datetime_over_50_rows(self):
+        row = {"name": "Ada Quill", "created_at": "2026-05-01T14:30:00"}
+        self.model = FakeModel([row] * 50)
+        self.server = create_server(self.model, 0)
+        threading.Thread(target=self.server.serve_forever).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.host, self.port = self.server.server_address
+        self.submit(
+            col_name=["id", "name", "created_at"],
+            col_type=["primary_key", "string", "datetime"],
+            rows=120,
+        )
+        lines = self.request("/download")[1].splitlines()
+        self.assertEqual(lines[0], "id,name,created_at")
+        self.assertEqual(len(lines), 121)
+        self.assertEqual(lines[1], "1,Ada Quill,2026-05-01T14:30:00")
+        self.assertEqual(lines[51], "51,Ada Quill,2026-05-01T14:30:00")
+        self.assertEqual(lines[120], "120,Ada Quill,2026-05-01T14:30:00")
+
+    def test_r035_invalid_submission_preserves_and_escapes_form_values(self):
+        self.start_server()
+        page = self.submit(
+            description='Ohio "test" <residents>',
+            col_name=["user_id", 'col"1'],
+            col_type=["primary_key", "datetime"],
+            rows="9",
+        )
+        self.assertIn("allowed range: 10 to 100000", page)
+        self.assertIn("Ohio &quot;test&quot; &lt;residents&gt;", page)
+        self.assertIn('value="user_id"', page)
+        self.assertIn('value="col&quot;1"', page)
+        self.assertIn('<option value="primary_key" selected>', page)
+        self.assertIn('<option value="datetime" selected>', page)
+        self.assertIn('name="rows" value="9"', page)
+        self.assertEqual(self.model.calls, 0)

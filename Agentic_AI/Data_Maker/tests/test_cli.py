@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from data_maker.cli import main
+from data_maker.model import Field
 from tests.fake_model import FakeModel
 
 SCHEMA = "name:string, age:integer, score:decimal, registered:boolean, birth_date:date"
@@ -106,6 +107,10 @@ class CliTest(unittest.TestCase):
             ("'age'", {"schema": "age:integer, age:string"}),
             ("'age'", {"schema": "age:number"}),
             ("'age'", {"schema": "age:Integer"}),
+            ("'ts'", {"schema": "ts:DateTime"}),
+            ("'id'", {"schema": "id:Primary_Key, name:string"}),
+            ("'id2'", {"schema": "id:primary_key, id2:primary_key, name:string"}),
+            ("'id'", {"schema": "id:primary_key"}),
             ("'age'", {"schema": "age"}),
             ("':integer'", {"schema": ":integer"}),
             ("no fields", {"schema": " , "}),
@@ -151,6 +156,92 @@ class CliTest(unittest.TestCase):
         ]
         lines = self.run_cli([GOOD, *bad_rows, other_good])
         self.assertEqual(lines[1:], [GOOD_LINE, ",-7,10,false,1984-02-29"])
+
+    def test_r005_datetime_validation(self):
+        schema = "name:string, created_at:datetime"
+        valid = [
+            {"name": "A", "created_at": "2024-02-29T23:59:59"},
+            {"name": "B", "created_at": "2026-12-31T00:00:00"},
+        ]
+        invalid = [
+            {"name": "C", "created_at": "2026-02-29T12:00:00"},
+            {"name": "D", "created_at": "2026-01-01 12:00:00"},
+            {"name": "E", "created_at": "2026-01-01"},
+            {"name": "F", "created_at": "2026-01-01T24:00:00"},
+        ]
+        lines = self.run_cli([*valid, *invalid], schema=schema)
+        self.assertEqual(
+            lines,
+            [
+                "name,created_at",
+                "A,2024-02-29T23:59:59",
+                "B,2026-12-31T00:00:00",
+            ],
+        )
+
+    def test_r034_primary_key_is_contiguous_across_batches_and_omitted_from_model(self):
+        schema = "id:primary_key, name:string, age:integer"
+        row = {"name": "Ada Quill", "age": "42"}
+        lines = self.run_cli([row] * 50, schema=schema, rows=120)
+        self.assertEqual(lines[0], "id,name,age")
+        ids = [line.split(",")[0] for line in lines[1:]]
+        self.assertEqual(ids, [str(number) for number in range(1, 121)])
+        expected_fields = [Field("name", "string"), Field("age", "integer")]
+        self.assertTrue(self.model.generate_fields)
+        self.assertTrue(self.model.judge_fields)
+        self.assertTrue(all(f == expected_fields for f in self.model.generate_fields))
+        self.assertTrue(all(f == expected_fields for f in self.model.judge_fields))
+
+    def test_r034_primary_key_stays_contiguous_across_drops_repairs_and_position(self):
+        schema = "name:string, age:integer, row_id:primary_key"
+        rows = [
+            {"name": "One", "age": "20"},
+            {"name": "BadSchema", "age": "nope"},
+            {"name": "Repaired", "age": "-5"},
+            {"name": "Dropped", "age": "999"},
+            {"name": "Last", "age": "30"},
+        ]
+        lines = self.run_cli(
+            rows,
+            schema=schema,
+            verdicts=[[], ["a"], ["a"], []],
+            repairs=[{"name": "Repaired", "age": "25"}, {}],
+        )
+        self.assertEqual(
+            lines,
+            [
+                "name,age,row_id",
+                "One,20,1",
+                "Last,30,2",
+                "Repaired,25,3",
+            ],
+        )
+        expected_fields = [Field("name", "string"), Field("age", "integer")]
+        self.assertEqual(self.model.repair_fields, [expected_fields, expected_fields])
+
+    def test_r034_primary_key_across_quota_stop_and_r024_regeneration(self):
+        schema = "id:primary_key, name:string"
+        old = {"name": "old"}
+        new = {"name": "new"}
+        # Batch 1 (50 rows) generated & judged cleanly (calls 1, 2).
+        # Batch 2 (50 rows): call 3 generates, call 4 fails to judge,
+        # call 5 regenerates, call 6 judges.
+        # Batch 3 (20 rows): call 7 generates, call 8 hits quota refusal.
+        with self.assertRaises(SystemExit) as stop:
+            self.run_cli(
+                schema=schema,
+                batches=[[old] * 50, [old] * 50, [new] * 50, [new] * 20],
+                failed_calls={4},
+                refused_call=8,
+                rows=120,
+            )
+        self.assertEqual(stop.exception.code, 1)
+        lines = self.out.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[0], "id,name")
+        ids = [line.split(",")[0] for line in lines[1:]]
+        self.assertEqual(ids, [str(number) for number in range(1, 121)])
+        names = [line.split(",")[1] for line in lines[1:]]
+        self.assertEqual(names, ["old"] * 50 + ["new"] * 70)
 
     def test_r006_r010_quota_stop_keeps_validated_rows_and_prints_the_summary(self):
         # A rejected row adds a repair request right after its judge request, so call

@@ -12,7 +12,7 @@ MODEL_CODE = "gemini-3.1-flash-lite"
 VALUE_FORMAT = (
     "Write every value as a string: integers as digits, decimals as plain "
     "numbers without thousands separators, booleans as true or false, "
-    "and dates as YYYY-MM-DD."
+    "dates as YYYY-MM-DD, and datetimes as YYYY-MM-DDTHH:MM:SS."
 )
 CHECKS = {
     "a": "a (ranges): each value is within the range or distribution the domain "
@@ -38,7 +38,15 @@ SUGGESTED_FIELD_SCHEMA = {
         "name": {"type": "STRING"},
         "type": {
             "type": "STRING",
-            "enum": ["string", "integer", "decimal", "boolean", "date"],
+            "enum": [
+                "string",
+                "integer",
+                "decimal",
+                "boolean",
+                "date",
+                "datetime",
+                "primary_key",
+            ],
         },
     },
     "required": ["name", "type"],
@@ -208,7 +216,7 @@ class GeminiService:
             "Suggest the fields of a single-table dataset for this domain: "
             f"{description}\n"
             "Give each field a unique name, in lowercase words joined by "
-            "underscores, and the one type that fits it."
+            "underscores, and the one type that fits it (at most one primary_key)."
         )
         suggested = self.request_json_array(prompt, SUGGESTED_FIELD_SCHEMA)
         if any(not {"name", "type"} <= field.keys() for field in suggested):

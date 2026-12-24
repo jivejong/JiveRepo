@@ -37,13 +37,15 @@ form {
   box-shadow: 10px 10px 0 var(--black);
 }
 
-label {
+label,
+legend {
   font: 400 1.6rem var(--headline);
   letter-spacing: 0.05em;
 }
 
 textarea,
-input {
+input,
+select {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -63,8 +65,33 @@ input {
 }
 
 textarea:focus,
-input:focus {
+input:focus,
+select:focus {
   outline: 4px solid var(--red);
+}
+
+.schema-builder {
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.column-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+
+.column-row input {
+  flex: 1 1 14rem;
+  max-width: none;
+}
+
+.column-row select {
+  flex: 0 1 18rem;
+  width: auto;
 }
 
 button,
@@ -94,6 +121,23 @@ a:focus-visible {
 button:active,
 a:active {
   translate: 4px 4px;
+  box-shadow: 2px 2px 0 var(--black);
+}
+
+.col-btn {
+  padding: 0.25rem 0.9rem;
+  box-shadow: 4px 4px 0 var(--black);
+  font-size: 1.25rem;
+  transform: none;
+}
+
+.col-btn:hover,
+.col-btn:focus-visible {
+  box-shadow: 4px 4px 0 var(--red);
+}
+
+.col-btn:active {
+  translate: 2px 2px;
   box-shadow: 2px 2px 0 var(--black);
 }
 

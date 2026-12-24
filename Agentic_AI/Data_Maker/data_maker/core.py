@@ -1,8 +1,9 @@
 import csv
 import re
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import TextIO
 
@@ -41,26 +42,45 @@ class RunResult:
     model_failure: str | None
 
 
-def parse_schema(text: str) -> list[Field]:
+def validate_fields(entries: Iterable[tuple[str, str]]) -> list[Field]:
     fields = []
-    for entry in re.split(r"[,\n]", text):
-        if not entry.strip():
-            continue
-        name, _, field_type = entry.partition(":")
-        name, field_type = name.strip(), field_type.strip()
+    for raw_name, raw_type in entries:
+        name, field_type = raw_name.strip(), raw_type.strip()
         if not name:
-            raise ValueError(f"schema field {entry.strip()!r} has no name")
-        if field_type not in TYPE_CHECKS:
-            allowed = ", ".join(TYPE_CHECKS)
+            raise ValueError(f"schema field {f'{name}:{field_type}'!r} has no name")
+        if field_type not in SCHEMA_TYPES:
+            allowed = ", ".join(SCHEMA_TYPES)
             raise ValueError(
                 f"schema field {name!r} has type {field_type!r}; use one of {allowed}"
             )
         if any(field.name == name for field in fields):
             raise ValueError(f"schema field {name!r} is listed more than once")
+        if field_type == "primary_key" and any(
+            field.type == "primary_key" for field in fields
+        ):
+            raise ValueError(
+                f"schema field {name!r} cannot be primary_key; "
+                "at most one primary_key field is allowed"
+            )
         fields.append(Field(name, field_type))
     if not fields:
         raise ValueError("schema has no fields")
+    if all(field.type == "primary_key" for field in fields):
+        raise ValueError(
+            f"schema field {fields[0].name!r} cannot be the only field; "
+            "add at least one non-primary_key field"
+        )
     return fields
+
+
+def parse_schema(text: str) -> list[Field]:
+    entries = []
+    for entry in re.split(r"[,\n]", text):
+        if not entry.strip():
+            continue
+        name, _, field_type = entry.partition(":")
+        entries.append((name, field_type))
+    return validate_fields(entries)
 
 
 def load_schema(schema_text: str | None, schema_file: Path | None) -> list[Field]:
@@ -100,10 +120,17 @@ def check_inputs(
     schema_text: str | None,
     schema_file: Path | None,
     rows_text: str | None,
+    columns: list[tuple[str, str]] | None = None,
 ) -> Inputs | list[str]:
     errors = check_request(description, rows_text)
     try:
-        fields = load_schema(schema_text, schema_file)
+        if columns is not None:
+            if all(not name.strip() for name, _ in columns):
+                fields = validate_fields([])
+            else:
+                fields = validate_fields(columns)
+        else:
+            fields = load_schema(schema_text, schema_file)
     except ValueError as failure:
         errors.append(str(failure))
     if errors:
@@ -122,13 +149,29 @@ def is_calendar_date(value: str) -> bool:
     return True
 
 
+def is_iso_datetime(value: str) -> bool:
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", value, re.ASCII):
+        return False
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
 TYPE_CHECKS = {
     "string": lambda value: True,
     "integer": lambda value: re.fullmatch(r"-?\d+", value, re.ASCII),
     "decimal": lambda value: re.fullmatch(r"-?\d+(\.\d+)?", value, re.ASCII),
     "boolean": lambda value: value.lower() in ("true", "false"),
     "date": is_calendar_date,
+    "datetime": is_iso_datetime,
 }
+SCHEMA_TYPES = (*TYPE_CHECKS, "primary_key")
+
+
+def model_fields(fields: list[Field]) -> list[Field]:
+    return [field for field in fields if field.type != "primary_key"]
 
 
 def passes_schema(row: dict, fields: list[Field]) -> bool:
@@ -140,11 +183,18 @@ def passes_schema(row: dict, fields: list[Field]) -> bool:
     )
 
 
-def csv_values(row: dict, fields: list[Field]) -> list[str]:
-    return [
-        row[field.name].lower() if field.type == "boolean" else row[field.name]
-        for field in fields
-    ]
+def csv_values(
+    row: dict, fields: list[Field], primary_key: int | None = None
+) -> list[str]:
+    values = []
+    for field in fields:
+        if field.type == "primary_key":
+            values.append(str(primary_key))
+        elif field.type == "boolean":
+            values.append(row[field.name].lower())
+        else:
+            values.append(row[field.name])
+    return values
 
 
 def generate_valid_rows(
@@ -154,10 +204,11 @@ def generate_valid_rows(
 
     The others are added to the schema failures in totals.
     """
-    generated = model.generate(inputs.description, inputs.fields, count)
+    llm_fields = model_fields(inputs.fields)
+    generated = model.generate(inputs.description, llm_fields, count)
     # Rows past the number asked for are discarded unchecked.
     kept = generated[:count]
-    valid = [row for row in kept if passes_schema(row, inputs.fields)]
+    valid = [row for row in kept if passes_schema(row, llm_fields)]
     totals["schema"] += len(kept) - len(valid)
     return valid
 
@@ -203,7 +254,7 @@ def judge_sample(
     if not positions:
         return {}
     sampled = [rows[position] for position in positions]
-    verdicts = model.judge(inputs.description, inputs.fields, sampled)
+    verdicts = model.judge(inputs.description, model_fields(inputs.fields), sampled)
     return dict(zip(positions, verdicts))
 
 
@@ -282,7 +333,10 @@ def judge_next_part(
 
 
 def append_rows(writer, rows: list[dict], fields: list[Field], totals: Counter) -> None:
-    writer.writerows(csv_values(row, fields) for row in rows)
+    start = totals["delivered"] + 1
+    writer.writerows(
+        csv_values(row, fields, start + offset) for offset, row in enumerate(rows)
+    )
     totals["delivered"] += len(rows)
 
 
@@ -304,9 +358,10 @@ def append_repairs(
     totals: Counter,
 ) -> None:
     """Makes one repair attempt on each row and appends the repairs that can be kept."""
+    llm_fields = model_fields(inputs.fields)
     for row, failed_checks in to_repair:
-        repaired = model.repair(inputs.description, inputs.fields, row, failed_checks)
-        problem = repair_problem(row, repaired, inputs.fields)
+        repaired = model.repair(inputs.description, llm_fields, row, failed_checks)
+        problem = repair_problem(row, repaired, llm_fields)
         if problem == FAILED_SCHEMA:
             totals["schema"] += 1
         elif problem is None:

@@ -8,7 +8,14 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
-from .core import RunResult, csv_values, format_report, is_rejection, repair_problem
+from .core import (
+    RunResult,
+    csv_values,
+    format_report,
+    is_rejection,
+    model_fields,
+    repair_problem,
+)
 from .model import Field, ModelService, Usage
 
 # A character's name and the file of its image.
@@ -304,20 +311,21 @@ def stop_report(result: RunResult, narrator: NarratedModel, cause: str) -> str:
 
 def reports(result: RunResult, narrator: NarratedModel, fields: list[Field]) -> str:
     """Returns the report sections of a finished run (R-029 to R-031, R-033)."""
+    shown_fields = model_fields(fields)
     generation = report_section(
         "Generation Report", STAN_LEE, generation_remark(result)
     )
     quality = report_section(
         "Data Quality Report",
         COMIC_BOOK_GUY,
-        quality_remark(result, narrator.example, fields),
+        quality_remark(result, narrator.example, shown_fields),
         f"<pre>{format_report(result)}</pre>\n",
     )
     retcon = report_section(
         "Retcon Report",
         COMIC_BOOK_GUY,
         retcon_remark(result.rejected, narrator.retconned),
-        retcon_list(result, narrator, fields),
+        retcon_list(result, narrator, shown_fields),
     )
     total = sum(counts["total_tokens"] for counts in narrator.usage.values())
     tokens = report_section(

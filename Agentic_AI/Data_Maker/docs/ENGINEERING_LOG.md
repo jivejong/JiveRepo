@@ -867,7 +867,7 @@ Why: Without the empty-text default in run_form such a request would crash, and 
 Basis: ACTUAL
 Evidence: On 2026-11-30 a scratch copy with the default removed from data_maker/web.py passed the suite (36 tests, 3 skipped), and a blank schema raised TypeError there.
 Traces: R-019, L-066
-Status: open
+Status: accepted
 
 ## L-073 State a tier deviation for Should-item tests
 
@@ -1083,4 +1083,64 @@ Why: The user asked for an updated close-out and approved the draft.
 Basis: ACTUAL
 Evidence: docs/CLOSE-OUT.md; on 2026-12-01, with code and tests matching ac0a113, `uv run python -m unittest` ran 74 tests, OK with 4 skipped, and `uv run --env-file .env python -m unittest tests.test_live -v` ran those 4, OK. The user answered "approve", 2026-12-01.
 Traces: S-012, S-013, S-014, S-015, S-016, L-057, L-072, L-073, L-088, L-089
+Status: active
+
+## L-091 SPEC 0.10 adds primary_key, datetime, and the web column builder
+
+Date: 2026-12-23
+Stage: design
+Type: PLAN_CHANGE
+What: SPEC 0.10 updates DC-01 and DC-02 to include datetime (YYYY-MM-DDTHH:MM:SS) and primary_key (sequential integers starting at 1 across delivered rows, at most one per table, with at least one non-primary_key field), adds R-034 and R-035, and adds slices S-017 and S-018 outside the unchanged 11-hour appetite.
+Why: The user asked to fix ID fields resetting back to 1 after each 50-row batch and to replace the confusing name:type schema syntax in the web UI with column name inputs, type dropdowns, and an add-column button.
+Basis: ACTUAL
+Evidence: User request and design answers of 2026-12-23; SPEC.md 0.10; docs/KICKOFF/PLAN.md S-017 and S-018.
+Traces: R-002, R-005, R-019, R-027, R-034, R-035, S-017, S-018
+Status: active
+
+## L-092 Generate primary_key values locally in append_rows
+
+Date: 2026-12-23
+Stage: design
+Type: DECISION
+What: Strip primary_key fields via model_fields() before model calls, schema validation, repairs, and comic rejected-row displays; assign contiguous 1..delivered primary_key values inside append_rows() using totals["delivered"] + 1 (D-013). Add datetime validation via exact ASCII regex and datetime.fromisoformat.
+Why: Prevents duplicate, skipped, or batch-resetting IDs across 50-row batches, dropped/repaired rows, R-024 regenerations, and R-006 quota stops without depending on model arithmetic.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-013; data_maker/core.py; data_maker/model.py; data_maker/comic.py.
+Traces: D-013, R-002, R-005, R-034
+Status: active
+
+## L-093 Replace web schema textarea with a dynamic column builder
+
+Date: 2026-12-23
+Stage: design
+Type: DECISION
+What: render_form() renders repeatable column rows (col_name input, col_type select over SCHEMA_TYPES, Remove button), a template, + Add Column button, and minimal inline JS, styled in theme.css within the R-027 comic book palette (D-014). Submissions parse via parse_qs(..., keep_blank_values=True) and zip_longest, validate through check_inputs(..., columns=columns) and validate_fields(), and preserve escaped values across submissions.
+Why: Removes confusing name:type syntax while sharing field validation with the CLI and adding no dependencies.
+Basis: ACTUAL
+Evidence: docs/KICKOFF/DESIGN.md D-014; data_maker/web.py; data_maker/theme.css.
+Traces: D-014, R-019, R-027, R-035
+Status: active
+
+## L-094 S-017 adds primary_key and datetime support
+
+Date: 2026-12-23
+Stage: build
+Type: SLICE
+What: Added datetime validation and locally numbered contiguous primary_key columns across core, model, and comic modules, including schema rejection of multiple or sole primary_key fields.
+Why: Delivers R-034 so generated datasets can include a reliable primary key across any row count and batch count, and supports datetime values.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest -v` ran 84 tests in 7.956s, OK (skipped=4 live tests without GEMINI_API_KEY), covering datetime validation, multi-batch 1..120 numbering, drops/repairs, non-first column position, quota stops, R-024 regeneration, suggest_schema acceptance, VALUE_FORMAT prompt, and comic report display without primary_key.
+Traces: S-017, D-013, R-002, R-005, R-034
+Status: active
+
+## L-095 S-018 adds the web UI dynamic column builder
+
+Date: 2026-12-23
+Stage: build
+Type: SLICE
+What: Replaced the web UI schema textarea with repeatable column name/type rows, Add Column and Remove controls, preserved escaped form state on submission, and added blank-column rejection testing (accepting L-072).
+Why: Delivers R-035 so web UI users no longer need to type name:type schema syntax.
+Basis: ACTUAL
+Evidence: `uv run python -m unittest -v` ran 84 tests in 7.956s, OK (skipped=4 live tests without GEMINI_API_KEY), covering rendered controls/options, blank-column rejection with zero model calls, 120-row web download with contiguous primary_key and datetime, and preserved/escaped invalid form values.
+Traces: S-018, D-014, L-072, R-019, R-027, R-035
 Status: active

@@ -1,4 +1,4 @@
-<requirements_spec source="user_chat" version="0.9" project="synthetic-data-generator">
+<requirements_spec source="user_chat" version="0.10" project="synthetic-data-generator">
 
 <goal>
 <idea>LLM-backed generator that produces synthetic single-table datasets for development use.</idea>
@@ -351,11 +351,33 @@
 </verification>
 </requirement>
 
+<requirement id="R-034" priority="should" source="user: primary key fix, 2026-12-23" status="active">
+<title>Primary key column</title>
+<statement>The tool SHOULD support a primary_key schema type whose values are generated locally as contiguous integers starting at 1 across delivered rows, rather than by the language model.</statement>
+<verification>
+<criterion>Given a schema containing one primary_key field and N=120, when the run completes with 120 delivered rows, then the primary_key column holds 1 through 120 in order without resetting after batch boundaries.</criterion>
+<criterion>Given a schema with more than one primary_key field or only a primary_key field, when the tool is run, then it exits non-zero, prints a message naming the field, and writes no CSV.</criterion>
+<criterion>Given a run with a primary_key field where some rows are dropped or repaired, when the run completes, then the delivered rows carry contiguous 1..delivered primary_key values and no primary_key field is sent to the model service.</criterion>
+<criterion>Given a run stopped by a quota refusal or recovered under R-024, when the run ends, then the delivered rows carry contiguous 1..delivered primary_key values.</criterion>
+</verification>
+</requirement>
+
+<requirement id="R-035" priority="should" source="user: web column builder, 2026-12-23" status="active">
+<title>Web UI column builder</title>
+<statement>The web UI SHOULD accept schema columns through repeatable rows with a column name text field, a data type dropdown covering DC-01 types, and controls to add and remove columns.</statement>
+<verification>
+<criterion>Given the web UI loaded at /, then the form shows a column name input, a data type dropdown with every DC-01 type, a button to add another column, and a button to remove a column.</criterion>
+<criterion>Given a submitted web form with blank column names, then the UI rejects it under R-002 with no model calls.</criterion>
+<criterion>Given a submitted web form that fails validation, then the page preserves the entered description, column names, selected data types, and row count, escaped as text.</criterion>
+<criterion>Given a submitted web form with multiple columns including primary_key and datetime, then the downloadable CSV uses those column names in order with contiguous primary_key values.</criterion>
+</verification>
+</requirement>
+
 </requirements>
 
 <data_contracts>
-<contract id="DC-01">Schema: an ordered list of fields; each has a unique name (compared exactly, including letter case) and one type from {string, integer, decimal, boolean, date}. No ranges or distributions; those appear optionally in the domain description. Supplied as a file path or inline; the printed suggestion (R-017) uses the inline form.</contract>
-<contract id="DC-02">CSV output: header line of schema field names in schema order, then one line per row. Date as YYYY-MM-DD; boolean as true/false; decimal as a plain number with no thousands separator. Overwritten on each run to the same path.</contract>
+<contract id="DC-01">Schema: an ordered list of fields; each has a unique name (compared exactly, including letter case) and one type from {string, integer, decimal, boolean, date, datetime, primary_key}. At most one primary_key field is allowed, and at least one non-primary_key field is required. No ranges or distributions; those appear optionally in the domain description. Supplied as a file path or inline on the CLI, or via the column builder in the web UI; the printed suggestion (R-017) uses the inline form.</contract>
+<contract id="DC-02">CSV output: header line of schema field names in schema order, then one line per row. Date as YYYY-MM-DD; datetime as YYYY-MM-DDTHH:MM:SS; boolean as true/false; decimal as a plain number with no thousands separator; primary_key as sequential integers starting at 1 across delivered rows. Overwritten on each run to the same path.</contract>
 <contract id="DC-03">Run report: rows requested; rows delivered; failure counts for schema validation and realism checks (a), (b), (c), where a row failing several checks counts once under each; rows judged, rows rejected, sample rate. Plain text; file path derived from the CSV path, overwritten each run.</contract>
 </data_contracts>
 
@@ -432,6 +454,7 @@
 <entry version="0.7" date="2026-11-30" r_ids="R-023, R-032">L-058: an unreadable model response is a model-service failure (R-023); a stopped web run reports its error in a character's voice (R-032).</entry>
 <entry version="0.8" date="2026-11-30" r_ids="R-033">Added the web token usage report delivered by Mr. Burns (R-033).</entry>
 <entry version="0.9" date="2026-12-01" r_ids="R-028">Stated the web page scrolling already built.</entry>
+<entry version="0.10" date="2026-12-23" r_ids="R-002, R-005, R-019, R-034, R-035">Added datetime and locally numbered primary_key types (DC-01, DC-02, R-034), and replaced the web UI schema textarea with a dynamic column builder (R-035).</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-11-29">

@@ -2,7 +2,7 @@ import unittest
 
 from google.genai import types
 
-from data_maker.model import Field, GeminiService, ModelFailure, Usage
+from data_maker.model import Field, GeminiService, ModelFailure, Usage, VALUE_FORMAT
 from data_maker.web import run_form
 from tests.test_web import FORM_INPUT
 
@@ -73,10 +73,28 @@ class ModelReplyTest(unittest.TestCase):
             ("repair", '[{"name": "Bo"}]', {"name": "Bo"}),
             ("repair", "[]", {}),
             ("suggest_schema", '[{"name": "age", "type": "integer"}]', "age:integer"),
+            (
+                "suggest_schema",
+                '[{"name": "id", "type": "primary_key"}, '
+                '{"name": "ts", "type": "datetime"}]',
+                "id:primary_key, ts:datetime",
+            ),
         ]
         for method, reply, expected in cases:
             with self.subTest(method=method, reply=reply):
                 self.assertEqual(request(ScriptedService(reply), method), expected)
+
+    def test_r005_generate_prompt_includes_datetime_format(self):
+        captured = []
+
+        class CapturingService(ScriptedService):
+            def request_text(self, prompt, item_schema):
+                captured.append(prompt)
+                return self.reply
+
+        CapturingService("[]").generate("events", FIELDS, 1)
+        self.assertIn(VALUE_FORMAT, captured[0])
+        self.assertIn("YYYY-MM-DDTHH:MM:SS", captured[0])
 
     def test_r023_r032_a_web_run_with_an_unreadable_reply_still_reports(self):
         service = ScriptedService("not JSON")

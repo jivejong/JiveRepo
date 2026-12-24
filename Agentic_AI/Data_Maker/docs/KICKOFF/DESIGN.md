@@ -1,4 +1,4 @@
-# DESIGN: synthetic-data-generator (SPEC version: 0.9)
+# DESIGN: synthetic-data-generator (SPEC version: 0.10)
 
 ## Shape
 
@@ -129,6 +129,26 @@ Why: R-033 needs each run's own counts by step.
 Basis: ACTUAL
 Traces: R-033
 Revisit when: the command line needs the counts, or the client library stops reporting them.
+Status: active
+
+### D-013 Local contiguous primary_key generation and datetime type
+
+Decision: Add `datetime` (`YYYY-MM-DDTHH:MM:SS`, verified via ASCII regex and `datetime.fromisoformat`) to `TYPE_CHECKS`, and add `primary_key` to `SCHEMA_TYPES` (at most one per schema, requiring at least one non-`primary_key` field). Strip `primary_key` fields via `model_fields()` before calling `model.generate`, `model.judge`, `model.repair`, `passes_schema`, `repair_problem`, and comic report row displays. Assign `primary_key` values inside `append_rows()` starting at `totals["delivered"] + 1`.
+Options: pass batch start offset to the LLM prompt (model can still duplicate, skip, or reset IDs across batches and drops) | checkbox on integer columns (adds a second schema concept not representable in inline `name:type` text)
+Why: Guarantees unique contiguous 1..N primary keys across 50-row batches, dropped/repaired rows, R-024 regenerations, and R-006 quota stops without relying on model arithmetic.
+Basis: ACTUAL
+Traces: R-002, R-005, R-034 | DC-01, DC-02
+Revisit when: multi-table foreign keys (F-12) or custom starting offsets are requested.
+Status: active
+
+### D-014 Web UI dynamic column builder form
+
+Decision: Replace the static schema `<textarea>` with `render_form()` emitting repeatable `.column-row` elements (`col_name` text input, `col_type` `<select>` over `SCHEMA_TYPES`, `Remove` button), a `<template>`, `+ Add Column` button, and a small inline script with zero dependencies. Parse submissions with `urllib.parse.parse_qs(..., keep_blank_values=True)` and pair columns via `itertools.zip_longest`, passing them to `check_inputs(..., columns=columns)` which reuses `validate_fields()`. Re-render the submitted form values (HTML-escaped) before streaming `/run` output.
+Options: client-side serialization into a hidden `schema` text field (breaks when JS is unavailable and hides validation per row) | third-party frontend library (violates zero-added-dependency constraint)
+Why: Eliminates confusing `name:type` text syntax while keeping CLI and web validation unified in `core.validate_fields()` and preserving the comic book theme (R-027).
+Basis: ACTUAL
+Traces: R-019, R-027, R-035 | D-001, D-009, D-011
+Revisit when: schema suggestion or field-level options (e.g. ranges, nullability) are added to the web UI.
 Status: active
 
 ## Spikes

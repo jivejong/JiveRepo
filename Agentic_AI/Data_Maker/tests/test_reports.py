@@ -16,10 +16,11 @@ JUDGING = Usage(400, 50, 10, 460)
 REPAIRING = Usage(200, 30, 5, 235)
 
 
-def run_page(rows="10", **model_script):
+def run_page(rows="10", form_overrides=None, **model_script):
     """Runs the form against the stand-in model; returns the results and the model."""
     model = FakeModel([GOOD], **model_script)
-    page = run_form(FORM_INPUT | {"rows": rows}, model, lambda part: None)[0]
+    form = FORM_INPUT | {"rows": [rows]} | (form_overrides or {})
+    page = run_form(form, model, lambda part: None)[0]
     return page, model
 
 
@@ -210,6 +211,27 @@ class ReportTest(unittest.TestCase):
         run_form(FORM_INPUT, model, lambda part: None)
         page = run_form(FORM_INPUT, model, lambda part: None)[0]
         self.assert_token_rows(page, ("Run total", "2", "600", "80", "15", "695"))
+
+    def test_r029_r030_r034_reports_omit_primary_key_from_rejected_row_display(self):
+        form_overrides = {
+            "col_name": ["id", "name", "age"],
+            "col_type": ["primary_key", "string", "integer"],
+        }
+        bad = {"name": "Bob Reed", "age": "-5"}
+        fixed = {"name": "Bob Reed", "age": "40"}
+        page = run_page(
+            form_overrides=form_overrides,
+            batches=[[bad]],
+            verdicts=[["a"]],
+            repairs=[fixed],
+        )[0]
+        quality = section(page, "Data Quality Report")
+        self.assertIn("whose name is &quot;Bob Reed&quot;", quality)
+        self.assertNotIn("&quot;None&quot;", quality)
+        retcon = section(page, "Retcon Report")
+        self.assertIn("name: Bob Reed, age: -5", retcon)
+        self.assertIn("age: <del>-5</del> &rarr; <ins>40</ins>", retcon)
+        self.assertNotIn("id: None", retcon)
 
     def test_r033_mr_burns_states_the_total_and_makes_no_request(self):
         page, model = run_page(usages=[WRITING, JUDGING])

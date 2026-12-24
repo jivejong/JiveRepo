@@ -1,4 +1,4 @@
-# PLAN: synthetic-data-generator (SPEC version: 0.9)
+# PLAN: synthetic-data-generator (SPEC version: 0.10)
 
 | Slice | Goal | Traces | Demonstrable result | Done check | Size | Depends |
 | ----- | ---- | ------ | ------------------- | ---------- | ---- | ------- |
@@ -19,6 +19,8 @@
 | S-014 | Characters and reports on the page | R-028, R-029, R-030, R-031 | Each character stays on the page with a remark and report | Unit tests pass; manual live run in the browser passes | M | S-013 |
 | S-015 | Unreadable responses and errors in character | R-023, R-032 | A stopped run shows its reports and a character's error message | Unit tests pass; manual browser check passes | S | S-014 |
 | S-016 | Token usage report | R-033 | Mr. Burns reports the run's tokens by step | Unit and live tests pass; manual live run in the browser passes | S | S-015 |
+| S-017 | Local primary_key and datetime types | R-002, R-005, R-034 | Primary keys stay contiguous 1..N across batches; datetime validates as ISO | Unit tests pass | S | S-016 |
+| S-018 | Web UI dynamic column builder | R-019, R-027, R-035 | Form uses column name input, type dropdown, and add/remove buttons | Unit tests pass | S | S-017 |
 
 Sizes: 7 S + 2 M = 5.5 sessions = 11 hours at about 2 hours per session; appetite is 11 hours max (SPEC 0.3), so no margin.
 Must slices (SP-001 to S-004) come before should slices (S-005 to S-008).
@@ -26,6 +28,7 @@ Deviation (2026-11-30): S-009 to S-011, added for SPEC 0.4, are not in the sizes
 Deviation (2026-11-30): S-012 to S-014, added for SPEC 0.5, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
 Deviation (2026-11-30): S-015, added for SPEC 0.7, is not in the sizes above and falls outside the 11-hour appetite, which is unchanged.
 Deviation (2026-11-30): S-016, added for SPEC 0.8, is not in the sizes above and falls outside the 11-hour appetite, which is unchanged.
+Deviation (2026-12-23): S-017 and S-018, added for SPEC 0.10, are not in the sizes above and fall outside the 11-hour appetite, which is unchanged.
 
 Notes:
 - Every done check also requires the full suite to pass: `uv run python -m unittest` exits 0.
@@ -250,6 +253,28 @@ Done check:
 - Live: with the key set, `uv run python -m unittest tests.test_live -v` passes with nothing skipped, including a request that reports a total above 0.
 - Manual: a live run in the browser shows Mr. Burns' report.
 Not in this slice: a cost estimate (not requested); token counts on the command line or in the report file (DC-03 is unchanged); keeping counts after the page is closed.
+
+## S-017 Local primary_key and datetime types
+
+Builds:
+- DC-01, DC-02: add `datetime` (`YYYY-MM-DDTHH:MM:SS`) to `TYPE_CHECKS` and `primary_key` to `SCHEMA_TYPES` via shared `validate_fields()`.
+- R-002: reject multiple `primary_key` fields or a schema containing only `primary_key` fields, naming the offending field.
+- R-034: omit `primary_key` fields from model requests, schema validation, repairs, and comic rejected-row displays; number `primary_key` values locally in `append_rows()` starting at `totals["delivered"] + 1`.
+Touches: `core`, `model`, `comic`, `tests/`.
+Interfaces: `SCHEMA_TYPES`, `validate_fields()`, `model_fields()`, `csv_values(..., primary_key=None)` in `core` (D-013).
+Done check: Unit tests cover `datetime` validation, `primary_key` schema rules, contiguous numbering across batches (>50 rows), drops/repairs, non-first column position, quota stops, R-024 regenerations, and comic report display.
+Not in this slice: multi-table foreign keys (F-12); custom starting offset or prefix.
+
+## S-018 Web UI dynamic column builder
+
+Builds:
+- R-035: replace the schema `<textarea>` with repeatable column rows (`col_name` text input, `col_type` dropdown over `SCHEMA_TYPES`, `Remove` button), a `<template>`, `+ Add Column` button, and inline JS.
+- R-019: parse form submissions with `parse_qs(..., keep_blank_values=True)` and `zip_longest`, validate via `check_inputs(..., columns=columns)`, and preserve escaped form values across submissions.
+- R-027: style the column builder in `theme.css` using the existing yellow, red, black, and white-in-inputs comic book palette.
+Touches: `web`, `theme.css`, `tests/`.
+Interfaces: `render_form()`, `form_columns()`, `first_value()` in `web`; `check_inputs(..., columns=None)` in `core` (D-014).
+Done check: Unit tests cover rendered inputs/options/buttons, blank column rejection (L-072), multi-column web runs with `primary_key` and `datetime` over 50 rows, and preserved/escaped values on invalid input.
+Not in this slice: schema suggestion in the web UI (non_goals).
 
 ## Gate report (2026-11-29)
 

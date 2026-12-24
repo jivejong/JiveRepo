@@ -5,12 +5,13 @@ import sys
 from collections.abc import Callable, Iterable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import zip_longest
 from pathlib import Path
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qs
 
 from .cli import QUOTA_REFUSAL, connect_model, error_lines, one_line
 from .comic import CHARACTERS, NarratedModel, reports, stop_report
-from .core import RunResult, check_inputs, run
+from .core import SCHEMA_TYPES, RunResult, check_inputs, run
 from .model import Field, ModelService
 
 # R-022: bound to the loopback address, the server cannot be reached from elsewhere.
@@ -25,7 +26,84 @@ FONTS = (
     "https://fonts.googleapis.com/css2?family=Bangers"
     "&amp;family=Comic+Neue:wght@700&amp;display=swap"
 )
-FORM = f"""<!doctype html>
+TYPE_LABELS = {
+    "string": "string",
+    "integer": "integer",
+    "decimal": "decimal",
+    "boolean": "boolean",
+    "date": "date (YYYY-MM-DD)",
+    "datetime": "datetime (YYYY-MM-DDTHH:MM:SS)",
+    "primary_key": "primary_key (auto 1, 2, 3...)",
+}
+COLUMN_SCRIPT = """<script>
+function addColumn() {
+  const container = document.getElementById("columns");
+  const template = document.getElementById("column-template");
+  const row = template.content.firstElementChild.cloneNode(true);
+  container.appendChild(row);
+  row.querySelector('input[name="col_name"]').focus();
+}
+function removeColumn(btn) {
+  const container = document.getElementById("columns");
+  if (container.children.length > 1) {
+    btn.closest(".column-row").remove();
+    return;
+  }
+  const row = btn.closest(".column-row");
+  row.querySelector('input[name="col_name"]').value = "";
+  row.querySelector('select[name="col_type"]').value = "string";
+}
+</script>
+"""
+
+
+def first_value(form: dict[str, list[str]], key: str) -> str | None:
+    values = form.get(key)
+    return values[0] if values else None
+
+
+def form_columns(form: dict[str, list[str]]) -> list[tuple[str, str]]:
+    return list(
+        zip_longest(form.get("col_name", []), form.get("col_type", []), fillvalue="")
+    )
+
+
+def type_options(selected_type: str) -> str:
+    options = []
+    for field_type in SCHEMA_TYPES:
+        selected = " selected" if field_type == selected_type else ""
+        label = html.escape(TYPE_LABELS[field_type])
+        options.append(f'<option value="{field_type}"{selected}>{label}</option>')
+    return "".join(options)
+
+
+def column_row(name: str = "", field_type: str = "string") -> str:
+    escaped_name = html.escape(name, quote=True)
+    return (
+        '<div class="column-row">'
+        f'<input name="col_name" value="{escaped_name}" placeholder="Column name" '
+        'aria-label="Column name">'
+        f'<select name="col_type" aria-label="Data type">'
+        f"{type_options(field_type)}</select>"
+        '<button type="button" class="col-btn remove-col" '
+        'onclick="removeColumn(this)">Remove</button>'
+        "</div>\n"
+    )
+
+
+def render_form(
+    description: str = "",
+    columns: list[tuple[str, str]] | None = None,
+    rows: str = "",
+) -> str:
+    if not columns:
+        columns = [("", "string")]
+    escaped_desc = html.escape(description, quote=True)
+    escaped_rows = html.escape(rows, quote=True)
+    rows_html = "".join(
+        column_row(name, field_type) for name, field_type in columns
+    )
+    return f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Canonical Data Maker</title>
@@ -35,13 +113,19 @@ FORM = f"""<!doctype html>
 <h1>Canonical Data Maker</h1>
 <form method="post" action="/run#report">
 <p><label>Description<br>
-<textarea name="description" rows="3" cols="80"></textarea></label></p>
-<p><label>Schema (name:type, - must be string, integer, decimal, boolean, date)<br>
-<textarea name="schema" rows="5" cols="80"></textarea></label></p>
-<p><label>Rows<br><input name="rows"></label></p>
+<textarea name="description" rows="3" cols="80">{escaped_desc}</textarea></label></p>
+<fieldset class="schema-builder">
+<legend>Columns</legend>
+<div id="columns">
+{rows_html}</div>
+<p><button type="button" class="col-btn" id="add-column" onclick="addColumn()">+ Add Column</button></p>
+</fieldset>
+<template id="column-template">
+{column_row()}</template>
+<p><label>Rows<br><input name="rows" value="{escaped_rows}"></label></p>
 <p><button>Generate</button></p>
 </form>
-<div id="report"></div>
+{COLUMN_SCRIPT}<div id="report"></div>
 """
 # The panels shown during a run are hidden by the part written once it is over.
 # The browser follows #report only after the whole page arrives, so a script
@@ -74,16 +158,16 @@ def render_result(
 
 
 def run_form(
-    form: dict[str, str], model: ModelService, show: Callable[[str], None]
+    form: dict[str, list[str]], model: ModelService, show: Callable[[str], None]
 ) -> tuple[str, str | None]:
     """Returns what to show for a submitted form, plus its CSV if a run took place.
 
     While a run is in progress, show is given the panel of each step it reaches.
     """
-    # A blank field is absent from the form; the schema is then checked as empty text.
-    inputs = check_inputs(
-        form.get("description"), form.get("schema", ""), None, form.get("rows")
-    )
+    description = first_value(form, "description")
+    columns = form_columns(form)
+    rows = first_value(form, "rows")
+    inputs = check_inputs(description, None, None, rows, columns=columns)
     if isinstance(inputs, list):
         return paragraphs(error_lines(inputs)), None
     out_stream = io.StringIO()
@@ -98,7 +182,7 @@ def run_form(
 class WebHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/":
-            self.send_text("text/html", FORM)
+            self.send_text("text/html", render_form())
         elif self.path == "/download" and self.server.last_csv is not None:
             disposition = "attachment; filename=data.csv"
             self.send_text("text/csv", self.server.last_csv, disposition)
@@ -112,13 +196,16 @@ class WebHandler(BaseHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         body = self.rfile.read(int(self.headers["Content-Length"]))
-        form = dict(parse_qsl(body.decode()))
+        form = parse_qs(body.decode(), keep_blank_values=True)
+        description = first_value(form, "description") or ""
+        columns = form_columns(form)
+        rows = first_value(form, "rows") or ""
         # No Content-Length: the page is written in parts, and closing the
         # connection ends it (D-011).
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
-        self.show(FORM)
+        self.show(render_form(description, columns, rows))
         shown, csv_text = run_form(form, self.server.model, self.show)
         if csv_text is not None:
             self.server.last_csv = csv_text
