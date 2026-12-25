@@ -1,6 +1,6 @@
 # White Papers
 
-Abstracts for published white papers. Each file holds the abstract, the DOI and a link to the full paper on [Zenodo](https://zenodo.org/).
+Abstracts for published white papers. Each file holds the abstract, the DOI and a link to the full paper on [Zenodo](https://zenodo.org/). Read the abstract first; that is what it is for.
 
 ## Data and platform estates
 
@@ -17,6 +17,13 @@ Abstracts for published white papers. Each file holds the abstract, the DOI and 
 | [Governance by Objectives for AI Agent Systems](GBO_For_AI_Agents.md)                   | [10.5281/zenodo.24770131](https://zenodo.org/records/24770131) | Five disciplines adapted from Drucker's 1954 management by objectives; a framework not yet validated empirically |
 | [Against the Gravity](Against_The_Gravity.md)                                           | [10.5281/zenodo.21649312](https://zenodo.org/records/21649312) | The Healthy AI framework for building cognitive resistance into AI-assisted practice                             |
 | [Why Code Is the Perfect Medium for Eastern Pedagogies](Eastern_Pedagogies_For_Code.md) | [10.5281/zenodo.22049932](https://zenodo.org/records/22049932) | Four teaching traditions translated into four dojo bots, with an account of what the translation loses           |
+
+## Rediscovery
+
+| Paper | DOI | Summary |
+| --- | --- | --- |
+| [Part I: What Classic Management Already Knew About Governing AI Agents](Rediscovery_Part_1.md) | [10.5281/zenodo.25588500](https://doi.org/10.5281/zenodo.25588500) | Five agent engineering terms paired with management theory formalized between 1903 and 1975; design heuristics from a conceptual paper |
+| [Part II: What Classic Computer Science Already Knew About Building Safe AI Agents](Rediscovery_Part_2.md) | [10.5281/zenodo.25588758](https://doi.org/10.5281/zenodo.25588758) | Five classic mechanisms, from least privilege to circuit breakers, and why they must be enforced outside the model |
 
 ## Engineering discipline and computing history
 
@@ -41,12 +48,14 @@ Abstracts for published white papers. Each file holds the abstract, the DOI and 
 ## How the papers connect
 
 - **Legacy series:** _Forward Legacy_ covers remediating existing data estates, and _The Swamp Architect_ covers what to build next. _Load Bearing_ is a companion to _Forward Legacy_ for platform estates.
+- **Rediscovery:** Part I covers management theory and Part II the systems layer underneath it.
 - **Model cognition:** _Vibe vs. Vector_, _Three Fields That Must Exist_ and _The VM Bar_ are companion papers.
 - **Constraint and discipline:** _38K_ traces how scarcity built engineering competence on the Commodore 64, and _Discipline Rebuilt_ argues that the guarantees deterministic machines enforced in the substrate now have to be rebuilt by the architect around probabilistic models.
 - **Rewriting exercise:** _The Voice Was Never the Ceiling_ examines the rewrites, and _Grading the Contest You Entered_ examines the models' analyses of them.
 
 ## Related articles
 
+- The [Rediscovery series](../articles/README.md#rediscovery) is the article version of the two _Rediscovery_ papers.
 - [38K: The Original Constraint Curriculum](../Translation_Layer/38K_Original_Constraint_Curriculum.md) is the Translation Layer adaptation that shares its subject with _38K_.
 - [MBO Is Seventy Years Old](../articles/MBO_For_AI.md) is the shorter introduction to _Governance by Objectives for AI Agent Systems_.
 - [AI Prompts That Refuse to Think For You](../articles/Healthy_AI_Repo.md) shares its subject with _Against the Gravity_.
