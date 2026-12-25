@@ -1,118 +1,107 @@
 # Bluetooth Keytar
 
-A zero-dependency, single-file Web Audio synthesizer and performance instrument that turns any wireless Bluetooth keyboard (and touchpad) into a hybrid **Stradella Accordion**, **80s Retro Keytar**, and **Omnichord Strumplate**.
+A wireless keyboard becomes an accordion, a keytar, and a strumplate. The spreadsheet it was bought for can wait.
 
-Built entirely in Vanilla JavaScript, HTML5, and CSS—weighing under **30 KB** with no frameworks, build steps, or external audio samples required.
+## Description
 
----
+A single-file Web Audio synthesizer for any computer keyboard and touchpad, including wireless Bluetooth ones. It combines a Stradella accordion layout, an 80s-style keytar lead, and an Omnichord-style strumplate. It is plain HTML, CSS, and JavaScript of about 60 KB, with no frameworks, build step, or audio samples.
 
-## Features
+- **Synth engine:** polyphonic dual-oscillator subtractive synthesis with a sub-oscillator, resonant low-pass filter envelopes, stereo delay, vibrato, and compression.
+- **Three modes:** Desktop, Performance (held like a keytar), and Easy (eight custom one-key chords).
+- **Five patches:** switch on the fly, export as `.json`, or load your own patches and audio samples.
+- **Stage mode:** fullscreen with Keyboard Lock, so `Tab`, `Space`, and `Escape` stay with the app, and Wake Lock, so the screen stays on. Both depend on browser support.
 
-- **Polyphonic Web Audio Synth Engine:** Dual-oscillator subtractive synthesis with sub-oscillator, resonant low-pass filter envelopes, stereo delay, LFO vibrato, and dynamic range compression.
-- **Three Playable Modes:** Switch between **Desktop**, **Performance** (wireless keytar grip), and **Easy** (8 custom one-key chords) from the top bar, with a live chord-set input box.
-- **Left-Hand Stradella Bass & Chord Matrix:** Customizable Circle-of-Fifths layout (default `F – C – G – D – A`) with single-button bass notes, Major triads, Minor triads, and Dominant 7th voicings—plus live key-center shifting.
-- **Right-Hand Lead Keyboard:** Chromatic 1-octave layout (`C` to `C`) mapped to physical `event.code` positions (standard home-row in Desktop Mode, diagonal keytar orientation in Performance and Easy Modes) with real-time octave transposition.
-- **Dual-Mode 2D Touchpad Controller:**
-  - **Omnichord Strumplate Mode:** Swipe or two-finger scroll across 15 virtual harp strings tuned dynamically across 3 octaves to whatever chord your left hand is holding.
-  - **Keytar Ribbon Mode:** Horizontal spring-loaded pitch bend (`±2` semitones with center deadzone) and vertical resonant filter sweeps.
-- **Hot-Swappable Voices & Custom Sample Loader:** Switch between 5 built-in retro patches on the fly, export patches as `.json`, or drag-and-drop custom `.json` synth patches and `.wav`/`.mp3`/`.ogg` audio samples directly onto the window.
-- **Stage Mode:** One-click Fullscreen with browser `Keyboard Lock` (prevents `Tab`, `Space`, and `Escape` from hijacking focus) and `Wake Lock` (keeps your screen awake during live sets).
+## Quick start
 
----
+1. Download or clone this folder.
+2. Open `index.html` in a current Chromium, Firefox, or Safari browser.
+3. Click **POWER ON SYNTH ENGINE** to start audio.
+4. Choose **Desktop**, **Performance**, or **Easy** in the top bar, edit the chord sets if you like, and play.
 
-## Quick Start
+To serve it locally instead, run this from the folder:
 
-1. Download or clone `index.html`.
-2. Open `index.html` in any modern Chromium, Firefox, or Safari browser (or serve locally via `npx serve .` / VS Code Live Server).
-3. Click **POWER ON SYNTH ENGINE** to unlock the browser's `AudioContext`.
-4. Choose **Desktop**, **Performance**, or **Easy** mode in the top bar, customize your chord sets in the input box if desired, and play!
+```sh
+npx serve .
+```
 
----
+## Usage
 
-## Controls & Keymap
+### Desktop mode (default)
 
-### 1. Desktop Mode (Default)
+**Left hand.** Enter five root notes in the **Chord Sets** box (default `F, C, G, D, A`). Each chord key plays a full voicing and sets the harmony for the strumplate.
 
-#### Left Hand: Stradella Bass & Chord Matrix (5 Chord Sets)
+| Row | Col 1 (`F`) | Col 2 (`C`) | Col 3 (`G`) | Col 4 (`D`) | Col 5 (`A`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Dominant 7th | `1` | `2` | `3` | `4` | `5` |
+| Minor triad | `Q` | `W` | `E` | `R` | `T` |
+| Major triad | `A` | `S` | `D` | `F` | `G` |
+| Bass note | `Z` | `X` | `C` | `V` | `B` |
 
-Enter 5 root notes in the **Chord Sets** input box (default `F, C, G, D, A`). Pressing one chord key triggers a full polyphonic voicing and sets the active harmony for the Omnichord Strumplate.
+`Left Arrow` and `Right Arrow` shift the five columns along the circle of fifths (`Bb` through `B`).
 
-| Row / Function   | Col 1 (`F`) | Col 2 (`C`) | Col 3 (`G`) | Col 4 (`D`) | Col 5 (`A`) |
-| :--------------- | :---------: | :---------: | :---------: | :---------: | :---------: |
-| **Dominant 7th** |     `1`     |     `2`     |     `3`     |     `4`     |     `5`     |
-| **Minor Triad**  |     `Q`     |     `W`     |     `E`     |     `R`     |     `T`     |
-| **Major Triad**  |     `A`     |     `S`     |     `D`     |     `F`     |     `G`     |
-| **Bass Note**    |     `Z`     |     `X`     |     `C`     |     `V`     |     `B`     |
+**Right hand.** One octave, `C` to `C`.
 
-- **`Left Arrow` / `Right Arrow`:** Shift the 5-column window along the Circle of Fifths (`Bb` through `B`).
+| Input | Function |
+| --- | --- |
+| `H` `J` `K` `L` `;` `'` `Enter` `\` | White keys |
+| `U` `I` `P` `[` `]` | Black keys |
+| `-` / `=` | Octave down or up (-2 to +2) |
+| `6` to `0` | Patches: Musette Reed, Juno Brass, Keytar Lead, DX E-Piano, Custom Slot |
 
-#### Right Hand: Lead Synth Keyboard (`C` – `C`)
+### Performance mode
 
-- **White Keys (`C` – `C`):** `H` `J` `K` `L` `;` `'` `Enter` `\`
-- **Black Keys (`C#` – `A#`):** `U` `I` `P` `[` `]`
-- **`-` / `=`:** Shift lead keyboard down or up by octaves (`-2` to `+2`).
-- **`6` – `0`:** Instant setlist patch switching (_Musette Reed_, _Juno Brass_, _Keytar Lead_, _DX E-Piano_, and _Custom Slot_).
+**Left hand.** Uses the first four chord-set roots (default `F, C, G, D`), turned on their side for two-handed wireless play.
 
----
+| Chord set | Minor | Major | Bass |
+| :--- | :---: | :---: | :---: |
+| Col 1 (`F`) | `Z` | `X` | `C` |
+| Col 2 (`C`) | `A` | `S` | `D` |
+| Col 3 (`G`) | `Q` | `W` | `E` |
+| Col 4 (`D`) | `1` | `2` | `3` |
 
-### 2. Performance Mode (Wireless Keytar Grip)
+`Left Arrow` and `Right Arrow` shift the chord sets along the circle of fifths.
 
-#### Left Hand: Inverted 4-Set Stradella
+**Right hand.** A diagonal layout, `C` to `C`.
 
-Uses the first 4 roots from the **Chord Sets** input box (default `F, C, G, D`), inverted for vertical wireless play:
+| Note | C | C# | D | D# | E | F | F# | G | G# | A | A# | B | High C |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Key | `M` | `J` | `K` | `I` | `O` | `0` | `9` | `,` | `.` | `L` | `;` | `P` | `-` |
 
-| Chord Set | Minor | Major | Bass |
-| :-------- | :---: | :---: | :--: |
-| **Col 1 (`F`)** |  `Z`  |  `X`  | `C`  |
-| **Col 2 (`C`)** |  `A`  |  `S`  | `D`  |
-| **Col 3 (`G`)** |  `Q`  |  `W`  | `E`  |
-| **Col 4 (`D`)** |  `1`  |  `2`  | `3`  |
+`[` and `]` shift the octave (-2 to +2). Switch patches with the top-bar buttons. The `6` to `0` hotkeys are off so that `9` and `0` can play notes.
 
-- **`Left Arrow` / `Right Arrow`:** Shift the chord sets along the Circle of Fifths.
+### Easy mode
 
-#### Right Hand: Diagonal Lead Orientation (`C` – `C`)
+Enter up to eight chords in the **Easy Chords** box (default `C, F, G, Am, Dm, Em, Bb, G7`). Major, `m`, `7`, `m7`, `maj7`, `dim`, and `5` chords work.
 
-- **Notes (`C` – `C`):** `M` (C), `J` (C#), `K` (D), `I` (D#), `O` (E), `0` (F), `9` (F#), `,` (G), `.` (G#), `L` (A), `;` (A#), `P` (B), `-` (high C)
-- **`[` / `]`:** Shift lead keyboard down or up by octaves (`-2` to `+2`).
-- **Setlist Switching:** Click any patch button in the top bar (`6`–`0` hotkeys are disabled so `9` and `0` play `F#` and `F`).
+| Chords | Keys |
+| --- | --- |
+| 1–4 | `Z`, `A`, `Q`, `1` |
+| 5–8 | `X`, `S`, `W`, `2` |
 
----
+The right hand, octave keys, and patch buttons work as in Performance mode.
 
-### 3. Easy Mode (8 Custom Chords)
+### All modes
 
-- **Left Hand (`ZAQ1` & `XSW2`):** Enter up to 8 chords (default `C, F, G, Am, Dm, Em, Bb, G7`, supporting major, `m`, `7`, `m7`, `maj7`, `dim`, `5`) in the **Easy Chords** input box:
-  - **Chords 1–4:** `Z`, `A`, `Q`, `1`
-  - **Chords 5–8:** `X`, `S`, `W`, `2`
-- **Right Hand, Octave & Setlist:** Uses the same diagonal `C`–`C` layout (`M`–`-`), `[` / `]` octave shift, and top-bar patch buttons as **Performance Mode**.
+| Input | Function |
+| --- | --- |
+| Hold `Space` | Bellows swell: opens the filter and raises the volume |
+| Hold `Shift` | Vibrato on the lead notes |
+| `Tab` | Switch the pad between strumplate and ribbon |
+| `Escape` | Panic: silence all voices and reset pitch bend |
 
----
+### Touchpad
 
-### Expression & Stage Controls (All Modes)
+The center pad responds to click-and-drag and to two-finger scrolling.
 
-- **`Spacebar` (Hold):** Virtual Bellows Swell—opens the master low-pass filter and boosts output volume.
-- **`Shift` (Hold):** Engages LFO pitch vibrato on right-hand lead notes.
-- **`Tab`:** Toggles the Touchpad between **Strumplate Mode** and **Pitch/Filter Ribbon Mode**.
-- **`Escape`:** MIDI/Audio Panic—immediately silences all active voices and resets pitch bend.
+- **Strumplate (default):** vertical position plucks 15 strings tuned across three octaves to the last chord you played.
+- **Ribbon:** left and right bend the lead by up to ±2 semitones and spring back on release. Up and down sweep the low-pass filter.
 
----
+### Custom voices
 
-## Touchpad Usage
+Drag a file onto the window, or click **Load Voice (.json / audio)**, to load it into slot `0`.
 
-The center X-Y pad responds to both **click-and-drag** pointer events and **two-finger touchpad scrolling** (`wheel` events), making it playable with a left thumb or right-hand trackpad:
-
-1. **Strumplate Mode (Default):** Vertical position plucks 15 virtual strings built from the most recently pressed Stradella chord.
-2. **Pitch Ribbon Mode:**
-   - **X-Axis (Left/Right):** Smoothly bends right-hand lead voices by `±2` semitones and snaps back to center on release.
-   - **Y-Axis (Up/Down):** Sweeps the master low-pass filter cutoff.
-
----
-
-## Loading Custom Voices
-
-Drag and drop a file anywhere onto the app window—or click **Load Voice (.json / audio)** in the top bar—to load a custom instrument into **Slot `0`**:
-
-- **Audio Samples (`.wav`, `.mp3`, `.ogg`):** Automatically decoded into RAM via `decodeAudioData` and mapped chromatically across the keyboard (default root pitch: `C4` / MIDI `60`).
-- **Synth Patches (`.json`):** Click **Export Patch** on any built-in sound to download a template JSON file:
+- **Audio samples** (`.wav`, `.mp3`, `.ogg`) play chromatically across the keyboard, with a root of C4 (MIDI 60).
+- **Synth patches** (`.json`) follow the format below. **Export Patch** on a built-in sound gives you a template.
 
 ```json
 {
@@ -126,3 +115,7 @@ Drag and drop a file anywhere onto the app window—or click **Load Voice (.json
   "delayMix": 0.22
 }
 ```
+
+## Attribution
+
+Released under the [MIT License](./license).

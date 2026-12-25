@@ -1,24 +1,29 @@
-## Virtual Washtub Bass (`washtub-bass.html`)
+# Virtual Washtub Bass
 
-A single-string, zero-dependency **Washtub Bass** (gutbucket) with interactive canvas broomstick physics and four distinct bass voicings.
+All of the gutbucket, none of the laundry.
 
-### Highlights
+## Description
 
-- **2-Octave Speaker-Friendly Range (`E2`–`E4`):** Covers `82.4 Hz` to `329.6 Hz` via a smooth **Broomstick Pitch Tension** slider.
-- **Fretless & Fretted Modes:** Toggle between silky continuous slides and crisp chromatic snapping (`F` key).
-- **4 Bass Tones:** **Upright** (woody gutbucket), **Electric** (warm triangle/sine + `400 Hz` midrange growl EQ), **Slap** (dual-triangle + procedural thumb-knock & fret-clack transients), and **Synth Bass** (detuned dual-sawtooth + resonant filter sweep).
+A single-string washtub bass with no dependencies, a broomstick you can tension on screen, and four tones.
 
-### Controls
+- **Range:** two octaves, `E2` to `E4` (82.4–329.6 Hz), chosen so small speakers can reproduce it.
+- **Fretless and fretted:** slide continuously or snap to semitones.
+- **Upright:** the woody gutbucket sound.
+- **Electric:** triangle and sine with a 400 Hz midrange boost.
+- **Slap:** two triangle waves with synthesized thumb knock and fret clack.
+- **Synth Bass:** detuned sawtooths with a resonant filter sweep.
 
-| Input                         | Function                                  |
-| :---------------------------- | :---------------------------------------- |
-| **Click Canvas / `Spacebar`** | Pluck the clothesline string              |
-| **`←` / `→` or Slider**       | Change pitch across 2 octaves (`E2`–`E4`) |
-| **`F`**                       | Toggle **Fretless** / **Fretted** mode    |
-| **`Esc`**                     | Mute / choke the string                   |
+## Quick start
 
-## Quick Start
+1. Open `index.html` in a modern browser.
+2. Click **Power On**.
+3. Click the string or press `Space` to pluck, and change pitch with the arrow keys or slider.
 
-1. Open **`index.html`** in any modern browser (Chromium recommended for `SpeechRecognition` Talk Box support in AETHER WIND).
-2. Click **Power On** / **Power On / Arm Mic** / **Start [Space]** to unlock the Web Audio API context.
-3. Plug in headphones for the best acoustic, breath-controller, beatbox, 808, and bass experience—and let the lab experiments begin!
+## Usage
+
+| Input | Function |
+| --- | --- |
+| Click the string or `Space` | Pluck |
+| `←`/`→`, `↓`/`↑`, or the slider | Lower or raise the pitch (`E2` to `E4`) |
+| `F` | Switch between fretless and fretted |
+| `Escape` | Mute the string |

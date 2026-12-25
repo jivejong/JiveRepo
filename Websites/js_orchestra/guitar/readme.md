@@ -1,30 +1,30 @@
-## 1. Virtual Vanilla Axe (`index.html`)
+# Virtual Vanilla Axe
 
-A physical-modeling 6-string virtual guitar with zero samples, a dynamic 12-key diatonic chord matrix, and a tactile rosewood canvas strumplate.
+A six-string guitar that never goes out of tune, which removes a traditional excuse.
 
-## Quick Start
+## Description
 
-1. Open `index.html` in a modern browser and click **POWER ON** to start the Web Audio synth.
-2. Choose a major key, then press `1`–`7` to select a chord; use `8` or hold `Shift` to add a seventh.
-3. Strum by dragging across the strings, using the down/up-strum buttons, or fingerpicking with `H J K L ; '`.
-4. Hold `Space` to palm-mute or press `Esc` to silence the strings immediately.
+A virtual guitar with synthesized strings and no samples, a diatonic chord matrix for all 12 major keys, and a strumplate drawn as a rosewood fretboard.
 
-### Highlights
+- **String model:** plucked steel and nylon strings built from shaped noise bursts and damped feedback delay lines.
+- **Four rigs:** Nylon Classical, Steel Acoustic, Clean Strat, and Tube Overdrive, with body and cabinet filtering, soft clipping, reverb, and delay.
+- **Chord matrix:** pick a major key (`C` to `B`) to fill all seven diatonic chords (I, ii, iii, IV, V, vi, vii°).
+- **Slot 7 toggle:** switch between the diatonic vii° (such as F#dim) and a borrowed bVII major 7th (such as Fmaj7).
+- **Sevenths:** `8` or `Shift` turns triads into 7, m7, or m7♭5 voicings.
 
-- **Physical Modeling:** Synthesizes realistic plucked steel and nylon strings in real time using shaped-noise excitation bursts and damped feedback delay lines.
-- **4 Guitar Rigs:** Hot-swap between _Nylon Classical_, _Steel Acoustic_, _Clean Strat_, and _Tube Overdrive_ (with soft-clipping `WaveShaperNode`, body-formant EQ, cabinet filter, stereo convolver reverb, and feedback delay).
-- **12-Key Diatonic Chord Matrix:** Pick any major key (`C`–`B`) to populate all 7 diatonic chords (`I – ii – iii – IV – V – vi – vii°`).
-  - **Slot 7 Toggle:** Flip between standard diatonic `vii°` (e.g., `F#dim`) and the lush borrowed `bVII` major 7th chord (e.g., `Fmaj7`).
-  - **8th Button (`8` / `Shift`):** Live 7th-chord modifier transforms triads into `7`, `m7`, or `m7♭5` voicings on the fly.
-- **Dual-Hand Playability:** Swipe/drag across the 6 rendered vibrating strings (or two-finger scroll on a trackpad) to strum with dynamic velocity.
+## Quick start
 
-### Controls
+1. Open `index.html` in a modern browser and click **POWER ON**.
+2. Choose a major key, then press `1` to `7` to select a chord.
+3. Strum by dragging across the strings or using the strum buttons, or fingerpick from the keyboard.
 
-| Input                    | Function                                                 |
-| :----------------------- | :------------------------------------------------------- |
-| **`1` – `7`**            | Select diatonic chord slot (`I` through `vii°` / `bVII`) |
-| **`8` or `Shift`**       | Toggle / hold live 7th-chord modifier                    |
-| **`H J K L ; '`**        | Fingerpick individual strings (`6th → 1st`)              |
-| **Canvas Drag / Scroll** | Velocity-sensitive downstrums & upstrums                 |
-| **`Spacebar` (Hold)**    | Palm Mute (tight physical damping)                       |
-| **`Escape`**             | Instant String Kill / Panic Mute                         |
+## Usage
+
+| Input | Function |
+| --- | --- |
+| `1` to `7` | Select a chord (I through vii° or bVII) |
+| `8` or `Shift` | `8` toggles sevenths; hold `Shift` for a momentary seventh |
+| `H` `J` `K` `L` `;` `'` | Fingerpick strings, 6th through 1st |
+| Drag or scroll on the strings | Down and up strums that respond to speed |
+| Hold `Space` | Palm mute |
+| `Escape` | Silence all strings |

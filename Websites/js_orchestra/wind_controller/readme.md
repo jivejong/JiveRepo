@@ -1,28 +1,40 @@
-## MIGHTY WIND — Breath Controller (`index.html`)
+# Mighty Wind
 
-An expressive Web Audio wind synthesizer that turns your microphone into a live breath controller—now upgraded to **v1.1** with a **Chromatic / Microtonal legato pitch ribbon** and mobile-friendly touch layout.
+The only instrument here that asks you to blow at your computer.
 
-## Quick Start
+## Description
 
-1. Open `index.html` in a modern browser and click **Power On / Arm Mic** to start audio and request microphone access.
-2. Allow mic access and blow into the microphone to play. If mic access is unavailable, hold `Space`, use **Hold to Blow**, or press a note key.
-3. Play notes with `A S D F J K L ;` (or the on-screen keys); use `Z` through `,` for the lower octave.
-4. Slide the pitch ribbon to bend notes. Press `P` to switch between Chromatic and Microtonal glide.
+A Web Audio wind synthesizer that uses your microphone as a breath controller, with a chromatic or microtonal pitch ribbon and a touch layout for phones (v1.1).
 
-### Highlights
+- **Microphone processing:** the input is split into a breath level path (200 Hz high-pass) and a voice path (80 Hz high-pass).
+- **Four voices:** Bamboo Flute, Jazz Tenor Sax, Brass Trumpet, and Ocarina.
+- **Pitch glide:** Chromatic snaps in steps (8 ms), Microtonal slides continuously (45 ms). The ribbon covers -12 to +12 semitones.
+- **Talk box:** a hidden 12-band vocoder unlocks when you say "once upon a time, long ago" in a browser with speech recognition, such as Chromium.
 
-- **Zero-Feedback Dual-Path Mic DSP:** Raw `getUserMedia` capture split into a `200 Hz` high-pass breath RMS path and an `80 Hz` vocal path.
-- **4 Expressive Wind Voices:** _Bamboo Flute_, _Jazz Tenor Sax_, _Brass Trumpet_, and _Ocarina_.
-- **Legato Pitch Engine (`v1.1`):** Toggle between **Chromatic** (`8 ms` snapped steps) and **Microtonal** (`45 ms` continuous horn glide) with a full-width **2-octave (`-12 → +12 st`)** pitch ribbon.
-- **Hands-Free & Mobile Playability:** Play via mic breath, `Spacebar`, touch keys, or **Hold to Blow**—plus the hidden voice-triggered **12-Band Talk Box Vocoder** (_"once upon a time, long ago"_ in Chromium).
+## Quick start
 
-### Controls
+1. Open `index.html` in a modern browser and click **Power On / Arm Mic**.
+2. Allow microphone access and blow to play. Without a microphone, hold `Space`, use **Hold to Blow**, or press a note key.
+3. Play notes with `A S D F J K L ;` or the on-screen keys.
+4. Slide the ribbon to bend notes.
 
-| Input                                      | Function                                              |
-| :----------------------------------------- | :---------------------------------------------------- |
-| **Mic Breath / `Spacebar` / Hold to Blow** | Open VCA & filter cutoff                              |
-| **`A S D F J K L ;`** (or touch keys)      | Upper-octave scale notes (`Z–,` desktop lower octave) |
-| **Pitch Slide Ribbon**                     | Bend `-12` to `+12` semitones                         |
-| **`P`**                                    | Toggle **Chromatic** / **Microtonal** legato glide    |
-| **`Shift` / `+1 Oct`**                     | Overblow (+1 octave)                                  |
-| **`Esc`**                                  | Panic mute                                            |
+## Requirements
+
+- A modern browser with Web Audio support.
+- Optional: a microphone, on localhost or HTTPS. Headphones help keep the synth out of it.
+
+## Usage
+
+| Input | Function |
+| --- | --- |
+| Mic breath, `Space`, or **Hold to Blow** | Open the volume and filter |
+| `A` `S` `D` `F` `J` `K` `L` `;` or touch keys | Upper-octave scale notes |
+| `Z` `X` `C` `V` `B` `N` `M` `,` | Lower-octave scale notes |
+| Pitch ribbon | Bend -12 to +12 semitones |
+| `P` | Switch between chromatic and microtonal glide |
+| `Shift` or **+1 Oct** | Up one octave |
+| `Escape` | Mute everything |
+
+## Notes
+
+In browsers that support speech recognition, arming the microphone also starts it, to listen for the talk box phrase. Some browsers send that audio to their vendor's servers for processing.

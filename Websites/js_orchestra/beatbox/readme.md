@@ -1,32 +1,35 @@
-## BEATBOX LAB — Voice-to-Drum Synthesizer (`beatbox-synth.html`)
+# Beatbox Lab
 
-Turns live microphone beatboxing into a zero-feedback **TR-808/909 drum machine** with a built-in **4×16 step sequencer**.
+A drum machine you play with your mouth. Best rehearsed where nobody is trying to work.
 
-### Highlights
+## Description
 
-- **3-Band Spectral Transient Classifier:** Splits raw mic audio into **LOW (`180 Hz` LPF)**, **MID (`1100 Hz` BPF)**, and **HIGH (`6200 Hz` HPF)** channels with live RMS meters, adjustable threshold sliders, and a dedicated **`HAT GAIN`** preamp.
+Beatbox Lab turns live microphone beatboxing into TR-808/909-style drum sounds, with a built-in 4×16 step sequencer.
 
-- **Anti-Double-Hit & Anti-Bleed Gating:** Combines a `62%` drop-back re-arm gate on the Kick, a `1.15` Hi-to-Mid spectral ratio gate, and a `120 ms` Snare-to-Hat blanking window for crisp separation.
+- **Three-band classifier:** splits the microphone into low (180 Hz low-pass), mid (1100 Hz band-pass), and high (6200 Hz high-pass) channels, with live level meters, threshold sliders, and a `HAT GAIN` control.
+- **Double-hit and bleed gating:** the kick re-arms after a drop to 62% of its threshold, hats pass a 1.15 high-to-mid ratio test, and a hat is ignored for 120 ms after a snare.
+- **Closed and open hi-hat:** a short "chh" is a closed hat. A long "chhhh" is an open one.
+- **Step sequencer:** record hits straight onto the grid at 70–165 BPM, then edit steps while it plays.
 
-- **Closed vs. Open Hi-Hat Detection:** Automatically distinguishes short **`"chh"`** bursts (Closed Hat) from sustained **`"chhhh"`** hisses (Open Hat).
+## Quick start
 
-- **4×16 Step Sequencer with Live `ARM REC`:** Record your vocal grooves directly onto the glowing step grid at `70–165 BPM`, then tweak steps live.
+1. Open `index.html` in a modern browser.
+2. Click **Power On / Arm Mic** and allow microphone access.
+3. Beatbox, or tap the manual pads. Click **Arm Rec** to write your hits into the sequencer.
 
-### Controls
+## Requirements
 
-| Input                          | Function                                             |
-| ------------------------------ | ---------------------------------------------------- |
-| **Mic: `"boots"`**             | Kick Drum                                            |
-| **Mic: `"kuh"` / `"t"`**       | Snare Drum                                           |
-| **Mic: `"chh"` / `"chhhh"`**   | Closed Hat / Open Hat                                |
-| **`B/1`, `P/2`, `T/3`, `Y/4`** | Manual drum pads (Kick, Snare, C. Hat, O. Hat)       |
-| **`Spacebar`**                 | Play / Stop Step Sequencer                           |
-| **`Arm Rec`**                  | Quantize live mic hits directly into the active step |
+- A modern browser with Web Audio support.
+- A microphone for beatboxing. Browsers generally require localhost or HTTPS to grant access.
+- Headphones are recommended, so the microphone does not pick up the drums.
 
-## Quick Start
+## Usage
 
-1. Open **`index.html`** in any modern browser (Chromium recommended for `SpeechRecognition` Talk Box support in AETHER WIND).
-
-2. Click **Power On** / **Power On / Arm Mic** to unlock the Web Audio API context.
-
-3. Plug in headphones for the best acoustic, breath-controller, and beatbox experience—and let the lab experiments begin!
+| Input | Function |
+| --- | --- |
+| Mic: "boots" | Kick drum |
+| Mic: "kuh" or "t" | Snare drum |
+| Mic: "chh" or "chhhh" | Closed hat or open hat |
+| `B`/`1`, `P`/`2`, `T`/`3`, `Y`/`4` | Manual pads: kick, snare, closed hat, open hat |
+| `Space` | Play or stop the sequencer |
+| **Arm Rec** | Quantize live mic hits into the current step |

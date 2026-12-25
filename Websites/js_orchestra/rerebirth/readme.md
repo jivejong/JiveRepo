@@ -1,25 +1,27 @@
-## RE-REBIRTH — TR-808 Rhythm Composer (`re-rebirth.html`)
+# RE-REBIRTH
 
-A sample-free, single-file **TR-808 Rhythm Composer** honoring classic analog drum machines and ReBirth RB-338.
+Sixteen steps, eight drums, and no drummer asking about the schedule.
 
-### Highlights
+## Description
 
-- **8 Authentic Synthesized 808 Voices:** `BD`, `SD`, `LT`, `CP` (4-tap staggered burst), `RS`, `CB` (dual detuned square-wave cowbell), `CH`, and `OH`—all generated live with zero external samples.
-- **Per-Voice Mixer Strips:** Real-time `LVL`, `DEC`, and `TON` sliders with reactive trigger LEDs for every channel.
-- **Classic Color-Coded 16-Step Sequencer:** Iconic Red → Orange → Yellow → White step buttons with LED playhead, live `BPM` (`60–180`), and `Swing` (`0–45%`).
-- **Analog-Style Master Bus & Presets:** Adjustable `Drive` soft-clipping saturation, master compressor, and one-click presets (_Planet Rock_, _Miami Bass_, _Four on Floor_, _Minimal Electro_).
+A single-page TR-808-style rhythm composer, made in tribute to classic analog drum machines and ReBirth RB-338. Every sound is synthesized, with no samples.
 
-### Controls
+- **Eight voices:** `BD`, `SD`, `LT`, `CP` (a four-hit clap burst), `RS`, `CB` (two detuned square waves), `CH`, and `OH`.
+- **Mixer strips:** level, decay, and tone sliders (`LVL`, `DEC`, `TON`) with a trigger light for each voice.
+- **Sequencer:** 16 color-coded steps with a moving playhead, 60–180 BPM, and 0–45% swing.
+- **Master bus and presets:** drive saturation, a compressor, and four patterns: Planet Rock, Miami Bass, Four on Floor, and Minimal Electro.
 
-| Input                   | Function                                                     |
-| :---------------------- | :----------------------------------------------------------- |
-| **`Spacebar`**          | Start / Stop Sequencer                                       |
-| **`1` – `8`**           | Live audition `BD`, `SD`, `LT`, `CP`, `RS`, `CB`, `CH`, `OH` |
-| **Click Channel Strip** | Switch active sequencer edit track                           |
-| **Double-Click Strip**  | Audition channel voice                                       |
+## Quick start
 
-## Quick Start
+1. Open `index.html` in a modern browser.
+2. Click **Start [Space]** or press `Space` to run the sequencer.
+3. Click a channel strip to edit its steps.
 
-1. Open **`index.html`** in any modern browser (Chromium recommended for `SpeechRecognition` Talk Box support in AETHER WIND).
-2. Click **Power On** / **Power On / Arm Mic** / **Start [Space]** to unlock the Web Audio API context.
-3. Plug in headphones for the best acoustic, breath-controller, beatbox, and 808 experience—and let the lab experiments begin!
+## Usage
+
+| Input | Function |
+| --- | --- |
+| `Space` | Start or stop the sequencer |
+| `1` to `8` | Play `BD`, `SD`, `LT`, `CP`, `RS`, `CB`, `CH`, `OH` |
+| Click a channel strip | Edit that voice's steps |
+| Double-click a channel strip | Play that voice |

@@ -1,25 +1,33 @@
-## Virtual Hand Percussion (`index.html`)
+# Virtual Hand Percussion
 
-A mobile-first, single-file Web Audio hand percussion stage featuring six procedurally synthesized instruments playable by tap, swipe, or physically shaking your phone.
+Six small instruments that will not roll under the sofa.
 
-## Quick Start
+## Description
 
-1. Open `index.html` in a modern browser and click **Power On** to unlock audio.
-2. Choose an instrument or press `1`–`6` to switch voices.
-3. Tap the stage or press `Space` to strike. Swipe across the stage to shake or scrape the selected instrument.
-4. On a compatible phone, click **Enable Shake** and grant motion access to play by moving the device.
+A mobile-first percussion stage with six synthesized instruments that you tap, swipe, or shake.
 
-### Highlights
+- **Voices:** tambourine, cowbell, clave, castanet, shaker/cabasa, and güiro.
+- **Shaking:** **Enable Shake** plays the tambourine or shaker from your phone's motion sensor, including the permission prompt on iOS 13 and later.
+- **Swiping:** long swipes turn the shaker into a cabasa pass. Dragging across the güiro ticks ridge by ridge, scaled to your speed.
 
-- **6 Procedural Voices:** **Tambourine** (metallic bell partials + 3-tap chorus shimmer delay bus), **Cowbell**, **Clave**, **Castanet** (dual-click flam), **Shaker / Cabasa**, and **Güiro** (18-notch scraper).
-- **Phone Accelerometer Shake:** iOS 13+ permission-compliant **Enable Shake** lets you physically shake your phone to play the Shaker/Cabasa and Tambourine.
-- **Swipe & Scrape Physics:** Long swipes stretch the Shaker into a Cabasa pass; dragging across the wooden Güiro triggers ridge-by-ridge ticks scaled to swipe speed.
+## Quick start
 
-### Controls
+1. Open `index.html` in a modern browser and click **Power On**.
+2. Pick an instrument, or press `1` to `6`.
+3. Tap the stage or press `Space` to strike. Swipe to shake or scrape.
+4. On a compatible phone, click **Enable Shake** and grant motion access.
 
-| Input                      | Function                                                               |
-| :------------------------- | :--------------------------------------------------------------------- |
-| **Tap Stage / `Spacebar`** | Strike active percussion instrument (burst scrape on Güiro)            |
-| **Swipe Across Stage**     | Shake Tambourine / Shaker / Cabasa or scrape 18-notch Güiro            |
-| **Enable Shake (Mobile)**  | Trigger Shaker/Cabasa & Tambourine via phone accelerometer             |
-| **`1–6`**                  | Switch between Tambourine, Cowbell, Clave, Castanet, Shaker, and Güiro |
+## Requirements
+
+- A modern browser with Web Audio support.
+- An internet connection. The page loads Tailwind CSS from a CDN.
+- For shaking: a phone with motion sensors, with the page served over localhost or HTTPS.
+
+## Usage
+
+| Input | Function |
+| --- | --- |
+| Tap the stage or `Space` | Strike the active instrument (a quick scrape on the güiro) |
+| Swipe the stage | Shake the tambourine or shaker, or scrape the 18-notch güiro |
+| **Enable Shake** | Play the tambourine or shaker by moving the phone |
+| `1` to `6` | Tambourine, cowbell, clave, castanet, shaker, güiro |
