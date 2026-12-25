@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CONTEXT CRAWLER — Agentic Swarm Orchestrator (Console of Cringe #03)</title>
+    <title>SANDBOX: QIX-26 — AI Containment Protocol</title>
     <style>
         :root {
             --li-blue: #0A66C2;
             --li-dark: #004182;
-            --nes-black: #07090e;
+            --nes-black: #0a0c12;
             --nes-white: #fcfcfc;
             --nes-red: #e52521;
             --nes-cyan: #3cbcfc;
@@ -26,10 +26,9 @@
         body {
             margin: 0;
             padding: 12px;
-            background-color: #06080d;
+            background-color: #07090e;
             color: var(--nes-white);
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: bold;
+            font-family: 'Press Start 2P', monospace;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -38,10 +37,10 @@
             overflow-x: hidden;
         }
 
-        /* Console of Cringe Marquee Header */
+        /* Console of Cringe Cabinet Marquee */
         .arcade-header {
             width: 100%;
-            max-width: 860px;
+            max-width: 840px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -59,25 +58,26 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 14px;
-            letter-spacing: 1px;
-            text-shadow: 2px 2px 0 #000;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            text-shadow: 2px 2px 0px #000;
         }
 
         .in-logo {
             background: #fcfcfc;
             color: #0A66C2;
-            padding: 3px 7px;
+            padding: 4px 6px;
             border-radius: 4px;
-            font-size: 15px;
+            font-weight: bold;
+            font-size: 12px;
             box-shadow: 2px 2px 0 #000;
         }
 
         .cabinet-tag {
-            font-size: 10px;
+            font-size: 8px;
             color: var(--nes-yellow);
             background: rgba(0, 0, 0, 0.45);
-            padding: 4px 7px;
+            padding: 4px 6px;
             border-radius: 4px;
         }
 
@@ -88,11 +88,10 @@
         }
 
         .retro-btn {
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: bold;
-            font-size: 11px;
-            padding: 7px 10px;
-            background: #161b29;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            padding: 8px 10px;
+            background: #181d2b;
             color: #fcfcfc;
             border: 3px solid #fcfcfc;
             border-radius: 6px;
@@ -102,7 +101,7 @@
         }
 
         .retro-btn:hover {
-            background: #252e45;
+            background: #273047;
         }
 
         .retro-btn:active {
@@ -119,7 +118,7 @@
         .crt-frame {
             position: relative;
             width: 100%;
-            max-width: 860px;
+            max-width: 840px;
             background: #000;
             border: 4px solid #fcfcfc;
             border-radius: 0 0 12px 12px;
@@ -148,7 +147,7 @@
             pointer-events: none;
             background: linear-gradient(
                 rgba(18, 16, 16, 0) 50%,
-                rgba(0, 0, 0, 0.3) 50%
+                rgba(0, 0, 0, 0.32) 50%
             );
             background-size: 100% 4px;
             z-index: 5;
@@ -158,10 +157,10 @@
             display: none;
         }
 
-        /* Arcade Control Deck */
+        /* Arcade Control Deck (Touch & Desktop Friendly) */
         .arcade-deck {
             width: 100%;
-            max-width: 860px;
+            max-width: 840px;
             margin-top: 12px;
             padding: 12px 16px;
             background: #131724;
@@ -182,9 +181,8 @@
         }
 
         .pad-key {
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: bold;
-            font-size: 14px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
             background: #22293b;
             color: #fff;
             border: 2px solid #6b7699;
@@ -204,23 +202,16 @@
         }
 
         .deck-legend {
-            font-size: 11px;
+            font-size: 8.5px;
             color: #9aa6c7;
-            line-height: 1.55;
-            max-width: 340px;
-        }
-
-        .action-cluster {
-            display: flex;
-            gap: 10px;
-            align-items: center;
+            line-height: 1.7;
+            max-width: 330px;
         }
 
         .big-arcade-btn {
-            font-family: 'Courier New', Courier, monospace;
-            font-weight: bold;
-            font-size: 12px;
-            padding: 13px 16px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            padding: 14px 18px;
             border-radius: 999px;
             border: 4px solid #fff;
             cursor: pointer;
@@ -234,22 +225,23 @@
             box-shadow: 0 2px 0 #000;
         }
 
-        .btn-fire {
-            background: radial-gradient(circle at 35% 35%, #3cbcfc, #0A66C2);
-            color: #fff;
-        }
-
-        .btn-purge {
+        .btn-slow {
             background: radial-gradient(circle at 35% 35%, #f8d820, #b88a00);
             color: #000;
             text-shadow: none;
         }
 
-        /* End-of-Run LinkedIn Scorecard Modal */
+        .btn-slow.active-toggle {
+            background: radial-gradient(circle at 35% 35%, #00d26a, #007a3d);
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        /* LinkedIn Shareable Scorecard Modal */
         .scorecard-overlay {
             position: absolute;
             inset: 0;
-            background: rgba(6, 9, 16, 0.94);
+            background: rgba(6, 9, 16, 0.93);
             z-index: 20;
             display: none;
             flex-direction: column;
@@ -268,27 +260,26 @@
             border: 4px solid #fcfcfc;
             border-radius: 10px;
             padding: 18px 22px;
-            max-width: 630px;
+            max-width: 620px;
             width: 100%;
             box-shadow: 8px 8px 0 #0A66C2;
         }
 
         .scorecard-title {
-            font-size: 18px;
+            font-size: 14px;
             color: var(--nes-yellow);
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             text-shadow: 2px 2px 0 #000;
-            letter-spacing: 1px;
         }
 
         .status-banner {
             background: #241218;
             border: 2px dashed var(--nes-red);
             color: #ff8c89;
-            font-size: 12px;
+            font-size: 9px;
             padding: 8px;
-            margin-bottom: 12px;
-            line-height: 1.4;
+            margin-bottom: 14px;
+            line-height: 1.5;
         }
 
         .status-banner.win {
@@ -297,26 +288,18 @@
             color: #7dff9b;
         }
 
-        .work-signoff {
-            font-size: 18px;
-            color: #f8d820;
-            margin-bottom: 12px;
-            letter-spacing: 2px;
-            text-shadow: 2px 2px 0 #e52521;
-        }
-
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px 14px;
+            gap: 10px;
             text-align: left;
-            font-size: 12px;
+            font-size: 9.5px;
             background: #080b12;
             border: 2px solid #2e3752;
             padding: 12px;
             border-radius: 6px;
             margin-bottom: 14px;
-            line-height: 1.5;
+            line-height: 1.6;
         }
 
         .stat-val {
@@ -332,13 +315,13 @@
 
         .copy-toast {
             margin-top: 10px;
-            font-size: 11px;
+            font-size: 9px;
             color: var(--nes-yellow);
-            height: 15px;
+            height: 14px;
         }
 
         @media (max-width: 640px) {
-            .brand-badge { font-size: 11px; }
+            .brand-badge { font-size: 9px; }
             .cabinet-tag { display: none; }
             .stats-grid { grid-template-columns: 1fr; }
         }
@@ -350,8 +333,8 @@
     <header class="arcade-header">
         <div class="brand-badge">
             <span class="in-logo">in</span>
-            <span>CONTEXT CRAWLER</span>
-            <span class="cabinet-tag">CONSOLE OF CRINGE #03</span>
+            <span>SANDBOX: QIX-26</span>
+            <span class="cabinet-tag">CONSOLE OF CRINGE #00</span>
         </div>
         <div class="header-controls">
             <button id="btnScanlines" class="retro-btn">CRT: ON</button>
@@ -360,27 +343,29 @@
         </div>
     </header>
 
-    <!-- Main CRT Viewport -->
+    <!-- Main CRT Monitor -->
     <main class="crt-frame">
         <div class="canvas-wrapper">
             <canvas id="gameCanvas" width="800" height="500"></canvas>
             <div id="scanlineOverlay" class="scanlines"></div>
 
-            <!-- End-of-Run LinkedIn Orchestrator Scorecard -->
+            <!-- Post-Run LinkedIn Compliance Scorecard -->
             <div id="scorecardOverlay" class="scorecard-overlay">
                 <div class="scorecard-box">
-                    <div id="scHeader" class="scorecard-title">PROD DEPLOYED!</div>
+                    <div id="scHeader" class="scorecard-title">AGENT CONTAINED!</div>
                     <div id="scBanner" class="status-banner win">
-                        AGENTIC SWARM CONTAINED &amp; FEATURE SHIPPED TO PROD!
+                        PRODUCTION CLUSTER SANDBOXED! SOC2 AUDIT PASSED!
                     </div>
-                    <div class="work-signoff">GET BACK TO WORK!</div>
+                    <div style="font-size: 13px; color: #f8d820; margin-bottom: 12px; letter-spacing: 1px; text-shadow: 2px 2px 0 #e52521;">
+                        GET BACK TO WORK!
+                    </div>
                     <div class="stats-grid">
-                        <div>ORCHESTRATOR CLASS: <span id="scClass" class="stat-val">PROMPT WIZARD</span></div>
-                        <div>TOTAL SCORE: <span id="scScore" class="stat-val">0</span></div>
-                        <div>SPAWNERS SMASHED: <span id="scSpawners" class="stat-val">0</span></div>
-                        <div>ROGUE BOTS PURGED: <span id="scKills" class="stat-val">0</span></div>
-                        <div>RUN TIME: <span id="scTime" class="stat-val">0.0s</span></div>
-                        <div>PEAK CONTEXT: <span id="scContext" class="stat-val">128K</span></div>
+                        <div>COMPLIANCE SCORE: <span id="scScore" class="stat-val">0</span></div>
+                        <div>MAX CONTAINMENT: <span id="scArea" class="stat-val">0%</span></div>
+                        <div>CLUSTERS LOCKED: <span id="scLevel" class="stat-val">1</span></div>
+                        <div>SOC2 GOLD ZONES: <span id="scSlowZones" class="stat-val">0</span></div>
+                        <div>BEST RECORD: <span id="scHigh" class="stat-val">0</span></div>
+                        <div>STATUS: <span id="scStatus" class="stat-val">ALIGNED</span></div>
                     </div>
                     <div class="scorecard-actions">
                         <button id="btnCopyShare" class="retro-btn accent">COPY LINKEDIN SCORECARD</button>
@@ -404,23 +389,23 @@
         </div>
 
         <div class="deck-legend">
-            <div><strong style="color:#fff">MOVE:</strong> ARROWS / WASD • <strong style="color:#3cbcfc">FIRE:</strong> [SPACE]</div>
-            <div><strong style="color:#f8d820">SMART PURGE:</strong> [SHIFT / X] CLEAR ROOM</div>
-            <div><strong style="color:#ff5954">GOAL:</strong> SMASH SPAWNERS + REACH PROD EXIT!</div>
+            <div><strong style="color:#fff">MOVE:</strong> ARROWS / WASD (VENTURE INTO VOID TO DRAW)</div>
+            <div><strong style="color:#3cbcfc">FAST DRAW:</strong> 1x GUARDRAIL • <strong style="color:#f8d820">HOLD SHIFT:</strong> 2x SOC2 GOLD</div>
+            <div><strong style="color:#ff5954">GOAL:</strong> TRAP 75% OF GRID • DON'T LET QIX TOUCH YOUR LINE!</div>
         </div>
 
-        <div class="action-cluster">
-            <button id="btnPurge" class="big-arcade-btn btn-purge">PURGE POTION<br>[SHIFT / X]</button>
-            <button id="btnFire" class="big-arcade-btn btn-fire">GUARDRAIL BOLT<br>[SPACE]</button>
+        <div>
+            <button id="btnSlowDraw" class="big-arcade-btn btn-slow">SOC2 SLOW DRAW<br>[HOLD SHIFT]</button>
         </div>
     </section>
 
     <script>
         /**
          * ============================================================================
-         * CONTEXT CRAWLER — AGENTIC SWARM ORCHESTRATOR
-         * Console of Cringe Cabinet #03 (Gauntlet Engine)
-         * Zero-dependency HTML5 Canvas + Vanilla JS + Procedural Web Audio Synth
+         * SANDBOX: QIX-26 — AI CONTAINMENT PROTOCOL
+         * Console of Cringe Cabinet #00
+         * Classic 1981 Qix territory-claiming engine reimagined as trapping a rogue,
+         * multi-threaded AI Agent inside a production server grid.
          * ============================================================================
          */
 
@@ -429,20 +414,19 @@
         const LOGICAL_W = 800;
         const LOGICAL_H = 500;
 
-        // UI References
+        // UI Elements
         const btnScanlines = document.getElementById('btnScanlines');
         const btnMute = document.getElementById('btnMute');
         const btnReset = document.getElementById('btnReset');
-        const btnFire = document.getElementById('btnFire');
-        const btnPurge = document.getElementById('btnPurge');
+        const btnSlowDraw = document.getElementById('btnSlowDraw');
         const scanlineOverlay = document.getElementById('scanlineOverlay');
         const scorecardOverlay = document.getElementById('scorecardOverlay');
         const btnCopyShare = document.getElementById('btnCopyShare');
         const btnPlayAgain = document.getElementById('btnPlayAgain');
         const copyToast = document.getElementById('copyToast');
 
-        // --- 8-BIT PROCEDURAL WEB AUDIO SYNTHESIZER ---
-        class GauntletAudio {
+        // --- 8-BIT WEB AUDIO SYNTHESIZER ---
+        class QixAudio {
             constructor() {
                 this.ctx = null;
                 this.muted = false;
@@ -463,7 +447,7 @@
                 btnMute.textContent = this.muted ? 'SFX: OFF' : 'SFX: ON';
             }
 
-            playTone(freq, type = 'square', duration = 0.09, vol = 0.11, slideTo = null) {
+            playTone(freq, type = 'square', duration = 0.1, vol = 0.11, slideTo = null) {
                 if (this.muted) return;
                 this.init();
                 const now = this.ctx.currentTime;
@@ -482,7 +466,7 @@
                 osc.stop(now + duration);
             }
 
-            playNoise(duration = 0.18, vol = 0.16) {
+            playNoise(duration = 0.25, vol = 0.18) {
                 if (this.muted) return;
                 this.init();
                 const len = Math.floor(this.ctx.sampleRate * duration);
@@ -501,379 +485,440 @@
             }
 
             sfxStart() {
-                const notes = [293.66, 369.99, 440.0, 587.33];
-                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.1, 0.13), i * 70));
+                const notes = [261.63, 329.63, 392.0, 523.25];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.09, 0.12), i * 65));
             }
 
-            sfxShoot() {
-                this.playTone(680, 'square', 0.06, 0.09, 260);
+            sfxDrawTick(isSlow) {
+                const f = isSlow ? 580 + Math.random() * 90 : 340 + Math.random() * 80;
+                this.playTone(f, isSlow ? 'triangle' : 'square', 0.035, 0.05);
             }
 
-            sfxSpawnerHit() {
-                this.playNoise(0.08, 0.14);
-                this.playTone(190, 'sawtooth', 0.1, 0.13, 85);
+            sfxCapture(pctGained, isSlow) {
+                const base = isSlow ? 440 : 330;
+                const boost = Math.min(400, pctGained * 18);
+                this.playTone(base, 'square', 0.12, 0.15, base + boost);
+                setTimeout(() => this.playTone(base + boost, 'triangle', 0.18, 0.16), 90);
             }
 
-            sfxSpawnerDestroy() {
-                this.playNoise(0.24, 0.22);
-                this.playTone(320, 'square', 0.14, 0.16, 640);
+            sfxLevelClear() {
+                const notes = [392, 493.88, 587.33, 783.99, 987.77];
+                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.13, 0.15), i * 80));
             }
 
-            sfxPickup(isDanger = false) {
-                if (isDanger) {
-                    this.playNoise(0.2, 0.2);
-                    this.playTone(150, 'sawtooth', 0.28, 0.18, 55);
-                } else {
-                    this.playTone(523.25, 'triangle', 0.08, 0.14, 783.99);
-                    setTimeout(() => this.playTone(1046.5, 'triangle', 0.12, 0.14), 65);
-                }
+            sfxFuseWarn() {
+                this.playTone(880, 'sawtooth', 0.05, 0.09, 620);
             }
 
-            sfxDoorOpen() {
-                this.playTone(240, 'triangle', 0.18, 0.15, 480);
-            }
-
-            sfxSmartPurge() {
-                this.playNoise(0.32, 0.24);
-                const notes = [880, 659.25, 523.25, 392.0];
-                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.12, 0.16), i * 55));
-            }
-
-            sfxDamage() {
-                this.playTone(140, 'sawtooth', 0.14, 0.16, 60);
-            }
-
-            sfxVictory() {
-                const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
-                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.14, 0.16), i * 85));
-            }
-
-            sfxGameOver() {
-                const notes = [329.63, 293.66, 261.63, 196.0];
-                notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.18, 0.16), i * 120));
+            sfxSevered() {
+                this.playNoise(0.35, 0.22);
+                this.playTone(220, 'sawtooth', 0.42, 0.2, 48);
             }
         }
 
-        const audio = new GauntletAudio();
+        const audio = new QixAudio();
 
-        // --- ORCHESTRATOR CLASSES (GAUNTLET ARCHETYPES) ---
-        const CLASSES = {
-            WIZARD: {
-                id: 'WIZARD',
-                key: '1',
-                label: 'PROMPT WIZARD',
-                subtitle: 'FAST BOLTS • HIGH PURGE',
-                color: '#3cbcfc',
-                accent: '#b84dff',
-                speed: 195,
-                fireRate: 0.16,
-                shotSpeed: 490,
-                shotDamage: 2,
-                startPotions: 2
-            },
-            VALKYRIE: {
-                id: 'VALKYRIE',
-                key: '2',
-                label: 'STAFF VALKYRIE',
-                subtitle: 'BALANCED ARMOR • SWIFT',
-                color: '#f8d820',
-                accent: '#0A66C2',
-                speed: 215,
-                fireRate: 0.20,
-                shotSpeed: 450,
-                shotDamage: 2,
-                startPotions: 1
-            },
-            WARRIOR: {
-                id: 'WARRIOR',
-                key: '3',
-                label: 'DEVOPS WARRIOR',
-                subtitle: 'HEAVY RAILGUN • TANKY',
-                color: '#00d26a',
-                accent: '#e52521',
-                speed: 180,
-                fireRate: 0.24,
-                shotSpeed: 430,
-                shotDamage: 3,
-                startPotions: 1
-            }
-        };
+        // --- ARENA GRID CONFIGURATION ---
+        // Grid resolution: 140 x 80 cells, each cell = 5x5 logical pixels -> 700 x 400 playfield!
+        const CELL_SIZE = 5;
+        const COLS = 140;
+        const ROWS = 80;
+        const BOARD_X = 50;
+        const BOARD_Y = 66;
+        const BOARD_W = COLS * CELL_SIZE; // 700
+        const BOARD_H = ROWS * CELL_SIZE; // 400
+        const TARGET_PCT = 75;
 
-        const CLASS_KEYS = ['WIZARD', 'VALKYRIE', 'WARRIOR'];
-
-        // --- DUNGEON TILE MAP (20 COLS x 12 ROWS @ 36x36px -> 720x432 PLAYFIELD) ---
-        const TILE = 36;
-        const COLS = 20;
-        const ROWS = 12;
-        const MAP_X = 40;
-        const MAP_Y = 58;
-
-        // Tile Types:
-        // '#' = Server Rack Wall
-        // '.' = Floor
-        // 'D' = Locked Firewall Door (requires API Key)
-        // 'E' = PROD DEPLOY Exit Portal
-        const STACK_MAPS = [
-            // Stack 1: Staging Cluster
-            [
-                '####################',
-                '#P....#......#.....#',
-                '#.S...#..R...D..S..#',
-                '#.....#......#.....#',
-                '###.###..##..###.###',
-                '#...K....##....B...#',
-                '#.R......##......R.#',
-                '###.###..##..###.###',
-                '#.....#......#.....#',
-                '#.S...D..U...#..E..#',
-                '#.....#......#.....#',
-                '####################'
-            ],
-            // Stack 2: Production Core
-            [
-                '####################',
-                '#P..#....R....#...E#',
-                '#...#..#####..D....#',
-                '#.S....#...#..#..S.#',
-                '#####..#.U.#..#....#',
-                '#...K..#...#..###D##',
-                '#.R....###D#.......#',
-                '#..........#..B..R.#',
-                '#.S..####..#.......#',
-                '#....#..R..####..S.#',
-                '#..................#',
-                '####################'
-            ]
-        ];
+        // Cell States
+        const CELL_VOID = 0;       // Unclaimed server space (where the Qix lives)
+        const CELL_BORDER = 1;     // Walkable Guardrail Perimeter
+        const CELL_FAST = 2;       // Claimed Fast-Draw Territory (Cyan)
+        const CELL_SLOW = 3;       // Claimed Slow-Draw SOC2 Territory (Gold)
+        const CELL_TRAIL = 4;      // Active Unfinished Stix Tether
 
         // --- GAME STATE ---
         const state = {
-            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'STAGE_CLEAR' | 'GAME_OVER'
-            selectedClass: 'WIZARD',
-            stage: 1,
+            phase: 'TITLE', // 'TITLE' | 'PLAYING' | 'LEVEL_CLEAR' | 'GAME_OVER'
+            level: 1,
             score: 0,
-            contextTokens: 128.0, // Drains continuously like Gauntlet health! ("128.0K")
-            maxContextSeen: 128.0,
-            matchTimeRemaining: 60.0,
-            runElapsed: 0,
-            spawnersDestroyed: 0,
-            botsPurged: 0,
-            keysHeld: 0,
-            potionsHeld: 1,
+            highScore: 0,
+            lives: 3,
+            claimedPct: 0,
+            maxPctReached: 0,
+            slowZonesCount: 0,
+            levelClearTimer: 0,
+            screenShake: 0,
+            hitStop: 0,
             globalTimer: 0,
             lastTime: 0,
-            screenShake: 0,
-            stageClearTimer: 0,
-            warnCooldown: 0,
 
-            grid: [], // 2D array of chars
+            // Grid Array (Uint8Array of size COLS * ROWS)
+            grid: new Uint8Array(COLS * ROWS),
+
+            // Security Marker (Player)
             player: {
-                x: 80,
-                y: 95,
-                radius: 12,
-                dirX: 1,
-                dirY: 0,
-                fireCooldown: 0,
+                gx: Math.floor(COLS / 2),
+                gy: ROWS - 1,
+                drawing: false,
+                drawSlow: false,
+                trail: [], // Array of {gx, gy}
+                moveAccum: 0,
+                drawTickAccum: 0,
+                idleTimer: 0, // Stale PR Fuse when hesitating mid-draw!
+                fuseIndex: 0,
                 invulnTimer: 0
             },
-            spawners: [],
-            agents: [],
-            projectiles: [],
-            items: [],
+
+            // Rogue AI Agents ("The Qix" — 1 on Level 1, 2 on Level 2+)
+            qixAgents: [],
+
+            // Perimeter "Slack Ping" Sparx
+            sparx: [],
+
+            // Floating Compliance Popups & Particle Sparks
             popups: [],
             particles: []
         };
 
-        // --- STAGE INITIALIZATION ---
-        function loadStage(stageNum) {
-            state.stage = stageNum;
-            const template = STACK_MAPS[(stageNum - 1) % STACK_MAPS.length];
-            state.grid = [];
-            state.spawners = [];
-            state.agents = [];
-            state.projectiles = [];
-            state.items = [];
+        // --- GRID HELPERS ---
+        function idx(gx, gy) {
+            return gy * COLS + gx;
+        }
+
+        function inBounds(gx, gy) {
+            return gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS;
+        }
+
+        function cellCenterPx(gx, gy) {
+            return {
+                x: BOARD_X + gx * CELL_SIZE + CELL_SIZE * 0.5,
+                y: BOARD_Y + gy * CELL_SIZE + CELL_SIZE * 0.5
+            };
+        }
+
+        function initLevel(levelNum) {
+            state.level = levelNum;
+            state.grid.fill(CELL_VOID);
+
+            // Set outer perimeter as walkable Guardrail Border
+            for (let x = 0; x < COLS; x++) {
+                state.grid[idx(x, 0)] = CELL_BORDER;
+                state.grid[idx(x, ROWS - 1)] = CELL_BORDER;
+            }
+            for (let y = 0; y < ROWS; y++) {
+                state.grid[idx(0, y)] = CELL_BORDER;
+                state.grid[idx(COLS - 1, y)] = CELL_BORDER;
+            }
+
+            // Reset Player at bottom center guardrail
+            const p = state.player;
+            p.gx = Math.floor(COLS / 2);
+            p.gy = ROWS - 1;
+            p.drawing = false;
+            p.drawSlow = false;
+            p.trail = [];
+            p.moveAccum = 0;
+            p.idleTimer = 0;
+            p.fuseIndex = 0;
+            p.invulnTimer = 1.2;
+
+            // Spawn Rogue AI Agent(s) ("The Qix") in the center of the void
+            state.qixAgents = [];
+            const agentCount = levelNum >= 2 ? 2 : 1;
+            const agentNames = ['AUTOGPT-9', 'SCRAPER-X'];
+            for (let i = 0; i < agentCount; i++) {
+                const startX = BOARD_X + BOARD_W * (agentCount === 1 ? 0.5 : (i === 0 ? 0.36 : 0.64));
+                const startY = BOARD_Y + BOARD_H * 0.42;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 135 + levelNum * 18;
+                state.qixAgents.push({
+                    name: agentNames[i % agentNames.length],
+                    x: startX,
+                    y: startY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 26,
+                    history: [], // Glowing Qix laser line history
+                    rot: 0,
+                    hueOffset: i * 140
+                });
+            }
+
+            // Spawn Perimeter "Slack Ping" Sparx along top corners
+            state.sparx = [
+                { gx: 2, gy: 0, dirX: 1, dirY: 0, moveAccum: 0, label: '@here' },
+                { gx: COLS - 3, gy: 0, dirX: -1, dirY: 0, moveAccum: 0, label: 'PING!' }
+            ];
+            if (levelNum >= 3) {
+                state.sparx.push({ gx: 0, gy: Math.floor(ROWS / 2), dirX: 0, dirY: 1, moveAccum: 0, label: 'SYNC?' });
+            }
+
             state.popups = [];
             state.particles = [];
+            recalculateClaimedPercentage();
+        }
 
-            const spawnerTypes = [
-                { name: 'AUTOGPT NEST', color: '#e52521', botType: 'AUTOGPT', hp: 6 },
-                { name: 'SLACK THREAD', color: '#b84dff', botType: 'SLACK_PING', hp: 5 },
-                { name: 'HALLUCINATOR', color: '#f8d820', botType: 'HALLUCINATION', hp: 7 }
-            ];
-            let spawnerIdx = 0;
+        function recalculateClaimedPercentage() {
+            let claimed = 0;
+            const total = COLS * ROWS;
+            for (let i = 0; i < total; i++) {
+                if (state.grid[i] !== CELL_VOID) claimed++;
+            }
+            // Subtract initial outer border (~436 cells) so start is cleanly 0%
+            const initialBorder = (COLS * 2) + ((ROWS - 2) * 2);
+            const playable = total - initialBorder;
+            const netClaimed = Math.max(0, claimed - initialBorder);
+            state.claimedPct = Math.min(100, (netClaimed / playable) * 100);
+            if (state.claimedPct > state.maxPctReached) {
+                state.maxPctReached = state.claimedPct;
+            }
+        }
 
-            for (let r = 0; r < ROWS; r++) {
-                const row = [];
-                for (let c = 0; c < COLS; c++) {
-                    const ch = template[r][c];
-                    const cx = MAP_X + c * TILE + TILE / 2;
-                    const cy = MAP_Y + r * TILE + TILE / 2;
+        // --- TERRITORY FLOOD-FILL & BORDER REBUILD WHEN LOOP CLOSES ---
+        function completeGuardrailLoop() {
+            const p = state.player;
+            const isSlow = p.drawSlow;
+            const fillType = isSlow ? CELL_SLOW : CELL_FAST;
 
-                    if (ch === '#' || ch === 'D' || ch === 'E') {
-                        row.push(ch);
-                    } else {
-                        row.push('.');
-                        if (ch === 'P') {
-                            state.player.x = cx;
-                            state.player.y = cy;
-                            state.player.dirX = 1;
-                            state.player.dirY = 0;
-                            state.player.invulnTimer = 1.0;
-                        } else if (ch === 'S') {
-                            const tpl = spawnerTypes[spawnerIdx % spawnerTypes.length];
-                            spawnerIdx++;
-                            state.spawners.push({
-                                x: cx,
-                                y: cy,
-                                radius: 14,
-                                name: tpl.name,
-                                color: tpl.color,
-                                botType: tpl.botType,
-                                hp: tpl.hp + (stageNum - 1) * 2,
-                                maxHp: tpl.hp + (stageNum - 1) * 2,
-                                spawnTimer: 1.1 + Math.random() * 1.2,
-                                hitFlash: 0
-                            });
-                        } else if (ch === 'R') {
-                            state.items.push({ x: cx, y: cy, type: 'RAG_SNACK', label: '+28K RAG', color: '#00d26a' });
-                        } else if (ch === 'K') {
-                            state.items.push({ x: cx, y: cy, type: 'API_KEY', label: 'API KEY', color: '#3cbcfc' });
-                        } else if (ch === 'U') {
-                            state.items.push({ x: cx, y: cy, type: 'PURGE_POTION', label: 'PURGE', color: '#f8d820' });
-                        } else if (ch === 'B') {
-                            state.items.push({ x: cx, y: cy, type: 'API_BUDGET', label: 'BUDGET!', color: '#ff5954' });
+            // Convert active trail cells into temporary border
+            for (const pt of p.trail) {
+                state.grid[idx(pt.gx, pt.gy)] = CELL_BORDER;
+            }
+
+            // Mark all void cells reachable from ANY Qix Agent using BFS!
+            // Whichever void regions do NOT contain a Qix Agent get captured!
+            const visited = new Uint8Array(COLS * ROWS);
+            const queue = new Int32Array(COLS * ROWS);
+            let qHead = 0;
+            let qTail = 0;
+
+            for (const agent of state.qixAgents) {
+                let agx = Math.floor((agent.x - BOARD_X) / CELL_SIZE);
+                let agy = Math.floor((agent.y - BOARD_Y) / CELL_SIZE);
+                agx = Math.max(1, Math.min(COLS - 2, agx));
+                agy = Math.max(1, Math.min(ROWS - 2, agy));
+
+                // Find nearest void cell if agent center slightly overlaps border
+                let seedIdx = -1;
+                if (state.grid[idx(agx, agy)] === CELL_VOID) {
+                    seedIdx = idx(agx, agy);
+                } else {
+                    for (let r = 1; r <= 6 && seedIdx === -1; r++) {
+                        for (let dy = -r; dy <= r && seedIdx === -1; dy++) {
+                            for (let dx = -r; dx <= r && seedIdx === -1; dx++) {
+                                const nx = agx + dx, ny = agy + dy;
+                                if (inBounds(nx, ny) && state.grid[idx(nx, ny)] === CELL_VOID) {
+                                    seedIdx = idx(nx, ny);
+                                }
+                            }
                         }
                     }
                 }
-                state.grid.push(row);
+
+                if (seedIdx !== -1 && !visited[seedIdx]) {
+                    visited[seedIdx] = 1;
+                    queue[qTail++] = seedIdx;
+                }
             }
 
-            // Spawn initial swarm scouts around each spawner so action starts immediately
-            state.spawners.forEach((sp) => {
-                spawnAgentFrom(sp);
-                spawnAgentFrom(sp);
-            });
-        }
+            // BFS across uncaptured void
+            while (qHead < qTail) {
+                const curr = queue[qHead++];
+                const cx = curr % COLS;
+                const cy = (curr / COLS) | 0;
 
-        function spawnAgentFrom(spawner) {
-            if (state.agents.length >= 28) return;
-            const ang = Math.random() * Math.PI * 2;
-            const px = spawner.x + Math.cos(ang) * 20;
-            const py = spawner.y + Math.sin(ang) * 20;
-            if (!isWalkableCircle(px, py, 9)) return;
+                if (cx > 0) {
+                    const n = curr - 1;
+                    if (!visited[n] && state.grid[n] === CELL_VOID) { visited[n] = 1; queue[qTail++] = n; }
+                }
+                if (cx < COLS - 1) {
+                    const n = curr + 1;
+                    if (!visited[n] && state.grid[n] === CELL_VOID) { visited[n] = 1; queue[qTail++] = n; }
+                }
+                if (cy > 0) {
+                    const n = curr - COLS;
+                    if (!visited[n] && state.grid[n] === CELL_VOID) { visited[n] = 1; queue[qTail++] = n; }
+                }
+                if (cy < ROWS - 1) {
+                    const n = curr + COLS;
+                    if (!visited[n] && state.grid[n] === CELL_VOID) { visited[n] = 1; queue[qTail++] = n; }
+                }
+            }
 
-            const specs = {
-                AUTOGPT: { speed: 92 + state.stage * 10, hp: 1, drain: 9, color: '#ff5954', tag: 'BOT' },
-                SLACK_PING: { speed: 122 + state.stage * 10, hp: 1, drain: 7, color: '#d580ff', tag: '@here' },
-                HALLUCINATION: { speed: 78 + state.stage * 8, hp: 2, drain: 12, color: '#f8d820', tag: 'LIE' }
-            };
-            const s = specs[spawner.botType] || specs.AUTOGPT;
+            // Every unvisited CELL_VOID cell is now captured territory!
+            let newlyCapturedCells = 0;
+            let sumX = 0, sumY = 0;
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const i = idx(x, y);
+                    if (state.grid[i] === CELL_VOID && !visited[i]) {
+                        state.grid[i] = fillType;
+                        newlyCapturedCells++;
+                        sumX += BOARD_X + x * CELL_SIZE;
+                        sumY += BOARD_Y + y * CELL_SIZE;
+                    }
+                }
+            }
 
-            state.agents.push({
-                x: px,
-                y: py,
-                radius: 9,
-                speed: s.speed,
-                hp: s.hp,
-                drain: s.drain,
-                color: s.color,
-                tag: s.tag,
-                wobble: Math.random() * 6.28
-            });
-        }
-
-        // --- COLLISION & TILE HELPERS ---
-        function isWalkableCircle(x, y, rad, canUnlockDoors = false) {
-            const minC = Math.floor((x - rad - MAP_X) / TILE);
-            const maxC = Math.floor((x + rad - MAP_X) / TILE);
-            const minR = Math.floor((y - rad - MAP_Y) / TILE);
-            const maxR = Math.floor((y + rad - MAP_Y) / TILE);
-
-            for (let r = minR; r <= maxR; r++) {
-                for (let c = minC; c <= maxC; c++) {
-                    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
-                    const cell = state.grid[r][c];
-                    if (cell === '#') return false;
-                    if (cell === 'D') {
-                        if (canUnlockDoors && state.keysHeld > 0) {
-                            state.keysHeld--;
-                            state.grid[r][c] = '.';
-                            audio.sfxDoorOpen();
-                            const dx = MAP_X + c * TILE + TILE / 2;
-                            const dy = MAP_Y + r * TILE + TILE / 2;
-                            spawnPopup(dx, dy, 'FIREWALL UNLOCKED!', '#3cbcfc');
-                        } else {
-                            return false;
+            // Normalize borders: any CELL_BORDER cell with NO adjacent CELL_VOID becomes interior claimed fill
+            const nextGrid = new Uint8Array(state.grid);
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const i = idx(x, y);
+                    if (state.grid[i] === CELL_BORDER) {
+                        let touchesVoid = false;
+                        for (let dy = -1; dy <= 1 && !touchesVoid; dy++) {
+                            for (let dx = -1; dx <= 1 && !touchesVoid; dx++) {
+                                if (dx === 0 && dy === 0) continue;
+                                const nx = x + dx, ny = y + dy;
+                                if (inBounds(nx, ny) && state.grid[idx(nx, ny)] === CELL_VOID) {
+                                    touchesVoid = true;
+                                }
+                            }
+                        }
+                        if (!touchesVoid) {
+                            nextGrid[i] = fillType;
                         }
                     }
                 }
             }
-            return true;
+            state.grid = nextGrid;
+
+            // Reset Player drawing state
+            p.drawing = false;
+            p.trail = [];
+            p.idleTimer = 0;
+            p.fuseIndex = 0;
+
+            // Ensure player never gets stranded on an interior claimed cell after border normalization
+            if (state.grid[idx(p.gx, p.gy)] !== CELL_BORDER) {
+                snapCoordsToBorder(p);
+            }
+
+            const prevPct = state.claimedPct;
+            recalculateClaimedPercentage();
+            const pctGained = Math.max(0.1, state.claimedPct - prevPct);
+
+            // Calculate Compliance Score with 2x SOC2 Slow-Draw Multiplier!
+            const basePts = Math.round(pctGained * 120 + newlyCapturedCells * 2);
+            const finalPts = isSlow ? basePts * 2 : basePts;
+            state.score += finalPts;
+            if (state.score > state.highScore) state.highScore = state.score;
+            if (isSlow) state.slowZonesCount++;
+
+            audio.sfxCapture(pctGained, isSlow);
+            state.screenShake = Math.min(12, 3 + pctGained * 0.25);
+
+            const label = isSlow
+                ? `SOC2 GOLD +${pctGained.toFixed(1)}%! (+${finalPts})`
+                : `SANDBOXED +${pctGained.toFixed(1)}%! (+${finalPts})`;
+            const popX = newlyCapturedCells > 0 ? sumX / newlyCapturedCells : BOARD_X + p.gx * CELL_SIZE;
+            const popY = newlyCapturedCells > 0 ? sumY / newlyCapturedCells : BOARD_Y + p.gy * CELL_SIZE;
+            spawnPopup(popX, popY, label, isSlow ? '#f8d820' : '#3cbcfc');
+
+            // Snap any Sparx onto valid border cells
+            state.sparx.forEach((sp) => snapCoordsToBorder(sp));
+
+            // Check if 75% Containment Target Reached!
+            if (state.claimedPct >= TARGET_PCT) {
+                const clearBonus = state.level * 2500 + Math.round((state.claimedPct - TARGET_PCT) * 150);
+                state.score += clearBonus;
+                if (state.score > state.highScore) state.highScore = state.score;
+                state.phase = 'LEVEL_CLEAR';
+                state.levelClearTimer = 2.1;
+                audio.sfxLevelClear();
+                spawnPopup(400, 250, `CLUSTER LOCKED! +${clearBonus}`, '#00d26a');
+            }
         }
 
-        function checkExitPortal(x, y) {
-            const c = Math.floor((x - MAP_X) / TILE);
-            const r = Math.floor((y - MAP_Y) / TILE);
-            if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
-                return state.grid[r][c] === 'E';
+        function snapCoordsToBorder(entity) {
+            if (inBounds(entity.gx, entity.gy) && state.grid[idx(entity.gx, entity.gy)] === CELL_BORDER) return;
+            for (let r = 1; r < Math.max(COLS, ROWS); r++) {
+                for (let dy = -r; dy <= r; dy++) {
+                    for (let dx = -r; dx <= r; dx++) {
+                        const nx = entity.gx + dx, ny = entity.gy + dy;
+                        if (inBounds(nx, ny) && state.grid[idx(nx, ny)] === CELL_BORDER) {
+                            entity.gx = nx;
+                            entity.gy = ny;
+                            return;
+                        }
+                    }
+                }
             }
-            return false;
+        }
+
+        function killPlayer(reasonText) {
+            const p = state.player;
+            if (p.invulnTimer > 0) return;
+
+            audio.sfxSevered();
+            state.screenShake = 16;
+            state.hitStop = 0.12;
+
+            // Clear active trail cells back to void
+            for (const pt of p.trail) {
+                if (state.grid[idx(pt.gx, pt.gy)] === CELL_TRAIL) {
+                    state.grid[idx(pt.gx, pt.gy)] = CELL_VOID;
+                }
+            }
+            p.drawing = false;
+            p.trail = [];
+            p.idleTimer = 0;
+            p.fuseIndex = 0;
+
+            const px = cellCenterPx(p.gx, p.gy);
+            spawnSparks(px.x, px.y, '#e52521', 18);
+            spawnPopup(px.x, px.y - 16, reasonText, '#ff5954');
+
+            state.lives--;
+            if (state.lives <= 0) {
+                endRun(false);
+            } else {
+                // Respawn safely on bottom guardrail with brief invulnerability
+                p.gx = Math.floor(COLS / 2);
+                p.gy = ROWS - 1;
+                snapCoordsToBorder(p);
+                p.invulnTimer = 2.0;
+            }
         }
 
         function spawnPopup(x, y, text, color) {
             state.popups.push({
-                x: Math.max(110, Math.min(LOGICAL_W - 110, x)),
-                y: Math.max(85, Math.min(LOGICAL_H - 30, y)),
+                x: Math.max(120, Math.min(LOGICAL_W - 120, x)),
+                y: Math.max(90, Math.min(LOGICAL_H - 40, y)),
                 text,
                 color,
-                life: 1.15
+                life: 1.25
             });
         }
 
-        function spawnSparks(x, y, color, count = 8) {
+        function spawnSparks(x, y, color, count = 10) {
             for (let i = 0; i < count; i++) {
-                const a = Math.random() * Math.PI * 2;
-                const spd = 60 + Math.random() * 160;
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 190;
                 state.particles.push({
                     x, y,
-                    vx: Math.cos(a) * spd,
-                    vy: Math.sin(a) * spd,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
                     color,
-                    life: 0.25 + Math.random() * 0.2
+                    life: 0.3 + Math.random() * 0.25
                 });
             }
         }
 
         // --- INPUT HANDLING ---
         const keys = {};
+        let slowToggleMobile = false;
 
         window.addEventListener('keydown', (e) => {
             if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
                 e.preventDefault();
             }
-
+            keys[e.code] = true;
             highlightDeck(e.code, true);
 
-            if (state.phase === 'TITLE') {
-                if (e.code === 'Digit1' || e.code === 'Numpad1') { selectClass('WIZARD'); return; }
-                if (e.code === 'Digit2' || e.code === 'Numpad2') { selectClass('VALKYRIE'); return; }
-                if (e.code === 'Digit3' || e.code === 'Numpad3') { selectClass('WARRIOR'); return; }
-                if (e.code === 'ArrowLeft') { cycleClass(-1); return; }
-                if (e.code === 'ArrowRight') { cycleClass(1); return; }
-                if (e.code === 'Space' || e.code === 'Enter') { startNewRun(); return; }
-            }
-
-            if (state.phase === 'GAME_OVER' && (e.code === 'Enter' || e.code === 'Space')) {
-                scorecardOverlay.classList.remove('active');
-                startNewRun();
-                return;
-            }
-
-            keys[e.code] = true;
-
-            if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX' || e.code === 'KeyB')) {
-                triggerSmartPurge();
+            if ((e.code === 'Space' || e.code === 'Enter') && (state.phase === 'TITLE' || state.phase === 'GAME_OVER')) {
+                startNewGame();
             }
         });
 
@@ -884,39 +929,23 @@
 
         window.addEventListener('blur', () => {
             for (const k in keys) keys[k] = false;
-            document.querySelectorAll('.pad-key, .big-arcade-btn').forEach((el) => el.classList.remove('pressed'));
+            document.querySelectorAll('.pad-key').forEach((el) => el.classList.remove('pressed'));
         });
 
         function highlightDeck(code, active) {
             const pad = document.querySelector(`.pad-key[data-key="${code}"]`);
             if (pad) pad.classList.toggle('pressed', active);
-            if (code === 'Space' || code === 'KeyZ') btnFire.classList.toggle('pressed', active);
-            if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyX') btnPurge.classList.toggle('pressed', active);
+            if (code === 'ShiftLeft' || code === 'ShiftRight') {
+                btnSlowDraw.classList.toggle('pressed', active);
+            }
         }
 
-        function selectClass(key) {
-            if (!CLASSES[key]) return;
-            state.selectedClass = key;
-            audio.init();
-            audio.playTone(540, 'triangle', 0.07, 0.12);
-        }
-
-        function cycleClass(dir) {
-            const idx = CLASS_KEYS.indexOf(state.selectedClass);
-            const next = (idx + dir + CLASS_KEYS.length) % CLASS_KEYS.length;
-            selectClass(CLASS_KEYS[next]);
-        }
-
-        // Virtual Deck Controls
         document.querySelectorAll('.pad-key').forEach((btn) => {
             const k = btn.dataset.key;
             const down = (e) => {
                 e.preventDefault();
-                if (state.phase === 'TITLE') {
-                    if (k === 'ArrowLeft') cycleClass(-1);
-                    if (k === 'ArrowRight') cycleClass(1);
-                    return;
-                }
+                audio.init();
+                if (state.phase === 'TITLE') startNewGame();
                 keys[k] = true;
                 btn.classList.add('pressed');
             };
@@ -932,38 +961,14 @@
             btn.addEventListener('touchend', up, { passive: false });
         });
 
-        btnFire.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            if (state.phase === 'TITLE') { startNewRun(); return; }
-            keys['Space'] = true;
-            btnFire.classList.add('pressed');
+        btnSlowDraw.addEventListener('click', () => {
+            slowToggleMobile = !slowToggleMobile;
+            btnSlowDraw.classList.toggle('active-toggle', slowToggleMobile);
         });
-        const releaseFire = () => { keys['Space'] = false; btnFire.classList.remove('pressed'); };
-        btnFire.addEventListener('mouseup', releaseFire);
-        btnFire.addEventListener('mouseleave', releaseFire);
-        btnFire.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            if (state.phase === 'TITLE') { startNewRun(); return; }
-            keys['Space'] = true;
-            btnFire.classList.add('pressed');
-        }, { passive: false });
-        btnFire.addEventListener('touchend', (e) => { e.preventDefault(); releaseFire(); }, { passive: false });
 
-        btnPurge.addEventListener('mousedown', (e) => { e.preventDefault(); triggerSmartPurge(); });
-        btnPurge.addEventListener('touchstart', (e) => { e.preventDefault(); triggerSmartPurge(); }, { passive: false });
-
-        canvas.addEventListener('mousedown', (e) => {
-            if (state.phase === 'TITLE') {
-                const rect = canvas.getBoundingClientRect();
-                const cx = (e.clientX - rect.left) * (LOGICAL_W / rect.width);
-                const cy = (e.clientY - rect.top) * (LOGICAL_H / rect.height);
-                if (cy >= 165 && cy <= 245) {
-                    if (cx >= 65 && cx <= 275) { selectClass('WIZARD'); return; }
-                    if (cx >= 295 && cx <= 505) { selectClass('VALKYRIE'); return; }
-                    if (cx >= 525 && cx <= 735) { selectClass('WARRIOR'); return; }
-                }
-                startNewRun();
-            }
+        canvas.addEventListener('mousedown', () => {
+            audio.init();
+            if (state.phase === 'TITLE') startNewGame();
         });
 
         btnScanlines.addEventListener('click', () => {
@@ -975,23 +980,21 @@
 
         btnReset.addEventListener('click', () => {
             scorecardOverlay.classList.remove('active');
-            startNewRun();
+            startNewGame();
         });
 
         btnPlayAgain.addEventListener('click', () => {
             scorecardOverlay.classList.remove('active');
-            startNewRun();
+            startNewGame();
         });
 
         btnCopyShare.addEventListener('click', () => {
-            const cls = CLASSES[state.selectedClass];
             const shareText =
-`CONTEXT CRAWLER 🧙‍♂️🤖 (Console of Cringe #03)
-🛡️ Orchestrator: ${cls.label}
-🏆 Score: ${state.score.toLocaleString()}
-💥 Spawners Smashed: ${state.spawnersDestroyed}
-🤖 Rogue Bots Purged: ${state.botsPurged}
-⏱️ Run Time: ${state.runElapsed.toFixed(1)}s
+`SANDBOX: QIX-26 🛡️🤖 (Console of Cringe #00)
+🔒 Max Containment: ${state.maxPctReached.toFixed(1)}%
+🏆 Compliance Score: ${state.score.toLocaleString()}
+🧱 Clusters Sandboxed: Level ${state.level}
+🟨 SOC2 Gold Zones: ${state.slowZonesCount}
 💼 GET BACK TO WORK!`;
 
             const ta = document.createElement('textarea');
@@ -1002,343 +1005,158 @@
             ta.select();
             try {
                 document.execCommand('copy');
-                copyToast.textContent = 'COPIED! PASTE YOUR ORCHESTRATOR REPORT ON LINKEDIN!';
-            } catch (err) {
+                copyToast.textContent = 'COPIED! PASTE YOUR COMPLIANCE REPORT ON LINKEDIN!';
+            } catch (e) {
                 copyToast.textContent = 'COPY FAILED';
             }
             document.body.removeChild(ta);
-            audio.sfxPickup(false);
+            audio.sfxCapture(10, true);
             setTimeout(() => { copyToast.textContent = ''; }, 3000);
         });
 
-        // --- CORE GAMEPLAY ACTIONS ---
-        function startNewRun() {
+        function startNewGame() {
             audio.init();
             audio.sfxStart();
             scorecardOverlay.classList.remove('active');
-
-            const cls = CLASSES[state.selectedClass];
-            state.phase = 'PLAYING';
-            state.stage = 1;
             state.score = 0;
-            state.contextTokens = 128.0;
-            state.maxContextSeen = 128.0;
-            state.matchTimeRemaining = 60.0;
-            state.runElapsed = 0;
-            state.spawnersDestroyed = 0;
-            state.botsPurged = 0;
-            state.keysHeld = 0;
-            state.potionsHeld = cls.startPotions;
-            state.warnCooldown = 0;
-
-            for (const k in keys) keys[k] = false;
-            loadStage(1);
+            state.lives = 3;
+            state.maxPctReached = 0;
+            state.slowZonesCount = 0;
+            state.phase = 'PLAYING';
+            initLevel(1);
         }
 
-        function fireGuardrailBolt() {
-            const cls = CLASSES[state.selectedClass];
-            const p = state.player;
-            if (p.fireCooldown > 0) return;
-
-            p.fireCooldown = cls.fireRate;
-            audio.sfxShoot();
-
-            const len = Math.hypot(p.dirX, p.dirY) || 1;
-            const nx = p.dirX / len;
-            const ny = p.dirY / len;
-
-            state.projectiles.push({
-                x: p.x + nx * 14,
-                y: p.y + ny * 14,
-                vx: nx * cls.shotSpeed,
-                vy: ny * cls.shotSpeed,
-                damage: cls.shotDamage,
-                color: cls.color
-            });
-        }
-
-        function triggerSmartPurge() {
-            if (state.phase !== 'PLAYING') return;
-            if (state.potionsHeld <= 0) {
-                audio.sfxDamage();
-                spawnPopup(state.player.x, state.player.y - 18, 'NO PURGE POTIONS!', '#ff5954');
-                return;
-            }
-
-            state.potionsHeld--;
-            state.screenShake = 16;
-            audio.sfxSmartPurge();
-
-            let cleared = 0;
-            state.agents.forEach((ag) => {
-                spawnSparks(ag.x, ag.y, ag.color, 6);
-                cleared++;
-            });
-            state.botsPurged += cleared;
-            state.score += cleared * 75;
-            state.agents = [];
-
-            // Also damage all active spawners
-            for (let i = state.spawners.length - 1; i >= 0; i--) {
-                const sp = state.spawners[i];
-                sp.hp -= 3;
-                sp.hitFlash = 0.2;
-                spawnSparks(sp.x, sp.y, sp.color, 8);
-                if (sp.hp <= 0) {
-                    destroySpawner(i);
-                }
-            }
-
-            spawnPopup(state.player.x, state.player.y - 22, `CONTEXT PURGED! (${cleared} BOTS)`, '#f8d820');
-        }
-
-        function destroySpawner(index) {
-            const sp = state.spawners[index];
-            state.spawnersDestroyed++;
-            state.score += 500;
-            state.screenShake = 10;
-            audio.sfxSpawnerDestroy();
-            spawnSparks(sp.x, sp.y, sp.color, 16);
-            spawnPopup(sp.x, sp.y - 14, `${sp.name} DESTROYED! +500`, '#00d26a');
-            state.spawners.splice(index, 1);
-        }
-
-        function finishRun(victory, reason) {
-            if (state.phase === 'GAME_OVER') return;
+        function endRun(victory) {
             state.phase = 'GAME_OVER';
-            const cls = CLASSES[state.selectedClass];
-
             const scHeader = document.getElementById('scHeader');
             const scBanner = document.getElementById('scBanner');
 
-            if (victory) {
-                audio.sfxVictory();
-                scHeader.textContent = 'PROD DEPLOYED!';
+            if (victory || state.level > 1) {
+                scHeader.textContent = 'AGENT CONTAINMENT REPORT';
                 scHeader.style.color = '#f8d820';
                 scBanner.className = 'status-banner win';
-                scBanner.textContent = 'AGENTIC SWARM CONTAINED & FEATURE SHIPPED TO PROD!';
+                scBanner.textContent = `SANDBOXED ${state.level - 1} PRODUCTION CLUSTER(S)!`;
+                document.getElementById('scStatus').textContent = 'SOC2 ALIGNED';
             } else {
-                audio.sfxGameOver();
-                scHeader.textContent = reason === 'TIME' ? 'SPRINT EXPIRED!' : 'CONTEXT WINDOW EXHAUSTED!';
+                scHeader.textContent = 'PRODUCTION BREACH!';
                 scHeader.style.color = '#ff5954';
                 scBanner.className = 'status-banner';
-                scBanner.textContent = reason === 'TIME'
-                    ? '60-SECOND DEPLOY WINDOW CLOSED BEFORE PROD RELEASE!'
-                    : 'AGENT SWARM HALLUCINATED THROUGH YOUR ENTIRE 128K CONTEXT!';
+                scBanner.textContent = 'ROGUE AI AGENT SEVERED YOUR GUARDRAIL IN PROD!';
+                document.getElementById('scStatus').textContent = 'HALLUCINATING';
             }
 
-            document.getElementById('scClass').textContent = cls.label;
             document.getElementById('scScore').textContent = state.score.toLocaleString();
-            document.getElementById('scSpawners').textContent = state.spawnersDestroyed;
-            document.getElementById('scKills').textContent = state.botsPurged;
-            document.getElementById('scTime').textContent = `${state.runElapsed.toFixed(1)}s`;
-            document.getElementById('scContext').textContent = `${Math.round(state.maxContextSeen)}K`;
+            document.getElementById('scArea').textContent = `${state.maxPctReached.toFixed(1)}%`;
+            document.getElementById('scLevel').textContent = `LV.${state.level}`;
+            document.getElementById('scSlowZones').textContent = state.slowZonesCount;
+            document.getElementById('scHigh').textContent = state.highScore.toLocaleString();
 
             scorecardOverlay.classList.add('active');
         }
 
-        // --- SIMULATION UPDATE ---
+        // --- UPDATE SIMULATION ---
         function updatePlaying(dt) {
-            const cls = CLASSES[state.selectedClass];
             const p = state.player;
-
-            state.runElapsed += dt;
-            state.matchTimeRemaining = Math.max(0, state.matchTimeRemaining - dt);
-            if (state.matchTimeRemaining <= 0) {
-                finishRun(false, 'TIME');
-                return;
-            }
-
-            // Gauntlet-style continuous Context Window drain (~2.1K tokens/sec)
-            state.contextTokens = Math.max(0, state.contextTokens - 2.1 * dt);
-            if (state.contextTokens <= 25 && state.warnCooldown <= 0) {
-                state.warnCooldown = 2.8;
-                spawnPopup(p.x, p.y - 24, 'CONTEXT WINDOW LOW!', '#ff5954');
-            }
-            if (state.warnCooldown > 0) state.warnCooldown -= dt;
-
-            if (state.contextTokens <= 0) {
-                finishRun(false, 'CONTEXT');
-                return;
-            }
-
-            if (p.fireCooldown > 0) p.fireCooldown -= dt;
             if (p.invulnTimer > 0) p.invulnTimer -= dt;
 
-            // Player 8-way Movement with Wall Sliding
-            let mx = 0, my = 0;
-            if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
-            if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
-            if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
-            if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+            // Determine movement direction
+            let dx = 0, dy = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) dx = -1;
+            else if (keys['ArrowRight'] || keys['KeyD']) dx = 1;
+            else if (keys['ArrowUp'] || keys['KeyW']) dy = -1;
+            else if (keys['ArrowDown'] || keys['KeyS']) dy = 1;
 
-            if (mx !== 0 || my !== 0) {
-                p.dirX = mx;
-                p.dirY = my;
-                const len = Math.hypot(mx, my);
-                const vx = (mx / len) * cls.speed * dt;
-                const vy = (my / len) * cls.speed * dt;
-
-                if (isWalkableCircle(p.x + vx, p.y, p.radius, true)) p.x += vx;
-                if (isWalkableCircle(p.x, p.y + vy, p.radius, true)) p.y += vy;
+            const wantsSlow = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || slowToggleMobile);
+            if (!p.drawing) {
+                p.drawSlow = wantsSlow;
             }
 
-            if (keys['Space'] || keys['KeyZ']) {
-                fireGuardrailBolt();
+            // Grid steps per second (Fast Draw = 42 cells/sec, SOC2 Slow Draw = 23 cells/sec)
+            const stepRate = (p.drawing && p.drawSlow) ? 23 : 42;
+
+            if (dx !== 0 || dy !== 0) {
+                p.idleTimer = 0;
+                p.moveAccum += dt * stepRate;
+                while (p.moveAccum >= 1) {
+                    p.moveAccum -= 1;
+                    stepPlayer(dx, dy);
+                    if (state.phase !== 'PLAYING') return;
+                }
+            } else {
+                p.moveAccum = 0;
+                // Stale PR Fuse if hesitating mid-draw!
+                if (p.drawing && p.trail.length > 1) {
+                    p.idleTimer += dt;
+                    if (p.idleTimer > 0.65) {
+                        p.fuseIndex += dt * 16;
+                        if (Math.floor(p.fuseIndex) % 3 === 0) audio.sfxFuseWarn();
+                        if (Math.floor(p.fuseIndex) >= p.trail.length - 1) {
+                            killPlayer('STALE PR FUSE BURNED YOU!');
+                            return;
+                        }
+                    }
+                }
             }
 
-            // Check Exit Portal ('E')
-            if (checkExitPortal(p.x, p.y)) {
-                const timeBonus = Math.round(state.matchTimeRemaining * 25);
-                state.score += 1000 + timeBonus;
-                if (state.stage >= STACK_MAPS.length) {
-                    finishRun(true, 'DEPLOYED');
+            // Update Rogue AI Agents ("The Qix")
+            state.qixAgents.forEach((agent) => {
+                agent.rot += dt * 3.4;
+                // Subtle erratic vector jitter like classic Qix
+                agent.vx += (Math.random() - 0.5) * 420 * dt;
+                agent.vy += (Math.random() - 0.5) * 420 * dt;
+                const spd = Math.hypot(agent.vx, agent.vy);
+                const targetSpd = 135 + state.level * 18;
+                if (spd > 0) {
+                    agent.vx = (agent.vx / spd) * targetSpd;
+                    agent.vy = (agent.vy / spd) * targetSpd;
+                }
+
+                // Bounce off non-void cells on X and Y independently
+                const nextX = agent.x + agent.vx * dt;
+                const nextY = agent.y + agent.vy * dt;
+
+                if (!isVoidAreaFree(nextX, agent.y, agent.radius * 0.65)) {
+                    agent.vx = -agent.vx;
                 } else {
-                    state.phase = 'STAGE_CLEAR';
-                    state.stageClearTimer = 1.6;
-                    audio.sfxVictory();
-                    spawnPopup(400, 240, `STAGING CLEARED! +${1000 + timeBonus}`, '#00d26a');
-                }
-                return;
-            }
-
-            // Item Pickups (and don't shoot the API Budget!)
-            for (let i = state.items.length - 1; i >= 0; i--) {
-                const it = state.items[i];
-                if (Math.hypot(p.x - it.x, p.y - it.y) < p.radius + 14) {
-                    if (it.type === 'RAG_SNACK') {
-                        state.contextTokens = Math.min(160, state.contextTokens + 28);
-                        if (state.contextTokens > state.maxContextSeen) state.maxContextSeen = state.contextTokens;
-                        state.score += 150;
-                        audio.sfxPickup(false);
-                        spawnPopup(it.x, it.y - 10, '+28K RAG CONTEXT!', '#00d26a');
-                    } else if (it.type === 'API_KEY') {
-                        state.keysHeld++;
-                        state.score += 200;
-                        audio.sfxPickup(false);
-                        spawnPopup(it.x, it.y - 10, 'API KEY ACQUIRED!', '#3cbcfc');
-                    } else if (it.type === 'PURGE_POTION') {
-                        state.potionsHeld++;
-                        state.score += 250;
-                        audio.sfxPickup(false);
-                        spawnPopup(it.x, it.y - 10, '+1 PURGE POTION!', '#f8d820');
-                    } else if (it.type === 'API_BUDGET') {
-                        state.score += 600;
-                        audio.sfxPickup(false);
-                        spawnPopup(it.x, it.y - 10, 'API BUDGET SAVED! +600', '#f8d820');
-                    }
-                    state.items.splice(i, 1);
-                }
-            }
-
-            // Update Guardrail Projectiles
-            for (let i = state.projectiles.length - 1; i >= 0; i--) {
-                const pr = state.projectiles[i];
-                pr.x += pr.vx * dt;
-                pr.y += pr.vy * dt;
-
-                // Wall / Door collision
-                if (!isWalkableCircle(pr.x, pr.y, 4, false)) {
-                    spawnSparks(pr.x, pr.y, pr.color, 4);
-                    state.projectiles.splice(i, 1);
-                    continue;
+                    agent.x = nextX;
                 }
 
-                // Check Spawner hit
-                let hitSomething = false;
-                for (let s = state.spawners.length - 1; s >= 0; s--) {
-                    const sp = state.spawners[s];
-                    if (Math.hypot(pr.x - sp.x, pr.y - sp.y) < sp.radius + 5) {
-                        sp.hp -= pr.damage;
-                        sp.hitFlash = 0.12;
-                        spawnSparks(pr.x, pr.y, sp.color, 5);
-                        if (sp.hp <= 0) {
-                            destroySpawner(s);
-                        } else {
-                            audio.sfxSpawnerHit();
+                if (!isVoidAreaFree(agent.x, nextY, agent.radius * 0.65)) {
+                    agent.vy = -agent.vy;
+                } else {
+                    agent.y = nextY;
+                }
+
+                // Store geometric Qix trail lines
+                agent.history.push({ x: agent.x, y: agent.y, rot: agent.rot });
+                if (agent.history.length > 9) agent.history.shift();
+
+                // Check if Qix touches player's unfinished Stix trail!
+                if (p.drawing && p.invulnTimer <= 0) {
+                    for (let i = 1; i < p.trail.length; i++) {
+                        const pt = cellCenterPx(p.trail[i].gx, p.trail[i].gy);
+                        if (Math.hypot(agent.x - pt.x, agent.y - pt.y) < agent.radius + 3) {
+                            killPlayer(`${agent.name} SEVERED YOUR LINE!`);
+                            return;
                         }
-                        hitSomething = true;
-                        break;
                     }
-                }
-                if (hitSomething) {
-                    state.projectiles.splice(i, 1);
-                    continue;
-                }
-
-                // Check Rogue Agent hit
-                for (let a = state.agents.length - 1; a >= 0; a--) {
-                    const ag = state.agents[a];
-                    if (Math.hypot(pr.x - ag.x, pr.y - ag.y) < ag.radius + 5) {
-                        ag.hp -= pr.damage;
-                        spawnSparks(ag.x, ag.y, ag.color, 5);
-                        if (ag.hp <= 0) {
-                            state.botsPurged++;
-                            state.score += 100;
-                            state.agents.splice(a, 1);
-                        }
-                        hitSomething = true;
-                        break;
-                    }
-                }
-                if (hitSomething) {
-                    state.projectiles.splice(i, 1);
-                    continue;
-                }
-
-                // Classic Gauntlet Trope: Shooting the API Budget destroys it!
-                for (let k = state.items.length - 1; k >= 0; k--) {
-                    const it = state.items[k];
-                    if (it.type === 'API_BUDGET' && Math.hypot(pr.x - it.x, pr.y - it.y) < 15) {
-                        audio.sfxPickup(true);
-                        spawnSparks(it.x, it.y, '#ff5954', 12);
-                        spawnPopup(it.x, it.y - 12, 'YOU SHOT THE API BUDGET!', '#ff5954');
-                        state.items.splice(k, 1);
-                        hitSomething = true;
-                        break;
-                    }
-                }
-                if (hitSomething) {
-                    state.projectiles.splice(i, 1);
-                }
-            }
-
-            // Update Spawners
-            state.spawners.forEach((sp) => {
-                if (sp.hitFlash > 0) sp.hitFlash -= dt;
-                sp.spawnTimer -= dt;
-                if (sp.spawnTimer <= 0) {
-                    sp.spawnTimer = Math.max(1.5, 2.7 - state.stage * 0.35);
-                    spawnAgentFrom(sp);
                 }
             });
 
-            // Update Rogue Agent Swarm chasing Orchestrator
-            for (let i = state.agents.length - 1; i >= 0; i--) {
-                const ag = state.agents[i];
-                ag.wobble += dt * 10;
-                const dx = p.x - ag.x;
-                const dy = p.y - ag.y;
-                const dist = Math.hypot(dx, dy) || 1;
-                const vx = (dx / dist) * ag.speed * dt;
-                const vy = (dy / dist) * ag.speed * dt;
-
-                if (isWalkableCircle(ag.x + vx, ag.y, ag.radius, false)) ag.x += vx;
-                if (isWalkableCircle(ag.x, ag.y + vy, ag.radius, false)) ag.y += vy;
-
-                // Touching Orchestrator drains Context Window!
-                if (dist < p.radius + ag.radius) {
-                    if (p.invulnTimer <= 0) {
-                        state.contextTokens = Math.max(0, state.contextTokens - ag.drain);
-                        p.invulnTimer = 0.55;
-                        state.screenShake = 8;
-                        audio.sfxDamage();
-                        spawnPopup(p.x, p.y - 16, `-${ag.drain}K CONTEXT!`, '#ff5954');
-                    }
-                    spawnSparks(ag.x, ag.y, ag.color, 6);
-                    state.agents.splice(i, 1);
+            // Update Perimeter "Slack Ping" Sparx
+            const sparxRate = 28 + state.level * 4;
+            state.sparx.forEach((sp) => {
+                sp.moveAccum += dt * sparxRate;
+                while (sp.moveAccum >= 1) {
+                    sp.moveAccum -= 1;
+                    stepSparx(sp);
                 }
-            }
+
+                // Check collision with Player on border
+                if (p.invulnTimer <= 0 && Math.abs(sp.gx - p.gx) <= 1 && Math.abs(sp.gy - p.gy) <= 1) {
+                    killPlayer(`SLACK "${sp.label}" INTERRUPTED YOU!`);
+                }
+            });
 
             // Update Popups & Particles
             for (let i = state.popups.length - 1; i >= 0; i--) {
@@ -1355,261 +1173,322 @@
             }
         }
 
-        // --- RENDERING ---
-        function drawTopHUD() {
-            const cls = CLASSES[state.selectedClass];
+        function stepPlayer(dx, dy) {
+            const p = state.player;
+            const nx = p.gx + dx;
+            const ny = p.gy + dy;
+            if (!inBounds(nx, ny)) return;
 
-            ctx.fillStyle = '#090d17';
-            ctx.fillRect(0, 0, LOGICAL_W, 50);
-            ctx.fillStyle = '#fcfcfc';
-            ctx.fillRect(0, 48, LOGICAL_W, 3);
+            const targetCell = state.grid[idx(nx, ny)];
 
-            ctx.font = 'bold 13px "Courier New", monospace';
-            ctx.textAlign = 'left';
-            ctx.fillStyle = cls.color;
-            ctx.fillText(`${cls.label}  SCORE:${state.score}`, 20, 20);
-
-            ctx.fillStyle = '#f8d820';
-            ctx.fillText(`KEYS:${state.keysHeld}  PURGE:${state.potionsHeld}  STAGE:${state.stage}/2`, 20, 39);
-
-            // Center 60s Deploy Clock
-            ctx.textAlign = 'center';
-            ctx.fillStyle = state.matchTimeRemaining <= 12 ? '#ff5954' : '#ffffff';
-            ctx.font = 'bold 18px "Courier New", monospace';
-            ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 430, 23);
-            ctx.font = 'bold 11px "Courier New", monospace';
-            ctx.fillStyle = '#9aa6c7';
-            ctx.fillText('DEPLOY CLOCK', 430, 39);
-
-            // Context Window Health Bar (Right)
-            ctx.textAlign = 'right';
-            const lowCtx = state.contextTokens <= 30;
-            ctx.fillStyle = lowCtx ? '#ff5954' : '#00d26a';
-            ctx.font = 'bold 13px "Courier New", monospace';
-            ctx.fillText(`CONTEXT: ${Math.ceil(state.contextTokens)}K`, LOGICAL_W - 20, 20);
-
-            ctx.fillStyle = '#1b2236';
-            ctx.fillRect(LOGICAL_W - 210, 26, 190, 14);
-            const ratio = Math.min(1, state.contextTokens / 128);
-            ctx.fillStyle = lowCtx ? '#e52521' : '#00d26a';
-            ctx.fillRect(LOGICAL_W - 210, 26, ratio * 190, 14);
-            ctx.strokeStyle = '#fcfcfc';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(LOGICAL_W - 210, 26, 190, 14);
+            if (!p.drawing) {
+                // Moving along safe Guardrail Border (or escaping if ever on claimed interior fill)
+                if (targetCell === CELL_BORDER || targetCell === CELL_FAST || targetCell === CELL_SLOW) {
+                    p.gx = nx;
+                    p.gy = ny;
+                } else if (targetCell === CELL_VOID) {
+                    // Launch out into the Void to start drawing a Guardrail!
+                    p.drawing = true;
+                    p.trail = [{ gx: p.gx, gy: p.gy }, { gx: nx, gy: ny }];
+                    state.grid[idx(nx, ny)] = CELL_TRAIL;
+                    p.gx = nx;
+                    p.gy = ny;
+                    p.fuseIndex = 0;
+                    audio.sfxDrawTick(p.drawSlow);
+                }
+            } else {
+                // Currently drawing a Stix line in the Void
+                if (targetCell === CELL_VOID) {
+                    p.gx = nx;
+                    p.gy = ny;
+                    p.trail.push({ gx: nx, gy: ny });
+                    state.grid[idx(nx, ny)] = CELL_TRAIL;
+                    p.drawTickAccum++;
+                    if (p.drawTickAccum % 2 === 0) audio.sfxDrawTick(p.drawSlow);
+                } else if (targetCell === CELL_BORDER || targetCell === CELL_FAST || targetCell === CELL_SLOW) {
+                    // Reached a safe Guardrail Border -> Close the loop & capture territory!
+                    p.gx = nx;
+                    p.gy = ny;
+                    p.trail.push({ gx: nx, gy: ny });
+                    completeGuardrailLoop();
+                } else if (targetCell === CELL_TRAIL) {
+                    // Prevent crossing own unfinished line
+                    audio.sfxFuseWarn();
+                }
+            }
         }
 
-        function drawDungeon() {
-            // Render Grid Tiles
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
-                    const x = MAP_X + c * TILE;
-                    const y = MAP_Y + r * TILE;
-                    const cell = state.grid[r][c];
+        function isVoidAreaFree(px, py, rad) {
+            const minGx = Math.floor((px - rad - BOARD_X) / CELL_SIZE);
+            const maxGx = Math.floor((px + rad - BOARD_X) / CELL_SIZE);
+            const minGy = Math.floor((py - rad - BOARD_Y) / CELL_SIZE);
+            const maxGy = Math.floor((py + rad - BOARD_Y) / CELL_SIZE);
 
-                    if (cell === '#') {
-                        ctx.fillStyle = '#142442';
-                        ctx.fillRect(x, y, TILE, TILE);
-                        ctx.strokeStyle = '#0A66C2';
-                        ctx.lineWidth = 2;
-                        ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
-                        // Server rack LEDs
-                        ctx.fillStyle = ((r + c) % 2 === 0) ? '#3cbcfc' : '#004182';
-                        ctx.fillRect(x + 7, y + 10, 8, 4);
-                        ctx.fillRect(x + 20, y + 22, 8, 4);
-                    } else {
-                        ctx.fillStyle = ((r + c) % 2 === 0) ? '#0a0e18' : '#0d121f';
-                        ctx.fillRect(x, y, TILE, TILE);
+            for (let gy = minGy; gy <= maxGy; gy++) {
+                for (let gx = minGx; gx <= maxGx; gx++) {
+                    if (!inBounds(gx, gy)) return false;
+                    const c = state.grid[idx(gx, gy)];
+                    if (c !== CELL_VOID && c !== CELL_TRAIL) return false;
+                }
+            }
+            return true;
+        }
 
-                        if (cell === 'D') {
-                            ctx.fillStyle = '#b88a00';
-                            ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-                            ctx.strokeStyle = '#f8d820';
-                            ctx.lineWidth = 2;
-                            ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
-                            ctx.fillStyle = '#000';
-                            ctx.font = 'bold 10px "Courier New", monospace';
-                            ctx.textAlign = 'center';
-                            ctx.fillText('KEY', x + TILE / 2, y + 21);
-                        } else if (cell === 'E') {
-                            const pulse = Math.sin(state.globalTimer * 8) * 3;
-                            ctx.fillStyle = '#007a3d';
-                            ctx.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
-                            ctx.strokeStyle = '#00d26a';
-                            ctx.lineWidth = 3;
-                            ctx.strokeRect(x + 3 - pulse * 0.4, y + 3 - pulse * 0.4, TILE - 6 + pulse * 0.8, TILE - 6 + pulse * 0.8);
-                            ctx.fillStyle = '#ffffff';
-                            ctx.font = 'bold 10px "Courier New", monospace';
-                            ctx.textAlign = 'center';
-                            ctx.fillText('PROD', x + TILE / 2, y + 21);
-                        }
+        function stepSparx(sp) {
+            // Follow CELL_BORDER clockwise/counterclockwise
+            const dirs = [
+                { dx: sp.dirX, dy: sp.dirY },
+                { dx: -sp.dirY, dy: sp.dirX },
+                { dx: sp.dirY, dy: -sp.dirX },
+                { dx: -sp.dirX, dy: -sp.dirY }
+            ];
+            for (const d of dirs) {
+                if (d.dx === 0 && d.dy === 0) continue;
+                const nx = sp.gx + d.dx;
+                const ny = sp.gy + d.dy;
+                if (inBounds(nx, ny) && state.grid[idx(nx, ny)] === CELL_BORDER) {
+                    sp.gx = nx;
+                    sp.gy = ny;
+                    sp.dirX = d.dx;
+                    sp.dirY = d.dy;
+                    return;
+                }
+            }
+            snapCoordsToBorder(sp);
+        }
+
+        // --- RENDERING ---
+        function drawTopHUD() {
+            ctx.fillStyle = '#090d17';
+            ctx.fillRect(0, 0, LOGICAL_W, 54);
+            ctx.fillStyle = '#fcfcfc';
+            ctx.fillRect(0, 52, LOGICAL_W, 3);
+
+            ctx.font = '10px "Press Start 2P", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8d820';
+            ctx.fillText(`SCORE: ${state.score.toLocaleString()}`, 22, 22);
+
+            ctx.font = '9px "Press Start 2P", monospace';
+            ctx.fillStyle = '#3cbcfc';
+            ctx.fillText(`TOKENS: ${'♦ '.repeat(Math.max(0, state.lives))}`, 22, 42);
+
+            // Containment Progress Bar (Top Center)
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fcfcfc';
+            ctx.font = '10px "Press Start 2P", monospace';
+            ctx.fillText(`SANDBOXED: ${state.claimedPct.toFixed(1)}% / ${TARGET_PCT}%`, 415, 21);
+
+            ctx.fillStyle = '#1b2236';
+            ctx.fillRect(290, 29, 250, 14);
+            const fillRatio = Math.min(1, state.claimedPct / TARGET_PCT);
+            ctx.fillStyle = state.claimedPct >= TARGET_PCT ? '#00d26a' : '#0A66C2';
+            ctx.fillRect(290, 29, fillRatio * 250, 14);
+            ctx.strokeStyle = '#fcfcfc';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(290, 29, 250, 14);
+
+            // Level & Draw Mode (Top Right)
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ff5954';
+            ctx.font = '10px "Press Start 2P", monospace';
+            ctx.fillText(`CLUSTER LV.${state.level}`, LOGICAL_W - 22, 22);
+
+            const isSlow = state.player.drawSlow || Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || slowToggleMobile);
+            ctx.font = '8px "Press Start 2P", monospace';
+            ctx.fillStyle = isSlow ? '#f8d820' : '#9aa6c7';
+            ctx.fillText(isSlow ? 'MODE: 2X SOC2 GOLD' : 'MODE: 1X FAST DRAW', LOGICAL_W - 22, 42);
+        }
+
+        function drawArenaGrid() {
+            // Void background
+            ctx.fillStyle = '#070a12';
+            ctx.fillRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
+
+            // Subtle server cluster gridlines inside the void
+            ctx.strokeStyle = '#111829';
+            ctx.lineWidth = 1;
+            for (let x = BOARD_X; x <= BOARD_X + BOARD_W; x += 25) {
+                ctx.beginPath();
+                ctx.moveTo(x, BOARD_Y);
+                ctx.lineTo(x, BOARD_Y + BOARD_H);
+                ctx.stroke();
+            }
+            for (let y = BOARD_Y; y <= BOARD_Y + BOARD_H; y += 25) {
+                ctx.beginPath();
+                ctx.moveTo(BOARD_X, y);
+                ctx.lineTo(BOARD_X + BOARD_W, y);
+                ctx.stroke();
+            }
+
+            // Render Claimed Cells, Guardrail Borders, and Active Trail
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const c = state.grid[idx(x, y)];
+                    if (c === CELL_VOID) continue;
+
+                    const px = BOARD_X + x * CELL_SIZE;
+                    const py = BOARD_Y + y * CELL_SIZE;
+
+                    if (c === CELL_FAST) {
+                        ctx.fillStyle = ((x + y) % 2 === 0) ? '#0A66C2' : '#0855a3';
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+                    } else if (c === CELL_SLOW) {
+                        ctx.fillStyle = ((x + y) % 2 === 0) ? '#d9a406' : '#b88600';
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+                    } else if (c === CELL_BORDER) {
+                        ctx.fillStyle = '#3cbcfc';
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+                    } else if (c === CELL_TRAIL) {
+                        ctx.fillStyle = state.player.drawSlow ? '#f8d820' : '#ff5954';
+                        ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
                     }
                 }
             }
 
-            // Items
-            state.items.forEach((it) => {
-                ctx.fillStyle = it.color;
-                ctx.fillRect(it.x - 10, it.y - 10, 20, 20);
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(it.x - 10, it.y - 10, 20, 20);
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 9px "Courier New", monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText(it.label, it.x, it.y - 13);
-            });
-
-            // Spawners (Monster Generators)
-            state.spawners.forEach((sp) => {
-                ctx.fillStyle = sp.hitFlash > 0 ? '#ffffff' : sp.color;
-                ctx.fillRect(sp.x - 14, sp.y - 14, 28, 28);
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(sp.x - 14, sp.y - 14, 28, 28);
-
-                // HP bar above spawner
-                const hpRatio = Math.max(0, sp.hp / sp.maxHp);
-                ctx.fillStyle = '#000';
-                ctx.fillRect(sp.x - 14, sp.y - 21, 28, 4);
-                ctx.fillStyle = '#f8d820';
-                ctx.fillRect(sp.x - 14, sp.y - 21, 28 * hpRatio, 4);
-            });
-
-            // Rogue AI Agents
-            state.agents.forEach((ag) => {
-                const bob = Math.sin(ag.wobble) * 2;
-                ctx.fillStyle = ag.color;
-                ctx.beginPath();
-                ctx.arc(ag.x, ag.y + bob, ag.radius, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#000';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-
-                ctx.fillStyle = '#000';
-                ctx.fillRect(ag.x - 5, ag.y - 3 + bob, 3, 3);
-                ctx.fillRect(ag.x + 2, ag.y - 3 + bob, 3, 3);
-            });
-
-            // Player Orchestrator Avatar
+            // Render burning Stale PR Fuse along trail if hesitating
             const p = state.player;
-            const cls = CLASSES[state.selectedClass];
-            if (!(p.invulnTimer > 0 && Math.floor(state.globalTimer * 20) % 2 === 0)) {
-                ctx.fillStyle = cls.color;
+            if (p.drawing && p.fuseIndex > 0 && p.trail.length > 1) {
+                const fIdx = Math.min(p.trail.length - 1, Math.floor(p.fuseIndex));
+                const fp = cellCenterPx(p.trail[fIdx].gx, p.trail[fIdx].gy);
+                ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 2.5;
-                ctx.stroke();
-
-                // Aim indicator
-                const len = Math.hypot(p.dirX, p.dirY) || 1;
-                ctx.fillStyle = '#f8d820';
-                ctx.beginPath();
-                ctx.arc(p.x + (p.dirX / len) * 11, p.y + (p.dirY / len) * 11, 4, 0, Math.PI * 2);
+                ctx.arc(fp.x, fp.y, 6 + Math.sin(state.globalTimer * 40) * 2, 0, Math.PI * 2);
                 ctx.fill();
             }
+        }
 
-            // Projectiles
-            state.projectiles.forEach((pr) => {
-                ctx.fillStyle = pr.color;
-                ctx.beginPath();
-                ctx.arc(pr.x, pr.y, 4.5, 0, Math.PI * 2);
-                ctx.fill();
+        function drawQixAgents() {
+            state.qixAgents.forEach((agent) => {
+                // Draw trailing geometric vector polygons (classic Qix look)
+                agent.history.forEach((h, i) => {
+                    const alpha = (i + 1) / agent.history.length;
+                    const hue = (state.globalTimer * 180 + i * 28 + agent.hueOffset) % 360;
+                    ctx.strokeStyle = `hsla(${hue}, 95%, 62%, ${alpha * 0.85})`;
+                    ctx.lineWidth = 2.5;
+
+                    ctx.save();
+                    ctx.translate(h.x, h.y);
+                    ctx.rotate(h.rot);
+                    ctx.strokeRect(-18, -18, 36, 36);
+                    ctx.rotate(Math.PI / 4);
+                    ctx.strokeRect(-18, -18, 36, 36);
+                    ctx.restore();
+                });
+
+                // Glowing AI Core
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(pr.x - 2, pr.y - 2, 4, 4);
+                ctx.beginPath();
+                ctx.arc(agent.x, agent.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Agent Tag Label
+                ctx.font = '7px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#f8d820';
+                ctx.fillText(agent.name, agent.x, agent.y - 26);
+            });
+        }
+
+        function drawSparxAndPlayer() {
+            // Draw Perimeter Slack Ping Sparx
+            state.sparx.forEach((sp) => {
+                const pos = cellCenterPx(sp.gx, sp.gy);
+                const pulse = Math.sin(state.globalTimer * 28) * 3;
+                ctx.strokeStyle = '#ff5954';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(pos.x - 8 - pulse, pos.y);
+                ctx.lineTo(pos.x + 8 + pulse, pos.y);
+                ctx.moveTo(pos.x, pos.y - 8 - pulse);
+                ctx.lineTo(pos.x, pos.y + 8 + pulse);
+                ctx.stroke();
+
+                ctx.fillStyle = '#f8d820';
+                ctx.fillRect(pos.x - 3, pos.y - 3, 6, 6);
             });
 
-            // Particles & Popups
+            // Draw Security Marker (Player Diamond)
+            const p = state.player;
+            if (p.invulnTimer > 0 && Math.floor(state.globalTimer * 18) % 2 === 0) return;
+
+            const pos = cellCenterPx(p.gx, p.gy);
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+            ctx.fillStyle = p.drawSlow ? '#f8d820' : '#e52521';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -9);
+            ctx.lineTo(9, 0);
+            ctx.lineTo(0, 9);
+            ctx.lineTo(-9, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawEffectsAndOverlays() {
+            // Particles
             state.particles.forEach((pt) => {
                 ctx.fillStyle = pt.color;
                 ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
             });
 
+            // Floating Compliance Popups
             state.popups.forEach((pop) => {
-                ctx.font = 'bold 12px "Courier New", monospace';
+                ctx.font = '10px "Press Start 2P", monospace';
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#000';
                 ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
                 ctx.fillStyle = pop.color;
                 ctx.fillText(pop.text, pop.x, pop.y);
             });
-        }
 
-        function drawTitleScreen() {
-            const cls = CLASSES[state.selectedClass];
+            // Title Screen Overlay
+            if (state.phase === 'TITLE') {
+                ctx.fillStyle = 'rgba(6, 9, 18, 0.84)';
+                ctx.fillRect(BOARD_X + 35, BOARD_Y + 36, BOARD_W - 70, BOARD_H - 72);
+                ctx.strokeStyle = '#3cbcfc';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(BOARD_X + 35, BOARD_Y + 36, BOARD_W - 70, BOARD_H - 72);
 
-            ctx.fillStyle = '#071326';
-            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#3cbcfc';
+                ctx.font = '24px "Press Start 2P", monospace';
+                ctx.fillText('SANDBOX: QIX-26', 400, 165);
 
-            ctx.fillStyle = '#0a0f1d';
-            ctx.fillRect(60, 26, 680, 96);
-            ctx.strokeStyle = '#fcfcfc';
-            ctx.lineWidth = 4;
-            ctx.strokeRect(60, 26, 680, 96);
+                ctx.fillStyle = '#f8d820';
+                ctx.font = '10px "Press Start 2P", monospace';
+                ctx.fillText('AI AGENT CONTAINMENT PROTOCOL', 400, 198);
 
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#3cbcfc';
-            ctx.font = 'bold 34px "Courier New", monospace';
-            ctx.fillText('CONTEXT CRAWLER', 400, 68);
+                ctx.fillStyle = '#fcfcfc';
+                ctx.font = '9px "Press Start 2P", monospace';
+                ctx.fillText('1. VENTURE INTO THE VOID WITH ARROWS / WASD', 400, 245);
+                ctx.fillText('2. CLOSE GUARDRAIL LOOPS TO TRAP 75% OF GRID', 400, 270);
+                ctx.fillText('3. HOLD [SHIFT] FOR 2X SOC2 GOLD TERRITORY', 400, 295);
+                ctx.fillStyle = '#ff5954';
+                ctx.fillText('4. DO NOT LET AUTOGPT-9 TOUCH YOUR OPEN LINE!', 400, 320);
 
-            ctx.fillStyle = '#f8d820';
-            ctx.font = 'bold 15px "Courier New", monospace';
-            ctx.fillText('ORCHESTRATE YOUR WAY OUT OF THE AGENTIC SWARM', 400, 102);
-
-            ctx.fillStyle = '#9aa6c7';
-            ctx.font = 'bold 13px "Courier New", monospace';
-            ctx.fillText('SELECT ORCHESTRATOR CLASS (CLICK OR PRESS 1 / 2 / 3):', 400, 148);
-
-            CLASS_KEYS.forEach((ck, i) => {
-                const c = CLASSES[ck];
-                const selected = state.selectedClass === ck;
-                const x = 65 + i * 230;
-                const y = 165;
-                const w = 210;
-                const h = 80;
-
-                ctx.fillStyle = selected ? '#132647' : '#0c111f';
-                ctx.fillRect(x, y, w, h);
-                ctx.strokeStyle = selected ? '#f8d820' : '#4a5568';
-                ctx.lineWidth = selected ? 4 : 2;
-                ctx.strokeRect(x, y, w, h);
-
-                ctx.fillStyle = selected ? '#f8d820' : '#7c7c7c';
-                ctx.font = 'bold 13px "Courier New", monospace';
-                ctx.fillText(`[${c.key}]`, x + w / 2, y + 22);
-
-                ctx.fillStyle = selected ? c.color : '#cbd5e1';
-                ctx.font = 'bold 15px "Courier New", monospace';
-                ctx.fillText(c.label, x + w / 2, y + 46);
-
-                ctx.fillStyle = '#9aa6c7';
-                ctx.font = 'bold 10px "Courier New", monospace';
-                ctx.fillText(c.subtitle, x + w / 2, y + 67);
-            });
-
-            // Gauntlet Rules Card
-            ctx.fillStyle = '#0b101d';
-            ctx.fillRect(85, 272, 630, 128);
-            ctx.strokeStyle = cls.color;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(85, 272, 630, 128);
-
-            ctx.fillStyle = '#fcfcfc';
-            ctx.font = 'bold 13px "Courier New", monospace';
-            ctx.fillText('• SMASH AUTOGPT & SLACK SPAWNERS BEFORE THEY FLOOD PROD', 400, 302);
-            ctx.fillStyle = '#00d26a';
-            ctx.fillText('• GRAB +28K RAG SNACKS BEFORE YOUR CONTEXT WINDOW HITS 0K', 400, 330);
-            ctx.fillStyle = '#ff5954';
-            ctx.fillText('• WARNING: DO NOT SHOOT THE API BUDGET!', 400, 358);
-            ctx.fillStyle = '#f8d820';
-            ctx.fillText('• UNLOCK FIREWALL DOORS WITH API KEYS & REACH [PROD] EXIT', 400, 386);
-
-            if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 20px "Courier New", monospace';
-                ctx.fillText(`PRESS SPACE TO DEPLOY AS ${cls.label}`, 400, 455);
+                if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
+                    ctx.fillStyle = '#00d26a';
+                    ctx.font = '14px "Press Start 2P", monospace';
+                    ctx.fillText('PRESS SPACE OR CLICK TO DEPLOY', 400, 382);
+                }
+            } else if (state.phase === 'LEVEL_CLEAR') {
+                ctx.fillStyle = 'rgba(6, 18, 12, 0.85)';
+                ctx.fillRect(180, 205, 440, 90);
+                ctx.strokeStyle = '#00d26a';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(180, 205, 440, 90);
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#00d26a';
+                ctx.font = '16px "Press Start 2P", monospace';
+                ctx.fillText(`CLUSTER LV.${state.level} SANDBOXED!`, 400, 245);
+                ctx.fillStyle = '#f8d820';
+                ctx.font = '10px "Press Start 2P", monospace';
+                ctx.fillText('INITIALIZING NEXT SERVER CLUSTER...', 400, 274);
             }
         }
 
@@ -1620,14 +1499,27 @@
             state.lastTime = timestamp;
             state.globalTimer += dt;
 
-            if (state.phase === 'PLAYING') {
+            if (state.hitStop > 0) {
+                state.hitStop -= dt;
+            } else if (state.phase === 'PLAYING') {
                 updatePlaying(dt);
-            } else if (state.phase === 'STAGE_CLEAR') {
-                state.stageClearTimer -= dt;
-                if (state.stageClearTimer <= 0) {
+            } else if (state.phase === 'LEVEL_CLEAR') {
+                state.levelClearTimer -= dt;
+                if (state.levelClearTimer <= 0) {
                     state.phase = 'PLAYING';
-                    loadStage(state.stage + 1);
+                    initLevel(state.level + 1);
                 }
+            } else if (state.phase === 'TITLE') {
+                // Animate attract-mode Qix on title screen
+                state.qixAgents.forEach((agent) => {
+                    agent.rot += dt * 3;
+                    agent.x += agent.vx * dt;
+                    agent.y += agent.vy * dt;
+                    if (agent.x < BOARD_X + 40 || agent.x > BOARD_X + BOARD_W - 40) agent.vx *= -1;
+                    if (agent.y < BOARD_Y + 40 || agent.y > BOARD_Y + BOARD_H - 40) agent.vy *= -1;
+                    agent.history.push({ x: agent.x, y: agent.y, rot: agent.rot });
+                    if (agent.history.length > 9) agent.history.shift();
+                });
             }
 
             ctx.save();
@@ -1637,34 +1529,21 @@
                 if (state.screenShake < 0.4) state.screenShake = 0;
             }
 
-            ctx.fillStyle = '#06080d';
+            ctx.fillStyle = '#07090e';
             ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-            if (state.phase === 'TITLE') {
-                drawTitleScreen();
-            } else {
-                drawTopHUD();
-                drawDungeon();
-                if (state.phase === 'STAGE_CLEAR') {
-                    ctx.fillStyle = 'rgba(6, 18, 12, 0.86)';
-                    ctx.fillRect(190, 210, 420, 86);
-                    ctx.strokeStyle = '#00d26a';
-                    ctx.lineWidth = 4;
-                    ctx.strokeRect(190, 210, 420, 86);
-                    ctx.textAlign = 'center';
-                    ctx.fillStyle = '#00d26a';
-                    ctx.font = 'bold 20px "Courier New", monospace';
-                    ctx.fillText('STAGING STACK CLEARED!', 400, 248);
-                    ctx.fillStyle = '#f8d820';
-                    ctx.font = 'bold 13px "Courier New", monospace';
-                    ctx.fillText('PROMOTING TO PRODUCTION CORE...', 400, 276);
-                }
-            }
+            drawTopHUD();
+            drawArenaGrid();
+            drawQixAgents();
+            drawSparxAndPlayer();
+            drawEffectsAndOverlays();
 
             ctx.restore();
             requestAnimationFrame(gameLoop);
         }
 
+        // Boot SANDBOX: QIX-26
+        initLevel(1);
         requestAnimationFrame(gameLoop);
     </script>
 </body>

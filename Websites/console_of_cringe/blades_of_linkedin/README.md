@@ -14,7 +14,6 @@ An arcade game that turns a job application into a short hockey match and resume
 ## Requirements
 
 - A modern browser.
-- Optional: an internet connection for the Google Fonts typeface. Without it, the page uses a monospace font.
 
 ## Usage
 

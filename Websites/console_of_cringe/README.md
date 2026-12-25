@@ -6,8 +6,6 @@ Twelve cabinets about work, for people avoiding it.
 
 Console of Cringe is a browser arcade of short, satirical games about AI, software work, and hiring. A launcher lists twelve cabinets and runs each one in place or as its own page.
 
-Cabinet 00, Sandbox: Qix-26, is incomplete: `sandbox_qix/index.html` currently holds a copy of Context Crawler, so the twelve cabinets contain eleven different games.
-
 ## Design/Architecture
 
 ```text
@@ -38,7 +36,7 @@ python -m http.server 8000
 ## Requirements
 
 - A modern browser.
-- No internet connection, except that Blades of LinkedIn loads its typeface from Google Fonts and falls back to monospace without it.
+- No internet connection needed.
 
 ## Usage
 
@@ -56,7 +54,7 @@ Each game lists its own controls in its README.
 
 ### 00. [Sandbox: Qix-26](./sandbox_qix/)
 
-Inspired by Qix. The design has you draw firewalls across a server grid to fence in rogue AI agents until 75% is contained. The playable page is missing for now, and the folder runs Context Crawler instead.
+Inspired by Qix. Draw firewalls across a server grid to fence in rogue AI agents until 75% is contained. Slack pings patrol the border, because of course they do.
 
 ### 01. [Blades of LinkedIn](./blades_of_linkedin/)
 

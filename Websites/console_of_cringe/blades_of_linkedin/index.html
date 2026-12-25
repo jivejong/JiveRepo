@@ -4,10 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BLADES OF LINKEDIN: Applicant Bot vs. ATS Bot</title>
-    <!-- Retro 8-Bit Arcade Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
         :root {
             --li-blue: #0A66C2;
@@ -350,7 +346,7 @@
             <span>BLADES OF LINKEDIN</span>
         </div>
         <div class="header-controls">
-            <button id="btnForceClash" class="retro-btn danger" title="Jump straight into a 3-bump FIGHT! (Shortcut: C)">FORCE FIGHT [C]</button>
+            <button id="btnForceClash" class="retro-btn danger" title="Jump straight into a 2-bump FIGHT! (Shortcut: C)">FORCE FIGHT [C]</button>
             <button id="btnScanlines" class="retro-btn">CRT: ON</button>
             <button id="btnMute" class="retro-btn">SFX: ON</button>
         </div>
@@ -1810,17 +1806,17 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.strokeRect(68, 22, 664, 96);
 
             ctx.fillStyle = '#3cbcfc';
-            ctx.font = '25px "Press Start 2P"';
+            ctx.font = '25px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
             ctx.fillText('BLADES OF LINKEDIN', 400, 64);
 
             ctx.fillStyle = activeRole.color;
-            ctx.font = '12px "Press Start 2P"';
+            ctx.font = '12px "Press Start 2P", monospace';
             ctx.fillText(activeRole.tagline, 400, 98);
 
             // Role Selection Cards ([1] CANDIDATE, [2] RECRUITER, [3] HIRING MGR)
             ctx.fillStyle = '#9aa6c7';
-            ctx.font = '9px "Press Start 2P"';
+            ctx.font = '9px "Press Start 2P", monospace';
             ctx.fillText('CHOOSE YOUR ROLE (CLICK OR PRESS 1 / 2 / 3):', 400, 144);
 
             ROLE_KEYS.forEach((rk, i) => {
@@ -1838,11 +1834,11 @@ ROLE: ${role.label} vs ${role.oppLabel}
                 ctx.strokeRect(cardX, cardY, cardW, cardH);
 
                 ctx.fillStyle = isSelected ? '#f8d820' : '#7c7c7c';
-                ctx.font = '9px "Press Start 2P"';
+                ctx.font = '9px "Press Start 2P", monospace';
                 ctx.fillText(`[${r.key}]`, cardX + cardW / 2, cardY + 22);
 
                 ctx.fillStyle = isSelected ? r.color : '#cbd5e1';
-                ctx.font = '11px "Press Start 2P"';
+                ctx.font = '11px "Press Start 2P", monospace';
                 ctx.fillText(r.label, cardX + cardW / 2, cardY + 46);
             });
 
@@ -1858,7 +1854,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.lineWidth = 3;
             ctx.strokeRect(368, 250, 64, 42);
             ctx.fillStyle = '#fff';
-            ctx.font = '18px "Press Start 2P"';
+            ctx.font = '18px "Press Start 2P", monospace';
             ctx.fillText('VS', 400, 279);
 
             // How-to-Play Arcade Card
@@ -1869,7 +1865,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.strokeRect(95, 376, 610, 60);
 
             ctx.fillStyle = '#fcfcfc';
-            ctx.font = '9px "Press Start 2P"';
+            ctx.font = '9px "Press Start 2P", monospace';
             ctx.fillText('RINK: [SPACE] PASS • [SHIFT/X] SHOOT • 2 BUMPS = FIGHT!', 400, 400);
             ctx.fillStyle = '#f8d820';
             ctx.fillText('BRAWL: MASH [SPACE] TO POP OPPONENT HEAD (+1 PT)', 400, 422);
@@ -1877,7 +1873,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             // Blinking Insert Coin / Press Start
             if (Math.floor(state.globalTimer * 2.5) % 2 === 0) {
                 ctx.fillStyle = '#ffffff';
-                ctx.font = '15px "Press Start 2P"';
+                ctx.font = '15px "Press Start 2P", monospace';
                 ctx.fillText(`PRESS SPACE TO PLAY AS ${activeRole.label}`, 400, 474);
             }
         }
@@ -1895,13 +1891,13 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.fillStyle = '#fcfcfc';
             ctx.fillRect(0, 56, LOGICAL_W, 3);
 
-            ctx.font = '10px "Press Start 2P"';
+            ctx.font = '10px "Press Start 2P", monospace';
             ctx.textAlign = 'left';
             ctx.fillStyle = activeRole.color;
             ctx.fillText(`${activeRole.shortLabel}: ${state.rinkScoreBlue}/${state.targetScore}`, 20, 23);
 
             // 2-Bump Clash Meter under Player Score
-            ctx.font = '8px "Press Start 2P"';
+            ctx.font = '8px "Press Start 2P", monospace';
             ctx.fillStyle = '#f8d820';
             ctx.fillText(`BUMPS: ${state.clashCount}/2`, 20, 44);
             for (let i = 0; i < 2; i++) {
@@ -1916,17 +1912,17 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.textAlign = 'center';
             const urgentTime = state.matchTimeRemaining <= 10.0;
             ctx.fillStyle = urgentTime ? '#ff5954' : '#ffffff';
-            ctx.font = '18px "Press Start 2P"';
+            ctx.font = '18px "Press Start 2P", monospace';
             ctx.fillText(`${state.matchTimeRemaining.toFixed(1)}s`, 400, 27);
-            ctx.font = '8px "Press Start 2P"';
+            ctx.font = '8px "Press Start 2P", monospace';
             ctx.fillStyle = '#9aa6c7';
             ctx.fillText('SPACE:PASS | X:SHOOT', 400, 46);
 
             ctx.textAlign = 'right';
-            ctx.font = '10px "Press Start 2P"';
+            ctx.font = '10px "Press Start 2P", monospace';
             ctx.fillStyle = '#ff5954';
             ctx.fillText(`${activeRole.oppLabel}: ${state.rinkScoreRed}/${state.targetScore}`, LOGICAL_W - 20, 23);
-            ctx.font = '8px "Press Start 2P"';
+            ctx.font = '8px "Press Start 2P", monospace';
             ctx.fillStyle = '#9aa6c7';
             ctx.fillText(`RECORD ${state.interviewsWon}W-${state.rejectionsSuffered}L`, LOGICAL_W - 20, 44);
 
@@ -1951,7 +1947,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.stroke();
 
             ctx.fillStyle = 'rgba(10, 102, 194, 0.14)';
-            ctx.font = '28px "Press Start 2P"';
+            ctx.font = '28px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
             ctx.fillText('in', 400, 262);
 
@@ -1969,7 +1965,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.strokeStyle = '#e52521';
             ctx.strokeRect(LOGICAL_W - 74, 195, 28, 110);
 
-            ctx.font = '8px "Press Start 2P"';
+            ctx.font = '8px "Press Start 2P", monospace';
             ctx.fillStyle = '#0A66C2';
             ctx.fillText('INBOX', 96, 254);
             ctx.fillStyle = '#e52521';
@@ -1983,7 +1979,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
                 ctx.lineWidth = 2;
                 ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
                 ctx.fillStyle = '#fff';
-                ctx.font = '8px "Press Start 2P"';
+                ctx.font = '8px "Press Start 2P", monospace';
                 ctx.fillText(obs.label, obs.x + obs.w / 2, obs.y + 18);
             });
 
@@ -2015,7 +2011,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
                 ctx.lineWidth = 2;
                 ctx.strokeRect(160, 424, 480, 32);
                 ctx.fillStyle = '#f8d820';
-                ctx.font = '9px "Press Start 2P"';
+                ctx.font = '9px "Press Start 2P", monospace';
                 const who = state.penaltySide === 'RED' ? 'ATS BOTS' : 'YOU';
                 ctx.fillText(`${who} IN WORKDAY PENALTY BOX (${state.penaltyTimer.toFixed(1)}s)!`, 400, 444);
             }
@@ -2028,7 +2024,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
                 ctx.lineWidth = 3;
                 ctx.strokeRect(235, 84, 330, 34);
                 ctx.fillStyle = '#f8d820';
-                ctx.font = '12px "Press Start 2P"';
+                ctx.font = '12px "Press Start 2P", monospace';
                 ctx.fillText(`BUMP! 1 MORE = FIGHT!`, 400, 106);
             }
 
@@ -2040,7 +2036,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
                 ctx.lineWidth = 3;
                 ctx.strokeRect(205, 130, 390, 40);
                 ctx.fillStyle = '#7dff9b';
-                ctx.font = '14px "Press Start 2P"';
+                ctx.font = '14px "Press Start 2P", monospace';
                 ctx.fillText(state.goalBannerText, 400, 156);
             }
         }
@@ -2139,7 +2135,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
 
             // Giant "FIGHT!" Text
             ctx.textAlign = 'center';
-            ctx.font = '64px "Press Start 2P"';
+            ctx.font = '64px "Press Start 2P", monospace';
             ctx.fillStyle = '#000';
             ctx.fillText('FIGHT!', 406, 278);
             ctx.fillStyle = flashFrame === 0 ? '#ffffff' : '#f8d820';
@@ -2209,7 +2205,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
 
             // Draw Flying Noise & Rejection Packets
             b.packets.forEach((p) => {
-                ctx.font = '9px "Press Start 2P"';
+                ctx.font = '9px "Press Start 2P", monospace';
                 const w = ctx.measureText(p.text).width + 12;
                 ctx.fillStyle = '#000';
                 ctx.fillRect(p.x - w / 2, p.y - 10, w, 20);
@@ -2229,7 +2225,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
 
             // Draw Floating Texts
             b.floatingTexts.forEach((ft) => {
-                ctx.font = '11px "Press Start 2P"';
+                ctx.font = '11px "Press Start 2P", monospace';
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#000';
                 ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
@@ -2243,12 +2239,12 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.textAlign = 'center';
             if (b.overheatedTimer > 0) {
                 ctx.fillStyle = '#f8d820';
-                ctx.font = '14px "Press Start 2P"';
+                ctx.font = '14px "Press Start 2P", monospace';
                 ctx.fillText('429 TOO MANY REQUESTS! COOLING DOWN...', 400, 478);
             } else if (state.phase === 'BRAWL') {
                 const blink = Math.floor(state.globalTimer * 10) % 2 === 0;
                 ctx.fillStyle = blink ? '#ffffff' : '#3cbcfc';
-                ctx.font = '14px "Press Start 2P"';
+                ctx.font = '14px "Press Start 2P", monospace';
                 ctx.fillText('>>> MASH [SPACE] TO FIRE NOISE PACKETS! <<<', 400, 478);
             }
         }
@@ -2266,7 +2262,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.lineWidth = 3;
             ctx.strokeRect(24, 24, 310, 26);
 
-            ctx.font = '10px "Press Start 2P"';
+            ctx.font = '10px "Press Start 2P", monospace';
             ctx.textAlign = 'left';
             ctx.fillStyle = role.color;
             ctx.fillText(role.label, 24, 18);
@@ -2287,7 +2283,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             // Center 10-Second Brawl Clock & Overheat Meter
             ctx.textAlign = 'center';
             ctx.fillStyle = b.timer <= 3.0 ? '#ff5954' : '#f8d820';
-            ctx.font = '12px "Press Start 2P"';
+            ctx.font = '12px "Press Start 2P", monospace';
             ctx.fillText(`${b.timer.toFixed(1)}s`, 400, 23);
 
             // Overheat Mini-Bar
@@ -2298,7 +2294,7 @@ ROLE: ${role.label} vs ${role.oppLabel}
             ctx.strokeStyle = '#fff';
             ctx.lineWidth = 2;
             ctx.strokeRect(352, 30, 96, 12);
-            ctx.font = '7px "Press Start 2P"';
+            ctx.font = '7px "Press Start 2P", monospace';
             ctx.fillStyle = '#aaa';
             ctx.fillText(`CPS:${b.clickTimestamps.length}`, 400, 54);
         }
