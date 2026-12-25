@@ -1,31 +1,34 @@
-# SYSTEMTIME: STACK BUILDER — Architecture Layer Dropper
+# Systemtime: Stack Builder
 
-**Console of Cringe — Cabinet #08**
+Architecture as it was meant to be done: by stomping on it.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *BurgerTime* (1982) platform-ladder arcade game where you play as **Chef Architect** climbing a multi-tier system architecture diagram to walk over and drop giant stack layers (**`FRONTEND`**, **`GATEWAY`**, **`VECTOR DB`**, and **`POSTGRES`**) onto three **Prod Cluster Trays** while dodging or crushing **`Tech Debt Hotdogs`**, **`Scope Creep Pickles`**, and **`0-Day CVE Eggs`** within a **60-second deploy clock**.
+## Description
 
-## Quick Start
+Cabinet #08. A platform and ladder game inspired by *BurgerTime* (1982). As Chef Architect, you walk over the `FRONTEND`, `GATEWAY`, `VECTOR DB`, and `POSTGRES` layers to drop them onto three production trays within a 60-second deploy clock.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to start building.
+## Quick start
 
-## Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Press `Space` or `Enter`, or click the screen, to start building.
 
-| Action | Keyboard | Arcade Deck / Touch |
+## Usage
+
+| Action | Keyboard | Arcade deck / touch |
 | :--- | :--- | :--- |
-| **Walk Horizontal Platforms** | `ArrowLeft` / `ArrowRight` or `A` / `D` | D-Pad `◄` / `►` |
-| **Climb Architecture Ladders** | `ArrowUp` / `ArrowDown` or `W` / `S` | D-Pad `▲` / `▼` |
-| **Throw Hotfix Pepper Stun** | `Space`, `Z`, or `X` | `HOTFIX PEPPER [SPACE]` |
-| **Toggle CRT / Web Audio SFX** | — | `CRT: ON/OFF` & `SFX: ON/OFF` |
+| Walk | Left/Right arrows or `A`/`D` | D-pad `◄` / `►` |
+| Climb ladders | Up/Down arrows or `W`/`S` | D-pad `▲` / `▼` |
+| Throw hotfix pepper | `Space`, `Z`, or `X` | `HOTFIX PEPPER [SPACE]` |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-## Gameplay Mechanics
+### How to play
 
-- **4-Section Layer Stepping:** Walk across all 4 segments of any architecture slab (`FRONTEND`, `GATEWAY`, `VECTOR DB`, `POSTGRES`) to release it downward onto the next floor or stack tray.
-- **Chain Cascades & Enemy Crushes:** Dropping an upper layer onto a lower layer triggers a chain cascade; dropping a layer with enemies standing on it (or squashing enemies underneath) awards `+250` to `+1,500` bonus points and temporarily sends those enemies back to the top spawn.
-- **Hotfix Pepper & `99.99% SLA` Coffee:** Press **`SPACE`** to deploy one of your 3 **`Hotfix Pepper`** stun clouds (`3.5s` freeze), and grab center-tier **`99.99% SLA`** coffee cups for `+1` extra Pepper and `+500` points.
+- **Layers:** walk across all four segments of a slab to drop it to the next floor or tray.
+- **Cascades:** a falling layer knocks down the one below. Enemies riding or under a falling layer earn bonus points (+250 to +1,500) and return to the top.
+- **Enemies:** Tech Debt Hotdogs, Scope Creep Pickles, and 0-Day CVE Eggs.
+- **Pepper:** you start with three, and each cloud freezes enemies for 3.5 seconds. A `99.99% SLA` coffee adds one pepper and 500 points.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

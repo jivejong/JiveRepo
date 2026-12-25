@@ -1,37 +1,38 @@
-# JIRA COMMAND — Sprint Defense Protocol
+# Jira Command
 
-**Console of Cringe — Cabinet #05**
+The tickets are falling from the sky, which is at least honest.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *Missile Command* arcade defense game where you operate three Sprint Defense Batteries (**`BACKLOG`**, **`STAGING`**, and **`HOTFIX`**) to intercept raining Friday 4:55 PM **`P0 BUG`** streaks, splitting **`SCOPE CREEP` MIRVs**, evasive **`PER MY LAST EMAIL` Smart Bombs**, and **`AGILE COACH` UFOs** before they wipe out your six corporate sanctuaries within a **50-second sprint defense clock**.
+## Description
 
-## Quick Start
+Cabinet #05. A defense game in the style of *Missile Command*. Operate the `BACKLOG`, `STAGING`, and `HOTFIX` batteries and protect six corporate sanctuaries through a 50-second sprint clock.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Click anywhere in the sky or press **`SPACE`** / **`ENTER`** to start Sprint 1.
+## Quick start
 
-## Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Click the sky, or press `Space` or `Enter`, to start sprint 1.
 
-| Action | Mouse / Touch | Keyboard |
+## Usage
+
+| Action | Mouse / touch | Keyboard |
 | :--- | :--- | :--- |
-| **Aim Crosshair** | Move Mouse / Tap Sky | Follows Cursor |
-| **Fire Nearest Battery** | Left-Click / Tap Sky | `Space` |
-| **Fire `BACKLOG` (Left)** | `BACKLOG [1 / Q]` Deck Button | `1` or `Q` |
-| **Fire `STAGING` (Fast Center)** | `STAGING [2 / W]` Deck Button | `2` or `W` |
-| **Fire `HOTFIX` (Right)** | `HOTFIX [3 / E]` Deck Button | `3` or `E` |
-| **Toggle CRT / Web Audio SFX** | `CRT: ON/OFF` & `SFX: ON/OFF` | — |
+| Aim | Move the mouse or tap the sky | Follows the cursor |
+| Fire the nearest battery | Click or tap the sky | `Space` |
+| Fire `BACKLOG` (left) | `BACKLOG` deck button | `1` or `Q` |
+| Fire `STAGING` (center) | `STAGING` deck button | `2` or `W` |
+| Fire `HOTFIX` (right) | `HOTFIX` deck button | `3` or `E` |
+| Toggle CRT or sound | `CRT: ON/OFF`, `SFX: ON/OFF` | none |
 
-## Gameplay Mechanics
+### How to play
 
-- **Three Sprint Defense Batteries (`12` Flak Rounds Each):** The center **`STAGING`** battery fires high-speed (`840 px/s`) interceptors, while the flank **`BACKLOG`** and **`HOTFIX`** batteries fire standard (`620 px/s`) flak. All batteries replenish between Sprints.
-- **Chain-Reaction Flak (`LGTM!`, `WONTFIX`, `BLOCKED`):** Detonating counter-flak creates expanding blast radii that chain-detonate nearby tickets (`+125` pts each).
-- **Escalating Ticket Threats:**
-  - **`P0 BUG` (Red):** Direct streaks falling toward your sanctuaries (`PROD SERVER`, `WEEKEND`, `BALANCE`, `PTO REQ`, `SANITY`, `DEEP WORK`).
-  - **`SCOPE CREEP` MIRVs (Purple):** Split mid-air into multiple follow-up warheads if not intercepted high in the atmosphere.
-  - **`PER MY LAST EMAIL` Smart Bombs (Yellow, Sprint 2+):** Actively steer around existing flak blast clouds (`+250` pts).
-  - **`AGILE COACH` & `CEO'S NEPHEW` UFOs:** Cruise across upper orbit dropping fresh epics (`+500` pts if caught in flak).
+- **Ammunition:** each battery holds 12 rounds, refilled between sprints. `STAGING` fires faster (840 px/s) than the other two (620 px/s).
+- **Chain reactions:** blasts detonate nearby tickets, 125 points each.
+- **P0 Bug** (red): falls straight at `PROD SERVER`, `WEEKEND`, `BALANCE`, `PTO REQ`, `SANITY`, or `DEEP WORK`.
+- **Scope Creep** (purple): splits into more warheads unless you catch it high.
+- **Per My Last Email** (yellow, sprint 2 on): steers around your blasts. Worth 250 points.
+- **Agile Coach and CEO's Nephew:** saucers that drop new work. Worth 500 points.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

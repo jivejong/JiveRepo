@@ -1,33 +1,35 @@
-# CONTEXT CRAWLER — Agentic Swarm Orchestrator
+# Context Crawler
 
-**Console of Cringe — Cabinet #03**
+Your context window is leaking, and the maze does not care.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *Gauntlet*-style dungeon crawler where you play as an AI Orchestrator fighting through an enterprise stack maze to destroy runaway agent spawners, preserve your continuously draining **128K Context Window**, and ship to the **`PROD`** exit within **60 seconds**.
+## Description
 
-## Quick Start
+Cabinet #03. A dungeon crawler in the style of *Gauntlet*. You play an AI orchestrator fighting through an enterprise stack maze: destroy the agent spawners, keep your draining 128K context window alive, and reach the `PROD` exit within 60 seconds.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Select your Orchestrator class on the title screen (`[1]` Prompt Wizard, `[2]` Staff Valkyrie, or `[3]` DevOps Warrior) and press **`SPACE`** or **`ENTER`** to deploy.
+## Quick start
 
-## Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Pick a class (`1` Prompt Wizard, `2` Staff Valkyrie, `3` DevOps Warrior), then press `Space` or `Enter`.
 
-| Action | Keyboard | Arcade Deck / Touch |
+## Usage
+
+| Action | Keyboard | Arcade deck / touch |
 | :--- | :--- | :--- |
-| **Move (8-Way)** | `WASD` or `Arrow Keys` | Directional Pad (`▲ ◄ ▼ ►`) |
-| **Fire Guardrail Bolt** | `Space` or `Z` | `GUARDRAIL BOLT [SPACE]` |
-| **Trigger Smart Purge** | `Shift` or `X` | `PURGE POTION [SHIFT / X]` |
-| **Toggle CRT Scanlines** | — | `CRT: ON/OFF` (Header) |
-| **Toggle Web Audio SFX** | — | `SFX: ON/OFF` (Header) |
+| Move (8-way) | `W` `A` `S` `D` or arrow keys | Directional pad |
+| Fire a guardrail bolt | `Space` or `Z` | `GUARDRAIL BOLT [SPACE]` |
+| Smart purge | `Shift`, `X`, or `B` | `PURGE POTION [SHIFT / X]` |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-## Gameplay Mechanics
+### How to play
 
-- **128K Context Window Drain:** Just like classic *Gauntlet* health, your Context Window continuously ticks down (`-2.1K/sec`) and drops on bot contact. Grab green **`+28K RAG`** snacks to replenish it before hitting `0K`.
-- **Agent Spawners:** Blast **`AUTOGPT NEST`**, **`SLACK THREAD`**, and **`HALLUCINATOR`** generators (`+500` pts each) before they flood the corridors with up to 28 active bots.
-- **Classic *Gauntlet* Traps & Keys:** Collect **`API KEY`** pickups to unlock golden Firewall Doors (`KEY`), trigger **`PURGE`** potions to clear every bot on screen, and **do not shoot the red `BUDGET!` item** (`+600` pts if collected, destroyed if shot).
-- **2-Stage Sprint (`60.0s`):** Clear Stage 1 (*Staging Cluster*) and reach the green **`PROD`** portal on Stage 2 (*Production Core*) before the deploy clock expires.
+- **Context drain:** your window loses 2.1K tokens per second and more on contact with bots. `+28K RAG` snacks refill it. At 0K, the run ends.
+- **Spawners:** destroy `AUTOGPT NEST`, `SLACK THREAD`, and `HALLUCINATOR` spawners for 500 points each. Left alone, they fill the maze with up to 28 bots.
+- **Keys and potions:** `API KEY` pickups open firewall doors, and `PURGE` potions clear every bot on screen.
+- **The budget:** do not shoot the red `BUDGET!` item. Collecting it is worth 600 points.
+- **Two stages:** clear the Staging Cluster, then reach the `PROD` portal in the Production Core before time runs out.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

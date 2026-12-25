@@ -1,34 +1,35 @@
-# TAP OUT: DEPLOY FRIDAY — 4:55 PM Hotfix Bar
+# Tap Out: Deploy Friday
 
-**Console of Cringe — Cabinet #12**
+It is 4:55 on a Friday, and everyone wants a hotfix.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *Tapper* (1983) four-lane saloon arcade game where you tend four microservice bars (**`AUTH-SVC`**, **`API-GW`**, **`BILLING`**, **`PROD-DB`**) at **4:55 PM on a Friday**—sliding **`Hotfix Pitchers`** to thirsty **`On-Call SREs`**, **`Staff Engineers`**, and **`VP Ops`**, sprinting down the counters to catch returning empty **`404 Mugs`** before they shatter, grabbing **`LGTM Tips`**, and surviving the **`INCIDENT OUTAGE BUS`** within a **55-second Friday deploy clock**.
+## Description
 
-## Quick Start
+Cabinet #12. A four-lane serving game inspired by *Tapper* (1983). Tend the `AUTH-SVC`, `API-GW`, `BILLING`, and `PROD-DB` bars, serving On-Call SREs, Staff Engineers, and VP Ops within a 55-second deploy clock.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to open the bar.
+## Quick start
 
-## Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Press `Space` or `Enter`, or click the screen, to open the bar.
 
-| Action | Keyboard | Arcade Deck / Touch |
+## Usage
+
+| Action | Keyboard | Arcade deck / touch |
 | :--- | :--- | :--- |
-| **Switch Microservice Bar (`0`–`3`)** | `ArrowUp` / `ArrowDown` or `W` / `S` | D-Pad `▲` / `▼` |
-| **Pour & Slide Hotfix Pitcher** | `Space`, `Z`, or `X` | `POUR HOTFIX [SPACE]` |
-| **Dash Along Bar (Catch `404 Mugs`)** | `ArrowLeft` / `ArrowRight` or `A` / `D` | D-Pad `◄` / `►` |
-| **Toggle CRT / Web Audio SFX** | — | `CRT: ON/OFF` & `SFX: ON/OFF` |
+| Switch bars | Up/Down arrows or `W`/`S` | D-pad `▲` / `▼` |
+| Pour and slide a pitcher | `Space`, `Z`, or `X` | `POUR HOTFIX [SPACE]` |
+| Dash along the bar | Left/Right arrows or `A`/`D` | D-pad `◄` / `►` |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-## Gameplay Mechanics
+### How to play
 
-- **Four Perspective Microservice Bars:** Switch instantaneously between **`AUTH-SVC`**, **`API-GW`**, **`BILLING`**, and **`PROD-DB`** taps (`▲ / ▼`) and slide full **`Hotfix Pitchers`** (`SPACE`) to push thirsty engineers back out their entry doors.
-- **Classic 1983 *Tapper* Risk-Reward Rules:**
-  - **Catch Returning `404 Mugs` (`+100` pts):** Halfway-pacified SREs toss empty `404 Mugs` back down the bar—run left/right (`◄ / ►`) to catch them before they fly off the tap end and shatter!
-  - **No Empty-Lane Pours:** Sliding a full Hotfix Pitcher down a bar with no customer to catch it shatters at the doorway and costs a life.
-  - **`LGTM Tips` (`+500` pts):** Satisfied SREs leave golden `$$$` tips on the counter for bonus points.
-- **Shift 2 — `INCIDENT OUTAGE BUS`:** At 4:58 PM, an outage bus pulls up and dumps 3 thirsty engineers onto every single bar simultaneously.
+- **Serving:** slide full pitchers to push thirsty engineers back out their doors.
+- **Mugs:** partly satisfied customers send empty `404 Mugs` back. Catch them for 100 points before they fall off the end.
+- **Wasted pours:** a pitcher sent down an empty lane breaks and costs one of your three lives.
+- **Tips:** `LGTM` tips on the counter are worth 500 points.
+- **Shift 2:** at 4:58 PM, the Incident Outage Bus puts three engineers on every bar at once.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

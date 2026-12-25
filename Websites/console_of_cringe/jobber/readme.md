@@ -1,31 +1,34 @@
-# JOBBER: ATS GAUNTLET — Resume.pdf Crossing
+# Jobber: ATS Gauntlet
 
-**Console of Cringe — Cabinet #11**
+Your resume finally reaches a human, provided the trucks allow it.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *Frogger* (1981) automated hiring gauntlet where you hop a raw **`Resume.pdf`** across five lanes of high-speed **`Keyword Regex Trucks`**, **`10+ Yrs Experience Semi-Trailers`**, **`Auto-Reject Buzzsaws`**, and **`Ghost Job Cruisers`**, catch a breather on the **`Talent Pool Safe Median`**, and ride drifting **`Recruiter InMail Logs`** and diving **`"Keep On File" Turtles`** into all five **`Hiring Manager` Inbox Bays** within a **55-second requisition sprint**.
+## Description
 
-## Quick Start
+Cabinet #11. A crossing game inspired by *Frogger* (1981). Hop `Resume.pdf` over screening traffic and a river of recruiter messages into all five hiring-manager inboxes within 55 seconds.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to submit `Resume.pdf`.
+## Quick start
 
-## Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Press `Space` or `Enter`, or click the screen, to submit your resume.
 
-| Action | Keyboard | Touch / Arcade Deck |
+## Usage
+
+| Action | Keyboard | Touch / arcade deck |
 | :--- | :--- | :--- |
-| **Hop Forward (Toward Hiring Bays)** | `ArrowUp` or `W` | D-Pad `▲` or Swipe Up / Tap Canvas |
-| **Hop Backward** | `ArrowDown` or `S` | D-Pad `▼` or Swipe Down |
-| **Hop Left / Right** | `ArrowLeft` / `ArrowRight` or `A` / `D` | D-Pad `◄` / `►` or Swipe Left / Right |
-| **Toggle CRT / Web Audio SFX** | — | `CRT: ON/OFF` & `SFX: ON/OFF` |
+| Hop forward | Up arrow or `W` | D-pad `▲`, swipe up, or tap the screen |
+| Hop back | Down arrow or `S` | D-pad `▼` or swipe down |
+| Hop left or right | Left/Right arrows or `A`/`D` | D-pad `◄` / `►` or swipe |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-## Gameplay Mechanics
+### How to play
 
-- **5-Lane Automated ATS Highway (Rows 7–11):** Dodge **`10+ Yrs Exp` Semis**, fast **`Auto-Reject` Buzzsaws**, **`Regex Filter` Trucks**, and **`Ghost Job` Cruisers**.
-- **Recruiter InMail River (Rows 1–5):** Hop across drifting **`InMail Logs`**, **`Warm Intros`**, and **`"Keep On File"` Turtles** (watch out when turtles flash red and dive!).
-- **Golden `REFERRAL` Bonus & `Hiring Freeze` Gators:** Pick up the golden **`REF`** badge on Row 3 and escort it into an open Hiring Manager bay (`ENG MGR`, `VP PROD`, `STAFF TL`, `FOUNDER`, `CTO BAY`) for **`+1,000`** total points, while avoiding bays temporarily occupied by red **`FREEZE!`** gators.
+- **Highway** (rows 7–11): dodge `10+ Yrs Exp` semis, `Auto-Reject` buzzsaws, `Regex Filter` trucks, and `Ghost Job` cruisers. The median is safe.
+- **River** (rows 1–5): ride InMail Logs, Warm Intros, and "Keep On File" turtles. Turtles flash red before they dive.
+- **Referral:** pick up the gold `REF` badge on row 3 and carry it into an open bay (`ENG MGR`, `VP PROD`, `STAFF TL`, `FOUNDER`, `CTO BAY`) for 1,000 points in total.
+- **Hiring Freeze:** a bay showing `FREEZE!` rejects you.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

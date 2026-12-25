@@ -1,33 +1,33 @@
-# CONTEXTIPEDE — Overflowing LLM Context Window
+# Contextipede
 
-**Console of Cringe — Cabinet #07**
+A centipede made of context. It has read everything and summarized none of it.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *Centipede* (1981) arcade shooter where you pilot the **Prompt Bar** at the bottom of an overflowing LLM context window—blasting winding multi-segment **Contextipede** chains (`SYS`, `RAG`, `TOOL`, `JSON`, `CHAT`) into static **`Summarized Token Mushrooms`**, splitting chains into independent threads while dodging bouncing **`Hallucination Spiders`**, dropping **`Latency Fleas`**, and toxic **`Prompt Injection Scorpions`** within a **55-second pruning clock**.
+## Description
 
-## Quick Start
+Cabinet #07. A shooter inspired by *Centipede* (1981). You pilot the prompt bar at the bottom of an overflowing context window and blast chains of `SYS`, `RAG`, `TOOL`, `JSON`, and `CHAT` segments within a 55-second pruning clock.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to start Wave 1.
+## Quick start
 
-## Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Press `Space` or `Enter`, or click the screen, to start wave 1.
 
-| Action | Keyboard | Mouse / Touch Deck |
+## Usage
+
+| Action | Keyboard | Mouse / touch |
 | :--- | :--- | :--- |
-| **Move Prompt Bar (Bottom Zone)** | `Arrow Keys` or `W A S D` | Move Cursor on Canvas or D-Pad (`▲ ◄ ▼ ►`) |
-| **Fire Prune Beam** | `Space` or `Z` | Left-Click / Hold Canvas or `PRUNE BEAM` Button |
-| **Toggle CRT Scanlines** | — | `CRT: ON/OFF` (Header) |
-| **Toggle Web Audio SFX** | — | `SFX: ON/OFF` (Header) |
+| Move the prompt bar | Arrow keys or `W` `A` `S` `D` | Move the cursor, or use the D-pad |
+| Fire the prune beam | `Space` or `Z` | Click or hold the screen, or `PRUNE BEAM` |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-## Gameplay Mechanics
+### How to play
 
-- **Chain Splitting & Summary Mushrooms:** Shooting any mid-body token segment converts that cell into a 4-HP **`Summarized Token Mushroom`** and splits the rear portion into a brand-new independent **`SYS`** head (`+100` pts per head, `+25` pts per body segment).
-- **Classic 1981 *Centipede* Cast:**
-  - **`Hallucination Spider` (`300`–`900` pts):** Bounces diagonally through the Prompt Bar zone eating mushrooms (worth `900` pts at point-blank range).
-  - **`Latency Flea` (`200` pts):** Drops straight down leaving new mushrooms in its wake; takes 2 hits (speeding up after hit #1).
-  - **`Prompt Injection Scorpion` (`1,000` pts, Wave 2+):** Cruises across upper rows turning mushrooms red (`poison`), causing any Contextipede segment that touches them to dive straight down toward your Prompt Bar.
+- **Splitting:** shoot a middle segment to turn it into a 4-HP Summarized Token Mushroom. The rear of the chain becomes a new `SYS` head. Heads score 100 points and body segments 25.
+- **Hallucination Spider** (300–900 points): bounces through your zone eating mushrooms. The closer it is when you hit it, the more it is worth.
+- **Latency Flea** (200 points): drops straight down leaving mushrooms. It takes two hits and speeds up after the first.
+- **Prompt Injection Scorpion** (1,000 points, wave 2 on): poisons mushrooms. A segment that touches one dives straight at you.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

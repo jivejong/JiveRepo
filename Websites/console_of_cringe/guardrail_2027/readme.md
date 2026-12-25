@@ -1,32 +1,33 @@
-# GUARDRAIL: 2027 — Runaway Swarm Containment
+# Guardrail: 2027
 
-**Console of Cringe — Cabinet #02**
+You are the human in the loop. The loop has opinions.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *Robotron: 2084* twin-stick arena shooter where you play as the **Human-in-the-Loop** defending a production server grid against 360° waves of runaway AI sub-agents while sprinting to rescue **The CEO**, **Legal Counsel**, and **The Prod DB** within a **50-second incident SLA**.
+## Description
 
-## Quick Start
+Cabinet #02. A twin-stick arena shooter inspired by *Robotron: 2084*. Defend a production server grid from waves of runaway AI sub-agents and rescue The CEO, Legal Counsel, and The Prod DB within a 50-second incident SLA.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to deploy into Wave 1.
+## Quick start
 
-## Twin-Stick Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Press `Space` or `Enter`, or click the screen, to deploy into wave 1.
 
-| Action | Keyboard | Mouse / Touch Deck |
+## Usage
+
+| Action | Keyboard | Mouse / touch |
 | :--- | :--- | :--- |
-| **Move (Left Stick, 8-Way)** | `W A S D` | Left Deck Pad (`W A S D`) |
-| **Aim & Fire (Right Stick, 8-Way)** | `Arrow Keys` (or `Space` last aim) | Move/Hold Cursor on Canvas or Right Deck Pad (`▲ ◄ ▼ ►`) |
-| **Toggle CRT Scanlines** | — | `CRT: ON/OFF` (Header) |
-| **Toggle Web Audio SFX** | — | `SFX: ON/OFF` (Header) |
+| Move (8-way) | `W` `A` `S` `D` | Left deck pad |
+| Aim and fire (8-way) | Arrow keys; `Space` fires along the last aim | Hold the cursor on the screen, or use the right deck pad |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-## Gameplay Mechanics
+### How to play
 
-- **360° Perimeter Swarm (`AutoGPT Grunts`):** Fast red sub-agents flood in from all four edges of the open server grid (`100` pts each).
-- **VIP Stakeholder Chain (`1X` to `5X`):** Sprint to rescue **THE CEO**, **LEGAL**, and **PROD DB** before **PR Mutators** (`250` pts) reach them—building an escalating `1,000` $\rightarrow$ `5,000` pt rescue chain.
-- **Indestructible `PR DISASTER` Hulks:** If a PR Mutator reaches a VIP (or when wave hulks spawn), they become giant green **PR DISASTERS** that cannot be destroyed—only pushed back with sustained guardrail fire.
-- **RLHF 3-Way Overclock:** Grab yellow **`RLHF 3-WAY!`** pickups on Wave 2+ for 7 seconds of rapid 3-beam spread fire.
+- **AutoGPT Grunts** (100 points): red agents that flood in from all four edges.
+- **Rescues:** reach The CEO, Legal, and The Prod DB before the PR Mutators (250 points) do. Each rescue in a chain is worth more, from 1,000 up to 5,000 points.
+- **PR Disasters:** a VIP caught by a Mutator becomes a giant green hulk, and some waves start with them. They cannot be destroyed, only pushed back with sustained fire.
+- **RLHF 3-Way:** from wave 2, a yellow pickup gives seven seconds of three-beam fire.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

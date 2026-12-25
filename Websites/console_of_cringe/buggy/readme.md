@@ -1,30 +1,32 @@
-# BUGGY: BUG FINDER — Observability Tower
+# Buggy: Bug Finder
 
-**Console of Cringe — Cabinet #10**
+An observability tower where the bugs observe you back.
 
-A zero-dependency HTML5, CSS, and Vanilla JS _Mappy_ (1983) multi-story platformer where you play as **Buggy the Observability Mouse**, bouncing across 5 microservice floors on color-degrading **Load-Balancer Trampolines** (Green $\rightarrow$ Cyan $\rightarrow$ Yellow $\rightarrow$ Red before snapping after 4 consecutive bounces!) to collect paired **`Unit Test`**, **`Telemetry`**, **`Trace Log`**, and **`Root Cause`** evidence items while slamming **`Circuit Breaker`** and **`Microwave Trace Pulse`** doors to stun chasing **`Production Bug Meowkies`** and **`Chief Incident Goro`** within a **60-second incident audit clock**.
+## Description
 
-## Quick Start
+Cabinet #10. A platformer inspired by *Mappy* (1983). You play Buggy the Observability Mouse, bouncing between five microservice floors and collecting `Unit Test`, `Telemetry`, `Trace Log`, and `Root Cause` evidence. Production Bug Meowkies and Chief Incident Goro give chase, and the incident audit clock runs for 60 seconds.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to begin the observability audit.
+## Quick start
 
-## Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Press `Space` or `Enter`, or click the screen, to begin the audit.
 
-| Action                                | Keyboard                                | Arcade Deck / Touch           |
-| :------------------------------------ | :-------------------------------------- | :---------------------------- |
-| **Run Left / Right & Exit Shafts**    | `ArrowLeft` / `ArrowRight` or `A` / `D` | D-Pad `◄` / `►`               |
-| **Slam Circuit Breaker / Pulse Door** | `Space`, `Z`, or `X`                    | `SLAM BREAKER [SPACE]`        |
-| **Toggle CRT / Web Audio SFX**        | —                                       | `CRT: ON/OFF` & `SFX: ON/OFF` |
+## Usage
 
-## Gameplay Mechanics
+| Action | Keyboard | Arcade deck / touch |
+| :--- | :--- | :--- |
+| Run and exit shafts | Left/Right arrows or `A`/`D` | D-pad `◄` / `►` |
+| Slam a breaker or pulse door | `Space`, `Z`, or `X` | `SLAM BREAKER [SPACE]` |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-- **Load-Balancer Trampolines (Max 4 Consecutive Bounces):** Step off any floor into the 3 vertical shafts to bounce between floors. Each consecutive bounce degrades the trampoline color (Green $\rightarrow$ Cyan $\rightarrow$ Yellow $\rightarrow$ Red) until it snaps on bounce #4—touching down on any solid floor resets the bounce counter!
-- **Mid-Air Safety & Paired 2X Evidence:** Just like 1983 _Mappy_, Buggy cannot be harmed while bouncing mid-air inside a shaft. Collect matching evidence items back-to-back (`UNIT TEST`, `TELEMETRY`, `TRACE LOG`, `ROOT CAUSE`) for **2X** paired points.
-- **Circuit Breakers & Microwave Trace Doors:** Press **`SPACE`** near any floor door to slam it open—stunning nearby bugs, or launching a floor-wide rainbow **`TRACE PULSE!`** from gold Microwave doors to sweep **`Production Bugs`** and **`Chief Incident Goro`** off the floor.
+### How to play
 
-## Project Documentation
+- **Trampolines:** step off a floor into one of the three shafts to bounce. Each bounce in a row changes the color (green → cyan → yellow → red), and the fourth snaps the trampoline. Landing on a floor resets the count.
+- **Safety and pairs:** you cannot be hurt while bouncing in a shaft. Collect two matching pieces of evidence back to back for double points.
+- **Doors:** slam a door to stun nearby bugs. A gold Microwave door launches a `TRACE PULSE!` that sweeps the floor.
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `SPEC.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `ENGINEERING_LOG.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+## Layout
+
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes

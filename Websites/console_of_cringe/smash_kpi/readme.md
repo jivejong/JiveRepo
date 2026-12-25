@@ -1,31 +1,33 @@
-# SMASH KPI — "BIG EQUITY! BIG EXITS! I LOVE IT!"
+# Smash KPI
 
-**Console of Cringe — Cabinet #04**
+Big equity, big exits, and a studio audience for your burn rate.
 
-A zero-dependency HTML5, CSS, and Vanilla JS *Smash TV* (1990) twin-stick game-show arena shooter where you play as a startup Founder/PM broadcast live on the LinkedIn feed—blasting 4-door waves of **Reply-Guys**, **Thought-Leader Clones**, and **Micromanager Bruisers**, grabbing spinning **Series A Term Sheets**, **NVIDIA H100s**, and **10x Spread-Shot / OKR Laser** pickups, and taking down the cybernetic **MUTOID BOARD MEMBER** within a **55-second live broadcast clock**.
+## Description
 
-## Quick Start
+Cabinet #04. A twin-stick game-show shooter inspired by *Smash TV* (1990). You play a startup founder broadcast live, fighting waves of Reply-Guys, Thought-Leader Clones, and Micromanager Bruisers within a 55-second episode.
 
-1. Open `index.html` directly in any modern browser (double-click or serve locally—no build step, npm install, or internet connection required).
-2. Press **`SPACE`**, **`ENTER`**, or click anywhere on the CRT screen to enter Round 1.
+## Quick start
 
-## Twin-Stick Controls
+1. Open `index.html` in a modern browser. There is nothing to install.
+2. Press `Space` or `Enter`, or click the screen, to enter round 1.
 
-| Action | Keyboard | Mouse / Touch Deck |
+## Usage
+
+| Action | Keyboard | Mouse / touch |
 | :--- | :--- | :--- |
-| **Move (Left Stick, 8-Way)** | `W A S D` | Left Deck Pad (`W A S D`) |
-| **Aim & Fire (Right Stick, 8-Way)** | `Arrow Keys` (or `Space` last aim) | Move/Hold Cursor on Canvas or Right Deck Pad (`▲ ◄ ▼ ►`) |
-| **Toggle CRT Scanlines** | — | `CRT: ON/OFF` (Header) |
-| **Toggle Web Audio SFX** | — | `SFX: ON/OFF` (Header) |
+| Move (8-way) | `W` `A` `S` `D` | Left deck pad |
+| Aim and fire (8-way) | Arrow keys; `Space` fires along the last aim | Hold the cursor on the screen, or use the right deck pad |
+| Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
-## Gameplay Mechanics
+### How to play
 
-- **4-Door Studio Waves (Rounds 1 & 2):** Contestants flood in from all four studio doors (`Reply-Guys`, fast `Thought Leaders`, and tanky `Micromanagers`).
-- **Game-Show Loot & Temporary Weapons:** Dash across the floor to grab **`TERM SHEET +$5M`**, **`NVIDIA H100 +$8M`**, **`PATAGONIA VEST +$3M`**, **`10X SPREAD-SHOT!`** (5-way fan fire), and **`OKR PIERCE LASER!`** (2x piercing beam).
-- **Round 3 Boss — `MUTOID BOARD MEMBER`:** A giant cybernetic board executive firing 8-way OKR laser rings and aimed spreads until you blow off his golden parachute for a **`+$35M`** IPO exit!
+- **Rounds 1 and 2:** contestants enter through all four studio doors. Thought Leaders are fast, and Micromanagers are tough.
+- **Loot:** `TERM SHEET +$5M`, `NVIDIA H100 +$8M`, and `PATAGONIA VEST +$3M`.
+- **Weapons:** `10X SPREAD-SHOT!` fires a five-way fan, and `OKR PIERCE LASER!` fires a twin piercing beam. Both are temporary.
+- **Round 3:** the Mutoid Board Member fires eight-way laser rings and aimed spreads. Defeat him for a `+$35M` exit.
 
-## Project Documentation
+## Layout
 
-- `index.html` — Single-file game implementation (HTML5 `<canvas>`, inline CSS, Vanilla JS, procedural `AudioContext` synth).
-- `spec.md` — XML requirements specification (`<requirements_spec version="1.0">`) defining functional requirements (`R-001`–`R-006`), data contracts (`DC-01`–`DC-03`), and constraints.
-- `engineering_log.md` — Append-only decision and build log adhering to `engineering-log-standard` v1.1.
+- `index.html`: the game and all its code
+- `spec.md`: requirements specification (`R-001`–`R-006`, `DC-01`–`DC-03`)
+- `engineering_log.md`: decisions and build notes
