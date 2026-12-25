@@ -205,7 +205,7 @@
 
 <constraints>
 <constraint basis="given" area="technical">Pure HTML, CSS, and Vanilla JavaScript only. No frameworks, libraries, or build steps.</constraint>
-<constraint basis="given" area="technical">Single self-contained HTML file (data_swamps_of_northwind.html) containing all markup, styles, and scripts.</constraint>
+<constraint basis="given" area="technical">Single self-contained HTML file (index.html) containing all markup, styles, and scripts.</constraint>
 <constraint basis="chosen" area="technical">Virtual canvas resolution fixed at 320x200 with imageSmoothingEnabled = false and CSS image-rendering: pixelated.</constraint>
 <constraint basis="chosen" area="technical">All sound effects synthesized via Web Audio API with lazy AudioContext initialization.</constraint>
 <constraint basis="chosen" area="technical">Delta time clamped to 0.05s to prevent physics tunneling on tab switches or frame drops.</constraint>
@@ -224,6 +224,7 @@
 
 <change_log>
 <entry version="0.1" date="2026-12-08" r_ids="R-001 to R-019">Initial specification authored from the completed v1 implementation of The Data Swamps of Northwind.</entry>
+<entry version="0.2" date="2026-12-25" r_ids="none">Corrected the single-file constraint to name index.html, the file as shipped.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-08">
