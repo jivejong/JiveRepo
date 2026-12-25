@@ -6,6 +6,44 @@ Nine instruments that live in a browser tab. Your neighbors may wish they had st
 
 JS Orchestra is a collection of synths, strings, drums, and breath-controlled instruments that generate their sound with the Web Audio API. Each one is a single HTML page, and the [instrument hub](./index.html) links to all of them.
 
+## Instruments
+
+### [Beatbox Lab](./beatbox/)
+
+Turns microphone beatboxing into a drum machine. It sorts what it hears into kick, snare, and closed or open hi-hat, and records hits into a 4×16 step sequencer. Manual pads cover the sounds your mouth declines to make.
+
+### [Virtual KeyAccordion](./bluetooth_keytar/)
+
+Turns a computer keyboard into accordion bass and chords plus a keytar lead. The touchpad area works as an Omnichord-style strumplate or a pitch and filter ribbon. You can load your own synth patches or audio samples.
+
+### [Virtual Vanilla Axe](./guitar/)
+
+A six-string guitar modeled with plucked-string synthesis. Pick a major key, choose chords with the number keys, and strum or fingerpick them. Four rigs run from nylon classical to tube overdrive.
+
+### [Virtual Jaw Harp](./jaw_harp/)
+
+A synthesized mouth harp with vowel-shaped filtering. Twang the reed, drag to change the mouth shape, and sustain it with your breath or a button.
+
+### [Virtual Hand Percussion](./percussion/)
+
+Six synthesized percussion voices, from tambourine to güiro. Tap or swipe to play, or shake your phone for the tambourine and shaker.
+
+### [RE-REBIRTH](./rerebirth/)
+
+A TR-808-style rhythm composer with eight drum voices and no samples. It has a 16-step sequencer, swing, per-voice level, decay, and tone, and preset patterns to start from.
+
+### [Virtual Theremin](./theremin/)
+
+Move a pointer or finger across the field to set pitch and volume. Scale quantization is there for anyone who would like to be in tune, along with vibrato, delay, and reverb.
+
+### [Virtual Washtub Bass](./washtub_bass/)
+
+A single-string bass whose pitch you set with broomstick tension. It offers fretless and fretted modes and four tones across two octaves.
+
+### [Mighty Wind](./wind_controller/)
+
+A breath-controlled flute, sax, trumpet, and ocarina. Blow into the microphone, play notes from the keyboard, and bend them with a pitch ribbon in chromatic or microtonal glide.
+
 ## Design/Architecture
 
 The orchestra has no conductor. The hub is a page of links, and each instrument runs on its own.
@@ -44,44 +82,6 @@ python -m http.server 8000
 - Localhost or HTTPS for microphone and motion access, which browsers generally block elsewhere.
 - A microphone for Beatbox Lab. It is optional for Jaw Harp and Mighty Wind, which have on-screen controls.
 - A phone with motion sensors, only if you want to shake the percussion.
-
-## Instruments
-
-### [Beatbox Lab](./beatbox/)
-
-Turns microphone beatboxing into a drum machine. It sorts what it hears into kick, snare, and closed or open hi-hat, and records hits into a 4×16 step sequencer. Manual pads cover the sounds your mouth declines to make.
-
-### [Virtual KeyAccordion](./bluetooth_keytar/)
-
-Turns a computer keyboard into accordion bass and chords plus a keytar lead. The touchpad area works as an Omnichord-style strumplate or a pitch and filter ribbon. You can load your own synth patches or audio samples.
-
-### [Virtual Vanilla Axe](./guitar/)
-
-A six-string guitar modeled with plucked-string synthesis. Pick a major key, choose chords with the number keys, and strum or fingerpick them. Four rigs run from nylon classical to tube overdrive.
-
-### [Virtual Jaw Harp](./jaw_harp/)
-
-A synthesized mouth harp with vowel-shaped filtering. Twang the reed, drag to change the mouth shape, and sustain it with your breath or a button.
-
-### [Virtual Hand Percussion](./percussion/)
-
-Six synthesized percussion voices, from tambourine to güiro. Tap or swipe to play, or shake your phone for the tambourine and shaker.
-
-### [RE-REBIRTH](./rerebirth/)
-
-A TR-808-style rhythm composer with eight drum voices and no samples. It has a 16-step sequencer, swing, per-voice level, decay, and tone, and preset patterns to start from.
-
-### [Virtual Theremin](./theremin/)
-
-Move a pointer or finger across the field to set pitch and volume. Scale quantization is there for anyone who would like to be in tune, along with vibrato, delay, and reverb.
-
-### [Virtual Washtub Bass](./washtub_bass/)
-
-A single-string bass whose pitch you set with broomstick tension. It offers fretless and fretted modes and four tones across two octaves.
-
-### [Mighty Wind](./wind_controller/)
-
-A breath-controlled flute, sax, trumpet, and ocarina. Blow into the microphone, play notes from the keyboard, and bend them with a pitch ribbon in chromatic or microtonal glide.
 
 ## Layout
 

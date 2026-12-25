@@ -5,6 +5,8 @@ Date: 2026-12-17
 Status: active
 Artifact: `index.html`
 
+> **Note (2026-12-25):** The file this spec calls `re-rebirth.html` is now `index.html`.
+
 ## 1. Overview & Goals
 
 RE-REBIRTH is a zero-dependency, single-file Web Audio API TR-808 Rhythm Composer inspired by the iconic Roland TR-808 hardware drum machine and Propellerhead's classic ReBirth RB-338. It synthesizes eight classic analog drum voices entirely from scratch using Web Audio oscillators, filtered noise, and waveshaping—with zero external audio samples.

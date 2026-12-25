@@ -1,5 +1,7 @@
 # Technical Specification: Bluetooth Keytar
 
+> **Note (2026-12-25):** `index.html` is 59,553 bytes (about 60 KB), over the "under 50 KB" footprint target and well past the ~28 KB recorded. The target is unchanged.
+
 ## 1. Overview & Product Vision
 
 **Bluetooth Keytar** is a zero-dependency, single-file Single Page Application (SPA) built with Vanilla JavaScript (ES6+), HTML5, and CSS3. It transforms a standard wireless Bluetooth keyboard (ideally a compact 60%–75% form factor with an integrated touchpad) into a hybrid stage instrument combining:

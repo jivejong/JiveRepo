@@ -5,6 +5,8 @@ Date: 2026-12-18
 Status: active
 Artifact: `index.html`
 
+> **Note (2026-12-25):** The file this spec calls `percussion-lab.html` is now `index.html`. The page loads Tailwind CSS from a CDN, so it needs a connection despite "zero-dependency" above.
+
 ## 1. Overview & Goals
 
 Virtual Hand Percussion is a zero-dependency, single-file Web Audio API mobile-first hand percussion instrument built for the JS Orchestra. It procedurally synthesizes six classic percussion instruments—**Tambourine**, **Cowbell**, **Clave**, **Castanet**, **Shaker / Cabasa**, and **Güiro**—with touch/pointer swiping, physical phone-shake accelerometer support, and zero external audio samples.

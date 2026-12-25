@@ -100,3 +100,15 @@ Basis: SPECULATIVE
 Evidence: R-001, C1; index.html lines 7-9.
 Traces: R-001, C1
 Status: open
+
+## L-009 Remove the Google Fonts links (closes L-008)
+
+Date: 2026-12-25
+Stage: iterate
+Type: CHANGE
+What: Removed the three Google Fonts link tags from index.html and added a monospace fallback to the canvas text.
+Why: Carries out proposal L-008, for offline use under R-001.
+Basis: ACTUAL
+Evidence: index.html head contains no external URLs; scripts pass a syntax check. Not opened in a browser.
+Traces: R-001, C1
+Status: active

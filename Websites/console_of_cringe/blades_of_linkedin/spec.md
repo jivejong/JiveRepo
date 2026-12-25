@@ -115,6 +115,7 @@
 
 <change_log>
 <entry version="1.0" date="2026-12-15" r_ids="R-001 to R-008">Standalone cabinet specification extracted for index.html reflecting final 45s match pacing, role selector, fixed passing/shooting, natural FIGHT! voice, post-fight control fix, and GET BACK TO WORK! sign-off.</entry>
+<entry version="note" date="2026-12-25" r_ids="none">The Google Fonts link tags are removed from index.html, closing the debt and later items about them (engineering log L-009).</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-15">

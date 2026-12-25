@@ -5,6 +5,8 @@ Date: 2026-12-17
 Status: active
 Artifact: `index.html`
 
+> **Note (2026-12-25):** The file this spec calls `virtual-guitar.html` is now `index.html`.
+
 ## 1. Overview & Goals
 
 Karplus-Strong Lab Axe is a zero-dependency, single-file Web Audio API virtual guitar synthesizer and performance instrument. Built without external samples or frameworks, it uses real-time Karplus-Strong physical modeling paired with a 12-key diatonic chord matrix, a live 7th-chord modifier, and an interactive 6-string rosewood canvas strumplate.

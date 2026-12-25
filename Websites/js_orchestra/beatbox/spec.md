@@ -5,6 +5,8 @@ Date: 2026-12-17
 Status: active
 Artifact: `index.html`
 
+> **Note (2026-12-25):** The file this spec calls `beatbox-synth.html` is now `index.html`.
+
 ## 1. Overview & Goals
 
 BEATBOX LAB — Voice-to-Drum Synthesizer is a zero-dependency, single-file Web Audio API instrument that transforms live microphone beatboxing into velocity-sensitive synthesized TR-808/909 drum hits and records grooves directly into a 4×16 step sequencer. Designed for zero acoustic feedback, it splits raw microphone input into three tuned spectral bands with dedicated anti-double-trigger and anti-bleed gates.

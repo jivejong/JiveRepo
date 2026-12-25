@@ -56,3 +56,6 @@
 - **Touchpad Edge Clamping on Pointer Drag:** Without `requestPointerLock()`, dragging past the physical edge of `<div id="touchpad">` clamps `normX`/`normY` to `[0, 1]`. Two-finger `wheel` scrolling avoids this, or `requestPointerLock()` can be added when Stage Mode is active.
 - **Firefox `Quote` Key:** Handled via `e.preventDefault()` on `keydown` to block Quick Find (`/` and `'`), though behavior with simultaneous modifier keys should be verified on target hardware.
 - **Sample Envelope Release:** `_spawnSampleVoice` currently uses a fixed `0.25s` release ramp; exposing configurable ADSR envelopes for loaded `.wav` samples is queued for the next iteration.
+
+## Entry 007 — Footprint Over Target (2026-12-25)
+- **Finding:** `index.html` is 59,553 bytes (about 60 KB), over the "under 50 KB" footprint target and well past the ~28 KB recorded. The target is unchanged.

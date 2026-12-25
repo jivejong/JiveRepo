@@ -5,6 +5,8 @@ Date: 2026-12-18
 Status: active
 Artifact: `index.html`
 
+> **Note (2026-12-25):** The file this spec calls `jaw-harp.html` is now `index.html`. The page loads Tailwind CSS from a CDN, so it needs a connection despite "zero-dependency" above.
+
 ## 1. Overview & Goals
 
 Virtual Jaw Harp is a zero-dependency, single-file Web Audio API breath-driven formant reed synthesizer built for the JS Orchestra. Inspired by the traditional mouth harp (_vargan_ / Jew's harp), it models a fixed-pitch metallic drone reed whose overtones are sculpted in real time by a high-Q oral-cavity formant bandpass filter controlled by microphone breath, touch/pointer gestures, and vowel presets.

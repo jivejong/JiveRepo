@@ -6,51 +6,7 @@ Twelve cabinets about work, for people avoiding it.
 
 Console of Cringe is a browser arcade of short, satirical games about AI, software work, and hiring. A launcher lists twelve cabinets and runs each one in place or as its own page.
 
-## Design/Architecture
-
-```text
-index.html (launcher)
-   ├── cabinet list in the page's own script
-   ├── animated preview drawn on a canvas
-   └── <game>/index.html
-           opened in the cabinet theater (an iframe) or as a full page
-```
-
-- **One page per game:** markup, styles, and code live in that folder's `index.html`. Games share no script or stylesheet.
-- **No build and no backend:** the pages are static files that open straight from disk. They save nothing in browser storage.
-- **Fixed cabinet list:** the launcher does not scan folders. To add a game, add an entry to `CABINETS` in `index.html`.
-- **Sound and graphics in code:** games draw on a canvas and synthesize their effects with the Web Audio API.
-
-## Quick start
-
-1. Open `index.html` in a modern browser.
-2. Select a cabinet.
-3. Press `Enter` or click **INSERT COIN** to play, or use **CABINET THEATER** to stay in the launcher.
-
-Any static file server works too. For example, run this from the `console_of_cringe` folder and open `http://localhost:8000`:
-
-```sh
-python -m http.server 8000
-```
-
-## Requirements
-
-- A modern browser.
-- No internet connection needed.
-
-## Usage
-
-### Launcher controls
-
-| Action | Controls |
-| --- | --- |
-| Browse cabinets | Up/Down arrows or `W`/`S`, or click a cabinet |
-| Choose a random cabinet | `R` or **RANDOM CABINET** |
-| Launch the selected cabinet | `Enter` or **INSERT COIN**, or double-click a cabinet |
-| Open or close the cabinet theater | **CABINET THEATER** to open, `Esc` to close |
-| Toggle display effects and sound | **CRT: ON/OFF** and **SFX: ON/OFF** |
-
-Each game lists its own controls in its README.
+## Cabinets
 
 ### 00. [Sandbox: Qix-26](./sandbox_qix/)
 
@@ -99,6 +55,52 @@ Inspired by Frogger. Hop a resume across screening traffic and a river of recrui
 ### 12. [Tap Out: Deploy Friday](./tap_out/)
 
 Inspired by Tapper. It is 4:55 on a Friday, and you are serving hotfixes to the on-call crew across four bars. Catch the returned mugs and survive the outage bus.
+
+## Design/Architecture
+
+```text
+index.html (launcher)
+   ├── cabinet list in the page's own script
+   ├── animated preview drawn on a canvas
+   └── <game>/index.html
+           opened in the cabinet theater (an iframe) or as a full page
+```
+
+- **One page per game:** markup, styles, and code live in that folder's `index.html`. Games share no script or stylesheet.
+- **No build and no backend:** the pages are static files that open straight from disk. They save nothing in browser storage.
+- **Fixed cabinet list:** the launcher does not scan folders. To add a game, add an entry to `CABINETS` in `index.html`.
+- **Sound and graphics in code:** games draw on a canvas and synthesize their effects with the Web Audio API.
+
+## Quick start
+
+1. Open `index.html` in a modern browser.
+2. Select a cabinet.
+3. Press `Enter` or click **INSERT COIN** to play, or use **CABINET THEATER** to stay in the launcher.
+
+Any static file server works too. For example, run this from the `console_of_cringe` folder and open `http://localhost:8000`:
+
+```sh
+python -m http.server 8000
+```
+
+## Requirements
+
+- A modern browser.
+- No internet connection needed.
+
+## Usage
+
+### Launcher controls
+
+| Action | Controls |
+| --- | --- |
+| Browse cabinets | Up/Down arrows or `W`/`S`, or click a cabinet |
+| Choose a random cabinet | `R` or **RANDOM CABINET** |
+| Launch the selected cabinet | `Enter` or **INSERT COIN**, or double-click a cabinet |
+| Open or close the cabinet theater | **CABINET THEATER** to open, `Esc` to close |
+| Toggle display effects and sound | **CRT: ON/OFF** and **SFX: ON/OFF** |
+
+Each game lists its own controls in its README.
 
 ## Layout
 

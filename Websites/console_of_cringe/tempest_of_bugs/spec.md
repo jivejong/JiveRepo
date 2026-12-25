@@ -98,6 +98,7 @@
 
 <change_log>
 <entry version="1.0" date="2026-12-15" r_ids="R-001 to R-006">Initial one-shot release of TEMPEST OF BUGS (Console of Cringe #09) implementing the 1981 Tempest 3D vector call-stack shooter with zero external dependencies.</entry>
+<entry version="note" date="2026-12-25" r_ids="none">Per engineering log L-003, ArrowLeft now advances the lane (0 to 1), so the R-002 criterion that ArrowLeft wraps lane 0 to 15 is out of date. The on-screen buttons are labelled CW (left) and CCW (right).</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-15">

@@ -76,6 +76,7 @@
 
 <change_log>
 <entry version="1.0" date="2026-12-15" r_ids="R-001 to R-004">Initial one-shot release of the Console of Cringe 12-in-1 Arcade Cabinet Launcher (index.html) mapped to ./{game_name}/index.html.</entry>
+<entry version="note" date="2026-12-25" r_ids="none">The cabinet folders are sandbox_qix, blades_of_linkedin, guardrail_2027, context_crawler, smash_kpi, jira_command, contextipede, systemtime, tempest_of_bugs, buggy, jobber and tap_out. The longer names in R-002 and DC-01 are out of date.</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-15">

@@ -16,7 +16,7 @@ Cabinet #02. A twin-stick arena shooter inspired by *Robotron: 2084*. Defend a p
 | Action | Keyboard | Mouse / touch |
 | :--- | :--- | :--- |
 | Move (8-way) | `W` `A` `S` `D` | Left deck pad |
-| Aim and fire (8-way) | Arrow keys; `Space` fires along the last aim | Hold the cursor on the screen, or use the right deck pad |
+| Aim and fire | Arrow keys (8-way); `Space` fires along the last aim | Hold the cursor on the screen, or use the right deck pad |
 | Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |
 
 ### How to play

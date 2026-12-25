@@ -105,6 +105,7 @@
 
 <change_log>
 <entry version="1.0" date="2026-12-15" r_ids="R-001 to R-007">Standalone cabinet specification extracted for index.html covering 140x80 BFS territory capture, 2x SOC2 slow draw, Stale PR Fuse, cursor border-snap fix, and GET BACK TO WORK! sign-off.</entry>
+<entry version="note" date="2026-12-25" r_ids="none">The Google Fonts link tags are removed from index.html, closing the debt and later items about them (engineering log L-006).</entry>
 </change_log>
 
 <gate_report stage="requirements_chat" date="2026-12-15">

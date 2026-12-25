@@ -5,6 +5,8 @@ Date: 2026-12-18
 Status: active
 Artifact: `index.html`
 
+> **Note (2026-12-25):** The file this spec calls `washtub-bass.html` is now `index.html`.
+
 ## 1. Overview & Goals
 
 Virtual Washtub Bass (Gutbucket) is a zero-dependency, single-file Web Audio API single-string bass synthesizer built for the JS Orchestra. Inspired by traditional homemade washtub basses, it pairs an interactive flexing broomstick and clothesline string canvas with a 2-octave continuous/fretted pitch slider and four distinct synthesized bass tones: **Upright**, **Electric**, **Slap**, and **Synth Bass**.

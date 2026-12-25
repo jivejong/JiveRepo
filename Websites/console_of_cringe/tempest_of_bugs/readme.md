@@ -15,8 +15,8 @@ Cabinet #09. A vector tube shooter inspired by *Tempest* (1981). Steer the API G
 
 | Action | Keyboard | Arcade deck / touch |
 | :--- | :--- | :--- |
-| Spin counter-clockwise | Left arrow or `A` | `◄ CCW` |
-| Spin clockwise | Right arrow or `D` | `CW ►` |
+| Move left along the bottom rim (clockwise) | Left arrow or `A` | `◄ CW` |
+| Move right along the bottom rim (counter-clockwise) | Right arrow or `D` | `CCW ►` |
 | Fire assertion bolts | `Space` | `ASSERT BOLT [SPACE]` |
 | Git Revert Superzapper | `Shift`, `X`, or `Z` | `GIT REVERT [SHIFT / X]` |
 | Toggle CRT or sound | none | `CRT: ON/OFF`, `SFX: ON/OFF` |

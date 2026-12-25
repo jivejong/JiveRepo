@@ -26,7 +26,7 @@ Cabinet #12. A four-lane serving game inspired by *Tapper* (1983). Tend the `AUT
 - **Mugs:** partly satisfied customers send empty `404 Mugs` back. Catch them for 100 points before they fall off the end.
 - **Wasted pours:** a pitcher sent down an empty lane breaks and costs one of your three lives.
 - **Tips:** `LGTM` tips on the counter are worth 500 points.
-- **Shift 2:** at 4:58 PM, the Incident Outage Bus puts three engineers on every bar at once.
+- **Shift 2:** the Incident Outage Bus puts three engineers on every bar at once.
 
 ## Layout
 

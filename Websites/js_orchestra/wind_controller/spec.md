@@ -5,6 +5,8 @@ Date: 2026-12-18
 Status: active
 Artifact: `index.html`
 
+> **Note (2026-12-25):** The file this spec calls `breath-synth.html` is now `index.html`.
+
 ## 1. Overview & Goals
 
 AETHER WIND — Lab Breath Controller is a zero-dependency, single-file Web Audio API wind synthesizer that turns a laptop or headset microphone into an expressive breath controller. Inspired by classic hardware breath controllers (Yamaha WX5 / Akai EWI), it features dual-path acoustic filtering to defeat proximity effect and rumble, four wind instrument voices, a **Chromatic / Microtonal legato pitch-slide engine** ported from the Virtual Washtub Bass, hands-free fallback controls, and a hidden voice-triggered 12-band Channel Vocoder Talk Box Easter egg.
