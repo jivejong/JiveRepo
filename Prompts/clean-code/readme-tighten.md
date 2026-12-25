@@ -18,7 +18,7 @@
 
 - Order: title and opener, Description, Design/Archtecture, Quick start, Requirements, Configuration, Usage, Tests, Layout, Skills and Technologies Demonstrated, Notes, Attribution.
 - Omit empty sections.
-- A root or index README gives each project 2-3 sentences and a link. Detail lives in the project README.
+- A root or index README gives each project 2-3 sentences and a link. Detail lives in the project README.This readme will also have the list of projects above the Design/Architecture section.
 - Commands go in fenced, copy-pasteable blocks.
 - State each thing once; link instead of repeating.
 
