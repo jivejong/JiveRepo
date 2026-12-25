@@ -1758,3 +1758,15 @@ Basis: ACTUAL
 Evidence: After the edits the live library (read-only, GET /api/export) has natural chart sizes 8 pt: 6 songs, 8.5 pt: 5, 9 pt: 11, 9.5 pt: 26, 10 pt: 2026, none smaller. The owner's look was at a file exported by the owner, not the file of L-145; the session did not make or open it. Not checked: the tablets picking up the new client build; a setlist export of real setlists (none exist); other machines and fonts in Word. The code and the data were not changed by this entry.
 Traces: R-135, R-136, R-137, L-137, L-145
 Status: closed
+
+## L-147 README restructured; internals moved to two new documents
+
+Date: 2026-12-25
+Stage: build
+Type: CHANGE
+What: At the owner's request, README.md was reordered to the readme-tighten default structure. Chart rendering, song version, migration and sync detail moved to docs/ARCHITECTURE.md; cleanup, held-back song, loader and parser detail moved to docs/IMPORT.md. With the owner's yes, the validation status now gives the latest logged results (174 unit, 21 API, 56 browser, 225 pytest; R-118 and R-119 accepted) and the migration example is 0006. Stale history and links to git-ignored files were removed; Configuration, Skills and Attribution sections were added. Section links in app/README.md and pipeline/README.md follow.
+Why: The README was long, had out-of-date status and did not follow the default structure.
+Basis: ACTUAL
+Evidence: A script check found every relative link and anchor in the five documents resolving and none pointing at an ignored file. No tests were run; the counts are those of L-144 and the 2026-12-20 pytest result. SPEC evidence references to README line numbers were not updated (see L-042).
+Traces: R-125, L-042, L-104, L-120, L-121, L-144
+Status: closed

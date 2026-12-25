@@ -1,29 +1,28 @@
 # Chord Chart Manager
 
-Chord Chart Manager is a tablet-friendly chord-chart library for rehearsal and
-live performance. It keeps songs searchable, renders chords above lyrics,
-transposes charts without changing the lyrics, and organizes songs into an
-ordered setlist. After an online sync, the progressive web app (PWA) can open
-cached charts without a network connection.
-
-The project includes the complete local stack: a React/Vite PWA, an Express
-API, PostgreSQL, and a Python pipeline for importing `.docx` chart collections.
+A chord-chart library for rehearsal and live performance, for anyone who has
+a ton of chord charts they want to manage. It keeps songs searchable, renders chords above lyrics, transposes charts without changing the lyrics, and organizes songs into ordered setlists.
 
 ## Contents
 
-- [What the application does](#what-the-application-does)
+- [Description](#description)
+- [Design and architecture](#design-and-architecture)
 - [Quick start](#quick-start)
-- [Using the application](#using-the-application)
-- [Offline use and synchronization](#offline-use-and-synchronization)
-- [Import a `.docx` library](#import-a-docx-library)
-- [Backup and restore](#backup-and-restore)
-- [Operational notes](#operational-notes)
-- [Developer guide](#developer-guide)
-- [Troubleshooting](#troubleshooting)
-- [Current validation status](#current-validation-status)
-- [Project documents](#project-documents)
+- [Requirements](#requirements)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Tests](#tests)
+- [Layout](#layout)
+- [Skills and technologies demonstrated](#skills-and-technologies-demonstrated)
+- [Notes](#notes)
+- [Attribution](#attribution)
 
-## What the application does
+## Description
+
+The project is the complete local stack for a tablet-friendly chart library: a
+React/Vite progressive web app (PWA), an Express API, PostgreSQL, and a Python
+pipeline for importing `.docx` chart collections. After an online sync, the PWA
+can open cached charts without a network connection.
 
 - Search the library by song title or artist.
 - Filter songs by Genre, Vibe, and Era, and sort the list several ways.
@@ -39,15 +38,33 @@ API, PostgreSQL, and a Python pipeline for importing `.docx` chart collections.
 - Manage the shared Genre and Vibe definitions.
 - Cache songs and setlists for offline use, including queued offline song and
   setlist changes that sync when the connection returns.
+- Export the library, or part of it, to a Word file.
+
+## Design and architecture
+
+The production Docker image builds the Vite client into `dist/` and serves it
+from the same Express process that owns `/api`. Same-origin routing is important
+to the PWA's offline behavior. The service worker caches the application shell
+and a NetworkFirst API cache with a four-second network timeout; IndexedDB holds
+songs, setlists, and sync metadata. A client request that gets no answer fails
+after 15 seconds. The server's database pool waits 5 seconds to connect, allows
+each statement 30 seconds, and logs an error on an idle client instead of
+exiting.
+
+- **Dual chart storage.** `chart_source` is the text you edit; `chart_content`
+  is the parsed structure used to render and transpose chords.
+- **One parser for browser and server.** Both use `app/server/chartParser.js`,
+  so an offline save renders immediately. The Python importer has its own
+  whole-document parser.
+- **Versioned writes.** Every song carries an `updated_at` token, and a stale
+  write gets 409. The server version wins.
+- **Queued sync.** Online and offline edits use the same queue, and each write
+  has an operation ID, so a retry is not applied twice.
+- **Migrations.** The app applies them before it starts listening.
+
+Details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Quick start
-
-### Requirements
-
-- Docker Desktop, or Docker Engine with the Compose plugin
-- A current web browser
-
-### Start the application
 
 From `Chord_Chart_Manager/app`:
 
@@ -62,6 +79,58 @@ The app applies pending database migrations before it starts listening. A
 database that already has application tables but no recorded migrations
 prevents startup with a diagnostic; it is never adopted.
 
+### Add some songs
+
+A new database is empty. Populate it in either of these ways:
+
+1. Open **Songs**, select **New**, and enter a song manually.
+2. Import a collection of Word documents with the [data pipeline](#import-a-docx-library).
+
+PostgreSQL stores its data in the Docker volume named `pgdata`, so songs remain
+available across container restarts and ordinary `docker compose down` calls.
+
+### Run the client and API outside the app container
+
+Start PostgreSQL and run the app migration command before starting the API
+outside its container. Then use two terminals. The server also runs pending
+migrations automatically before listening.
+
+With the repository's Compose database, host tools connect through loopback at
+`localhost:15432` by default (`DB_PORT` in `app/.env`); containers continue to
+use the internal `db:5432` address.
+
+Terminal 1, from `app/server`:
+
+```bash
+npm install
+DATABASE_URL=postgresql://chords:chords@localhost:15432/chords PORT=3001 npm start
+```
+
+Terminal 2, from `app`:
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. Vite proxies relative `/api` requests to port 3001. In PowerShell, set environment variables with `$env:DATABASE_URL = '...'`
+and `$env:PORT = '3001'` before running `npm start`.
+
+## Requirements
+
+To run the application:
+
+- Docker Desktop, or Docker Engine with the Compose plugin
+- A current web browser
+
+For development outside the containers:
+
+- Node.js (the app image uses Node 22)
+- Python 3.10 or newer, if you run the pipeline on the host
+- Google Chrome, for the Playwright tests
+
+## Configuration
+
 An `.env` file is optional for local use because Compose supplies development
 defaults. Run the following from `app/` only when you need local overrides and
 `app/.env` does not already exist. Preserve an existing `.env`; do not overwrite
@@ -73,25 +142,31 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 On macOS or Linux, run `test -f .env || cp .env.example .env` from `app/`.
 
-### Add some songs
+| Setting in `app/.env` | Default  | What it sets                                           |
+| --------------------- | -------- | ------------------------------------------------------ |
+| `POSTGRES_USER`       | `chords` | Database role                                          |
+| `POSTGRES_PASSWORD`   | `chords` | Database password (`.env.example` holds a placeholder) |
+| `POSTGRES_DB`         | `chords` | Database name                                          |
+| `DB_PORT`             | `15432`  | Host port for PostgreSQL, on loopback                  |
+| `APP_PORT`            | `3000`   | Host port for the app, on loopback                     |
+| `GEMINI_API_KEY`      | empty    | Required for enrichment only                           |
+| `ENRICH_GEMINI_CAP`   | `1000`   | Most Gemini calls per run                              |
+| `ENRICH_MAX_GENRES`   | `3`      | Most Genres per song, counting the primary             |
+| `ENRICH_MAX_VIBES`    | `3`      | Most Vibes per song                                    |
 
-A new database is empty. Populate it in either of these ways:
+Never commit `app/.env`. Changing the password here does not change it in an
+existing database volume; see
+[Database credential mismatches](#database-credential-mismatches).
 
-1. Open **Songs**, select **New**, and enter a song manually.
-2. Import a collection of Word documents with the [data pipeline](#import-a-docx-library).
-
-PostgreSQL stores its data in the Docker volume named `pgdata`, so songs remain
-available across container restarts and ordinary `docker compose down` calls.
-
-## Using the application
+## Usage
 
 The bottom navigation has three areas:
 
 - **Songs** searches and browses the chart library.
 - **Setlists** prepares and opens performance running orders.
 - **Settings** shows connectivity, sync status, queued changes, conflicts, and
-  library totals, and holds the appearance, text-size, and Genre/Vibe
-  management controls.
+  library totals, and holds the appearance, text-size, Genre/Vibe
+  management and Export to Word controls.
 
 The bottom navigation is hidden while reading or editing a chart to maximize
 the available screen space. Use the back arrow to return.
@@ -283,8 +358,7 @@ The setlist row displays its saved key/capo override and performance note.
 Opening an entry applies its key/capo overrides, with each missing field
 falling back to the song's preferred key or default capo. Adjust the chart and
 choose **Save to setlist** to update that entry only; the song's defaults and
-chart source are unchanged. Offline, this and every other setlist change is
-saved on the device and sent at the next sync.
+chart source are unchanged.
 
 ### Settings
 
@@ -315,6 +389,7 @@ saved on the device and sent at the next sync.
   but the cache refresh did not, Settings says to run **Sync now**.
 - **Sync status.** Connectivity, last-synced time, pending changes, conflicts,
   and library totals, plus **Sync now**.
+- **Export to Word.** See [Export to Word](#export-to-word).
 
 ### Export to Word
 
@@ -365,7 +440,7 @@ backups for that. Do not put an export in the importer's documents folder: the
 importer would read it as a source document, take the details block for chart
 text and hold back the songs the library already has.
 
-## Offline use and synchronization
+### Offline use and synchronization
 
 For dependable offline use, open the app while online before leaving for a gig
 and confirm a recent **Last synced** time under **Settings**. Use **Sync now** if
@@ -374,13 +449,14 @@ and setlist collection into IndexedDB in that browser profile.
 
 Once cached, you can work offline as follows:
 
-| Action | Offline behavior |
-| --- | --- |
-| Search, filter, sort, and read cached songs | Available |
-| Read cached setlists | Available |
-| Create, edit, delete, or save a song key/capo | Saved locally and queued |
-| Create or change a setlist or its entries | Saved locally and queued |
-| Create, rename, or delete a Genre/Vibe definition | Requires a connection |
+| Action                                            | Offline behavior         |
+| ------------------------------------------------- | ------------------------ |
+| Search, filter, sort, and read cached songs       | Available                |
+| Read cached setlists                              | Available                |
+| Create, edit, delete, or save a song key/capo     | Saved locally and queued |
+| Create or change a setlist or its entries         | Saved locally and queued |
+| Create, rename, or delete a Genre/Vibe definition | Requires a connection    |
+| Export to Word                                    | Requires a connection    |
 
 When connectivity returns, the app automatically pushes queued song and setlist
 changes and then downloads a fresh server snapshot. You can also trigger that
@@ -396,11 +472,11 @@ earlier one; they are not merged.
 
 The app shell can be installed from the browser's PWA/install menu. For
 tailnet-only tablet access over trusted HTTPS, follow
-[`docs/v1/ANDROID_SETUP.md`](docs/v1/ANDROID_SETUP.md) (a local file, ignored by
+`docs/v1/ANDROID_SETUP.md` (a local file, ignored by
 Git). Direct LAN HTTP is not the tablet setup: service workers require a
 trusted HTTPS origin away from `localhost`.
 
-## Import a `.docx` library
+### Import a `.docx` library
 
 The Python 3.10 pipeline converts Word chord charts to JSON, and its loader
 adds them to the database. New songs are inserted and enriched. A song already in
@@ -415,7 +491,7 @@ Enrichment is optional and runs only when `load_songs.py` is given `--enrich`
 (see [Enrichment](#enrichment)). Without that flag the loader never calls an
 outside provider or infers missing metadata.
 
-### Set up
+#### Set up
 
 The recommended workflow uses the Python 3.10 Compose service. You need Docker
 with Compose and source `.docx` files in `pipeline/docs/`. The image
@@ -451,7 +527,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### Import steps
+#### Import steps
 
 1. Put source `.docx` files in `pipeline/docs/`.
 2. Optionally inspect one document. `chart_parser.py` prints a JSON array to
@@ -472,6 +548,7 @@ pip install -r requirements.txt
    `parsed_out/report.json` (failures, flagged songs, and corpus statistics),
    and per-document output with `--per-doc`. Use `--strict` to make the command
    fail if any document fails.
+
 4. Review `pipeline/parsed_out/report.json`, especially failures and flagged
    songs, against the source documents before continuing.
 5. Dry-run the database load:
@@ -501,83 +578,26 @@ songs and enriches them in one run. If the backup fails, nothing is loaded. Song
 already in the library are not changed; `-UpdateExisting` (`--update-existing`)
 turns the update behaviour back on.
 
-**Cleanup before parsing.** Each document is first cleaned into a working copy
-under `parsed_out/cleaned`, and the copy is what gets parsed. Your document is
-never changed. The rules live in one list in `pipeline/cleanup.py` and grow as
-edge cases turn up:
+#### Cleanup and held-back songs
 
-- curly braces `{ }` become square brackets `[ ]`, except the braces of an
-  inline chord in a line that has words, as in `{G}word {C}more`, which is how
-  inline chords are written (a line starting `[G]word` is read as a section
-  label, not a chord);
-- curly apostrophes, and the acute accent `´` used as one, become a straight `'`;
-- a line made only of bracketed chords, such as `[G] [D] [C] x2`, loses its
-  brackets. A chord in brackets inside a lyric line, a lone `[G]`, and a line
-  with any other word are left alone;
-- an en dash becomes a hyphen everywhere except in a song heading, which needs
-  it for the key;
-- in a song heading, a hyphen with a space on each side that is followed by
-  only a key (`Title - G (B)`) becomes an en dash, so the key is read. A hyphen
-  followed by an artist, a hyphen inside a word, and a hyphen after a tab are
-  left for you to fix;
-- an ellipsis character `…` becomes three spaced periods `. . .`;
-- a no-break space, or any other space character that is not a plain space,
-  becomes a plain space (Word uses them to hold a gap open, and the parser does
-  not read them in a tab-aligned line).
-- the title page, everything before the first song heading, is dropped from the
-  copy. Its first plain line is still read as the document's Genre. A title
-  page is one or two lines of text; the blank lines around them count as
-  paragraphs, so the preview shows both counts, and warns if more than two
-  lines of text were dropped.
+Each document is cleaned into a working copy under `parsed_out/cleaned` before
+it is parsed; your document is never changed. A song the parser cannot read, or
+a duplicate, is held back instead of blocking the batch: it is copied into
+`pipeline/docs/NeedsFixes.docx` and listed in
+`parsed_out/needs-fixes-report.txt`. Fix it there in Word, run the preview
+again, and it loads like any other song. Leave
+`pipeline/docs/NeedsFixes.origins.json` in place.
 
-The preview prints how many edits each rule made per document. A song already
-in the library whose text a rule changes is left as it is, unless the import runs
-with `--update-existing`, where it shows up as an update.
+The cleanup rules, what gets a song held back, how the loader matches songs and
+how the parser reads Word documents are in [docs/IMPORT.md](docs/IMPORT.md).
 
-**Songs that fail parsing are held back, not blocking.** A song whose chart the
-parser cannot read (an unresolved Word tab layout, an unresolved plain-text
-body or ordered chord token, an opening-metadata conflict, a chart that does
-not reparse exactly, a heading with no key, no artist or no title, or a heading whose artist starts
-with something other than a letter, a digit, a quote or an opening bracket) is left out of `songs.json`, and every other song in the
-folder loads as usual. So is a duplicate: a song whose title and artist another document in the run, or the library (read from the database, never changed), already holds. The copy in the batch is the one left out, and the report names the other copy. A duplicate goes to NeedsFixes.docx too, with DELETE DUPLICATE: in front of its title; delete that song from NeedsFixes.docx and it stays settled. On every preview, `batch_parse.py`:
-
-- copies each newly held-back song, byte for byte, from its document into
-  `pipeline/docs/NeedsFixes.docx`. The copy keeps fonts, sizes, tabs and the
-  heading, so you fix it there in Word. Songs are only ever appended: your
-  edits in NeedsFixes.docx are never rewritten, and the source document is
-  never touched. If a copy would not parse exactly like its source, or the file
-  is open in Word (`~$NeedsFixes.docx` exists), nothing is written and the run
-  stops with a message.
-- skips a song in its own document once NeedsFixes.docx has it. It matches on
-  folded title and artist, and also on a small record,
-  `pipeline/docs/NeedsFixes.origins.json`, of where each song came from, so
-  correcting a title or artist inside NeedsFixes.docx does not bring the
-  original back. The record also keeps the document's Genre for the song, and
-  under `reasons` why the song was held back when it was copied (the same causes
-  as the needs-fixes report, but kept from run to run). Songs recorded before
-  this was added have no `reasons`. Leave that file in place; the import ignores
-  it as a document.
-- writes `parsed_out/needs-fixes-report.txt`, the one list of what needs hand
-  work: each held-back song with its document, section, line and cause, then
-  each loaded song that lacks a key or artist, then any title page of more
-  than two lines. It holds no chart text and is rewritten on every run, so it
-  always shows the current state.
-- starts a new NeedsFixes.docx with a two-line title page, which the cleanup
-  drops like any title page, so the first song is never taken for it.
-
-Fix the songs in NeedsFixes.docx, run the preview again, and they load like any
-other song from `NeedsFixes.docx`. A song that still fails stays held back. The
-loader's preflight below still rejects a hand-edited or stale `songs.json`. A
-song already in the library from another document that later fails in that
-document would still collide across sources (R-094) once fixed in NeedsFixes.docx.
-
-### Enrichment
+#### Enrichment
 
 `load_songs.py --enrich` runs after a committed load, over the songs that load
 added. Songs already in the library are not read or changed, so a field you
 cleared on purpose stays empty; a load that adds no songs makes no requests and
 writes no report. With `--update-existing` it runs over **every** song whose
-`source_document` is in that `songs.json`, as it did before. A rerun fills only
+`source_document` is in that `songs.json`. A rerun fills only
 what is still missing, so a complete document makes no requests and no changes.
 
 - **What it fills.** Only a missing `release_year`, `original_key` or `bpm`,
@@ -588,10 +608,8 @@ what is still missing, so a complete document makes no requests and no changes.
   assignments use only existing definitions. A song for which Gemini returns no
   extra Genre is asked again on a rerun.
 - **Where values come from.** Gemini (`gemini-3.1-flash-lite`) only, in one
-  call per song that fills every gap at once. MusicBrainz and AcousticBrainz
-  are not used: two trials showed wrong years from title variants (MusicBrainz)
-  and poor key and BPM agreement (AcousticBrainz). Key and BPM vary between
-  Gemini runs, so treat them as suggestions and review the report.
+  call per song that fills every gap at once. Key and BPM vary between Gemini
+  runs, so treat them as suggestions and review the report.
 - **What is sent.** Only the title and artist, the names of the missing fields
   and the existing Genre and Vibe names. Never chart text or lyrics.
 - **Limits.** At most `ENRICH_GEMINI_CAP` Gemini calls per run (default 1000);
@@ -613,31 +631,9 @@ value means the default.
 
 Keep real `.docx` files, generated song JSON, database dumps, and secrets out
 of source control. The song files can contain copyrighted lyrics, and they are
-ignored by Git. Stage B's accepted results, remaining exceptions and the
-one-document C1 boundary are recorded in the Stage B closeout handoff,
-`backups/handoffs/STAGE_B_CLOSEOUT_STAGE_C1_HANDOFF_2026-10-20.md` (a local
-file, ignored by Git).
+ignored by Git.
 
-### How the loader works
-
-**Preview** is read-only. It reports proposed inserts, existing songs left as they
-are, songs held back as possible renames, songs missing from the document,
-blocking identity collisions, unresolved categories, and parser/validation
-failures; with `--update-existing` it also reports updates and conflicts. It
-prints identities, field names and category labels only, never chart bodies;
-chart differences (only with `--update-existing`) go to
-`parsed_out/update-diff-<stamp>.txt`. Planning runs in
-a repeatable-read, read-only transaction and does not advance sequences.
-
-**Identity.** Title and artist comparisons ignore case, curly versus straight
-quotes, dash style and repeated spaces; `source_document` must match exactly, with
-NULL matching NULL. A match is compared field by field (below) before artist or
-Genre/Vibe resolution. A same-title/artist record from another source
-or multiple matches blocks the whole batch for a decision, and so do repeated
-normalized title/artist inputs with different source documents, even when no
-matching database song exists. There is no fuzzy matching or aliasing.
-
-### Re-importing an edited document
+#### Re-importing an edited document
 
 By default a re-import changes no song already in the library: it adds the songs
 that are new in the documents and reports the rest as left as they are. The
@@ -653,15 +649,15 @@ To update songs from an edited document instead, run the import with
 `-UpdateExisting` (`--update-existing`). Edit the Word document, keep its
 filename, and run the import again. For each song already in the library, the
 loader compares three things per field: what the document says now, what it said
-at the song's last import (the *baseline*, stored in `song_import_baselines`), and
+at the song's last import (the _baseline_, stored in `song_import_baselines`), and
 what the library holds.
 
-| Document now vs baseline | Library vs baseline | Result |
-| --- | --- | --- |
-| Same | Anything | Library left alone (app edits and enrichment stay) |
-| Changed | Same | Updated to the document |
-| Changed | Changed to the same value | Nothing to do |
-| Changed | Changed to a different value | **Conflict**: library kept, reported every run |
+| Document now vs baseline | Library vs baseline          | Result                                             |
+| ------------------------ | ---------------------------- | -------------------------------------------------- |
+| Same                     | Anything                     | Library left alone (app edits and enrichment stay) |
+| Changed                  | Same                         | Updated to the document                            |
+| Changed                  | Changed to the same value    | Nothing to do                                      |
+| Changed                  | Changed to a different value | **Conflict**: library kept, reported every run     |
 
 - **Fields the document manages:** title spelling, written key, alternate key,
   capo, original key, BPM, BeatBuddy structure, and the chart text. Preferred
@@ -686,164 +682,19 @@ what the library holds.
 - Sync every device first: an update changes the song's version, so a queued
   tablet edit to the same song is replaced by the server copy.
 
-**Genres and Vibes.** The loader never creates or renames definitions.
-Explicit categories resolve by the app's category-specific normalization (trim
-and collapse whitespace, then compare case-insensitively). Missing or ambiguous
-labels are reported and left unassigned. The parsed `primary_genre` (from the
-cover page, or from the source filename without one) becomes the song's primary
-Genre when it resolves; other Genre assignments are non-primary. An unresolved
-primary is reported and no primary is set. Parsed JSON with a nonempty primary
-Genre but a missing or invalid `primary_genre_source` is rejected before
-database access, with an instruction to reparse using the current parser.
+### Backup and restore
 
-**Apply** reruns the same identity and category planner under locks. For each
-normalized category/name key it locks all matching definition rows in ascending
-ID order with `FOR SHARE`, then takes locks on the artist, song, and assignment
-tables in that order. It does not table-lock the definition catalogs, so an
-existing definition cannot be renamed or deleted between lookup and insert. The
-complete batch commits together or every inserted row rolls back; there are no
-per-song savepoints or partial commits, and no `--truncate`; songs already in the
-library change only with `--update-existing`. A rerun of a committed batch inserts
-zero rows for existing matches.
+Run the backup script from any working directory; it locates
+`app/docker-compose.yml` relative to itself and writes validated custom-format
+dumps to the project-root `backups/` directory.
 
-**Preflight.** Before opening the database, the loader rejects a batch that
-contains any of the following. This also applies to `--dry-run`. (A normal
-`batch_parse.py` run has already held such songs back, so these checks are the
-safety net for a stale or hand-edited `songs.json`.)
-
-- A song without `parser_diagnostics_version: 1` or without a `warnings` list
-  (an empty list is valid). Batch parsing adds both; artifacts made before this
-  guard lack them and must be reparsed with `batch_parse.py` from the source
-  documents.
-- A blocking parser warning: an unresolved Word tab
-  (`word_tab_placement_unresolved`), plain-text body
-  (`plain_text_body_unresolved`), or ordered chord token
-  (`ordered_chord_token_unresolved`), or a conflict between opening metadata
-  fields (`opening_metadata_conflict`).
-- A song without a `chart_source` (`chart_source_missing`), or whose
-  `chart_source`, reparsed with the ordinary chart parser, does not equal its
-  `chart_content` exactly. Equality is strict: section and line types, text,
-  chord symbols and order, UTF-16 positions, repeat/progression fields,
-  spacers, raw content, and confidence fields. Nothing is dropped or normalized
-  to make a mismatch pass. The generated `[[CCM-CHART]]` format is no longer
-  recognized, so it fails this comparison.
-- A song with no artist ("artist must be nonempty text"), unlike the app, which
-  stores such a song under "Unknown".
-
-Ordinary low-confidence lines remain review warnings and do not by themselves
-block loading.
-
-### How the parser reads Word documents
-
-**Song boundaries.** Only a nonempty effective Word outline heading starts a
-song. Outline levels 0–8 are headings; level 9 is body. Direct paragraph
-properties override inherited style properties, and the document's default
-paragraph style applies when `w:pStyle` is absent. Heading text supplies the
-title, artist, and key fields; a missing artist or key stays blank rather than
-being inferred. A nonempty heading with unsupported fields is still a song
-boundary and carries a located blocking diagnostic, so it cannot silently
-become part of the preceding chart. Bold, tabs, title-like wording, dash or
-slash notation, `pageBreakBefore`, and explicit or rendered page breaks do not
-start songs. An explicit break inside a run keeps the text on both sides as
-ordered chart spans; `lastRenderedPageBreak` is layout metadata only.
-Meaningful chart-like content before the first heading stops parsing with a
-paragraph/span location for review, because ownership is uncertain. A plain
-cover line keeps the existing cover-Genre behavior where that input format is
-used. Treat parsed rows reconciled against headings as evidence, not proof that
-the source contains every intended song.
-
-**Heading keys.** In an en-dash heading, a parenthesized key such as `D (E)` or
-the separate tab field `D<TAB>(E)` means the chart is written in D and sounds in
-E with a capo: D is the written (performance) key, E is the alternate key, and
-the parser derives capo fret 2 from that interval. The artist stays in its own
-field. A capo note in a heading field, such as `(Capo 4)`, `(G) Capo 5` or
-`Capo 2`, is dropped from the artist (the artist is the song's identity); the
-note itself is not stored. A key pair whose capo relation cannot be derived
-produces a located blocking diagnostic.
-
-**Opening metadata.** Before chart content begins, complete bounded `Capo N`,
-`key-BPM`, and `orig key` fields fill capo, original key, and BPM independently
-of the heading's written and sounding keys. The original-key/BPM token accepts
-an ASCII hyphen or an en dash with optional surrounding whitespace (`A-120`,
-`A - 120`, `A – 120`). Conflicts stay visible with a located blocking
-diagnostic. Arbitrary body text is not treated as metadata, and uncaptured text
-is preserved.
-
-**Lines, blanks, and breaks.** Chord columns are zero-based UTF-16 code units,
-matching JavaScript string indices, and anchors past the end of a lyric are
-kept. Parsing ignores paragraph-spacing attributes. Explicit empty paragraphs
-inside a song become spacer lines, and blank padding outside song boundaries is
-ignored. Manual line breaks and text-wrapping `w:br`/`w:cr` controls split chart
-lines; a terminal break becomes a spacer before the following content, and
-consecutive breaks or adjacent empty paragraphs collapse to one spacer. Page
-and column breaks are layout controls and create no rows. A spacer before a
-section heading stays as the last line of the section above it and stands in
-for the normal section gap, so spacing is never doubled; a spacer after a
-heading stays explicit too. An import keeps a blank line that the document has
-and never adds one it lacks. Ordinary chart text edited in the app follows the
-same blank-line rules, and a chord-only line is flushed as a progression
-instead of being paired across a blank line.
-
-**Chord rows.** A chord row stays a literal raw line when the structured
-progression form would move punctuation, repeat markers, annotations, or
-meaningful spacing away from its source position; ordinary progressions that
-preserve token order stay structured. The literal line keeps its separators
-(hyphens versus en dashes), and parenthesized or bracketed annotations stay
-opaque. Python ingestion and the shared JavaScript editor parser use the same
-chord spans and eligibility rule. Recognized spans in a mixed literal row
-transpose in place; an unsupported chord-like token stays byte-for-byte
-unchanged, the row is marked partial, and a located
-`ordered_chord_token_unresolved` diagnostic holds the song back. Rows that contain
-prose lookalikes are left unchanged and are not treated as unsupported chord
-tokens. Literal chord spans followed by a lyric keep their association in the
-chart content, while the whole source row stays visible with its punctuation
-and spacing.
-
-**Tabs.** The parser reads inserted tabs from inline run content and ignores
-paragraph tab-stop definitions. For a supported tabbed chart paragraph it
-advances from the current position to the next effective explicit left or
-default stop, then maps that physical distance to a character column using the
-Courier New cell width, 1229/2048 em scaled to the effective run size in
-half-points (`size * 10 * 1229/2048` twips per cell; 8 pt is 96.015625 twips),
-with nearest-column rounding and exact halves rounded up. For paired rows it
-maps the chord row's physical position into the lyric row's UTF-16 columns using
-that row's effective width, accounting for left paragraph indentation, explicit
-left stops, and the 720-twip default grid. The chord token's physical start is
-kept through row pairing and rounded once into lyric columns. Font and size can
-inherit through paragraph and character-style chains. The following are reported
-as unresolved: other fonts, mixed sizes within one tabbed paragraph, non-ASCII
-runs in a tabbed paragraph, non-left or cleared stops, unsupported indentation,
-character spacing or scaling, missing effective stops, and a missing,
-wrong-type, or cyclic style reference on a tabbed row or on a lyric row paired
-with one. Unrelated tab-free rows are not blocked by unresolved placement
-metadata, and tab-free paragraphs keep the existing extraction and pairing.
-This is a bounded rule, not a general Word layout engine; review any new layout
-family before relying on it.
-
-The report separates low-confidence space-aligned lines from
-`word_tab_placement_unresolved`, which records document, song, one-based
-section/line, and a reason code without chart text. It means an inserted tab
-uses layout outside the bounded rule; the provisional columns are kept for
-diagnosis, but the song is held back and goes to NeedsFixes.docx. Resolve the
-flagged source lines there, then parse and load again.
-
-**Stored chart text.** New DOCX `chart_source` values are readable ordinary
-chart text. Python derives the source from the parsed structure and checks that
-ordinary chart syntax can express every line; unsupported structures produce
-`plain_text_body_unresolved` and the song is held back. A section label's
-same-paragraph raw or progression tail stays on that ordinary line when it came
-from a bracketed or bare-colon source and the whole chart round-trips exactly;
-otherwise the section keeps separate label and body lines. When inline
-serialization fails the exact comparison, the parser tries the separate
-label/body spelling and keeps it only if the complete chart, confidence fields
-included, reparses exactly; otherwise the blocking diagnostic remains. Pipe
-notation is kept as raw text where progression normalization would alter it.
-The shared JavaScript parser derives `chart_content` from ordinary source on app
-load and save.
-
-## Backup and restore
-
-Run the backup script from any working directory; it locates `app/docker-compose.yml` relative to itself and writes validated custom-format dumps to the project-root `backups/` directory. The default target is the Compose `POSTGRES_DB` (normally `chords`); each database has its own timestamped `DATABASE-YYYYMMDD-HHMMSS.dump` sequence. A successful backup requires `pg_dump` success, a nonempty file, and a successful `pg_restore --list`. The default retention is 14 backups per database; only files matching that database's exact timestamped pattern are pruned.
+- The default target is the Compose `POSTGRES_DB` (normally `chords`).
+- Each database has its own timestamped `DATABASE-YYYYMMDD-HHMMSS.dump`
+  sequence.
+- A successful backup requires `pg_dump` success, a nonempty file, and a
+  successful `pg_restore --list`.
+- The default retention is 14 backups per database; only files matching that
+  database's exact timestamped pattern are pruned.
 
 ```powershell
 .\scripts\backup.ps1
@@ -855,9 +706,13 @@ Run the backup script from any working directory; it locates `app/docker-compose
 ./scripts/backup.sh --database ccm_backuptest --keep 7
 ```
 
-Restore requires an explicit confirmation because it replaces objects in the selected database. It first validates the archive and creates a separate safety backup. If that backup fails, restore stops. Safety backups use the ordinary timestamped name, so they fall under the
-normal retention (the newest 14 per database) and are pruned once newer
-backups exist. Copy one elsewhere if it must be kept longer.
+Restore requires an explicit confirmation because it replaces objects in the
+selected database. It first validates the archive and creates a separate safety
+backup. If that backup fails, restore stops.
+
+Safety backups use the ordinary timestamped name, so they fall under the normal
+retention (the newest 14 per database) and are pruned once newer backups exist.
+Copy one elsewhere if it must be kept longer.
 
 ```powershell
 .\scripts\restore.ps1 -Path .\backups\chords-20261009-120000.dump -Force
@@ -869,19 +724,13 @@ backups exist. Copy one elsewhere if it must be kept longer.
 ./scripts/restore.sh --file ./backups/ccm_backuptest-20261009-120000.dump --database ccm_backuptest --yes
 ```
 
-To schedule a backup, create a Windows Task Scheduler action using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\path\to\Chord_Chart_Manager\scripts\backup.ps1"`, or add a Linux cron entry such as `0 2 * * * /path/to/Chord_Chart_Manager/scripts/backup.sh >> /path/to/backup.log 2>&1`. These are examples only; no scheduled job is created.
+To schedule a backup, use one of these. They are examples only; no scheduled job
+is created.
 
-## Operational notes
-
-### Database credential mismatches
-
-The app connects to the Compose database at `db:5432`; this internal service
-address is independent of the host-published PostgreSQL port. Changing a
-password in `app/.env` does not change the password stored for a role in an
-initialized PostgreSQL volume. Container environment changes take effect only
-after recreating the affected container; restarting it alone does not apply new
-environment values. Never delete or recreate the database volume to resolve a
-credential mismatch.
+- Windows Task Scheduler action:
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\path\to\Chord_Chart_Manager\scripts\backup.ps1"`
+- Linux cron entry:
+  `0 2 * * * /path/to/Chord_Chart_Manager/scripts/backup.sh >> /path/to/backup.log 2>&1`
 
 ### Start, stop, and inspect the local stack
 
@@ -919,243 +768,7 @@ PostgreSQL database. The app applies migrations before listening. Run them
 explicitly inside the running app container with
 `docker compose exec app npm --prefix /app/server run migrate`.
 
-### Security and deployment boundary
-
-The application currently has no login or per-user permissions. Anyone who can
-reach it can view and modify the library. Keep the local instance on a trusted
-machine/network unless authentication and production hardening are added.
-
-The verified deployment is local Docker Compose; the host ports for the app and
-database bind to loopback only. Cloud, Kubernetes, Terraform, and the split
-nginx/API topology are out of scope; see `docs/v1/AGENTS.md` → Recorded
-decisions (a local file, ignored by Git).
-No infrastructure implementation is part of this project phase. A tablet
-deployment must keep the client and relative `/api` routes on one trusted HTTPS
-origin, because service workers need HTTPS except on `localhost`. A separate
-tablet cannot use the secure-context exception by visiting
-`http://<computer-ip>:3000`. For the tailnet-only setup, follow
-[`docs/v1/ANDROID_SETUP.md`](docs/v1/ANDROID_SETUP.md): Compose publishes both
-the app and PostgreSQL on loopback, and Tailscale Serve proxies only the app.
-
-## Developer guide
-
-### Repository layout
-
-```text
-Chord_Chart_Manager/
-|-- app/                     React PWA, Express API, database, and Compose
-|   |-- src/                 screens, components, hooks, cache, and API client
-|   |-- server/              Express routes, database access, chart parser
-|   |-- db/migrations/       canonical baseline and numbered SQL migrations
-|   |-- test/unit/           Vitest unit tests (parser, sync, setlists, sorting)
-|   |-- test/integration/    API tests against the scratch ccm_test database
-|   `-- test/e2e/            Playwright browser tests
-|-- pipeline/                .docx parser and database loader
-|   `-- tests/               pytest suite
-|-- scripts/                 backup, restore and import-documents scripts
-|-- docs/                    spec, decisions, engineering log, close-out records
-|-- infra/                   proposed Kubernetes/Terraform design (untracked)
-`-- README.md                this guide
-```
-
-### Source layout
-
-```text
-app/
-├── src/
-│   ├── App.jsx                    navigation and view routing
-│   ├── hooks.js                   data loading, gestures, and sync state
-│   ├── tagMutations.js            tag normalization and filter matching
-│   ├── setlistMutations.js        setlist edit validation
-│   ├── setlistOverrides.js        key/capo override resolution
-│   ├── setlistQueue.js            queued setlist mutations
-│   ├── views/
-│   │   ├── HomeView.jsx           song search/filter/create
-│   │   ├── ChartView.jsx          chart, transpose, capo, swipe
-│   │   ├── EditView.jsx           song create/edit/delete
-│   │   ├── SetlistListView.jsx    setlist list/create
-│   │   ├── SetlistView.jsx        setlist songs and ordering
-│   │   └── SettingsView.jsx       sync status, appearance, definitions
-│   ├── components/                tag panel, definition manager, artist field
-│   └── lib/
-│       ├── api.js                 HTTP client
-│       ├── cache.js               IndexedDB and mutation queue
-│       ├── songLoading.js         cache-first song loading
-│       ├── chartParser.js         browser adapter for shared parser
-│       ├── chartRenderer.jsx      structured chart renderer
-│       └── autoScroll.js, chartDisplay.js, theme.js, songSort.js, ...
-├── server/
-│   ├── server.js                  Express routes and static host
-│   ├── db.js                      list and export queries
-│   ├── db_ext.js                  song writes, definitions, setlist reads
-│   ├── setlistMutations.js        setlist writes and receipts
-│   ├── tagDefinitionNames.js      definition-name normalization and lookup
-│   ├── migrate.js, migrationRunner.js   migrations
-│   └── chartParser.js             shared text-to-structure parser
-├── db/migrations/                 canonical baseline and numbered migrations
-├── Dockerfile
-└── docker-compose.yml
-
-pipeline/
-├── batch_parse.py                 parse a folder of .docx files
-├── chart_parser.py                the .docx parser
-├── load_songs.py                  database loader: insert, update, baselines (--enrich)
-├── enrich_songs.py                per-document metadata enrichment
-└── tests/                         pytest suites (pipeline, enrichment)
-```
-
-### Architecture
-
-The production Docker image builds the Vite client into `dist/` and serves it
-from the same Express process that owns `/api`. Same-origin routing is important
-to the PWA's offline behavior. The service worker caches the application shell
-and a NetworkFirst API cache with a four-second network timeout; IndexedDB holds
-songs, setlists, and sync metadata. A client request that gets no answer fails
-after 15 seconds. The server's database pool waits 5 seconds to connect, allows
-each statement 30 seconds, and logs an error on an idle client instead of
-exiting.
-
-Charts use dual storage:
-
-- `chart_source` is the text a user edits.
-- `chart_content` is the parsed structure used to render and transpose chords.
-
-The browser and server share `app/server/chartParser.js` (the build serves the
-same file to the browser), so an offline save can render immediately and
-produce the same structure that the server will store. The Python `.docx`
-importer has a separate whole-document parser. Charts are stored and edited
-only as ordinary chart text. The server returns a song with no `chart_source`
-as `null`, and a save whose `chart_source` equals the stored value keeps both
-`chart_source` and `chart_content` exactly.
-
-**Chart rendering.** Paired chord and lyric rows use the same monospace
-character grid, stay unwrapped, and scroll together horizontally. Overlapping
-chord labels appear in original order on one row, separated by pipes; each
-group starts at its first chord's measured lyric position, noncolliding chords
-keep their own measured anchors, and symbols within a group share that first
-display anchor while their stored positions are unchanged. Stored columns are
-UTF-16 offsets, while the renderer measures the matching rendered grapheme
-boundary with a DOM text range rather than assuming one UTF-16 unit equals one
-visible `ch`. Range coordinates are converted into the chord row's local CSS
-coordinates using its measured rendered-to-layout scale and containing-block
-origin, so CSS zoom, row borders, and horizontal scrolling do not change stored
-columns. When an old or malformed offset falls inside a surrogate pair or
-combining grapheme, the chord is shown at that grapheme's leading edge with a
-tooltip and the stored offset is left alone.
-
-An explicit empty chart paragraph is stored as a spacer line and rendered in
-normal layout flow, so it counts toward scrolling and element-based height
-measurements. Ordinary human-authored chart text also keeps internal blank-line
-runs as one spacer; leading and trailing empty lines are dropped, and trailing
-spaces on nonblank lyric and raw lines are kept. Chord/lyric pairing does not
-cross a blank line. A blank paragraph before a new section stays as the last
-line of the section above it and stands in for the automatic section gap, so
-the two do not stack; a section with no blank line above it gets the automatic
-gap, and a spacer after a section heading stays explicit.
-
-Pipe-separated chord rows that mix chord tokens with separators, annotations, or
-repeat text are kept as literal raw-line text so their order and spacing stay
-visible. The renderer transposes only clearly recognized chord tokens outside
-parenthesized or bracketed annotations. When an older record still has the old
-progression structure, it continues to render that stored structure until the
-user changes its chart text in Edit and saves; the corrected parser then derives
-the new representation. At tablet widths chart content uses the available width
-with 12px side padding, and the chart title and metadata rows are pinned
-together as one block.
-
-**Song versions and validation.** Every song carries an `updated_at` version
-token: a UTC timestamp with exactly six fractional digits, compared as exact
-strings. A song update or delete must send the token it was based on as
-`base_updated_at`; a missing or malformed token, including a three-digit one, is
-rejected with 400, and a stale one returns 409 `SONG_VERSION_CONFLICT`. The
-check runs while the API holds a row lock. Direct song create and update return
-`400 INVALID_TAG_INPUT` for malformed Genre/Vibe input, `422
-UNKNOWN_TAG_DEFINITION` for a missing definition, or `422
-AMBIGUOUS_TAG_DEFINITION` if normalized lookup matches several rows. A 422 is
-validation recovery and does not invoke the server-wins conflict policy.
-Definition rows are shared-locked in the song-write transaction until the
-assignment joins commit, so a concurrent management deletion cannot slip between
-validation and assignment. Genre assignments are read primary first, then by
-definition name; full-song reads and the offline export use the same
-`is_primary DESC, name` order, so sync and reopen keep the same promotion.
-
-**Migrations.** The app runs pending SQL migrations before listening. An empty
-database is initialized from `0001_baseline.sql`; a database with application
-tables but no recorded migrations stops startup with a diagnostic and is never
-adopted. Editing the baseline does not update an existing database, so every
-schema change needs the next numbered file. Migration files are plain SQL
-named `NNNN_lowercase_name.sql` under `app/db/migrations/`; every `.sql` file in
-that directory is a migration candidate. The runner applies each file inside a
-transaction it owns, so do not put transaction commands (`BEGIN`, `COMMIT`,
-`ROLLBACK`, `SAVEPOINT` and the like) in a migration. It pins its connection to
-`public` (with PostgreSQL built-ins resolved from `pg_catalog`), so keep
-application objects in `public`. `0002_monotonic_song_version.sql` gives song
-updates a strictly increasing microsecond version, including when a writer
-waits for a row lock.
-
-**Sync internals.** The Songs screen shows matching cached rows as soon as an
-online list request starts, then replaces the clean server projection when it
-arrives; pending local create, edit, and delete projections stay applied during
-that reconciliation. Offline, the list is read directly from IndexedDB. Sync
-runs when the app first opens online, when a connection returns, and on **Sync
-now**: it pushes queued song creations, updates, and deletions, then queued
-setlist changes, pulls a fresh library and setlist snapshot, and replaces the
-local cache with it. Web Locks keep two tabs from syncing at once; where a
-browser lacks them, sync runs without a cross-tab lock.
-
-Online editor and chart updates use the same queue and acknowledgement path as
-offline changes. Each dispatch freezes its payload and local revision; if a
-newer edit arrives in flight, the response advances its base token and leaves
-the newer edit queued. Each queued write carries a stable operation ID and a
-server receipt, so if the server commits but the response is lost, the retry
-returns the original result without applying it twice; reusing an ID with a
-different body gets 409. Offline-created songs use temporary `local-*` IDs. A
-dispatched create keeps its exact payload under its operation ID so a lost
-response can be replayed safely, edits made while it is in flight stay queued
-as a follow-up update, and acknowledging the create rewrites dependent cached
-setlist entries to the server song ID. Deleting a local song with an uncertain
-dispatched setlist-entry request is blocked until sync resolves it. A pull keeps
-local projections that still have queued work.
-
-An update that changes only some fields omits the untouched categories from its
-payload: a metadata-only save sends no Genres or Vibes, while an earlier queued
-change to either category stays in the payload. A definitive 422 keeps the
-queued operation for correction, and a rejected offline-created song can be
-corrected in the editor and retried under a new operation ID, keeping its local
-ID, chart, and unrelated metadata. An uncertain network attempt keeps its frozen
-payload and is never unfrozen by that correction. A stale song or setlist
-version (409) keeps the server version. The editor saves what it shows, with no
-merge between editors.
-
-### Run the client and API outside the app container
-
-Start PostgreSQL and run the app migration command before starting the API
-outside its container. Then use two terminals. The server also runs pending
-migrations automatically before listening.
-
-With the repository's Compose database, host tools connect through loopback at
-`localhost:15432` by default (`DB_PORT` in `app/.env`); containers continue to
-use the internal `db:5432` address.
-
-Terminal 1, from `app/server`:
-
-```bash
-npm install
-DATABASE_URL=postgresql://chords:chords@localhost:15432/chords PORT=3001 npm start
-```
-
-Terminal 2, from `app`:
-
-```bash
-npm install
-npm run dev
-```
-
-Open <http://localhost:5173>. Vite proxies relative `/api` requests to port
-3001. In PowerShell, set environment variables with `$env:DATABASE_URL = '...'`
-and `$env:PORT = '3001'` before running `npm start`.
-
-### Tests and dependency checks
+## Tests
 
 The client and the production server use separate lockfiles, and Docker installs
 them with `npm ci`. Unit tests are in `app/test/unit/`, API tests in
@@ -1185,8 +798,8 @@ npm.cmd run test:t11
 Raw Playwright and API integration runs
 refuse to start outside the isolated harness, so browser fixtures cannot write
 to the live `chords` database. Recorded browser coverage is serial installed
-system Chrome; parallel execution, bundled Chromium, and a physical Android
-tablet remain unverified. On Windows systems where PowerShell blocks `npm.ps1`,
+system Chrome; parallel execution and bundled Chromium remain unverified, and
+no automated test runs on a physical tablet. On Windows systems where PowerShell blocks `npm.ps1`,
 use `npm.cmd` and `npx.cmd`; on macOS or Linux use `npm`.
 
 Dependency checks:
@@ -1221,60 +834,171 @@ is gone, and never point the test at `chords`.
 Every test name (or, for pytest, the comment above it) starts with the
 requirement IDs it covers (R-IDs), from `docs/KICKOFF/SPEC.md`.
 
-## Troubleshooting
+### Validation status
 
-### The app opens but there are no songs
+Latest results in the [engineering log](docs/ENGINEERING_LOG.md):
+
+- 2026-12-22: `npm.cmd run test:t11` passed 174 unit tests, 21 API integration
+  tests and 56 serial Playwright tests against a scratch `ccm_test` database,
+  which was dropped afterwards. The live song and tag counts were unchanged.
+- 2026-12-20: the pipeline image passed 225 pytest tests.
+
+Checked by hand:
+
+- The full corpus import (R-118) was accepted by the owner, with every loaded
+  chart hand-checked.
+- The physical tablet check (R-119) passed by the owner's report. The checklist
+  steps were not listed individually.
+- The import script has run with `--apply` against the main library, enrichment
+  included. It (R-114) still has no automated test.
+- The whole-library Word export was looked through in Word and accepted. A
+  setlist export of real setlists has not been checked.
+
+## Layout
+
+```text
+Chord_Chart_Manager/
+├── app/                           React PWA, Express API, database, and Compose
+│   ├── src/
+│   │   ├── App.jsx                    navigation and view routing
+│   │   ├── hooks.js                   data loading, gestures, and sync state
+│   │   ├── tagMutations.js            tag normalization and filter matching
+│   │   ├── setlistMutations.js        setlist edit validation
+│   │   ├── setlistOverrides.js        key/capo override resolution
+│   │   ├── setlistQueue.js            queued setlist mutations
+│   │   ├── views/
+│   │   │   ├── HomeView.jsx           song search/filter/create
+│   │   │   ├── ChartView.jsx          chart, transpose, capo, swipe
+│   │   │   ├── EditView.jsx           song create/edit/delete
+│   │   │   ├── SetlistListView.jsx    setlist list/create
+│   │   │   ├── SetlistView.jsx        setlist songs and ordering
+│   │   │   ├── SettingsView.jsx       sync status, appearance, definitions
+│   │   │   └── ExportView.jsx         Export to Word
+│   │   ├── components/                tag panel, definition manager, artist field
+│   │   └── lib/
+│   │       ├── api.js                 HTTP client
+│   │       ├── cache.js               IndexedDB and mutation queue
+│   │       ├── songLoading.js         cache-first song loading
+│   │       ├── chartParser.js         browser adapter for shared parser
+│   │       ├── chartRenderer.jsx      structured chart renderer
+│   │       └── autoScroll.js, chartDisplay.js, theme.js, songSort.js, ...
+│   ├── server/
+│   │   ├── server.js                  Express routes and static host
+│   │   ├── db.js                      list and export queries
+│   │   ├── db_ext.js                  song writes, definitions, setlist reads
+│   │   ├── setlistMutations.js        setlist writes and receipts
+│   │   ├── receipts.js                operation receipts for queued writes
+│   │   ├── tagDefinitionNames.js      definition-name normalization and lookup
+│   │   ├── exportDocx.js              Word file writer
+│   │   ├── exportSelection.js         which songs an export holds
+│   │   ├── chartAsPlayed.js           setlist charts in the key played
+│   │   ├── migrate.js, migrationRunner.js   migrations
+│   │   └── chartParser.js             shared text-to-structure parser
+│   ├── db/migrations/                 canonical baseline and numbered SQL migrations
+│   ├── test/unit/                     Vitest unit tests
+│   ├── test/integration/              API tests against the scratch ccm_test database
+│   ├── test/e2e/                      Playwright browser tests
+│   ├── Dockerfile
+│   └── docker-compose.yml
+├── pipeline/                      .docx parser and database loader
+│   ├── batch_parse.py                 parse a folder of .docx files
+│   ├── chart_parser.py                the .docx parser
+│   ├── cleanup.py                     cleanup rules run before parsing
+│   ├── needs_fixes.py                 held-back songs and NeedsFixes.docx
+│   ├── load_songs.py                  database loader: insert, update, baselines (--enrich)
+│   ├── enrich_songs.py                per-document metadata enrichment
+│   └── tests/                         pytest suites
+├── scripts/                       backup, restore and import-documents scripts
+├── docs/                          spec, decisions, engineering log, close-out records
+├── infra/                         proposed Kubernetes/Terraform design (untracked)
+└── README.md                      this guide
+```
+
+## Skills and technologies demonstrated
+
+- **Offline-first web app:** React, Vite, a PWA service worker, IndexedDB, and a
+  replay-safe mutation queue with version conflicts.
+- **API and data:** Express, PostgreSQL, numbered SQL migrations and row
+  locking.
+- **Document processing:** a standard-library Python parser for `.docx` layout,
+  and Word file generation in Node.
+- **LLM use with limits:** Gemini enrichment that fills only missing fields,
+  never sends lyrics, and caps its calls.
+- **Testing and operations:** Vitest, Playwright, pytest, Docker Compose, and
+  validated backup and restore scripts.
+
+## Notes
+
+### Security and deployment boundary
+
+The application currently has no login or per-user permissions. Anyone who can
+reach it can view and modify the library. Keep the local instance on a trusted
+machine/network unless authentication and production hardening are added.
+
+The verified deployment is local Docker Compose; the host ports for the app and
+database bind to loopback only. Cloud, Kubernetes, Terraform, and the split
+nginx/API topology are out of scope; see `docs/v1/AGENTS.md` → Recorded
+decisions (a local file, ignored by Git). No infrastructure implementation is
+part of this project phase.
+
+A tablet deployment must keep the client and relative `/api` routes on one
+trusted HTTPS origin, because service workers need HTTPS except on `localhost`.
+A separate tablet cannot use the secure-context exception by visiting
+`http://<computer-ip>:3000`. For the tailnet-only setup, follow
+`docs/v1/ANDROID_SETUP.md`: Compose publishes both the app and PostgreSQL on
+loopback, and Tailscale Serve proxies only the app.
+
+### Database credential mismatches
+
+The app connects to the Compose database at `db:5432`; this internal service
+address is independent of the host-published PostgreSQL port. Changing a
+password in `app/.env` does not change the password stored for a role in an
+initialized PostgreSQL volume. Container environment changes take effect only
+after recreating the affected container; restarting it alone does not apply new
+environment values. Never delete or recreate the database volume to resolve a
+credential mismatch.
+
+### Troubleshooting
+
+#### The app opens but there are no songs
 
 This is normal for a new database. Create a song in the UI or run the pipeline
 loader. Check the current count with `curl http://localhost:3000/api/stats`.
 
-### Adding a database schema change
+#### Adding a database schema change
 
 Migrations run before the API starts listening. Add the next numbered plain SQL
-file under `app/db/migrations/` (for example, `0005_add_song_field.sql`), then
-restart or rebuild the app. See [Migrations](#architecture) for the file rules.
-Run migrations explicitly with
-`docker compose exec app npm --prefix /app/server run migrate`. Never recreate
-the PostgreSQL volume to apply schema changes.
+file under `app/db/migrations/` (for example, `0006_add_song_field.sql`), then
+restart or rebuild the app. See
+[Migrations](docs/ARCHITECTURE.md#migrations) for the file rules, and
+[Start, stop, and inspect](#start-stop-and-inspect-the-local-stack) to run them
+explicitly. Never recreate the PostgreSQL volume to apply schema changes.
 
-### Offline charts are missing
+#### Offline charts are missing
 
 Reconnect, open **Settings**, run **Sync now**, and confirm that **Last synced**
 updates before going offline. Cache data belongs to the current browser profile;
 private browsing, site-data clearing, and a different browser do not share it.
 
-### A tablet can open the LAN address but cannot install the app
+#### A tablet can open the LAN address but cannot install the app
 
 Plain HTTP is a secure-context exception only on `localhost`. Serve the app and
 API together over trusted HTTPS for a real tablet deployment.
 
-### A queued tablet edit disappeared after sync
+#### A queued tablet edit disappeared after sync
 
 Check the conflict notice in **Settings**. If another client updated that song
 after the tablet cached it, synchronization deliberately keeps the newer server
 copy.
 
-## Current validation status
-
-Verified on 2026-12-16 at the end of the follow-up:
-
-- `npm.cmd run test:t11` passed the production build, 128 unit tests, 20 API
-  integration tests, and 48 serial Playwright E2E tests against a scratch
-  `ccm_test` database, which was dropped afterwards. The main app stayed
-  healthy and its `/api/stats` counts were unchanged.
-- The pipeline image passed 184 pytest tests against a scratch
-  `ccm_loader_c1_*` database.
-
-Not yet verified: a full real-corpus import (R-118), the physical-tablet
-checklist (R-119), the one-command import script (R-114), and enrichment on the
-main library. The rewritten step
-(R-105 to R-113) has made live requests only once, in a
-25-song trial on a scratch copy of `Lite.docx` (2026-10-30).
-
-## Project documents
+### Project documents
 
 These live in `docs/`:
 
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): chart rendering, song
+  versions, migrations and sync internals.
+- [`docs/IMPORT.md`](docs/IMPORT.md): cleanup rules, held-back songs, the loader
+  and the parser.
 - [`docs/KICKOFF/SPEC.md`](docs/KICKOFF/SPEC.md): the requirements (R-IDs) and
   their acceptance criteria. It is the authority for what the application does.
 - [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md): the owner's decisions.
@@ -1286,3 +1010,8 @@ These live in `docs/`:
 
 `docs/v1/` is ignored by Git and holds the earlier working documents (recorded
 decisions, tablet setup, handoffs and task lists) on the machine that made them.
+
+## Attribution
+
+Copyright (c) 2026 Jong Lee. Released under the [MIT License](license). Song
+charts and lyrics you import are not part of this project or its license.
