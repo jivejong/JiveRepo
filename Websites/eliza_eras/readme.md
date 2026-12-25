@@ -1,62 +1,75 @@
 # ELIZA // Through the Eras
 
-A zero-dependency, client-side reimagining of Joseph Weizenbaum’s 1966 Rogerian psychotherapist chatbot—built in vanilla HTML, CSS, and ES6 JavaScript in under **200 KB**.
+The same patient listener since 1966, now with four wardrobes.
 
-Instead of a single static script, **ELIZA // Through the Eras** decouples the pattern-matching state machine from swappable generational rulebooks and CSS custom-property skins, letting users switch seamlessly from a 1966 phosphor terminal to 1990s Windows 95, 2010s millennial therapy-speak, or 2020s Gen Z brainrot.
+## Description
 
----
+A browser chatbot based on Joseph Weizenbaum's 1966 `DOCTOR` script. You talk to it in one of four eras, and an **Under the Hood** panel shows how each reply was chosen. It runs entirely in the page, with no language model and no server-side code.
 
-## Key Engineering Highlights
+| Era | Persona | Visual theme |
+| :--- | :--- | :--- |
+| 1966 // Boomer | Stoic MIT mainframe analyst | Green phosphor CRT |
+| 1994 // Gen X | Deadpan latchkey slacker | Windows 95 |
+| 2014 // Millennial | Burnout-aware therapy-speak | Soft pastel cards |
+| 2026 // Gen Z | Terminally online lore-hunter | Dark mode with neon lime |
 
-### 1. Upgrades Over the 1966 `DOCTOR` Engine
-
-- **Cross-Clause Global Ranking:** Splits compound inputs on punctuation and conjunctions (`but`, `however`, `yet`), scores every clause independently, and executes the highest-weighted rule across the full input while queuing secondary clauses for delayed recall.
-- **Two-Tier Synonym Normalization:** Merges a shared English canonical dictionary (`BASE_SYNONYMS`) with era-specific slang maps so cross-generational phrasing still triggers core rules without losing persona-specific vocabulary in captured groups.
-- **Session Theme & Entity Memory:** Tracks recurring canonical topics (`family`, `work`, `emotion`) and mid-sentence proper nouns across turns, surfacing synthesis prompts when a user repeatedly circles back to the same subject.
-- **Real-Time Telemetry ("Under the Hood" Inspector):** Every turn emits a structured trace object detailing the active matching strategy (`pattern_match`, `memory_recall`, `theme_synthesis`, `entity_recall`, or `fallback`), rule priority weights, reflected capture groups, and memory queue depth.
-
-### 2. Generational Personas & UI Skins
-
-Switching eras hot-swaps both the active `ElizaEngine` ruleset and a `data-era` attribute on `<body>`, cascading CSS variables without layout shifts:
-
-| Era                    | Persona                       | Visual Theme                                        |
-| :--------------------- | :---------------------------- | :-------------------------------------------------- |
-| **1966 // Boomer**     | Stoic MIT mainframe analyst   | Phosphor green CRT with scanline overlay            |
-| **1994 // Gen X**      | Deadpan latchkey slacker      | Windows 95 beveled chrome & teal desktop            |
-| **2014 // Millennial** | Burnout-aware therapy-speak   | Soft pastel cards & rounded modern sans-serif       |
-| **2026 // Gen Z**      | Terminally online lore-hunter | High-contrast OLED dark mode with neon lime accents |
-
----
-
-## Project Structure
+## Design/Architecture
 
 ```text
-eliza_eras/
-├── index.html   # Split-pane workspace & live telemetry inspector
-├── styles.css   # Era-driven CSS variables, CRT scanlines & responsive layout
-├── eras.js      # Decoupled synonym maps, reflections, ranked rules & fallbacks
-├── engine.js    # Pure state machine, regex parser & trace generator
-└── app.js       # DOM bindings, era hot-swapping & typewriter renderer
+index.html / styles.css  <->  app.js  ->  engine.js  <-  eras.js
+     the page                 events      ElizaEngine    rules as data
 ```
 
----
+- **Engine without a DOM:** `engine.js` holds the conversation state and returns a reply with a trace.
+- **Rules as data:** `eras.js` holds the synonyms, ranked rules, and fallbacks for each era.
+- **Ranking across clauses:** input is split on punctuation and words such as `but`, and the highest-weighted rule anywhere in it wins.
+- **Memory:** the engine tracks recurring themes and names, and brings them up later.
+- **Trace:** every reply records the strategy used, the rule weight, the captured words, and the memory queue depth.
 
-## Running Locally
+## Quick start
 
-Because the app uses native ES Modules (`<script type="module">`), serve the directory over HTTP rather than opening `index.html` directly via `file://`:
+The app uses ES modules, so serve it over HTTP. From this folder:
 
-```bash
-# Using Node.js (npx)
-npx serve .
-
-# Or using Python 3
-python3 -m http.server 8080
+```sh
+python -m http.server 8000
 ```
 
-Then open `http://localhost:3000` (or `http://localhost:8080`) in your browser.
+Open `http://localhost:8000`.
 
----
+## Requirements
 
-## Extending the Engine
+- A modern browser.
+- A static web server, such as Python 3.
 
-To add a new persona, export a new object in `eras.js` following the standard schema (`id`, `name`, `greeting`, `synonyms`, `reflections`, `rules`, `fallbacks`, and optionally `memory`), add a corresponding `<option>` in `index.html`, and define a `[data-era="your-id"]` variable block in `styles.css`.
+## Usage
+
+Pick an era, type a message, and press send. Switching era changes both the rules and the look.
+
+### Add a persona
+
+1. Export a new object from `eras.js` with `id`, `name`, `greeting`, `synonyms`, `reflections`, `rules`, `fallbacks`, and optionally `memory`.
+2. Add a matching `<option>` in `index.html`.
+3. Add a `[data-era="your-id"]` block to `styles.css`.
+
+## Layout
+
+- `index.html`: chat window and inspector
+- `styles.css`: era themes
+- `eras.js`: rules and synonyms
+- `engine.js`: the chatbot engine
+- `app.js`: page wiring
+- `docs/`: [specification](docs/SPEC.md) and [engineering log](docs/engineering_log.md)
+
+## Skills and Technologies Demonstrated
+
+- Separating engine, data, and view in vanilla JavaScript
+- Pattern matching, pronoun reflection, and session memory
+- Theming with CSS custom properties
+
+## Notes
+
+The files total about 110 KB, within the 200 KB budget in the specification. Multi-word keys in a synonym table do not match, because input is normalized one word at a time.
+
+## Attribution
+
+Based on Joseph Weizenbaum's ELIZA. Code is under the [MIT License](./license).

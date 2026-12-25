@@ -1,38 +1,50 @@
 # GhostedIn: The Flattery Rejection Generator
 
-A tongue-in-cheek single-page web application designed to grant job seekers instant, therapeutic closure from ghosting recruiters by generating lavishly flattering, custom rejection letters.
+Closure, on your schedule, from a company that does not exist.
 
-## Features
+## Description
 
-- **Zero Backend Required**: Runs completely client-side. Zero API keys, zero maintenance.
-- **5 Satirical Archetypes**:
-  - _Terror & Awe_: You are so competent that the VP of Operations is trembling.
-  - _Cosmic & Spiritual_: Your aura cannot be confined within Jira sprints.
-  - _Financial Ruin_: Hiring you would bankrupt the company's cap table.
-  - _Boardroom Coup_: You would seize control of the board by Day 45.
-  - _Tears & Mourning_: Archiving your CV required bagpipes and black armbands.
-- **Realistic Parchment & Stamp**: Rendered on classic corporate stationery with an official "OVERQUALIFIED" rubber stamp.
-- **Export Capabilities**:
-  - One-click copy formatted text to clipboard.
-  - High-res PNG export using `html2canvas` for sharing on LinkedIn or Twitter/X.
-- **Confetti & Native Web Audio**: Instant celebration sound and visual effects upon letter generation.
+A single-page app that writes you a lavishly flattering rejection letter, for when the real recruiter never writes at all.
 
-## How to Deploy to GitHub Pages (Under 2 Minutes)
+## Design/Architecture
 
-1. **Create a GitHub Repository**:
-   - Go to [GitHub New Repo](https://github.com/new).
-   - Name it `flattery-rejection-letter` (or whatever you like).
-   - Set it to **Public**.
+One `index.html` holds the styles, letter text, and rendering code. There is no backend or API key. Sound uses the Web Audio API, and three libraries load from CDNs.
 
-2. **Add Files**:
-   - Upload `index.html` to the root of your repository.
+## Quick start
 
-3. **Turn on GitHub Pages**:
-   - Head to your repository's **Settings** tab.
-   - Click on **Pages** in the left sidebar.
-   - Under **Build and deployment > Source**, select **Deploy from a branch**.
-   - Under **Branch**, select `main` (or `master`) and folder `/ (root)`, then click **Save**.
+Open `index.html` in a modern browser.
 
-4. **Visit Your Site**:
-   - In 30–60 seconds, your site will be live at:
-     `https://<your-username>.github.io/<repo-name>/`
+## Requirements
+
+- A modern browser.
+- An internet connection. Tailwind CSS, html2canvas, canvas-confetti, and Google Fonts load from CDNs.
+
+## Usage
+
+Generate a letter in one of five styles:
+
+| Style | The problem with hiring you |
+| :--- | :--- |
+| Terror and Awe | The VP of Operations is trembling |
+| Cosmic and Spiritual | Jira sprints cannot contain your aura |
+| Financial Ruin | You would bankrupt the cap table |
+| Boardroom Coup | You would control the board by day 45 |
+| Tears and Mourning | Archiving your CV required bagpipes |
+
+The letter arrives on parchment with an OVERQUALIFIED stamp, a sound, and confetti. You can copy the text or export a high-resolution PNG.
+
+To publish, copy this folder to any static host.
+
+## Layout
+
+- `index.html`: the whole app
+
+## Skills and Technologies Demonstrated
+
+- A static single-page app with no backend
+- Image export with html2canvas and clipboard copy
+- Sound with the Web Audio API
+
+## Attribution
+
+Uses Tailwind CSS, html2canvas, and canvas-confetti. Code is under the [MIT License](./license).

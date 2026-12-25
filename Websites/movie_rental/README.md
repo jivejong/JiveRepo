@@ -1,63 +1,71 @@
-# Blockbuster vs. Hollywood Video — 1945–2010 Store Inventory Lookup Terminal
+# Blockbuster vs. Hollywood Video
 
-A zero-dependency, client-side relational data engine and retro split-screen lookup terminal built with semantic HTML, modern CSS Grid, and pure Vanilla JavaScript.
+Two video chains, one search box, and no late fees.
 
-On page load, the application concurrently fetches two separate company inventory catalogs (`blockbuster.csv` and `hollywood.csv` — ~20,414 rows each, ~2.9 MB combined), parses them with a custom RFC-4180 state-machine parser, executes an $O(N + M)$ `Map`-based hash join in the browser, and lets users search head-to-head shelf inventory from **1945 through 2010**.
+## Description
 
----
+A store inventory terminal for 1945 to 2010. When the page loads, it fetches two company catalogs (`blockbuster.csv` and `hollywood.csv`, about 20,414 rows each and 2.9 MB combined), joins them in the browser, and lets you compare shelf stock title by title.
 
-## Key Features
+## Design/Architecture
 
-- **Zero-Dependency Vanilla Stack:** No frameworks, no build tools, no bundlers, and no external CSV/data libraries.
-- **Custom RFC-4180 CSV Parser:** Character-by-character state machine that safely handles quoted fields, escaped quotes, and embedded commas inside movie titles and taglines.
-- **Client-Side $O(N + M)$ Hash Join:** Indexes both catalogs into native JavaScript `Map` structures keyed by `normalized(title) + '|' + isoDate` to keep remakes (e.g., multiple versions of *Hamlet*) distinct while avoiding $O(N \times M)$ nested loops.
-- **Dirty-Data Resilience:** Gracefully handles real-world production quirks—collapsing duplicate rows, normalizing mixed date formats (`M/D/YYYY` and `YYYY-MM-DD`), flagging missing IDs as `UNASSIGNED`, and surfacing `0`-stock shelves.
-- **2010 Store-Closure Cutoff:** Hollywood Video liquidated in May 2010 and Blockbuster filed for Chapter 11 in September 2010. Queries targeting years or titles after 2010 return zero inventory records and trigger a retro **STORE CLOSED — 2010 CUTOFF** notice.
-- **Split-Screen 90s Brand UI:** CSS Grid split comparison stage contrasting Blockbuster Video's Royal Blue / Ticket Yellow motif against Hollywood Video's Cinema Red / Marquee Gold motif, paired with a high-contrast CRT/terminal results table.
-- **Live ETL Telemetry Strip:** Displays real-time parse + join execution time (`performance.now()`), total joined titles, collapsed duplicates, missing IDs, and zero-stock flags.
+```text
+fetch(2 CSVs) -> CSV parser -> normalize -> Map-based hash join -> render + telemetry
+```
 
----
+- **Parser:** a character-by-character RFC-4180 state machine handles quoted fields, escaped quotes, and embedded commas.
+- **Join:** both catalogs are indexed by normalized title plus ISO release date, so remakes stay distinct and the join is O(N + M).
+- **Dirty data:** duplicate rows collapse, mixed date formats normalize, missing IDs show as `UNASSIGNED`, and zero-stock shelves stay visible.
+- **Rendering:** search is debounced by 100 ms and the results table stops at 50 rows.
 
-## Data Schema
-
-The two CSV catalogs intentionally use mismatched schemas to reflect real-world multi-vendor data integration:
-
-| Field | `blockbuster.csv` | `hollywood.csv` | Join / Normalization Behavior |
+| Field | `blockbuster.csv` | `hollywood.csv` | Join behavior |
 | :--- | :--- | :--- | :--- |
-| **Store ID** | `BB_ID` | `HW_ID` | Independent ID spaces; missing values flagged as `UNASSIGNED` |
-| **Title** | `title` | `title` | Trimmed, lowercased, whitespace-normalized (part 1 of composite key) |
-| **Release Date** | `release_date` | `release_date` | Normalized to ISO `YYYY-MM-DD` (part 2 of composite key) |
-| **Runtime** | `runtime` | `runtime` | Parsed to integer minutes; `0` or blank rendered as `N/A` |
-| **Tagline** | `tagline` | `tagline` | Coalesced across both sources; blank rendered as *No tagline on file* |
-| **Inventory** | `Blockbuster_qty` | `Quantity` | Mapped to side-by-side shelf counts and relative share bars |
+| Store ID | `BB_ID` | `HW_ID` | Separate ID spaces |
+| Title | `title` | `title` | Trimmed and lowercased; first part of the key |
+| Release date | `release_date` | `release_date` | ISO date; second part of the key |
+| Runtime | `runtime` | `runtime` | Minutes; blank or `0` shows `N/A` |
+| Tagline | `tagline` | `tagline` | Taken from either source |
+| Inventory | `Blockbuster_qty` | `Quantity` | Shelf counts and share bars |
 
----
+## Quick start
 
-## Running Locally
+From this folder:
 
-Because browsers block `fetch()` requests over the `file://` protocol (CORS), serve the project folder over a local HTTP server:
-
-```bash
-# Python 3 (macOS / Linux)
-python3 -m http.server 8000
-
-# Python (Windows)
+```sh
 python -m http.server 8000
 ```
 
-Then open **`http://localhost:8000`** in your browser. Ensure `index.html`, `blockbuster.csv`, and `hollywood.csv` sit in the same directory.
+Open `http://localhost:8000`.
 
-> **Fallback Mode:** If opened directly via `file://` or in a static preview sandbox without the CSVs, the app automatically falls back to an embedded 25-row sample dataset (preserving all dirty-data edge cases) and provides a **Load Local CSVs** modal in the footer to test full files via the `FileReader` API.
+If you open `index.html` directly from disk, the page uses a built-in 25-row sample and offers **Load Local CSVs** for the full files.
 
----
+## Requirements
 
-## Project Structure
+- A modern browser.
+- A static web server for the full catalogs.
+- An internet connection for the Google Fonts typefaces.
 
-```text
-blockbuster-vs-hollywood/
-├── index.html          # Self-contained HTML, CSS Grid theming, and Vanilla JS ETL engine
-├── blockbuster.csv     # 20,414-row Blockbuster Video inventory catalog (1945–2010)
-├── hollywood.csv       # 20,414-row Hollywood Video inventory catalog (1945–2010)
-├── README.md           # Project overview and usage guide
-└── ENGINEERING_LOG.md  # Architecture decisions, data audits, and performance notes
-```
+## Usage
+
+- Search by title or tagline, or filter by release year.
+- Use the filter pills for inventory status and era, or the quick-try chips to see the edge cases.
+- Click a result row to compare the two stores side by side.
+- Search past 2010 to see the **STORE CLOSED** notice. Both chains closed stores that year, and the catalogs end there.
+
+The footer shows parse and join time, joined titles, collapsed duplicates, missing IDs, and zero-stock counts.
+
+## Layout
+
+- `index.html`: the page, styles, and code
+- `blockbuster.csv`, `hollywood.csv`: the two catalogs
+- `movies.csv`: an earlier single-file catalog the page does not load
+- `docs/`: [specification](docs/SPEC.md) and [engineering log](docs/ENGINEERING_LOG.md)
+
+## Skills and Technologies Demonstrated
+
+- Client-side ETL: parsing, normalizing, and joining data
+- Handling imperfect data without dropping it
+- Responsive split-screen layout with CSS Grid
+
+## Attribution
+
+Blockbuster and Hollywood Video are trademarks of their owners. Code is under the [MIT License](../../LICENSE).
