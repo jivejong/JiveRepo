@@ -29,6 +29,7 @@
 - Wall-of-text paragraphs and table cells.
 - Claims stronger than the evidence, such as 'peer-reviewed' or 'production-ready'.
 - Stale history, such as notes about a model or vendor no longer used.
+- Information in the readme that conflict with the SPEC.MD or other documentation such as the engineering log.
 
 ## Rules
 
