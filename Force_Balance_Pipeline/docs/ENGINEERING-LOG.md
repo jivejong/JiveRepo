@@ -3570,7 +3570,7 @@ Why: Both findings were reverted cleanly under TE4 because unlisted tests failed
 Basis: ACTUAL
 Evidence: `T-006` failed `ingest/tests/test_parallel_upload.py::ParallelUploadTests::test_it_gives_the_same_result_as_the_sequential_upload`; `T-009` failed `agent/tests/test_run.py` (`test_a_config_error_exits_2_and_pings_nothing`, `test_with_a_ping_url_a_failure_pings_fail`).
 Traces: T-006, TT-001, T-009
-Status: open
+Status: accepted
 
 
 ## L-035 Investigate transient loopback socket flakes under parallel load
@@ -3584,3 +3584,29 @@ Basis: ACTUAL
 Evidence: `intake/tests/test_server_http.py:270` flaked during `TC-001` (`task-763`) and passed standalone (327/327); `serving/tests/test_deploy_api.py:152` aborted once during `TC-008` (`task-828`) and passed on retry (234/234).
 Traces: R-050, R-060
 Status: open
+
+
+## L-036 Delete unused serial upload_tree (T-006, TT-001)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `upload_tree()` from `ingest/bridge/upload.py`, removed orphan `RestartedBackfillTests` and its dead helpers from `ingest/tests/test_backfill_upload.py`, and updated `FixedPrefixTests` and `ingest/tests/test_parallel_upload.py:57` to call `upload_tree_parallel(..., workers=1)` per user-approved Option A (2026-12-26).
+Why: Breaks B7 and B11; `edge/backfill.py` uses `upload_tree_parallel()` exclusively, and `workers=1` keeps sequential-vs-parallel equivalence covered.
+Basis: ACTUAL
+Evidence: Commit `aa0dc843`; 104 net lines removed (111 deletions, 7 insertions); full suite green (2,389 passed, 0 failed, 1 skipped; `ingest/tests` 353/353; `check-dbt` pass).
+Traces: T-006, TT-001, R-013, 67c4b4d6, L-034
+Status: active
+
+
+## L-037 Remove 6 unused imports across 4 production modules (T-009)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed `urllib.request` (`agent/run.py`), `timezone` (`edge/forcesim/backfill.py`), `hashlib` and `math` (`scripts/enrich_planets.py`), and `sys` and `JOB1_ID` (`serving/deploy.py`), and updated `agent/tests/test_run.py:482` to patch `"urllib.request.urlopen"` per user-approved Option A (2026-12-26).
+Why: Breaks B7; none of those bindings are referenced in production code.
+Basis: ACTUAL
+Evidence: Commit `b1bad448`; 4 net lines removed (7 deletions, 3 insertions); full suite green (2,389 passed, 0 failed, 1 skipped; `agent/tests` 579/579; `check-dbt` pass).
+Traces: T-009, 8619c052, a8681ffd, 6616b2fa, 3b6345e3, L-034
+Status: active
