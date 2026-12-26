@@ -18,7 +18,7 @@ ALLOWED = {"ingest/bridge/files_api.py"}
 # Standalone setup tools, run by hand in Phases 1 to 2 (the SWAPI snapshot, a Gemini helper). They are not on the
 # pipeline's runtime path and were outside Round 10's edit list, so they are listed rather than changed; each entry must still use urlopen
 # (test_the_exceptions_are_still_needed), so the list can only shrink.
-KNOWN_EXCEPTIONS = {"scripts/fetch_swapi.py", "scripts/gemini_client.py"}
+KNOWN_EXCEPTIONS = {"scripts/fetch_swapi.py"}
 
 
 def python_files(root=ROOT):

@@ -36,6 +36,8 @@ sys.path.insert(0, str(ROOT / "ingest" / "bridge"))      # files_api: the one ou
 
 import files_api  # noqa: E402
 from envfile import parse_env_file  # noqa: E402
+from gemini_http import (BLOCKED_FINISH_REASONS, RETRY_STATUS, THINKING_LEVELS,  # noqa: E402
+                         post_with_retry)
 from ulid_codec import decode_ulid_time, encode_ulid  # noqa: E402
 
 DEFAULT_SEED = ROOT / "warehouse" / "dbt" / "seeds" / "dim_sector.csv"
@@ -63,19 +65,15 @@ OBSERVED_MAX_AGE = timedelta(days=7)
 OBSERVED_FUTURE_TOLERANCE = timedelta(minutes=10)
 
 # Inference call policy. Gemini 3 guidance: leave temperature at the default, so it is never sent (doc 04, OPEN).
-THINKING_LEVELS = ("minimal", "low", "medium", "high")
 DEFAULT_THINKING_LEVEL = "minimal"
 MAX_OUTPUT_TOKENS = 2048              # counts thinking tokens too
-API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
 PER_ATTEMPT_TIMEOUT_S = 20.0
 TOTAL_BUDGET_S = 35.0
 RETRY_DELAY_S = 1.0
 MAX_ATTEMPTS = 2                      # one retry, only for a transport error, 429 or 5xx
-RETRY_STATUS = (429, 500, 502, 503, 504)
 RETRY_AFTER_TRANSIENT_S, RETRY_AFTER_OTHER_S = 30, 300
 # The model refused to assess the text. That is the reporter's input, not a service fault, so it is a 422 the browser queue
-# must not retry (it retries 5xx). finishReason values that mean the same as promptFeedback.blockReason:
-BLOCKED_FINISH_REASONS = ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII")
+# must not retry (it retries 5xx).
 BLOCKED_MESSAGE = "This report could not be assessed. Try describing what you saw in different words."
 
 _ULID_RE = re.compile(r"^[0-7][0-9A-HJKMNP-TV-Z]{25}$")
@@ -399,26 +397,22 @@ def run_inference(sector, description, *, api_key, model, thinking_level=DEFAULT
     if not isinstance(model, str) or not _MODEL_RE.fullmatch(model):
         raise InferenceError("bad_request", "INFERENCE_MODEL is not a plain model name", retryable=False)
     payload = json.dumps(build_inference_request(sector, description, thinking_level)).encode("utf-8")
-    url = f"{API_ROOT}/models/{model}:generateContent"
-    headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}      # the key goes in a header, never the URL
-    started, last = clock(), InferenceError("timeout", "no time left for an attempt", retryable=True)
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    started = clock()
+
+    def timeout_fn():
         remaining = TOTAL_BUDGET_S - (clock() - started)
-        if remaining < 1.0:
-            break
-        try:
-            status, raw = http("POST", url, headers=headers, data=payload, timeout=min(PER_ATTEMPT_TIMEOUT_S, remaining))
-        except files_api.TransportError as e:
-            last = InferenceError("transport", str(e) or "network error", retryable=True)
-        else:
-            if status == 200:
-                return validate_inference(parse_model_response(raw))
-            last = _http_error(status, raw)
-            if not last.retryable:
-                raise last
-        if attempt < MAX_ATTEMPTS:
-            sleep(RETRY_DELAY_S)
-    raise last
+        return min(PER_ATTEMPT_TIMEOUT_S, remaining) if remaining >= 1.0 else None
+
+    kind, status, data = post_with_retry(
+        model, api_key, payload, max_attempts=MAX_ATTEMPTS, timeout_fn=timeout_fn,
+        retry_delay_fn=lambda _: RETRY_DELAY_S, http=http, sleep=sleep, retry_status=RETRY_STATUS)
+    if kind == "timeout":
+        raise InferenceError("timeout", "no time left for an attempt", retryable=True)
+    if kind == "transport":
+        raise InferenceError("transport", data or "network error", retryable=True)
+    if status == 200:
+        return validate_inference(parse_model_response(data))
+    raise _http_error(status, data)
 
 
 # ---- the envelope -------------------------------------------------------------------------------------------
