@@ -58,10 +58,6 @@ class Run(unittest.TestCase):
         self.assertEqual(params, {})
         self.assertTrue(sql.startswith("CREATE TABLE IF NOT EXISTS force.dev_jivejong.deployment ("))
 
-    def test_matches_the_query_module_text(self):
-        from agent import queries
-        self.assertEqual(ddl.render(FILE.read_text(encoding="utf-8"), "prod"), queries.create_deployment("prod")[0])
-
     def test_a_custom_template_file_is_used_as_given(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "t.sql"

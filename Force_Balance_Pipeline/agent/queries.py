@@ -6,11 +6,8 @@ statement is a table name, taken from agent.config.tables(), which validates eac
 {name: (value, type_name)}; a None value is a typed NULL.
 """
 import json
-from pathlib import Path
 
 from agent.config import tables
-
-CREATE_DEPLOYMENT_SQL = Path(__file__).resolve().parent / "sql" / "create_deployment.sql"
 
 
 def _render(template, target):
@@ -21,10 +18,6 @@ def _render(template, target):
     if "{" in template or "}" in template:
         raise ValueError("a placeholder was left in the statement")
     return template
-
-
-def create_deployment(target):
-    return _render(CREATE_DEPLOYMENT_SQL.read_text(encoding="utf-8"), target), {}
 
 
 def repair_needed(target):

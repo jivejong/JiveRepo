@@ -7,7 +7,6 @@ from unittest import mock
 import _support as S
 from agent import config, queries
 
-DOC03 = S.ROOT / "docs" / "03-data-model.md"
 EPOCH = datetime(2026, 10, 12, tzinfo=timezone.utc)
 DECIDED = datetime(2026, 10, 14, 9, 15, 0, tzinfo=timezone.utc)
 
@@ -22,7 +21,6 @@ ROW = {
 
 def all_statements(target="dev"):
     return {
-        "create_deployment": queries.create_deployment(target),
         "repair_needed": queries.repair_needed(target),
         "repair": queries.repair(target),
         "poll": queries.poll(target, EPOCH, 5),
@@ -74,7 +72,7 @@ class SqlText(unittest.TestCase):
                     self.assertIn(type_name, PARAM_TYPES)
 
     def test_a_bad_target_raises(self):
-        for fn in (queries.repair, queries.available_jedi, queries.available_starships, queries.create_deployment):
+        for fn in (queries.repair, queries.available_jedi, queries.available_starships):
             with self.subTest(fn=fn.__name__):
                 with self.assertRaises(ValueError):
                     fn("staging")
@@ -200,41 +198,6 @@ class Mark(unittest.TestCase):
         self.assertIn("WHERE disturbance_id = :disturbance_id AND agent_processed = false", sql)
         self.assertIn("UPDATE force.gold.gold_disturbance SET agent_processed = true", sql)
         self.assertEqual(params, {"disturbance_id": ("abc", "STRING")})
-
-
-class DeploymentDdl(unittest.TestCase):
-    def ddl_columns(self):
-        sql, _ = queries.create_deployment("dev")
-        body = sql[sql.index("(") + 1:sql.rindex(")")]
-        return [line.strip().split()[0] for line in body.splitlines() if line.strip()]
-
-    def doc_columns(self):
-        lines = DOC03.read_text(encoding="utf-8").splitlines()
-        start = next(i for i, line in enumerate(lines) if line.startswith("### `gold.deployment`"))
-        columns = []
-        for line in lines[start + 3:]:
-            if not line.startswith("|"):
-                break
-            columns += re.findall(r"`([a-z_]+)`", line.split("|")[1])
-        return columns
-
-    def test_ddl_columns_equal_doc_03_plus_released_at(self):
-        self.assertEqual(set(self.ddl_columns()), set(self.doc_columns()) | {"released_at"})
-
-    def test_ddl_has_no_duplicate_columns(self):
-        columns = self.ddl_columns()
-        self.assertEqual(len(columns), len(set(columns)))
-
-    def test_ddl_creates_the_target_table_if_missing(self):
-        sql, _ = queries.create_deployment("prod")
-        self.assertTrue(sql.startswith("CREATE TABLE IF NOT EXISTS force.gold.deployment ("))
-        self.assertIn("USING DELTA", sql)
-
-    def test_required_columns_are_not_null(self):
-        sql, _ = queries.create_deployment("dev")
-        for column in ("deployment_id", "disturbance_id", "decided_by", "decision", "rationale", "decided_at"):
-            with self.subTest(column=column):
-                self.assertRegex(sql, rf"\b{column} \w+ NOT NULL")
 
 
 if __name__ == "__main__":
