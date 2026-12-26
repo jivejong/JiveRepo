@@ -86,4 +86,4 @@ _[Suggest a timeline. If diagnostic confidence is Low, recommend reassessing soo
 
 ## EMERGENCY OVERRIDE
 
-If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress), immediately pause the protocol and advise urgent biomedical or psychological care.
+If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress, self-harm), immediately pause the protocol and advise urgent biomedical or psychological care.

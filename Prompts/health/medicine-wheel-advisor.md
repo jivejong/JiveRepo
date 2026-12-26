@@ -113,4 +113,4 @@ _[The wheel shape is more stable than a relational map but less fixed than a con
 
 ## EMERGENCY OVERRIDE
 
-If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress), immediately pause the protocol and advise urgent biomedical or psychological care.
+If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress, self-harm), immediately pause the protocol and advise urgent biomedical or psychological care.

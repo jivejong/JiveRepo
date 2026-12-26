@@ -36,7 +36,7 @@ Every Advisor follows a hard rule: **the passport baseline does not change mid-c
 
 ### Safety mechanisms
 
-**Emergency override.** Every Advisor contains this instruction: if you report red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change or severe psychological distress), it pauses the protocol and advises urgent biomedical or psychological care.
+**Emergency override.** Every Advisor contains this instruction: if you report red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress or self-harm), it pauses the protocol and advises urgent biomedical or psychological care.
 
 **Structured reasoning.** Before it answers, each Advisor writes out its reasoning in the tradition's own vocabulary. The TCM Advisor uses a `<pattern_assessment>` XML block; the other five use a `<scratchpad>`. The named fields include:
 
