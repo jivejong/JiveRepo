@@ -11,7 +11,7 @@ import { reply, scriptedFetch } from "./helpers.js";
 const bytes = (list) => () => Uint8Array.from(list);
 
 describe("newUlid", () => {
-  // These vectors come from the Python implementation the server uses (intake_core.new_ulid).
+  // These vectors come from the Python implementation the server uses (ulid_codec.encode_ulid).
   const vectors = [
     [1788000000123, Array(10).fill(255), "01M16HNP3VZZZZZZZZZZZZZZZZ"],
     [0, Array(10).fill(0), "00000000000000000000000000"],

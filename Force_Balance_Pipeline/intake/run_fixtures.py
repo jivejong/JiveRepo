@@ -31,6 +31,7 @@ sys.path.insert(0, str(HERE))
 
 import intake_core as core  # noqa: E402  (also puts ingest/bridge on the path)
 import files_api  # noqa: E402
+from ulid_codec import encode_ulid  # noqa: E402
 
 FIXTURES_DIR = HERE / "fixtures"
 RESULTS_DEFAULT = HERE / "eval_results.md"
@@ -152,7 +153,7 @@ def run_once(fx, sectors, *, api_key, model, thinking_level, http, now, clock=ti
     description = description_of(fx)
     stamp = now()
     body = json.dumps({"sector_id": fx["sector_id"], "description": description, "reporter_id": "fxtr",
-                       "report_id": core.new_ulid(int(stamp.timestamp() * 1000), secrets.randbits(80))}).encode("utf-8")
+                       "report_id": encode_ulid(int(stamp.timestamp() * 1000), secrets.randbits(80))}).encode("utf-8")
     outcome = {"kind": None, "code": None, "calls": 0}
     try:
         envelope, inferred = core.assess_report(body, sectors=sectors, api_key=api_key, model=model, now=stamp,

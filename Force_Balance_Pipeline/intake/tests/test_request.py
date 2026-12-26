@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 import _support as S
 import bridge
 from _support import body, core
+from ulid_codec import decode_ulid_time, encode_ulid
 
 SECTORS = core.load_sectors()
 
@@ -192,7 +193,7 @@ class EventIdTests(unittest.TestCase):
         self.assertNotEqual(event_id, S.REPORT_ID)
 
     def test_the_event_id_keeps_the_report_ids_timestamp(self):
-        self.assertEqual(core.ulid_timestamp_ms(core.event_id_for(S.REPORT_ID)), core.ulid_timestamp_ms(S.REPORT_ID))
+        self.assertEqual(decode_ulid_time(core.event_id_for(S.REPORT_ID)), decode_ulid_time(S.REPORT_ID))
 
     def test_a_retried_request_carries_the_same_event_id(self):
         a = core.parse_request(body(), SECTORS)
@@ -202,11 +203,11 @@ class EventIdTests(unittest.TestCase):
     def test_the_ulid_encoding_matches_the_bridges(self):
         for stamp, noise in ((0, 0), (1_788_000_000_123, 2 ** 80 - 1), (2 ** 48 - 1, 12345678901234567890), (1_788_000_000_000, 1)):
             with self.subTest(stamp=stamp):
-                self.assertEqual(core.new_ulid(stamp, noise), bridge.new_ulid(stamp, noise))
+                self.assertEqual(encode_ulid(stamp, noise), bridge.new_ulid(stamp, noise))
 
     def test_the_timestamp_decodes_back(self):
         for stamp in (0, 1, 1_788_000_000_123, 2 ** 48 - 1):
-            self.assertEqual(core.ulid_timestamp_ms(core.new_ulid(stamp, 99)), stamp)
+            self.assertEqual(decode_ulid_time(encode_ulid(stamp, 99)), stamp)
 
 
 if __name__ == "__main__":

@@ -133,15 +133,6 @@ class ConfigError(Exception):
 
 
 # ---- ULIDs and the deterministic event_id -------------------------------------------------------------------
-def new_ulid(timestamp_ms, randomness):
-    """A ULID: 48-bit millisecond timestamp + 80 bits, 26 Crockford base32 characters (same encoding as bridge.new_ulid)."""
-    return encode_ulid(timestamp_ms, randomness)
-
-
-def ulid_timestamp_ms(ulid):
-    return decode_ulid_time(ulid)
-
-
 def is_ulid(text):
     return isinstance(text, str) and bool(_ULID_RE.fullmatch(text))
 
@@ -152,7 +143,7 @@ def event_id_for(report_id):
     equals a probe's event_id. A retry, an IndexedDB replay or a duplicated QoS 1 publish therefore carries the same
     event_id, and silver_force_report keeps the earliest copy."""
     digest = hashlib.sha256(b"fbp-report-event-id-v1:" + report_id.encode("ascii")).digest()
-    return new_ulid(ulid_timestamp_ms(report_id), int.from_bytes(digest[:10], "big"))
+    return encode_ulid(decode_ulid_time(report_id), int.from_bytes(digest[:10], "big"))
 
 
 # ---- the sector seed ----------------------------------------------------------------------------------------
