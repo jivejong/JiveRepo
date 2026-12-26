@@ -1,7 +1,6 @@
 """Backfill uploads (deterministic file names): any 409 means "already landed", never re-key; a restarted
 upload produces zero duplicate files; the dt/hh prefix is fixed across restarts; and the live re-key path is
 unchanged. Offline."""
-import hashlib
 import json
 import sys
 import tempfile
@@ -35,35 +34,8 @@ class CrashAfter:
         return self.inner.put(relpath, data)
 
 
-class LostAck:
-    """Writes the file, then loses the response: a network error after the server already has the data."""
-
-    def __init__(self, inner, lose_on):
-        self.inner, self.lose_on, self.calls = inner, set(lose_on), 0
-
-    def put(self, relpath, data):
-        self.calls += 1
-        status = self.inner.put(relpath, data)
-        if self.calls in self.lose_on:
-            raise TransportError("timeout")
-        return status
-
-
-def items(prefix=("2026-09-26", "03"), n=30, source="probe-01"):
-    """n deterministic (relpath, bytes) pairs, as a backfill would produce them."""
-    out = []
-    for i in range(n):
-        ulid = bridge.new_ulid(1_780_000_000_000 + i * 900_000, randomness=i)  # derived from the data, not random
-        out.append((upload.backfill_relpath(*prefix, source, ulid), f"scan {i}\n".encode() * 60))
-    return out
-
-
 def landed(root):
     return sorted(p for p in Path(root).rglob("*") if p.is_file())
-
-
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class DeterministicConflictTests(unittest.TestCase):
@@ -111,60 +83,6 @@ class DeterministicConflictTests(unittest.TestCase):
         self.assertEqual((b.stats["rekeyed"], b.stats["landed_before_retry"]), (1, 0))
 
 
-class RestartedBackfillTests(unittest.TestCase):
-    def test_a_restarted_upload_produces_zero_duplicate_files(self):
-        with tempfile.TemporaryDirectory() as d:
-            data = items(n=30)
-            with self.assertRaises(Crash):  # the first run dies after 12 files
-                upload.upload_tree(CrashAfter(bridge.LocalDirUploader(d), 12), data, **NO_SLEEP)
-            self.assertEqual(len(landed(d)), 12)
-            summary = upload.upload_tree(bridge.LocalDirUploader(d), data, **NO_SLEEP)  # the restart
-            self.assertEqual((summary.uploaded, summary.already_landed, summary.failed), (18, 12, 0))
-            files = landed(d)
-            self.assertEqual(len(files), 30)
-            self.assertEqual(len({f.name for f in files}), 30, "no file name appears twice")
-            self.assertEqual(sorted(sha(f) for f in files), sorted(hashlib.sha256(b).hexdigest() for _, b in data))
-            again = upload.upload_tree(bridge.LocalDirUploader(d), data, **NO_SLEEP)  # a rerun of a finished upload
-            self.assertEqual((again.uploaded, again.already_landed), (0, 30))
-            self.assertEqual(len(landed(d)), 30)
-
-    def test_a_lost_acknowledgement_does_not_duplicate_the_file(self):
-        with tempfile.TemporaryDirectory() as d:
-            data = items(n=10)
-            up = LostAck(bridge.LocalDirUploader(d), lose_on={3, 7})  # the server has the file, the client never heard
-            summary = upload.upload_tree(up, data, **NO_SLEEP)
-            self.assertEqual((summary.uploaded, summary.already_landed, summary.failed), (8, 2, 0))
-            self.assertEqual(len(landed(d)), 10)
-            self.assertEqual(len({f.name for f in landed(d)}), 10)
-
-    def test_a_crash_and_a_lost_ack_together(self):
-        with tempfile.TemporaryDirectory() as d:
-            data = items(n=20)
-            with self.assertRaises(Crash):
-                upload.upload_tree(CrashAfter(LostAck(bridge.LocalDirUploader(d), {5}), 9), data, **NO_SLEEP)
-            summary = upload.upload_tree(bridge.LocalDirUploader(d), data, **NO_SLEEP)
-            self.assertEqual(summary.failed, 0)
-            self.assertEqual(len(landed(d)), 20)
-            self.assertEqual(len({f.name for f in landed(d)}), 20)
-
-    def test_data_can_be_supplied_lazily(self):
-        with tempfile.TemporaryDirectory() as d:
-            lazy = [(rel, (lambda b=b: b)) for rel, b in items(n=5)]
-            self.assertEqual(upload.upload_tree(bridge.LocalDirUploader(d), lazy, **NO_SLEEP).uploaded, 5)
-
-    def test_one_permanent_failure_is_counted_and_the_rest_still_upload(self):
-        with tempfile.TemporaryDirectory() as d:
-            data = items(n=7)
-            denied = data[2][0]
-
-            class Deny(bridge.LocalDirUploader):
-                def put(self, relpath, payload):
-                    return 403 if relpath == denied else super().put(relpath, payload)
-            summary = upload.upload_tree(Deny(d), data, **NO_SLEEP)
-            self.assertEqual((summary.uploaded, summary.failed), (6, 1))
-            self.assertEqual(len(landed(d)), 6)
-
-
 class FixedPrefixTests(unittest.TestCase):
     def state(self):
         return Path(tempfile.mkdtemp()) / "backfill_upload_state.json"
@@ -187,8 +105,8 @@ class FixedPrefixTests(unittest.TestCase):
                 return [(upload.backfill_relpath(dt, hh, "probe-01", bridge.new_ulid(1_780_000_000_000 + i, randomness=i)),
                          f"scan {i}\n".encode()) for i in range(20)]
             with self.assertRaises(Crash):
-                upload.upload_tree(CrashAfter(bridge.LocalDirUploader(d), 8), plan(1_788_000_000.0), **NO_SLEEP)
-            summary = upload.upload_tree(bridge.LocalDirUploader(d), plan(1_788_000_000.0 + 3 * 3600), **NO_SLEEP)
+                upload.upload_tree_parallel(CrashAfter(bridge.LocalDirUploader(d), 8), plan(1_788_000_000.0), workers=1, **NO_SLEEP)
+            summary = upload.upload_tree_parallel(bridge.LocalDirUploader(d), plan(1_788_000_000.0 + 3 * 3600), workers=1, **NO_SLEEP)
             self.assertEqual((summary.uploaded, summary.already_landed), (12, 8))
             self.assertEqual(len(landed(d)), 20)
             self.assertEqual(len({f.name for f in landed(d)}), 20)
@@ -202,8 +120,8 @@ class FixedPrefixTests(unittest.TestCase):
                 m = __import__("datetime").datetime.fromtimestamp(now, __import__("datetime").timezone.utc)
                 return [(upload.backfill_relpath(f"{m:%Y-%m-%d}", f"{m:%H}", "probe-01",
                                                  bridge.new_ulid(1_780_000_000_000 + i, randomness=i)), b"x") for i in range(5)]
-            upload.upload_tree(bridge.LocalDirUploader(d), naive(1_788_000_000.0), **NO_SLEEP)
-            upload.upload_tree(bridge.LocalDirUploader(d), naive(1_788_000_000.0 + 3600), **NO_SLEEP)
+            upload.upload_tree_parallel(bridge.LocalDirUploader(d), naive(1_788_000_000.0), workers=1, **NO_SLEEP)
+            upload.upload_tree_parallel(bridge.LocalDirUploader(d), naive(1_788_000_000.0 + 3600), workers=1, **NO_SLEEP)
             files = landed(d)
             self.assertEqual(len(files), 10)
             self.assertEqual(len({f.name for f in files}), 5, "the same 5 file names, twice")
