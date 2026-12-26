@@ -29,7 +29,6 @@ that moment — so a stalled drain (a batch sent but never acked) is visible in 
 import json
 import sys
 import time
-from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -73,7 +72,6 @@ class Runtime:
         self.inflight = {}                  # event_id -> time published, waiting for its PUBACK
         self.drain_ids, self.resume_at = set(), 0.0
         self.stats = {"scans": 0, "skipped": 0, "published": 0, "acked": 0, "overflows": 0}
-        self.trace = deque(maxlen=5000)     # (time, text): what the tick did, for tests and the outage report
 
     # ---- the loop body --------------------------------------------------------------------------------
     def tick(self, now):
@@ -140,7 +138,6 @@ class Runtime:
         if refused:
             self.stats["skipped"] += 1
             self._event(now, "scan_skipped", reason=refused, scan_time=iso(boundary))
-            self.trace.append((now, f"scan {iso(boundary)} skipped: {refused}"))
             return
         mode = self.modes.mode
         envelopes = self.sim.sweep(self.scan_index, datetime.fromtimestamp(boundary, timezone.utc), mode=mode)
@@ -175,7 +172,6 @@ class Runtime:
         published = 0
         if not self.modes.offline:
             published = self._publish(sending, now)
-        self.trace.append((now, f"scan {iso(boundary)} taken as {mode}: {len(rows)} readings buffered, {published} published"))
         print(f"probe: scan {envelopes[0]['scan_id']} ({mode}): {len(rows)} buffered, {published} published",
              file=sys.stderr, flush=True)
 
@@ -196,7 +192,6 @@ class Runtime:
         last batch of a drain would never be settled or logged, though the buffer and mode would still end up correct."""
         if self.drain_ids and not any(i in self.inflight for i in self.drain_ids):
             acked_n = len(self.drain_ids)
-            self.trace.append((now, f"drain batch of {acked_n} acknowledged and deleted; pausing {self.drain_pause:g} s"))
             print(f"probe: drain batch sent={acked_n} acked={acked_n} remaining_buffered={self.buffer.depth()}",
                  file=sys.stderr, flush=True)
             self.drain_ids, self.resume_at = set(), now + self.drain_pause
@@ -212,7 +207,6 @@ class Runtime:
         batch = [(event_id, None, None, payload) for event_id, payload in rows]
         sent = self._publish(batch, now)
         self.drain_ids = {event_id for event_id, *_ in batch if event_id in self.inflight}
-        self.trace.append((now, f"drain batch of {sent} published (oldest first, {self.buffer.depth()} buffered)"))
         print(f"probe: drain batch sent={sent} acked=0 remaining_buffered={self.buffer.depth()}", file=sys.stderr, flush=True)
 
     # ---- control messages ------------------------------------------------------------------------------
@@ -228,10 +222,8 @@ class Runtime:
                 self.modes.force(command["mode"], until)
         except (control.ControlError, ValueError) as e:
             self._event(now, "control_rejected", reason=str(e))
-            self.trace.append((now, f"control message rejected: {e}"))
             return False
         self._event(now, "control_applied", **command)
-        self.trace.append((now, f"control message applied: {command}"))
         return True
 
     def _event(self, now, event, **fields):

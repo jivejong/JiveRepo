@@ -134,7 +134,6 @@ class Rig:
 
     def crash(self):
         """The process dies: everything in memory is gone, buffer.db and the logs stay. The in-flight publishes are unknown."""
-        self.history = getattr(self, "history", []) + list(self.runtime.trace) + [(self.now, "PROCESS DIED: buffer.db and the logs stay")]
         self.faults.close()
         self.buffer.close()
         self.publisher._acks.clear()
