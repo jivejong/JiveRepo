@@ -1,71 +1,34 @@
 # Chuck Norris vs. the World
 
-An analytics dashboard for the mythic, tall-tale Chuck Norris, written in C#. Submit an opponent and get back the story of their defeat. The app matches it against existing records or has an LLM generate a new one, then updates Chuck's profile and the charts. One rule is never broken: Chuck Norris does not lose.
+Name an opponent and find out how they lost. Whether they lost is not up for discussion.
 
-It is a locally run portfolio project covering C#, data pipelines, RAG and AI engineering.
+## Description
 
-## What it does
+An analytics dashboard for the mythic, tall-tale Chuck Norris, written in C#. It is a
+locally run portfolio project covering C#, data pipelines, semantic matching and AI
+engineering.
 
-The app keeps a growing dataset of defeats. Each record is an opponent Chuck Norris beat, how he did it, and how long it took (a negative time means he won before the opponent arrived). Around that data it builds a profile, a dashboard and a story.
+The app keeps a growing dataset of defeats. Each record is an opponent Chuck Norris beat, how
+he did it, and how long it took (a negative time means he won before the opponent arrived).
+Around that data it builds:
 
-- **Submit an opponent.** Enter a name and an optional description. The app answers with the defeat: the outcome text, category, method, time to defeat, date and how many times that opponent has been challenged.
-- **Match before generating.** A submission is compared first by normalized name (case and spacing ignored), then by meaning: the text is embedded and compared with every stored record, so "Category Five Tropical Cyclone" finds "A Category 5 Hurricane". A match returns the stored record, adds 1 to its challenge count and creates nothing.
-- **Create on a miss.** An unknown opponent first gets a lookup in api.chucknorris.io, with explicit and blocked-word jokes filtered out. Gemini then fills in the missing fields, or writes the whole record when there is no usable joke. The record is checked before it is stored; a record that fails is shown as an error, not stored and not retried.
-- **Chuck's profile.** Fixed details (type, height, weight, origin, era, description), every attribute at ∞, "None" as the only weakness, and Roundhouse Kick always first among the signature moves. Abilities, notable feats, notable traits and other signature moves start from an authored set and can be rebuilt from the data. Three live statistics come from the dataset: total defeats, fastest defeat and most frequent method.
-- **Dashboard.** Three charts: defeats per category (all seven, empty ones included), defeats per year, and time to defeat in 500 ms buckets from −500 to 3000. They update in the same session when a record is stored.
-- **Lore.** The `/lore` page shows a narrative built from `assets/Reference.md`, the author's ground-truth document, with its Reference tags such as `[F17]` hidden. `rebuild` rewrites the narrative from the data.
-- **One rule.** Chuck never loses. A word list is checked against every generated record and every rebuilt narrative, and anything that breaks it is rejected.
+- **A submission form.** Enter a name and an optional description, and get back the outcome,
+  category, method, time to defeat, date and challenge count.
+- **A profile.** Fixed details, every attribute at ∞, "None" as the only weakness and
+  Roundhouse Kick first among the signature moves. Abilities, notable feats, notable traits
+  and other signature moves start from an authored set and can be rebuilt from the data.
+  Three statistics come from the dataset: total defeats, fastest defeat and most frequent
+  method.
+- **A dashboard** with three charts: defeats per category (all seven, empty ones included),
+  defeats per year, and time to defeat in 500 ms buckets from −500 to 3000.
+- **A lore page** at `/lore`, a narrative built from `assets/Reference.md`, the author's
+  ground-truth document, with its tags such as `[F17]` hidden.
 
-## Prerequisites
+## Design/Architecture
 
-- Windows, the only supported platform.
-- The .NET 10 SDK.
-- A Gemini API key in the `GEMINI_API_KEY` environment variable. It is needed to ingest the seed, to generate a defeat for an opponent that is not stored, and to rebuild the lore. The app reads the key only from that environment variable.
-- Internet access to the Gemini API. For an unknown opponent the app also queries api.chucknorris.io first; if that service has no usable joke or is down, the app generates the defeat instead and shows no error.
-
-## Setup
-
-Run the commands from `src/ChuckNorrisVsTheWorld`, the folder `dotnet run` uses. From any other folder, add `--project src/ChuckNorrisVsTheWorld` after `dotnet run`. The built executable only finds the assets when started from that folder.
-
-```powershell
-cd src/ChuckNorrisVsTheWorld
-$env:GEMINI_API_KEY = "<your key>"
-dotnet run -- ingest ../../assets/seed-fixture.csv
-```
-
-`ingest` loads a seed CSV once into `chucknorris.db`, which the app creates in the current folder. A second run stops with "already seeded" and changes nothing; delete `chucknorris.db` to start over. The CSV needs the columns `OpponentName`, `OpponentDescription`, `Category`, `DefeatDate`, `MethodOfDefeat`, `TimeToDefeatMs` and `OutcomeSummary`, and is not validated. `assets/seed-fixture.csv` is a six-row sample.
-
-## Usage
-
-```powershell
-dotnet run
-```
-
-Open http://localhost:5000. Enter an opponent name, with an optional description, and submit.
-
-- A stored opponent, by exact name or a close paraphrase, returns its outcome and adds 1 to its challenge count.
-- An unknown opponent gets a defeat built from a usable api.chucknorris.io joke or, failing that, generated by Gemini. A record that breaks the schema or contains a forbidden word is rejected with an error and not stored.
-- A newly stored record updates the profile and the three charts without a restart. The lore page is at `/lore`.
-
-To rewrite the lore and the changeable profile sections from the data:
-
-```powershell
-dotnet run -- rebuild
-```
-
-`rebuild` asks Gemini for a new `assets/Lore.md` and new abilities, notable feats, notable traits and other signature moves in `assets/profile.dynamic.json`. It uses `assets/Reference.md` and the records with a challenge count above 3. It writes nothing if the new lore drops a Reference ID that the current lore cites or contains a forbidden word. Otherwise it overwrites those two files.
-
-## Configuration
-
-- `GEMINI_API_KEY`: environment variable, required for every Gemini call.
-- `assets/forbidden-words.txt` and `assets/blocked-words.txt`: one word per line, `#` starts a comment. The first is the dominance check on generated records and the rebuilt lore; the second filters jokes. Restart the app after editing.
-- `assets/profile.fixed.json`: the fixed profile values. `assets/Reference.md`: the ground truth the lore is built from.
-
-There are no other settings. Model names and timeouts are constants in the code.
-
-## Architecture
-
-One .NET 10 executable with two modes. Started with no arguments it is a web server (Blazor Interactive Server). Started with `ingest` or `rebuild` it is a command line tool. Both modes use the same services, wired together in `Program.cs`.
+One .NET 10 executable with two modes. With no arguments it is a web server (Blazor
+Interactive Server). With `ingest` or `rebuild` it is a command line tool. Both use the same
+services, wired together in `Program.cs`.
 
 ```mermaid
 flowchart TD
@@ -85,83 +48,160 @@ flowchart TD
     CLI --> CS["ContentStore<br/>assets/ files"]
 ```
 
-| Part | What it does |
-|---|---|
-| `Program.cs` | Picks web or CLI mode, registers the services, and sets the HTTP timeouts (3 s for the joke source, 25 s for Gemini). |
-| `SubmissionPipeline` | Runs one submission: check the name, match, on a miss look up a joke or generate, validate, embed, store, notify the UI. |
-| `Matcher` | Exact normalized-name lookup, then cosine similarity over the stored embeddings against a fixed threshold. |
-| `GeminiClient` | Direct REST calls to Gemini: single and batched embeddings, JSON-schema generation, joke enrichment and the lore rebuild. |
-| `JokeSourceClient` | Searches api.chucknorris.io and drops explicit-category and blocked-word jokes. |
-| `RecordValidator` | Schema check on the generated fields and a whole-word forbidden-word check. |
-| `DefeatStore` | SQLite through raw SQL: records, embeddings as float32 blobs, atomic challenge-count increments, and the aggregations behind the profile and charts. |
-| `ContentStore` | Reads and writes the `assets/` files, hides Reference tags for display, and replaces files by writing a temporary file and moving it into place. |
-| `IngestRunner`, `RebuildRunner` | The two CLI commands. |
-| `DashboardState`, `DashboardComponent` | A change event and a base component that reloads the profile and the charts when a record is stored. |
+A submission runs like this:
 
-Data lives in two places: records and embeddings in `chucknorris.db`, created in the folder you run from, and everything the author maintains in `assets/` (Reference, lore, profile files and word lists). The lore and profile files are plain text, so a rebuild shows up as an ordinary git diff.
+1. **Match by name**, ignoring case and spacing. This works even when Gemini is unreachable.
+2. **Match by meaning.** The text is embedded and compared with every stored record, so
+   "Category Five Tropical Cyclone" finds "A Category 5 Hurricane". The similarity threshold
+   is 0.68.
+3. **On a match**, return the stored record and add 1 to its challenge count.
+4. **On a miss**, search api.chucknorris.io, dropping explicit and blocked-word jokes. Gemini
+   fills in the missing fields, or writes the whole record when there is no usable joke. It
+   gets the Reference document as its instruction, not the matched records.
+5. **Check, then store.** A record that breaks the schema or uses a forbidden word is shown
+   as an error, not stored and not retried.
 
-## Tech stack
+Records and embeddings live in `chucknorris.db`. Everything the author maintains lives in
+`assets/`, as plain text, so a rebuild shows up as an ordinary git diff.
 
-| Area | Choice |
-|---|---|
-| Language and runtime | C# on .NET 10 |
-| UI | ASP.NET Core Blazor Interactive Server, with charts drawn as inline SVG |
-| Storage | SQLite through `Microsoft.Data.Sqlite` and raw SQL, with the native SQLite library pinned in the project file to a patched release |
-| Seed loading | CsvHelper |
-| Language model | Gemini REST API: `gemini-3.1-flash-lite` for generation with a JSON response schema, `gemini-embedding-001` for embeddings |
-| Joke source | api.chucknorris.io over a typed `HttpClient` |
-| Tests | xUnit |
+## Quick start
 
-It deliberately has no ORM, vector database, AI SDK or JavaScript charting library; the reasons are in `docs/KICKOFF/DESIGN.md` under Decisions and Rejected.
-
-## Skills and patterns
-
-| Skill or pattern | Where to look |
-|---|---|
-| **Retrieval before generation (RAG).** Exact match first, then semantic match over stored embeddings, and generation only on a miss. The 0.68 similarity threshold was chosen in a spike that compared paraphrase pairs with unrelated pairs. | `Services/Matcher.cs`, spike SP-001 in `docs/KICKOFF/DESIGN.md` |
-| **Grounded, structured generation.** The Reference document goes in as the system instruction, the response is constrained by a JSON schema (the category is an enum), and each submission makes one generation call with no retry. | `Clients/GeminiClient.cs` |
-| **Guardrails on model output.** Generated records are checked against the schema and a whole-word forbidden list before anything is written. A bad record is rejected, not repaired. | `Services/RecordValidator.cs` |
-| **Preservation check on a rebuild.** The rebuilt narrative must keep every Reference ID the current one cites and pass the forbidden-word check, or nothing is written. An empty narrative is also refused. | `Cli/RebuildRunner.cs` |
-| **Graceful degradation.** A slow or failing joke source falls back to generation with no error shown, and an exact-name match still works when the hosted model is unreachable. | `Clients/JokeSourceClient.cs`, `Services/Matcher.cs` |
-| **Provenance and a data pipeline.** A one-time batched ingest embeds the seed. Every record carries a source tag (`CanonicalSeed`, `ApiCanon` or `LlmGenerated`) that is stored but not shown. | `Cli/IngestRunner.cs`, `Data/DefeatStore.cs` |
-| **Content kept as files.** The fixed profile is a separate file from the changeable one, so a rebuild cannot touch the fixed values. Each file is written through a temporary file and moved into place. | `Data/ContentStore.cs`, `assets/` |
-| **Live UI without JavaScript.** A state object raises an event, and a shared base component reloads the profile and charts. | `Services/DashboardState.cs`, `Components/DashboardComponent.cs` |
-| **SQL for the analytics.** Challenge counts are incremented in one statement, and the fastest defeat, most frequent method and chart buckets have explicit tie-break and boundary rules. | `Data/DefeatStore.cs` |
-| **Tests tied to requirements.** Test names carry the requirement IDs they verify. Gemini and the joke source are stubbed at the HTTP handler, and tests that need a database use their own temporary SQLite file. | `tests/ChuckNorrisVsTheWorld.Tests` |
-| **Spec-driven work with a paper trail.** Requirements with acceptance criteria, design decisions with rejected options, a slice plan, an engineering log, a trim review and a close-out report that lists the gaps it accepted. | `SPEC.md`, `docs/` |
-
-## Project documents
-
-- `SPEC.md`: requirements (R-001 onward) with acceptance criteria, constraints and open questions.
-- `docs/KICKOFF/DESIGN.md` and `docs/KICKOFF/PLAN.md`: design decisions, spikes and the build slices.
-- `docs/ENGINEERING_LOG.md`: dated log of decisions, changes and deviations.
-- `docs/trim/TRIM-REPORT.md` and `docs/CLOSE-OUT.md`: the review that removed unneeded code and the close-out report.
-
-## Future extension: the Little Chuck training pipeline
-
-Status: planned, not built. Nothing in this repository trains or serves a model today. The first two steps below exist; the rest are the planned extension. `SPEC.md` records the intent: written records will later feed a training pipeline for "Little Chuck" (constraint C11, deferred items F-15, F-16 and F-17).
-
-The idea is that the app's own victory data becomes the training data for a small language model (SLM) chatbot called Little Chuck, which offers advice on how to deal with opponents and adversity.
-
-```mermaid
-flowchart LR
-    A["1. Seed<br/>generated records loaded by ingest"] --> B["2. Grow<br/>each new opponent adds a checked victory record"]
-    B --> C["3. Review<br/>mark records fit for training"]
-    C --> D["4. QA pairs<br/>built from the victory data"]
-    D --> E["5. Train<br/>Little Chuck, an SLM chatbot"]
+```powershell
+cd src/ChuckNorrisVsTheWorld
+$env:GEMINI_API_KEY = "<your key>"
+dotnet run -- ingest ../../assets/seed-fixture.csv
+dotnet run
 ```
 
-1. **Seed (built).** The app starts from a generated dataset of defeats, about 1,000 rows made offline, loaded once by `ingest`. The repository includes a six-row sample, `assets/seed-fixture.csv`.
-2. **Grow (built).** The seed is used first. After that, every new opponent adds a victory record to the same SQLite database, from the joke source or from the model. Each record is checked before it is stored and carries a source tag, so seed, joke-based and generated records can be told apart.
-3. **Review (planned, F-15).** A `ReviewedForTraining` flag and a manual relevance override, so a person marks which written-back records may be used.
-4. **QA pairs (planned, F-16).** Verified question-and-answer pairs made from the reviewed victory data.
-5. **Train (planned, F-17).** Little Chuck, a standalone chatbot built on a small model and trained on those pairs. It does not replace any lookup: matching and generation in this app stay as they are.
+This loads a six-row sample. For the full seed of 733 opponents, ingest
+`../../assets/ChuckNorrisData.csv` instead. Then open http://localhost:5000 and submit an
+opponent.
 
-What the app already provides for it:
+## Requirements
 
-- Every stored record passed the schema check and the forbidden-word check, so the data already follows the rule that Chuck never loses.
-- The source tag shows where each record came from: the seed, the joke source or the model.
-- The challenge count shows how often an opponent was tried. The rebuild already uses it as a relevance signal (above 3).
-- The records are in one SQLite file, and every dependency is under a permissive open-source license.
+- Windows, the only supported platform.
+- The .NET 10 SDK.
+- A Gemini API key, to ingest, to generate a defeat for a new opponent and to rebuild the
+  lore.
+- Internet access to the Gemini API. api.chucknorris.io is optional: if it is down or has no
+  usable joke, the app generates the defeat and shows no error.
 
-Not decided yet: the format of the QA pairs, the base model, the training method, how the model is evaluated and hosted, and who reviews records before they become training data. `SPEC.md` also keeps open the question of how Reference and the lore stay in the author's own words with the facts site credited, which matters before any of this text is used for training. These will be settled in a later design step.
+## Configuration
+
+| Setting | Purpose |
+|---|---|
+| `GEMINI_API_KEY` | Environment variable, the only place the app reads the key. |
+| `assets/forbidden-words.txt` | Words that reject a generated record or rebuilt lore. |
+| `assets/blocked-words.txt` | Words that filter out a joke. |
+| `assets/profile.fixed.json` | The fixed profile values. |
+| `assets/Reference.md` | The ground truth the lore is built from. |
+
+The word lists take one word per line, with `#` for comments. Restart the app after editing
+them. Model names and timeouts are constants in the code.
+
+## Usage
+
+Run commands from `src/ChuckNorrisVsTheWorld`. From any other folder, add
+`--project src/ChuckNorrisVsTheWorld` after `dotnet run`. The built executable finds the
+assets only when started from that folder.
+
+**Load a seed.** `ingest <csvPath>` loads a CSV once into `chucknorris.db`, created in the
+current folder. A second run stops with "already seeded" and changes nothing. Delete
+`chucknorris.db` to start over. The CSV needs the columns `OpponentName`,
+`OpponentDescription`, `Category`, `DefeatDate`, `MethodOfDefeat`, `TimeToDefeatMs` and
+`OutcomeSummary`. Rows are not validated, so check them first.
+
+**Submit opponents.** A new record updates the profile and charts without a restart.
+
+**Rebuild the lore:**
+
+```powershell
+dotnet run -- rebuild
+```
+
+`rebuild` asks Gemini for a new `assets/Lore.md` and new changeable profile sections in
+`assets/profile.dynamic.json`, using `assets/Reference.md` and the records with a challenge
+count above 3. It writes nothing if the new lore is empty, drops a Reference ID that the
+current lore cites or contains a forbidden word. Otherwise it **overwrites both files**.
+
+## Tests
+
+From the `ChuckNorrisVsTheWorld/` folder:
+
+```powershell
+dotnet test ChuckNorrisVsTheWorld.sln
+```
+
+Gemini and the joke source are stubbed, so no key is needed. Tests that need a database use
+their own temporary SQLite file, and test names carry the requirement IDs they verify.
+
+## Layout
+
+```text
+ChuckNorrisVsTheWorld/
+├── src/ChuckNorrisVsTheWorld/
+│   ├── Cli/          ingest and rebuild
+│   ├── Clients/      Gemini and joke source
+│   ├── Components/   Blazor pages, charts, profile, form
+│   ├── Data/         SQLite store and asset files
+│   ├── Domain/       record and profile models
+│   └── Services/     matching, validation, submission pipeline
+├── tests/            xUnit tests
+├── assets/           reference, lore, profile, word lists, seed data
+├── docs/             design, plan, trim report, close-out, engineering log
+├── SPEC.md           requirements
+└── AGENTS.md         working rules
+```
+
+## Skills and Technologies Demonstrated
+
+- C# on .NET 10 with ASP.NET Core Blazor Interactive Server, and charts drawn as inline SVG
+- **Semantic matching before generation:** exact name first, then embeddings, and a model call
+  to write a record only on a miss
+- **Structured generation:** a JSON response schema with the category as an enum
+  (`gemini-3.1-flash-lite`, with `gemini-embedding-001` for embeddings)
+- **Guardrails:** schema and whole-word checks on model output, which rejects rather than
+  repairs
+- **Graceful degradation** when the joke source is slow or failing
+- SQLite through raw SQL with `Microsoft.Data.Sqlite`, including atomic counters and chart
+  aggregations, and CsvHelper for seed loading
+- A live dashboard with no hand-written JavaScript
+- Spec-driven work: [requirements](SPEC.md), [design decisions](docs/KICKOFF/DESIGN.md) with
+  rejected options, an [engineering log](docs/ENGINEERING_LOG.md) and a
+  [close-out](docs/CLOSE-OUT.md) that lists accepted gaps
+
+It deliberately has no ORM, vector database, AI SDK or JavaScript charting library. The
+reasons are in the design document.
+
+## Little Chuck (planned)
+
+**Not built. Nothing in this repository trains or serves a model.** The idea is that the
+app's victory records become training data for a small language model chatbot, Little Chuck,
+which offers advice on dealing with opponents and adversity.
+
+| Step | Status |
+|---|---|
+| 1. Seed the dataset with `ingest` | Built |
+| 2. Grow it: each new opponent adds a record tagged by source (seed, joke or model) | Built |
+| 3. Review records and mark those fit for training | Planned (F-15) |
+| 4. Build verified question-and-answer pairs from them | Planned (F-16) |
+| 5. Train Little Chuck on those pairs | Planned (F-17) |
+
+Little Chuck would not replace any lookup in this app. The QA format, base model, training
+method, evaluation, hosting and reviewer are not decided.
+
+## Notes
+
+- **Seed records are never checked.** Only records created by submissions pass the schema and
+  forbidden-word checks, so seed data needs review before any training use.
+- Opponent names and descriptions are sent to Gemini, and names of new opponents to
+  api.chucknorris.io. Do not enter anything private.
+- The 30-second target for showing a new outcome has no automated test.
+
+## Attribution
+
+- Jokes: [api.chucknorris.io](https://api.chucknorris.io)
+- Generation and embeddings: [Google Gemini](https://ai.google.dev)
+- The Chuck Norris here is a tall-tale figure, not the actor. This project is not affiliated
+  with or endorsed by the actor or his estate.
+- License: [MIT](license)

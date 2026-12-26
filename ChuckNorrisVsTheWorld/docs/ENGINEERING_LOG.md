@@ -820,3 +820,15 @@ Basis: ACTUAL
 Evidence: 1 line added in `src/ChuckNorrisVsTheWorld/Program.cs` (uncommitted); `dotnet test ChuckNorrisVsTheWorld.sln --no-restore` passed 57/57; live `Production`-mode HTTP probe returned 200 for `/`, `/_framework/blazor.web.js` (200,648 bytes, `text/javascript`), `/app.css`, `/lore`, and `POST /_blazor/negotiate?negotiateVersion=1` with `connectionId` and `availableTransports`.
 Traces: R-004, R-011, D-001, L-001, L-009, L-010
 Status: active
+
+## L-069 Clean the full seed and restore the six-row sample
+
+Date: 2026-12-25
+Stage: followup
+Type: CHANGE
+What: Saved the full seed, cleaned, as `assets/ChuckNorrisData.csv` (733 rows) and restored the six-row sample as `assets/seed-fixture.csv`; removed `seed-fixture.csv.bak`. Mapped 684 categories to the seven allowed values, clamped 44 times to -500..3000 ms, moved 48 dates into 1970-01-01..2026-12-01, reworded 12 outcome summaries that hit the forbidden-word list and dropped 267 rows repeating an earlier opponent name. README updated to match.
+Why: Commit `bee0ed0c` had put 1,000 rows that broke the record schema into `seed-fixture.csv`, and `ingest` validates nothing.
+Basis: ACTUAL
+Evidence: A one-off script asserted category, time, date, forbidden words and required fields on all 733 rows. Ingest was not run. The count is below the "about 1,000" of C2 and DC-02. User instructions of 2026-12-25, "the mapping works, go ahead and clean the data".
+Traces: R-001, R-008, R-009, DC-01, DC-02, C2
+Status: active
