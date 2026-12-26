@@ -16,6 +16,7 @@ import logging
 import math
 import re
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -230,6 +231,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 30
     _env = _database = _allowed = _connect = _service = None
+    _body_consumed = False
 
     def log_message(self, fmt, *args):
         pass
@@ -260,7 +262,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         return (self.headers.get("Host") or "").lower() in {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     def _dispatch(self):
+        self._body_consumed = False
         if not self._host_ok():
+            self.close_connection = True
             return self._error(403, "bad_host")
         path, _, query = self.path.partition("?")
         if self.command == "POST" and path == "/api/deploy":
@@ -330,6 +334,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if int(length) > MAX_DEPLOY_BODY:
             return None, (413, "body_too_large")
         raw = self.rfile.read(int(length))
+        self._body_consumed = True
         try:
             request = json.loads(raw.decode("utf-8"))
         except ValueError:
@@ -381,6 +386,30 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return self._error(404, "not_found")
         cache = "public, max-age=31536000, immutable" if path.startswith("/assets/") else "no-store"
         self._send(200, body, mime, cache)
+
+    def _drain_unread_body(self):
+        """Drain small unread request bodies after half-closing writes so Windows does not RST early refusals (RFC 9112)."""
+        headers = getattr(self, "headers", None)
+        if self._body_consumed or headers is None:
+            return
+        length = (headers.get("Content-Length") or "").strip()
+        if not length.isascii() or not length.isdigit() or int(length) == 0:
+            return
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(0.5)
+            self.rfile.read(min(int(length), 2 * MAX_DEPLOY_BODY))
+        except OSError:
+            pass
+
+    def finish(self):
+        if not self.wfile.closed:
+            try:
+                self.wfile.flush()
+            except OSError:
+                pass
+        self._drain_unread_body()
+        super().finish()
 
     do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _dispatch
 

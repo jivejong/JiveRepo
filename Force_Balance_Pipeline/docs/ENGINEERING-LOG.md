@@ -3753,3 +3753,16 @@ Basis: ACTUAL
 Evidence: Inspected `agent/eval_results.md:23`, `logs/agent_eval/20261015T025249Z.ndjson`, `agent/eval.py:92-97`, `agent/fixtures/spec.py:45-49`, `agent/prompt.py`, `agent/config.py:73-79`, and `logs/agent.log`; live `agent.eval` check passed with `.env` key (`probe_sith_presence_mustafar` deploy, 1 HTTP attempt) and failed `HTTP 400` with `.env.agent`; `docs/KICKOFF/DESIGN.md` `SP-003` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
 Traces: R-046, SP-003, S-003
 Status: active
+
+
+## L-049 Drain unread POST body on early DashboardHandler refusal
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Added `_drain_unread_body()` and `finish()` in `serving/server.py` to flush responses, half-close writes, and drain up to `2 * MAX_DEPLOY_BODY` bytes when an early refusal leaves a request body unread, and set `close_connection = True` on `bad_host` refusals. Added regression test `test_r059_r060_early_rejected_posts_return_403_without_reset` in `serving/tests/test_deploy_api.py`.
+Why: Fixes a BD9 defect where closing a TCP socket with unread POST bytes triggered Windows `WinError 10053` resets on early `403` refusals (`R-059`, `R-060`, `DC-06`).
+Basis: ACTUAL
+Evidence: Reproduced before the fix in `serving/tests` (`232/234`, 2 errors), standalone `test_deploy_api.py` (`23/25`, 2 errors), and with the new regression test (`20/26`, 6 errors); after the fix, full `serving/tests` passed (`235/235` in 142.129s).
+Traces: R-059, R-060, DC-06, L-035
+Status: active

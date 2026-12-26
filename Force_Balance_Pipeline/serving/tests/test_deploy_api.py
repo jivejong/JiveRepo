@@ -204,6 +204,20 @@ class Guard(ApiTest):
                                                                     "X-Deploy-Token": self.w.token()})
         self.assertEqual(status, 403)
 
+    def test_r059_r060_early_rejected_posts_return_403_without_reset(self):
+        token = self.w.token()
+        for i in range(10):
+            with self.subTest(iteration=i):
+                status, _, payload = self.w.request(
+                    "POST", "/api/deploy", BODY,
+                    {"Host": "evil.test", "Origin": self.w.origin, "Content-Type": "application/json",
+                     "X-Deploy-Token": token},
+                )
+                self.assertEqual((status, json.loads(payload)), (403, {"error": "bad_host"}))
+                self.assertEqual(self.w.post(origin="http://evil.test", tok=token), (403, {"error": "bad_origin"}))
+                self.assertEqual(self.w.post(token=False), (403, {"error": "bad_token"}))
+        self.assertEqual(self.fake.calls, [])
+
 
 class OneAtATime(ApiTest):
     def test_a_second_concurrent_post_is_409(self):
