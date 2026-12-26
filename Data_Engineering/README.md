@@ -1,184 +1,216 @@
 # Databricks Portfolio Notebooks
 
-A set of Databricks notebooks built to demonstrate production-relevant data engineering and LLM-orchestration patterns. Each notebook wraps its technical content in a pop-culture theme: the theming is cosmetic; the engineering underneath (medallion architecture, deterministic-vs-LLM separation, resilient API design, retrieval pipelines) is the actual point.
+Five Databricks notebooks in costume. The themes are cosmetic; the engineering underneath (medallion architecture, keeping deterministic logic apart from LLM calls, retry handling, retrieval) is the point.
 
-| Notebook                                                                     | What it demonstrates                                                                                                |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [`Gringotts_Financial.ipynb`](#gringotts-complaint-triage)                   | Full Bronze→Silver→Gold pipeline with LLM-as-judge evaluation, separated generation/scoring, and full observability |
-| [`Spinal_Tap.ipynb`](#spinal-tap--unstructured-documents-to-semantic-search) | Unstructured PDF library → chunked, metadata-tagged knowledge base → vector search / RAG retrieval                  |
-| [`wayne_stark.ipynb`](#project-wayne-stark)                                  | EAV-to-dimensional data modeling, composite scoring, multi-agent LLM synthesis                                      |
-| [`Spiderman_Karen.ipynb`](#project-karen)                                    | Deterministic pre-filtering to cut LLM token cost, concurrent API calls with backoff, geospatial visualization      |
-| [`zork.ipynb`](#zork--the-unofficial-python-edition)                         | Data-driven state machine design in pure Python (no external dependencies)                                          |
+## Description
 
-## Common patterns across the pipeline notebooks
+| Notebook | What it demonstrates |
+| --- | --- |
+| [`Gringotts_Financial.ipynb`](#gringotts-complaint-triage) | Bronze→Silver→Gold pipeline with LLM-as-judge evaluation, separate generation and scoring calls, and per-row diagnostics |
+| [`Spinal_Tap.ipynb`](#spinal-tap-unstructured-documents-to-semantic-search) | PDF library → chunked, metadata-tagged knowledge base → vector search retrieval |
+| [`wayne_stark.ipynb`](#project-wayne-stark) | EAV-to-dimensional data modeling, composite scoring, multi-step LLM synthesis |
+| [`Spiderman_Karen.ipynb`](#project-karen) | Deterministic pre-filtering to cut LLM token cost, concurrent API calls with backoff, geospatial visualization |
+| [`zork.ipynb`](#zork-the-unofficial-python-edition) | Data-driven state machine in plain Python |
 
-The four data pipeline notebooks (Gringotts, Spinal Tap, Wayne-Stark, K.A.R.E.N.) share a consistent set of engineering decisions, independent of their subject matter:
+## Design and architecture
 
-- **Deterministic logic and LLM inference are kept strictly separate.** Anything that needs to be reproducible and auditable: routing, scoring weights, composite indices: is computed in Spark/SQL. LLM calls are reserved for tasks that genuinely require language understanding: sentiment, summarization, persona-driven writing, qualitative synthesis.
-- **Generation and evaluation are separate calls.** Where a notebook has an LLM write something and then grade it (Gringotts), those are two independent API calls in separate contexts, avoiding the self-grading bias that inflates LLM-judge scores.
-- **Resilient API design.** Every Gemini call is wrapped with exponential backoff + jitter on retryable failures (429/500/502/503/504), and fails fast on non-retryable ones (malformed schema, bad JSON, token limits) instead of burning retries on errors that won't resolve.
-- **Concurrency with hard caps.** API calls run through `concurrent.futures.ThreadPoolExecutor` rather than a serial loop, with total call counts explicitly capped (e.g. 4 calls per pipeline run) to keep cost and runtime predictable for a portfolio demo.
-- **Unity Catalog schema isolation.** Every notebook creates its own dedicated schema (`workspace.gringotts`, `workspace.spinal_tap`, etc.) so it can be dropped cleanly without touching other workspace assets.
-- **Structured output contracts.** LLM responses are locked to JSON (`responseMimeType: application/json`) so downstream parsing is a contract, not a guess.
+Four of the notebooks are data pipelines. Three of those call Gemini (Gringotts, Wayne-Stark, K.A.R.E.N.); Spinal Tap calls no LLM, and Zork is a game.
 
----
+**Shared by the three Gemini notebooks:**
 
-## Gringotts Complaint Triage
+- **Deterministic logic and LLM inference stay separate.** Routing, scoring weights and composite indices are computed in Spark or SQL. The LLM gets the work that needs language: sentiment, summaries, persona writing and qualitative synthesis.
+- **Retries with backoff.** Calls that return structured data retry on 429, 500, 502, 503, 504 and on request failures, with jittered exponential backoff. The final synthesis calls in Wayne-Stark and K.A.R.E.N. are single requests with no retry.
+- **JSON for anything parsed downstream.** Those calls request `responseMimeType: application/json`. The two synthesis calls return prose for a person to read.
+
+**Where they differ:**
+
+| Notebook | How calls run | Calls per run, not counting retries |
+| --- | --- | --- |
+| Gringotts | One at a time | Grows with the sample: up to three per complaint |
+| Wayne-Stark | Three concurrent, then one synthesis | 4 |
+| K.A.R.E.N. | Three concurrent, then one synthesis | 4 |
+
+Each pipeline notebook writes to its own Unity Catalog schema, so you can drop one without touching the others.
+
+## Quick start
+
+Zork needs nothing: import `zork.ipynb` into any notebook environment that supports `input()` and run it.
+
+For a Gemini notebook (K.A.R.E.N. shown):
+
+1. Import `Spiderman_Karen.ipynb` into your Databricks workspace.
+2. Get the `us_crime_data` share from Databricks Marketplace.
+3. Create the schema:
+
+   ```sql
+   CREATE SCHEMA IF NOT EXISTS workspace.spidey;
+   ```
+
+4. Add your Gemini API key as a secret named `gemini_api_key` in that schema. In Catalog Explorer, open the schema, click **Create > Secret**, then enter the name and value.
+5. Run the notebook from top to bottom.
+
+For the other notebooks, use the share and schema listed under [Configuration](#configuration). Spinal Tap has [extra setup](#spinal-tap-unstructured-documents-to-semantic-search).
+
+## Requirements
+
+- A Databricks workspace with Unity Catalog.
+- To read the secret: serverless environment version 4 or above, or Databricks Runtime 17.3 LTS or above ([Unity Catalog secrets](https://docs.databricks.com/aws/en/security/secrets/unity-catalog-secrets)).
+- A Gemini API key, for Gringotts, Wayne-Stark and K.A.R.E.N.
+- Databricks Marketplace shares: `consumer_complaints`, `us_cities_demographics`, `us_crime_data`.
+- A Databricks AI Search index and your own PDFs, for Spinal Tap.
+
+The notebooks install their own Python packages with `%pip`.
+
+## Configuration
+
+Settings are constants near the top of each notebook's code cells.
+
+| Notebook | Schema | Model | Marketplace share | Size and limits |
+| --- | --- | --- | --- | --- |
+| Gringotts | `workspace.gringotts` | `gemini-3.5-flash-lite` | `consumer_complaints` | 20 complaints, 4 attempts per call |
+| Wayne-Stark | `workspace.wayne_stark` | `gemini-3.1-flash-lite` | `us_cities_demographics` | Top 3 cities, 4 attempts per extraction call |
+| K.A.R.E.N. | `workspace.spidey` | `gemini-3.5-flash-lite` | `us_crime_data` | Top 3 schools, 4 attempts per extraction call |
+| Spinal Tap | `workspace.spinal_tap` | none | none | 900-character chunks, 150 overlap, top 5 results |
+| Zork | none | none | none | none |
+
+Each Gemini notebook reads its key from its own schema:
+
+```python
+dbutils.secrets.get(catalog="workspace", schema="<schema>", key="gemini_api_key")
+```
+
+You can also create the secret with the Databricks CLI, whose `secrets-uc` commands are in Public Preview. The value is a command-line argument, so it can end up in your shell history.
+
+```bash
+databricks secrets-uc create-secret gemini_api_key workspace <schema> <your-key>
+```
+
+## Usage
+
+### Gringotts Complaint Triage
 
 **`Gringotts_Financial.ipynb`**
 
-An LLM-orchestrated medallion pipeline built on the CFPB Consumer Complaint Database, using an LLM-as-judge pattern to generate and evaluate simulated complaint responses at scale. The Hogwarts/Gringotts framing maps the four "Houses" to four response personas (advocacy, analysis, practical resolution, strategy); "Dumbledore" is the LLM-as-judge evaluator.
+A medallion pipeline on the CFPB Consumer Complaint Database that uses an LLM as judge. The four Hogwarts "Houses" are four response personas (advocacy, analysis, practical resolution, strategy), and "Dumbledore" is the evaluator.
 
-**Pipeline:**
+| Layer | What happens |
+| --- | --- |
+| Bronze | Pulls 20 complaints with narrative text from the Marketplace share |
+| Silver | Routes each complaint to a House by its CFPB `Issue`, balancing unmapped issues, then adds Gemini sentiment and summary |
+| Responses | The House persona writes a response; a separate call scores it on 7 dimensions; Spark computes the weighted composite |
+| Gold | Business-friendly names, keeping status, retry count, latency and model version |
+| Dashboard views | 9 presentation-only views, with no inference |
 
-| Layer           | What happens                                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Bronze          | Pull a sample of complaints with narrative text from a Databricks Marketplace zero-ETL share                                                     |
-| Silver          | Deterministic rules-based routing (CFPB `Issue` → House, with load-balancing fallback for unmapped issues) + Gemini sentiment/summary enrichment |
-| Stage 2         | Per-House persona response generation → independent evaluator pass scoring 7 quality dimensions → Spark-computed weighted composite score        |
-| Gold            | Business-friendly renamed views that retain full operational metadata (status, retry count, latency, model version)                              |
-| Dashboard views | 9 presentation-only views for a BI dashboard: no inference happens at this layer                                                                |
+- Routing is a fixed lookup table. The prompt tells the model the routing is final.
+- The evaluator scores relevance, grounding, complaint-addressed, actionability, professionalism, persona fidelity and completeness. Its anchors reserve 9s and 10s for exceptional cases, because unconstrained LLM judges cluster near the top.
+- Each enrichment row records an error type, HTTP status, retry count, model version and latency, so you can diagnose a run without calling the API again.
+- The row limit keeps the demo cheap to re-run. It is not production sizing guidance.
 
-**Notable engineering details:**
+**Stack:** PySpark, Spark SQL, Delta Lake, Gemini via REST, Unity Catalog.
 
-- Routing is a fixed lookup table, not an LLM decision: the prompt explicitly tells the model routing is final and not to reinterpret it.
-- The evaluator scores 7 dimensions (relevance, grounding, complaint-addressed, actionability, professionalism, persona fidelity, completeness) with explicit anchors telling the model to reserve 9s/10s for genuinely exceptional cases, since unconstrained LLM judges cluster scores near the top of the range.
-- Every enrichment step returns a typed error code, HTTP status, retry count, model version, and latency alongside the output: a batch run is fully diagnosable from the resulting table without re-hitting the API.
-- Row limits throughout keep the demo cheap to re-run; the notebook is explicit that these sizing choices aren't production guidance.
-
-**Stack:** PySpark, Spark SQL, Delta Lake (Bronze/Silver/Gold), Gemini 3.8 Flash via REST, Databricks Unity Catalog.
-
----
-
-## Spinal Tap: Unstructured Documents to Semantic Search
+### Spinal Tap: Unstructured Documents to Semantic Search
 
 **`Spinal_Tap.ipynb`**
 
-An end-to-end unstructured-data-to-semantic-retrieval pipeline, built on a library of 14 PDF books (music theory, music business, copyright, marketing, business law, entrepreneurship, filmmaking). The goal is turning documents designed for human reading into a knowledge layer queryable by natural language and semantic similarity.
+Turns 14 PDF books (music theory, music business, copyright, marketing, business law, entrepreneurship, filmmaking) into something you can question in plain English.
 
-**Pipeline:**
+- **Bronze:** PyMuPDF extracts text page by page, strips header noise, normalizes whitespace and skips pages under 150 characters.
+- **Silver:** 900-character chunks with 150 characters of overlap and punctuation-aware boundaries. Each keeps its book, page and sequence, and a guard stops the cursor from looping.
+- **Gold:** a domain tag assigned by book title, not inferred by an LLM.
+- **Retrieval:** Databricks AI Search indexes the Gold table. The last cell is a question loop that returns the closest chunks with book, page, domain and text.
 
-- **Bronze**: PyMuPDF extracts text page-by-page; header/chapter-number noise is stripped, whitespace is normalized, and pages under 150 characters are skipped.
-- **Silver**: Fixed-size (900 char), overlapping (150 char) chunks with punctuation-aware boundaries; a termination guard prevents infinite loops when remaining text is shorter than the overlap window; each chunk retains its source book, page number, and sequence.
-- **Gold**: Deterministic domain tagging (`music_business`, `performance_theory`, `copyright_ip`, `filmmaking`, etc.) assigned by source book rather than inferred by an LLM, keeping the metadata reproducible and independently testable.
-- **Retrieval**: The Gold Delta table is indexed by Databricks AI Search (managed vector search + embeddings). The final cell is an interactive retrieval loop: a natural-language question returns the most relevant source chunks with book, page, domain, and text.
+Retrieval is deliberately generation-free: it shows the evidence instead of writing an answer. A persona layer, such as an LLM answering as the band's manager, could sit on top without changing the layers below.
 
-**Notable engineering detail:** the notebook explicitly separates _knowledge_, _retrieval_, _generation_, and _persona_ as independent layers. The retrieval layer here is deliberately generation-free: it surfaces evidence rather than synthesizing an answer: so a generation/persona layer (e.g., an LLM answering in the voice of Spinal Tap's manager, Ian Faith) could be attached later without touching the underlying knowledge or search layers.
+**Setup.** The notebook does not contain the books or create the search index:
 
-**Stack:** PyMuPDF, PySpark, Delta Lake, Databricks AI Search (vector search), sentence-transformers.
+1. Run the first cell to create the schema and the `raw_books` volume.
+2. Upload your PDFs to the volume. The Gold cell tags domains by exact book title, taken from the filename; any other title is tagged `unclassified`.
+3. Run the cells through the one that enables change data feed on the Gold table.
+4. In Databricks AI Search, create the index `workspace.spinal_tap.vector_search_index` on `workspace.spinal_tap.gold_chunks`, embedding the `text` column, with `chunk_id` as the key.
+5. Run the remaining cells.
 
----
+**Stack:** PyMuPDF, PySpark, Delta Lake, Databricks AI Search.
 
-## Project Wayne-Stark
+### Project Wayne-Stark
 
 **`wayne_stark.ipynb`**
 
-_Multi-Dimensional Urban Triage._ Takes a long-format (EAV) city demographics dataset and turns it into a ranked, AI-narrated intervention plan across two "philanthropic" domains (Wayne Foundation: economic/education; Stark Industries: health/infrastructure).
+_Multi-dimensional urban triage._ Turns a long-format (EAV) city demographics dataset into a ranked intervention plan across two "philanthropic" domains: the Wayne Foundation (economy and education) and Stark Industries (health and infrastructure).
 
-**Pipeline:**
+1. **Dimensional modeling:** pivots the rows into three wide Delta tables (economic distress, health deficits, vulnerable demographics), filtering to `Gender = 'Both'` and `Race_Ethnicity = 'All'` to avoid double counting.
+2. **Composite scoring:** joins the tables and computes a weighted `Intervention_Priority_Score`. Graduation and preschool enrollment rates are inverted into deficits so every input points the same way, and `coalesce()` keeps missing values from inflating a score.
+3. **Synthesis:** Gemini writes a structured brief for each of the top 3 cities, then a second pass turns the briefs into a 3-paragraph executive memo.
 
-1. **Dimensional modeling**: Pivots the raw Entity-Attribute-Value rows into three domain-isolated wide Delta tables (economic distress, systemic health deficits, vulnerable demographics), filtering to `Gender = 'Both'` / `Race_Ethnicity = 'All'` to avoid double-counting segmented groups.
-2. **Composite scoring**: Joins the three tables in PySpark and computes a weighted `Intervention_Priority_Score`. Positive metrics (HS graduation rate, preschool enrollment) are inverted into deficits (`100 - rate`) so every input metric points the same direction, and every term is wrapped in `coalesce()` so missing data can't artificially inflate a city's score.
-3. **Multi-agent synthesis**: The top 3 cities are sent to Gemini (simulating J.A.R.V.I.S./Batcomputer co-analysis) to produce structured per-city intervention briefs, then a second LLM pass synthesizes those briefs into a 3-paragraph executive memo.
+The interesting part is the scoring model: metrics where higher is worse and metrics where lower is worse have to meet in one index without quietly distorting the ranking.
 
-**Notable engineering detail:** the scoring model is a deliberate case study in EAV-to-dimensional pivoting under real constraints: reconciling metrics that are directionally inconsistent (some "higher is worse," some "lower is worse") into one composite index without silently distorting the ranking.
+**Stack:** Spark SQL, PySpark, Delta Lake, Gemini via REST, `concurrent.futures`.
 
-**Stack:** Spark SQL, PySpark, Delta Lake, Gemini 3.8 Flash via REST, `concurrent.futures`.
-
----
-
-## Project K.A.R.E.N.
+### Project K.A.R.E.N.
 
 **`Spiderman_Karen.ipynb`**
 
-_AI-Enriched Threat Analysis._ A hybrid pipeline built to make the point that raw, unstructured datasets shouldn't go straight to an LLM: deterministic data engineering does the heavy lifting, and AI is reserved purely for synthesis, keeping token cost and hallucination risk down.
+_AI-enriched threat analysis._ Raw datasets should not go straight to an LLM, so data engineering does the heavy lifting and the model only synthesizes.
 
-**Pipeline:**
+1. **Filtering:** reads NYC public school crime data, fills null numbers with `coalesce()`, and computes a weighted `Spidey_Threat_Score` to pick the top 3 schools before any model is involved.
+2. **Extraction:** three concurrent Gemini calls turn the rows into JSON tactical briefs.
+3. **Map:** Folium draws the three locations on OpenStreetMap tiles, with attribution, custom popups and an auto-fit view.
+4. **Recommendation:** a fourth call weighs student population against threat level.
 
-1. **Deterministic filtering (PySpark)**: Ingests NYC public school crime data, null-safes the numeric columns with `coalesce()`, and engineers a weighted `Spidey_Threat_Score` to isolate the top 3 high-risk zones out of the full dataset before any LLM is involved.
-2. **Concurrent AI extraction**: 3 concurrent Gemini calls (via `ThreadPoolExecutor`, with exponential backoff + jitter on 429/503) turn the numeric rows into structured tactical JSON briefs.
-3. **Geospatial UI**: Folium renders the 3 hotspots on an OpenStreetMap tileset (explicit ODbL attribution, no CartoDB key required), with custom HTML popups and an auto-fit bounding box.
-4. **Strategic synthesis (4th LLM call)**: A final pass weighs civilian density against threat level to produce a plain-language deployment recommendation.
+**Stack:** PySpark, Unity Catalog, Gemini via REST, `concurrent.futures`, Folium.
 
-**Notable engineering detail:** total LLM calls are strictly capped at 4 for the entire pipeline run: a deliberate cost/latency constraint that forces the deterministic layer to do as much of the work as possible before any model is invoked.
-
-**Stack:** PySpark, Databricks Unity Catalog, Gemini 3.8 Flash via REST, `concurrent.futures`, Folium.
-
----
-
-## Zork: The Unofficial Python Edition
+### Zork: The Unofficial Python Edition
 
 **`zork.ipynb`**
 
-A notebook-safe rebuild of the classic text adventure: no Spark, no external APIs, just a data-driven state machine in plain Python. Included as a counterpoint to the AI-pipeline notebooks above: same emphasis on clean state management and separation of data from logic, applied to a game engine instead of a data pipeline.
+A notebook-safe rebuild of the text adventure, with no Spark and no APIs. It applies the same separation of data from logic to a game engine.
 
-**Design:**
+- Rooms, exits and actions are data in a `rooms` dict, so a new room is a new entry, not another `elif`.
+- A `game_state` dict tracks inventory, the mailbox and the ogre.
+- Exits are either a room name or a conditional entry (`required_item`, `target_room`, `fail_message`), for paths such as vines that need a machete.
+- Named sentinels such as `__ATTACK_OGRE__` route special cases without putting code in the data.
+- Dying or winning offers a respawn or replay instead of crashing the kernel.
 
-- Rooms, exits, and actions are defined entirely as data (a `rooms` dict), not as a chain of `if/elif` statements: adding a room or action means adding a data entry, not new control flow.
-- A `game_state` dict tracks inventory, container state (mailbox opened), and NPC state (ogre alive/dead) across the whole session.
-- Exits support both unconditional string targets and conditional dict targets (`required_item`, `target_room`, `fail_message`) for item-gated paths, e.g. needing a machete to clear vines.
-- Custom action sentinels (`__ATTACK_OGRE__`, `__WIN__`, etc.) route special-case logic without polluting the plain data structure with executable code.
-- Death and win states offer a clean respawn/replay loop rather than crashing the notebook kernel.
+**Stack:** plain Python and an `input()` loop.
 
-**Stack:** Pure Python (`input()`-driven REPL loop), no dependencies.
+## Layout
 
----
+```text
+Data_Engineering/
+├── Gringotts_Financial.ipynb
+├── Spinal_Tap.ipynb
+├── Spiderman_Karen.ipynb
+├── wayne_stark.ipynb
+├── zork.ipynb
+├── license
+└── README.md
+```
 
-## Running these notebooks
+## Skills and technologies demonstrated
 
-All five were built and run in Databricks. To reproduce:
+- **Data engineering:** PySpark, Spark SQL, Delta Lake, medallion architecture, EAV-to-dimensional modeling, Unity Catalog schemas and secrets.
+- **LLM integration:** structured JSON output, LLM-as-judge evaluation, retry and backoff, concurrent calls.
+- **Retrieval:** PDF extraction, chunking, deterministic metadata, vector search.
+- **Presentation:** dashboard views and Folium maps.
 
-- A Databricks workspace with **Unity Catalog** enabled (each notebook creates and uses its own schema).
-- Access to the relevant **Databricks Marketplace** shares: `us_cities_demographics`, `us_crime_data`, `consumer_complaints` (Wayne-Stark, K.A.R.E.N., and Gringotts respectively pull from these zero-ETL shares).
-- A Gemini API key stored via `dbutils.secrets.get(catalog=..., schema=..., key="gemini_api_key")`, scoped per-notebook schema (Gringotts, Wayne-Stark, K.A.R.E.N.).
-- Notebook-specific `%pip install` cells: `folium` (K.A.R.E.N.), `pymupdf sentence-transformers pandas numpy` (Spinal Tap).
-- Spinal Tap additionally needs a Unity Catalog **Volume** populated with the source PDFs, and a **Databricks AI Search** vector index built on `workspace.spinal_tap.gold_chunks`.
-- `zork.ipynb` has no dependencies beyond a Python kernel that supports `input()`.
+## Notes
 
----
+### On other platforms
 
-## Implementation notes: paid Databricks and other platforms
+The notebooks were built in a small, free or entry-level Databricks setup: limited samples, cells run by hand and hand-written retry code. This table is a sketch of how the same design would map elsewhere. None of it is built or tested.
 
-These notebooks were built against the constraints of a free/entry-level Databricks environment: small `LIMIT`-bounded samples, manual notebook-cell orchestration, and hand-rolled retry logic around an external LLM API. The architecture (medallion layers, deterministic/LLM separation, resilient API calls, vector-indexed retrieval) is intentionally platform-agnostic; what follows is how each piece would actually be built with more platform access.
+| Platform | Orchestration | LLM calls | Retrieval and documents | Governance |
+| --- | --- | --- | --- | --- |
+| Paid Databricks | Lakeflow pipelines, Workflows, Asset Bundles | Model Serving | Vector Search with index sync | Unity Catalog access controls, MLflow tracking |
+| Snowflake | Streams and Tasks, Snowpark | Cortex functions | Cortex Search | RBAC, object tagging |
+| BigQuery | Dataform, Cloud Composer | `ML.GENERATE_TEXT()` | `VECTOR_SEARCH()`, Document AI | Dataplex |
+| Microsoft Fabric | Data Factory pipelines, Fabric notebooks | Azure OpenAI | Azure AI Search | Purview |
+| AWS | Glue or EMR, Step Functions or MWAA | Bedrock | Bedrock Knowledge Bases, Textract | Glue Data Catalog, Lake Formation |
 
-### With paid Databricks (Premium/Enterprise)
+## Attribution
 
-- **Lakeflow Declarative Pipelines (formerly Delta Live Tables)** would replace the manual cell-by-cell Bronze→Silver→Gold execution in Gringotts and Spinal Tap with declarative pipeline definitions: automatic dependency resolution, built-in data-quality expectations, and pipeline-level lineage instead of hand-rolled status/error columns per row.
-- **Databricks Workflows** would replace "run the notebook top to bottom" with proper multi-task job orchestration: task-level retries, alerting on failure, and scheduled runs instead of one-shot manual execution.
-- **Databricks Foundation Model APIs / Model Serving** would replace the raw `requests.post()` calls to the external Gemini endpoint in all four AI notebooks. Inference would happen through a governed, rate-limited serving endpoint inside the Unity Catalog boundary: most of the custom exponential-backoff/retry code becomes unnecessary because the platform handles it.
-- **Production-tier Vector Search** would give Spinal Tap real-time index sync (as new PDFs land) instead of a manually triggered batch sync, plus higher-throughput query endpoints.
-- **Unity Catalog at full scale**: row/column-level security, attribute-based access control, and full audit logging/lineage graphs across all five notebooks' tables, not just schema isolation.
-- **MLflow tracking** would version the LLM prompts and capture Dumbledore's evaluation scores as tracked experiments, so response-quality drift over time (across prompt or model changes) is measurable rather than anecdotal.
-- **Databricks Asset Bundles** would let the whole portfolio deploy as versioned, CI/CD-managed bundles instead of manually copied notebooks, and autoscaling job clusters would replace the small `LIMIT 20`-style demo sampling with full production volume.
+Released under the [MIT License](license), Copyright (c) 2026 Jong Lee.
 
-### Snowflake (Cortex)
-
-- `SNOWFLAKE.CORTEX.COMPLETE()` would collapse the custom REST-call-plus-retry Python pattern (used in all four AI notebooks) into a single SQL function call: Snowflake manages retries and rate limits internally, so the enrichment, scoring, and synthesis steps become SQL statements rather than Python UDFs hitting an external endpoint.
-- **Cortex Search** is the direct analog to Databricks AI Search for Spinal Tap: a managed hybrid (vector + keyword) search service built directly on Snowflake tables, with no separate embedding pipeline to stand up.
-- Built-in Cortex functions (`SENTIMENT`, `SUMMARIZE`) could replace some of Gringotts' Silver-layer enrichment prompts outright.
-- **Snowpark Python** replaces PySpark for the dataframe transformations (dimensional pivoting in Wayne-Stark, scoring logic in K.A.R.E.N.).
-- **Streams + Tasks** replace Databricks Workflows for medallion pipeline orchestration; native RBAC + object tagging replace Unity Catalog for governance; the Snowflake Marketplace is the equivalent zero-ETL share source.
-
-### BigQuery
-
-- `ML.GENERATE_TEXT()` remote model functions (calling Vertex AI / Gemini directly) would replace the custom Python REST calls with native SQL, the same collapsing effect as Snowflake Cortex.
-- BigQuery's `VECTOR_SEARCH()` function or Vertex AI Vector Search would serve as the RAG index for Spinal Tap.
-- **Dataform** (BigQuery's native SQL transformation tool, dbt-like) is the closer analog to the layered Bronze/Silver/Gold SQL used in Gringotts and Wayne-Stark, versus writing everything as PySpark.
-- **Document AI** would replace PyMuPDF for the PDF extraction step in Spinal Tap, particularly useful if the source library included scanned or non-text-layer PDFs.
-- **Cloud Composer** (managed Airflow) handles orchestration; **Dataplex** provides the catalog/governance layer in place of Unity Catalog.
-
-### Microsoft Fabric
-
-- Fabric's **Lakehouse (OneLake)** stores everything as Delta tables, so the medallion architecture in Gringotts and Spinal Tap is directly portable in format, if not in tooling.
-- **Fabric notebooks** provide the same Spark runtime as Databricks for the PySpark transformation logic.
-- **Dataflow Gen2 / Data Factory pipelines** replace manual notebook execution for orchestration.
-- LLM calls would go through **Azure OpenAI Service**: Fabric doesn't have a single built-in SQL-callable completion function the way Cortex/BigQuery ML do, so the retry/backoff pattern from the original notebooks would largely carry over.
-- **Azure AI Search** is the vector search layer for Spinal Tap; **Microsoft Purview**, which Fabric integrates with natively, provides governance and lineage.
-
-### AWS
-
-- **S3** is the Bronze landing zone; **Glue** (managed Spark) or **EMR** handles the Silver/Gold transformations in place of Databricks' managed Spark runtime.
-- **Amazon Bedrock** replaces the direct Gemini REST calls: Claude, Llama, or Titan models hosted on Bedrock, called through the boto3 SDK, which has retry logic built in, reducing the amount of hand-rolled backoff code needed.
-- **Bedrock Knowledge Bases** (backed by OpenSearch Service with its vector engine) is the managed RAG layer for Spinal Tap, replacing the separate chunking-then-indexing steps with a more managed ingestion flow.
-- **Textract** would replace PyMuPDF for PDF extraction, especially useful for any scanned pages in the source library.
-- **Glue Data Catalog + Lake Formation** provide the governance/fine-grained-access equivalent to Unity Catalog; **Step Functions** or **Managed Workflows for Apache Airflow (MWAA)** handle orchestration; **QuickSight** would sit on top of Gringotts' Gold views for the dashboard layer.
+- Data comes from Databricks Marketplace shares: the CFPB Consumer Complaint Database, NYC public school crime data and US big-city demographic indicators.
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- The Spinal Tap source PDFs are not included.
+- Pop-culture names are used as themes and belong to their respective owners.
