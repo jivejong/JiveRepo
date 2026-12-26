@@ -10,8 +10,8 @@ from catalog import load_fallback_batch
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 DEFAULT_MAX_BATCHES_PER_SESSION = 10
-INPUT_COST_PER_MILLION_USD = 0.075
-OUTPUT_COST_PER_MILLION_USD = 0.30
+INPUT_COST_PER_MILLION_USD = 0.25
+OUTPUT_COST_PER_MILLION_USD = 1.50
 ALLOWED_DEFECT_CATEGORIES = frozenset({"runtime", "security", "syntax", "logic"})
 MAX_ATTEMPTS = 2
 

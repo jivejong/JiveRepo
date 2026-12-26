@@ -495,7 +495,7 @@ Why: Third-party listings give $0.25 and $1.50 per 1M tokens against the coded $
 Basis: SPECULATIVE
 Evidence: `llm_client.py:12-13`; web search on 2026-12-07, not confirmed against Google's own page.
 Traces: R-012, D-006
-Status: open
+Status: accepted
 
 ## L-042 Proposal: reject a negative batch cap
 
@@ -615,4 +615,16 @@ Why: The user instructed "Close out" after a successful browser run on 2026-12-0
 Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`; `python -m pytest tests -q` 46 passed at 208efa0.
 Traces: L-050
+Status: active
+
+## L-052 Update the token price constants
+
+Date: 2026-12-25
+Stage: build
+Type: CHANGE
+What: Set the input and output rates in `llm_client.py` to $0.25 and $1.50 per 1M tokens (accepts L-041).
+Why: The coded $0.075 and $0.30 understated the displayed cost.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-25; the same rates as `WWE_Hallmark/app.py` for the same model. Not checked against Google's price page.
+Traces: R-012, D-006, L-041
 Status: active
