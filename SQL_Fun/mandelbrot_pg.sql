@@ -5,10 +5,6 @@
     complex quadratic Z_(n+1) = Z_n^2 + C for every pixel in parallel, stopping
     each point once it escapes (|Z| > 2) or hits the iteration cap. Escape speed
     is mapped to a character ramp to approximate shading. Run as a plain SELECT.
-
-    Note: this file is named "mandelbrot._pgsql" (non-standard extension);
-    the SQL below is plain PostgreSQL and can be run in psql or pgAdmin
-    regardless of the filename.
 */
 WITH RECURSIVE
 grid AS (

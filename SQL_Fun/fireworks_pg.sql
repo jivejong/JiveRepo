@@ -1,10 +1,10 @@
 /*
     ASCII Fireworks (PostgreSQL)
 
-    Renders three overlapping firework bursts as ASCII art on a 101x51 grid.
-    Each burst is a ring (via distance from its center) that is only drawn
+    Renders three firework bursts as ASCII art on a 101x51 grid.
+    Each burst is a disc (via distance from its center) that is only drawn
     where a periodic sin/cos function of the angle (via ATAN2) crosses a
-    threshold, which breaks the ring into radiating petal/spark shapes instead
+    threshold, which breaks the disc into radiating petal/spark shapes instead
     of a solid circle. Cells outside any burst get a deterministic pseudo-random
     "sparkle" dot so the background isn't empty. Run as a plain SELECT.
 */
@@ -16,26 +16,26 @@ fireworks AS (
         x.n AS x,
         y.n AS y,
         -- Which (if any) firework burst this cell belongs to.
-        -- Each burst: (1) must be within `radius` of its center, forming a ring,
+        -- Each burst: (1) must be within `radius` of its center, forming a disc,
         -- and (2) ATAN2(dy, dx) gives the angle from the center, which is fed
         -- into sin/cos at some frequency; only angles where |sin|/|cos| < 0.3
-        -- are drawn, carving the ring into evenly spaced radiating spikes.
+        -- are drawn, carving the disc into evenly spaced radiating spikes.
         CASE
-            -- Burst 1 at (30, 20): 5 spikes (sin, frequency 5)
+            -- Burst 1 at (30, 20): 10 spikes (sin, frequency 5)
             WHEN SQRT(POWER(x.n - 30, 2) + POWER(y.n - 20, 2)) < 15
                  AND ABS(SIN(
                     CASE
                         WHEN x.n = 30 AND y.n = 20 THEN 0  -- avoid ATAN2(0,0) undefined angle at dead center
                         ELSE ATAN2(y.n - 20, x.n - 30)
                     END * 5)) < 0.3 THEN 1
-            -- Burst 2 at (60, 15): 4 spikes (cos, frequency 4)
+            -- Burst 2 at (60, 15): 8 spikes (cos, frequency 4)
             WHEN SQRT(POWER(x.n - 60, 2) + POWER(y.n - 15, 2)) < 12
                  AND ABS(COS(
                     CASE
                         WHEN x.n = 60 AND y.n = 15 THEN 0
                         ELSE ATAN2(y.n - 15, x.n - 60)
                     END * 4)) < 0.3 THEN 2
-            -- Burst 3 at (45, 35): 6 spikes (sin, frequency 6), phase-shifted by 1.2 rad
+            -- Burst 3 at (45, 35): 12 spikes (sin, frequency 6), phase-shifted by 1.2 rad
             WHEN SQRT(POWER(x.n - 45, 2) + POWER(y.n - 35, 2)) < 10
                  AND ABS(SIN(
                     CASE
@@ -45,7 +45,8 @@ fireworks AS (
             ELSE 0
         END AS burst_type,
         -- Deterministic "random" sparkle: no actual randomness, just a chaotic-looking
-        -- sine function of the coordinates, bucketed into 4 density levels (0-3)
+        -- sine function of the coordinates, rounded to a level from 0 to 4
+        -- (levels 1-3 draw a dot; 0 and 4 stay blank)
         CAST(ABS(SIN(x.n * 1.7 + y.n * 2.3)) * 4 AS INT) AS sparkle
     FROM numbers x
     CROSS JOIN numbers y

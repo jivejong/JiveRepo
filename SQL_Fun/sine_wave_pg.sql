@@ -25,7 +25,7 @@ SELECT
             -- Within 1 row of the wave curve: solid block on the curve itself,
             -- lighter shade immediately above/below it
             WHEN y BETWEEN wave_y - 1 AND wave_y + 1 THEN
-                CASE (y - wave_y + 1)::int
+                CASE (y - wave_y)::int
                     WHEN 0 THEN '█'
                     ELSE '▒'
                 END
