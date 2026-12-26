@@ -69,7 +69,7 @@ from pathlib import Path
 from envfile import parse_env_file
 from files_api import CONFLICT, DEFAULT_SCOPE, FilesApiUploader, TokenProvider, normalise_scope
 from monitor import build_monitor
-from ulid_codec import CROCKFORD as _CROCKFORD, encode_ulid
+from ulid_codec import encode_ulid
 from upload import ALREADY_LANDED, UPLOADED, upload_file
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
