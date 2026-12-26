@@ -16,12 +16,12 @@ Lines: source 21775, tests 30137, ratio 138.4%
 
 ### Classification counts
 
-| Classification | Source files / units                                                                                                                                           | Test files / units                                                                 | Estimated removable lines                                                               |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| REQUIRED       | 135 source files (core pipeline, dbt silver/gold, agent, intake, serving, dashboard, demo, enrichment, desktop/Pi infra)                                       | 129 test files (acceptance + coupled/orphan subsets)                               | 0 (11 clarity refactors `TC-001`–`TC-011`)                                              |
-| EVIDENCED      | 14 source files (`1,844` lines: 3 README-linked checkpoint SQL + 11 user-kept tools/SQL from `U-001`–`U-005`) + `scripts/tests/test_http_path.py` (`81` lines) | 6 test files (`1,277` lines covering user-kept tools)                              | 0 (see Section 3)                                                                       |
-| SUSPECT        | 25 code findings (`T-001`–`T-025`, incl. all 12 `SPEC.md` `to_delete` items + 8 new findings + 5 user-resolved deletions from `U-001`, `U-002`, `U-004`)       | 18 test findings (`TT-001`–`TT-018`: 14 `ORPHAN`, 3 `COUPLED`, 1 `UNCLEAR`/budget) | `2,754` source lines + `1,625` direct test lines (`TT-001`–`TT-013`, `TT-015`–`TT-018`) |
-| UNKNOWN        | 0 (all 5 groups `U-001`–`U-005` resolved by user on 2026-12-26)                                                                                                | 0                                                                                  | 0                                                                                       |
+| Classification | Source files / units | Test files / units | Estimated removable lines |
+| --- | --- | --- | --- |
+| REQUIRED | 135 source files (core pipeline, dbt silver/gold, agent, intake, serving, dashboard, demo, enrichment, desktop/Pi infra) | 129 test files (acceptance + coupled/orphan subsets) | 0 (11 clarity refactors `TC-001`–`TC-011`) |
+| EVIDENCED | 14 source files (`1,844` lines: 3 README-linked checkpoint SQL + 11 user-kept tools/SQL from `U-001`–`U-005`) + `scripts/tests/test_http_path.py` (`81` lines) | 6 test files (`1,277` lines covering user-kept tools) | 0 (see Section 3) |
+| SUSPECT | 25 code findings (`T-001`–`T-025`, incl. all 12 `SPEC.md` `to_delete` items + 8 new findings + 5 user-resolved deletions from `U-001`, `U-002`, `U-004`) | 18 test findings (`TT-001`–`TT-018`: 14 `ORPHAN`, 3 `COUPLED`, 1 `UNCLEAR`/budget) | `2,754` source lines + `1,625` direct test lines (`TT-001`–`TT-013`, `TT-015`–`TT-018`) |
+| UNKNOWN | 0 (all 5 groups `U-001`–`U-005` resolved by user on 2026-12-26) | 0 | 0 |
 
 **Test budget (B12):** `30,137` test lines / `21,775` source lines = `138.4%` (exceeds the `35%` B12 cap by `22,516` lines; `0/140` test files name an `R-xxx` ID because tests predate `SPEC.md` v1.0). Per B12 and `test_budget`, `ACCEPTANCE` tests are not flagged on the ratio alone.
 
@@ -309,7 +309,7 @@ If wrongly removed: none.
 Orphan tests: none
 Lines: 1
 
-_(Findings `T-021`–`T-025` below were resolved from Section 8 `UNKNOWN` items `U-001`, `U-002`, and `U-004` by user decision on 2026-12-26; appended to preserve existing IDs and ordered by `lines removed / risk` within this group.)_
+*(Findings `T-021`–`T-025` below were resolved from Section 8 `UNKNOWN` items `U-001`, `U-002`, and `U-004` by user decision on 2026-12-26; appended to preserve existing IDs and ordered by `lines removed / risk` within this group.)*
 
 ### T-021 Delete unreferenced Phase 5 intake E2E harness (`intake/e2e_report.py`)
 
@@ -532,7 +532,7 @@ Tied to: none
 Action: rewrite to test behavior
 Lines: 0
 
-_(Note on `TT-014`: `0` of `140` test files name an `R-xxx` ID because the suite predates `SPEC.md` v1.0. Total test-to-source ratio is `138.4%` (`30,137 / 21,775`), far above the `35%` B12 cap. Following the user's 2026-12-26 resolution of `U-001`–`U-005`, `1,101` orphan test lines moved to `TT-015`–`TT-018` and `1,277` lines cover user-kept `EVIDENCED` tools; remaining `ACCEPTANCE` tests are kept per `test_budget` and are not flagged for deletion on the ratio alone. Test depth matches T2: Should items and failure modes are permitted at T2.)_
+*(Note on `TT-014`: `0` of `140` test files name an `R-xxx` ID because the suite predates `SPEC.md` v1.0. Total test-to-source ratio is `138.4%` (`30,137 / 21,775`), far above the `35%` B12 cap. Following the user's 2026-12-26 resolution of `U-001`–`U-005`, `1,101` orphan test lines moved to `TT-015`–`TT-018` and `1,277` lines cover user-kept `EVIDENCED` tools; remaining `ACCEPTANCE` tests are kept per `test_budget` and are not flagged for deletion on the ratio alone. Test depth matches T2: Should items and failure modes are permitted at T2.)*
 
 ### TT-015 Orphan `e2e_report.py` test suite
 
@@ -693,7 +693,6 @@ Lines: 120
 ## 8. UNKNOWN items
 
 None remaining. All five groups (`U-001`–`U-005`) were resolved by user instruction on 2026-12-26:
-
 - `U-001` (split): kept `edge/mqtt_check.py`, `ingest/workspace_check.py` (Section 3); moved `ingest/e2e_local.py` -> `T-022`, `ingest/verify_landing.py` -> `T-023` (`TT-016`).
 - `U-002` (split): kept `intake/acl_check.py`, `intake/run_fixtures.py` (Section 3); moved `intake/e2e_report.py` -> `T-021` (`TT-015`), `intake/manual_check.py` + `intake/stub_model.py` -> `T-024` (`TT-017`).
 - `U-003` (keep): kept `edge/analyze_thresholds.py`, `edge/forcesim/thresholds.py` (Section 3).
@@ -703,12 +702,11 @@ None remaining. All five groups (`U-001`–`U-005`) were resolved by user instru
 ## 9. Gate report
 
 <gate_report stage="trim_review" date="2026-12-26">
-<check n="1" result="pass">Every T-001..T-025, TT-001..TT-018, and TC-001..TC-011 entry includes all required fields and names a baseline, tier, or readability rule.</check>
-<check n="2" result="pass">Every SUSPECT finding cites the exact grep/AST scan output and SPEC to_delete, non_goals, or dated user resolution.</check>
-<check n="3" result="pass">No unit was classified REQUIRED solely because it exists or has tests; U-001..U-005 were resolved explicitly by the user.</check>
-<check n="4" result="pass">Every ORPHAN test finding (TT-001..TT-009, TT-013, TT-015..TT-018) is listed under the Orphan tests field of its tied T-xxx code finding.</check>
-<check n="5" result="pass">Test ratio computed (30,137 / 21,775 = 138.4% vs 35% B12 cap), checked against T2 depth, and no ACCEPTANCE test is flagged for deletion on ratio alone.</check>
-<check n="6" result="pass">git status confirms only Force_Balance_Pipeline/docs/trim/TRIM-REPORT.md was added/updated; no source, test, or build files were modified.</check>
-
+  <check n="1" result="pass">Every T-001..T-025, TT-001..TT-018, and TC-001..TC-011 entry includes all required fields and names a baseline, tier, or readability rule.</check>
+  <check n="2" result="pass">Every SUSPECT finding cites the exact grep/AST scan output and SPEC to_delete, non_goals, or dated user resolution.</check>
+  <check n="3" result="pass">No unit was classified REQUIRED solely because it exists or has tests; U-001..U-005 were resolved explicitly by the user.</check>
+  <check n="4" result="pass">Every ORPHAN test finding (TT-001..TT-009, TT-013, TT-015..TT-018) is listed under the Orphan tests field of its tied T-xxx code finding.</check>
+  <check n="5" result="pass">Test ratio computed (30,137 / 21,775 = 138.4% vs 35% B12 cap), checked against T2 depth, and no ACCEPTANCE test is flagged for deletion on ratio alone.</check>
+  <check n="6" result="pass">git status confirms only Force_Balance_Pipeline/docs/trim/TRIM-REPORT.md was added/updated; no source, test, or build files were modified.</check>
   <summary>Full read-only trim review against SPEC v1.0 (T2) with all UNKNOWN items resolved by user decision on 2026-12-26. Found 25 SUSPECT code items (2,754 removable source lines: all 12 SPEC to_delete entries, 8 newly identified dead/wrapper/unused-import items, and 5 deleted historical harnesses), 18 test findings (1,625 direct orphan/coupled lines plus a 138.4% test-to-source ratio and missing R-ID naming across 140 pre-SPEC test files), 11 clarity findings (CL3/CL5), 6 promotion candidate groups, and 11 unbuilt SPEC to_build items under Doc drift. Zero UNKNOWN items remain; structured log entries L-001..L-003 all pass TR4.</summary>
 </gate_report>
