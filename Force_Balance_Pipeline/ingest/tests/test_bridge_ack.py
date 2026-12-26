@@ -122,6 +122,29 @@ class AckAfterSafeTests(unittest.TestCase):
         rig.bridge.upload(batch_a)
         self.assertEqual(rig.acked(), list(range(1, 121)))
 
+    def test_r020_lasting_upload_failure_dead_letters_and_acknowledges(self):
+        cases = (
+            ("retries_exhausted", [503, 503], "gave up after 2 attempts"),
+            ("non_retryable_403", [403], "HTTP 403"),
+        )
+        for label, responses, expected_reason in cases:
+            with self.subTest(case=label):
+                rig = Rig(self, uploader=S.ScriptedUploader(responses), max_attempts=2, backoff=(0, 0))
+                dead_at_ready = []
+                rig.bridge.acks.on_ready = lambda: dead_at_ready.append(len(rig.dead_records()))
+                msgs = S.scan_messages(0)
+                (batch,) = rig.feed(msgs)
+                self.assertFalse(rig.bridge.upload(batch))
+                self.assertTrue(dead_at_ready)
+                self.assertEqual(dead_at_ready[0], 60)
+                records = rig.dead_records()
+                self.assertEqual(len(records), 60)
+                for record in records:
+                    self.assertEqual(set(record), {"reason", "received_utc", "raw"})
+                    self.assertIn(expected_reason, record["reason"])
+                self.assertEqual([r["raw"] for r in records], [m.decode("utf-8") for m in msgs])
+                self.assertEqual(rig.acked(), list(range(1, 61)))
+
 
 class ConnectionTests(unittest.TestCase):
     def test_acknowledgements_for_an_earlier_connection_are_never_sent(self):

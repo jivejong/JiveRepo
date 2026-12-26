@@ -3766,3 +3766,16 @@ Basis: ACTUAL
 Evidence: Reproduced before the fix in `serving/tests` (`232/234`, 2 errors), standalone `test_deploy_api.py` (`23/25`, 2 errors), and with the new regression test (`20/26`, 6 errors); after the fix, full `serving/tests` passed (`235/235` in 142.129s).
 Traces: R-059, R-060, DC-06, L-035
 Status: active
+
+
+## L-050 Pin all 76 invariants offline (S-004)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Pinned all 67 invariant R-IDs and 9 DC-IDs offline by adding behavioral pinning tests for `R-020` (`ingest/tests/test_bridge_ack.py`), `R-038` (`edge/tests/test_dbt_lineage.py`), `R-065` (`scripts/tests/test_enrich_cli.py`), and `R-026`, `R-027`, and `R-069` (`scripts/tests/test_ops_invariants.py`). Verified all six CI jobs offline after fixing the pre-existing `WinError 10053` early-POST reset defect in `L-049`.
+Why: Establishes a runnable green offline baseline before the deletion and build slices (`S-005`–`S-014`).
+Basis: ACTUAL
+Evidence: All six CI jobs green (2,396 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 31, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
+Traces: S-004, INV:R-001 to INV:R-045, INV:R-047 to INV:R-067, INV:R-069, INV:DC-01 to INV:DC-09, R-020, R-026, R-027, R-038, R-065, R-069
+Status: active
