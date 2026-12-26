@@ -104,7 +104,7 @@ Two kinds of writing prompts.
 **Corrective** prompts fix what came out wrong:
 
 - **Anti-LinkedIn Bot**: strips executive-summary cadence; makes claims survive a complication before concluding
-- **Voice Finder Bot**: explores and refines voice instead of flattening it toward the generic professional default
+- **VoiceBot**: explores and refines voice instead of flattening it toward the generic professional default
 
 **Collaborative** prompts write alongside you:
 
