@@ -226,6 +226,34 @@ def build_allow_list(dist):
     return allowed
 
 
+_DEPLOY_REFUSAL_STATUS = {
+    "invalid_request": 400,
+    "unknown_incident": 404,
+    "not_open": 409,
+    "already_decided": 409,
+    "quota_hour": 503,
+    "agent_cycle_in_progress": 503,
+    "job1_running": 503,
+    "jobs_api_error": 503,
+}
+
+
+def deploy_http_status(result):
+    if result.get("ok"):
+        return 200
+    phase = result.get("phase")
+    if phase == "pre_write":
+        return 500
+    if phase == "post_write":
+        return 502
+    if phase == "constraint":
+        return 422
+    reasons = result.get("reasons") or []
+    if len(reasons) == 1 and reasons[0] in _DEPLOY_REFUSAL_STATUS:
+        return _DEPLOY_REFUSAL_STATUS[reasons[0]]
+    return 422
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     server_version = "ForceDashboard/0.1"
     sys_version = ""
@@ -362,7 +390,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if not self._service.busy.acquire(blocking=False):
             return self._error(409, "deploy_in_progress")
         try:
-            self._json(200, clean(self._service.run(request)))
+            result = self._service.run(request)
+            self._json(deploy_http_status(result), clean(result))
         except Exception as e:
             LOGGER.error("POST /api/deploy: %s", scrub(f"{type(e).__name__}: {e}"))
             self._error(500, "internal")

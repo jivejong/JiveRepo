@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { KNOWN_CODES, buildRequest, nextAgentDecision, reasonLabel, validate } from "../src/lib/deploy.js";
+import { KNOWN_CODES, buildRequest, classifyDeployResult, nextAgentDecision, reasonLabel, validate } from "../src/lib/deploy.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const good = { disturbanceId: "FIXD4", jedi: ["windu"], starship: "arc_170", rationale: "Because." };
@@ -55,7 +55,7 @@ describe("reasonLabel", () => {
   ];
   it("finds the codes in the sources", () => {
     assert.equal(fromReasons.length, 17);
-    for (const c of ["quota_hour", "not_open", "unknown_incident", "agent_cycle_in_progress", "already_decided", "internal_error", "invalid_request",
+    for (const c of ["quota_hour", "not_open", "unknown_incident", "agent_cycle_in_progress", "already_decided", "internal_error", "write_outcome_unknown", "invalid_request",
       "mark_failed", "refresh_failed", "merge_result_unknown"]) assert.ok(fromDeploy.includes(c), c);
   });
   it("has a label, not the code, for every constraint and service code", () => {
@@ -103,5 +103,59 @@ describe("nextAgentDecision", () => {
   it("is null when the incident has not been seen or the input is bad", () => {
     assert.equal(nextAgentDecision(null, 0), null);
     assert.equal(nextAgentDecision("nonsense", 0), null);
+  });
+});
+
+describe("classifyDeployResult (R-081, R-082)", () => {
+  it("test_r081_post_write_exception_reports_unknown_outcome_as_service_error", () => {
+    const view = classifyDeployResult({
+      status: 502,
+      body: { ok: false, phase: "post_write", reasons: ["write_outcome_unknown"], detail: "RuntimeError" },
+    });
+    assert.equal(view.kind, "service_error");
+    assert.equal(view.heading, "Service error:");
+    assert.match(view.messages[0], /outcome is unknown/i);
+    assert.doesNotMatch(view.messages[0], /before writing|nothing was written/i);
+  });
+  it("test_r081_pre_write_exception_reports_nothing_written_as_service_error", () => {
+    const view = classifyDeployResult({
+      status: 500,
+      body: { ok: false, phase: "pre_write", reasons: ["internal_error"], detail: "RuntimeError" },
+    });
+    assert.equal(view.kind, "service_error");
+    assert.equal(view.heading, "Service error:");
+    assert.match(view.messages[0], /before writing anything/i);
+  });
+  it("test_r082_merge_result_unknown_is_labeled_as_service_error_not_constraint", () => {
+    const structured = classifyDeployResult({ status: 502, body: { ok: false, phase: "post_write", reasons: ["merge_result_unknown"] } });
+    const legacy = classifyDeployResult({ status: 200, body: { ok: false, reasons: ["merge_result_unknown"] } });
+    for (const view of [structured, legacy]) {
+      assert.equal(view.kind, "service_error");
+      assert.equal(view.heading, "Service error:");
+      assert.match(view.messages[0], /outcome is unknown/i);
+      assert.doesNotMatch(view.messages[0], /before writing|nothing was written/i);
+    }
+  });
+  it("test_d002_constraint_refusal_and_ok_classifications", () => {
+    const constraint = classifyDeployResult({ status: 422, body: { ok: false, phase: "constraint", reasons: ["jedi_unavailable"] } });
+    assert.equal(constraint.kind, "constraint");
+    assert.equal(constraint.heading, "Rejected by the constraint layer:");
+    const refused = classifyDeployResult({ status: 409, body: { ok: false, phase: "refused", reasons: ["already_decided"] } });
+    assert.equal(refused.kind, "refused");
+    assert.equal(refused.heading, "Refused:");
+    const disabled = classifyDeployResult({ status: 503, body: { error: "deploy_disabled", why: "fixture_database" } });
+    assert.equal(disabled.kind, "refused");
+    assert.equal(disabled.heading, "Refused:");
+    for (const item of [
+      { status: 503, body: { ok: false, phase: "refused", reasons: ["jobs_api_error"] } },
+      { status: 500, body: { error: "internal" } },
+      { status: 0, body: { error: "network" } },
+    ]) {
+      assert.equal(classifyDeployResult(item).kind, "service_error");
+    }
+    const ok = classifyDeployResult({ status: 200, body: { ok: true, deployment_id: "DEP1", warnings: ["mark_failed"] } });
+    assert.equal(ok.kind, "ok");
+    assert.equal(ok.heading, "Deployed (DEP1)");
+    assert.deepEqual(ok.warnings, ["mark_failed"]);
   });
 });

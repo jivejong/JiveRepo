@@ -429,5 +429,59 @@ class LogLine(DeployTest):
         self.assertNotIn("xxxx", self.logs[0])
 
 
+class ErrorPhases(DeployTest):
+    def test_r081_pre_write_exceptions_report_pre_write_phase(self):
+        for stage in ("context", "jedi", "ships"):
+            with self.subTest(pre_write=stage):
+                self.client = FakeAgentClient(fail_on=stage)
+                result = self.go()
+                self.refused(result, "internal_error")
+                self.assertEqual((result["phase"], result["detail"]), ("pre_write", "RuntimeError"))
+                self.assertNotIn("merge", self.client.kinds)
+                self.assert_lock_free()
+
+        calls = []
+
+        def flaky_jobs():
+            calls.append(1)
+            if len(calls) == 2:
+                raise RuntimeError("jobs boom")
+            return False, "idle"
+
+        self.client = FakeAgentClient()
+        res_jobs = self.go(jobs=flaky_jobs)
+        self.refused(res_jobs, "internal_error")
+        self.assertEqual((res_jobs["phase"], res_jobs["detail"]), ("pre_write", "RuntimeError"))
+        self.assertNotIn("merge", self.client.kinds)
+
+    def test_r081_r082_post_write_constraint_and_refused_phases(self):
+        self.logs.clear()
+        self.client = FakeAgentClient(fail_on="merge")
+        self.serving = FakeServingClient([deployment_row("NEWDEP")])
+        res_post = self.go()
+        self.refused(res_post, "write_outcome_unknown")
+        self.assertEqual((res_post["phase"], res_post["detail"]), ("post_write", "RuntimeError"))
+        self.assertNotIn("mark", self.client.kinds)
+        self.assertEqual(self.serving.statements, 0)
+        self.assertIn("reasons=write_outcome_unknown", self.logs[0])
+        self.assertNotIn("example.invalid", self.logs[0])
+
+        self.client = FakeAgentClient()
+        plain = self.client._do
+        self.client.read = self.client.write = lambda sql, params: [{}] if sql.startswith("MERGE") else plain(sql, params)
+        res_unk = self.go()
+        self.refused(res_unk, "merge_result_unknown")
+        self.assertEqual(res_unk["phase"], "post_write")
+
+        self.client = FakeAgentClient()
+        res_con = self.go(dict(REQUEST, starship_id="solo"))
+        self.refused(res_con, "insufficient_capacity")
+        self.assertEqual(res_con["phase"], "constraint")
+
+        res_ref = self.go(now=NOW.replace(hour=3))
+        self.refused(res_ref, "quota_hour")
+        self.assertEqual(res_ref["phase"], "refused")
+
+
 if __name__ == "__main__":
     unittest.main()

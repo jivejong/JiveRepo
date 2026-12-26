@@ -7,7 +7,8 @@ which refuses without writing anything: validate the request; refuse in the 03:x
 is open; take logs\\agent.lock (once a second for up to 10 s); ask the Jobs API whether Job 1 is active; read the context and the
 availability; forced stand-down; check_deploy; re-check Job 1; MERGE; mark; refresh serving.deployment and set the incident's
 agent_processed in the local Postgres. One line goes to logs\\deploy.log: never the rationale text, a URL or a host.
-Result: {"ok", "reasons", "deployment_id", "statements"} (plus "warnings" when the warehouse write succeeded but a later step failed).
+Result: {"ok", "reasons", "deployment_id", "statements"} (plus "phase": "constraint" | "refused" | "pre_write" | "post_write" on non-ok
+results, and "warnings" when the warehouse write succeeded but a later step failed).
 """
 import re
 import time
@@ -124,16 +125,16 @@ def _evaluate_deploy_constraints(clean, client):
     jedi_rows = client.read(*queries.available_jedi(TARGET))
     ship_rows = client.read(*queries.available_starships(TARGET))
     if not context_rows:
-        return None, None, None, None, ["unknown_incident"]
+        return None, None, None, None, ["unknown_incident"], "refused"
     context = build_context(context_rows[0], jedi_rows, ship_rows)
     incident, jedi_by_id, ships_by_id, state = constraint_inputs(context)
     forced = forced_stand_down(incident)
     if forced is not None:
-        return None, None, None, None, [forced]
+        return None, None, None, None, [forced], "constraint"
     reasons = check_deploy(incident, clean["jedi_ids"], clean["starship_id"], jedi_by_id, ships_by_id, state)
     if reasons:
-        return None, None, None, None, list(reasons)
-    return context, incident, jedi_by_id, ships_by_id, None
+        return None, None, None, None, list(reasons), "constraint"
+    return context, incident, jedi_by_id, ships_by_id, None, None
 
 
 def _mark_and_refresh_local(clean, client, serving_client, pg_conn):
@@ -164,30 +165,35 @@ def deploy(request, *, env, now, client, jobs, pg_conn, lock_path=AGENT_LOCK, sl
     clean, bad = validate(request)
     chars = len(request.get("rationale", "")) if isinstance(request, dict) and isinstance(request.get("rationale"), str) else 0
     lock = None
+    write_sent = False
     try:
         lock, refusal = _check_deploy_preconditions(clean, bad, now, pg_conn, lock_path, sleep, jobs)
         if refusal is not None:
-            result["reasons"] = [refusal]
+            result["reasons"], result["phase"] = [refusal], "refused"
             return result
-        context, incident, jedi_by_id, ships_by_id, reasons = _evaluate_deploy_constraints(clean, client)
+        context, incident, jedi_by_id, ships_by_id, reasons, phase = _evaluate_deploy_constraints(clean, client)
         if reasons is not None:
-            result["reasons"] = reasons
+            result["reasons"], result["phase"] = reasons, phase
             return result
         active, reason = jobs()                                   # the agent's re-check before its write
         if active:
-            result["reasons"] = [reason]
+            result["reasons"], result["phase"] = [reason], "refused"
             return result
         eta = party_eta_hours([jedi_by_id[j].homeworld_region for j in clean["jedi_ids"]], incident.region,
                               ships_by_id[clean["starship_id"]].hyperdrive_rating)
         decision = Decision("deploy", jedi_ids=clean["jedi_ids"], starship_id=clean["starship_id"], eta_hours=eta,
                             rationale=clean["rationale"], guardrail_overrides=[], model=None, decision_latency_ms=None)
         row = build_row(context, decision, now, ulid_fn(), decided_by="user")
-        inserted = merge_inserted(client.write(*queries.write_decision(TARGET, row)))
+        sql, params = queries.write_decision(TARGET, row)
+        write_sent = True
+        inserted = merge_inserted(client.write(sql, params))
         if inserted is None:
             result["reasons"] = ["merge_result_unknown"]
+            result["phase"] = "post_write"
             return result
         if inserted == 0:
             result["reasons"] = ["already_decided"]
+            result["phase"] = "refused"
             return result
         result["ok"], result["deployment_id"] = True, row["deployment_id"]
         warnings = _mark_and_refresh_local(clean, client, serving_client, pg_conn)
@@ -195,7 +201,10 @@ def deploy(request, *, env, now, client, jobs, pg_conn, lock_path=AGENT_LOCK, sl
             result["warnings"] = warnings
         return result
     except Exception as e:
-        result.update(ok=False, reasons=["internal_error"], deployment_id=None)
+        if write_sent:
+            result.update(ok=False, reasons=["write_outcome_unknown"], deployment_id=None, phase="post_write")
+        else:
+            result.update(ok=False, reasons=["internal_error"], deployment_id=None, phase="pre_write")
         result["detail"] = type(e).__name__                        # the class only: never a message, which might carry a host
         return result
     finally:

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { postJson } from "./api.js";
-import { MAX_PARTY, MAX_RATIONALE, buildRequest, clockUtc, nextAgentDecision, reasonLabel, validate } from "./lib/deploy.js";
+import { MAX_PARTY, MAX_RATIONALE, buildRequest, classifyDeployResult, clockUtc, nextAgentDecision, validate } from "./lib/deploy.js";
 import { formatUtc } from "./lib/format.js";
 import { refreshAll, usePoll } from "./usePoll.js";
 
@@ -146,38 +146,27 @@ export default function DeployForm({ disturbanceId, onClose }) {
 
 function DeployResult({ result }) {
   if (!result) return null;
-  const { status, body } = result;
-  if (status === 200 && body && body.ok) {
+  const view = classifyDeployResult(result);
+  if (view.kind === "ok") {
     return (
       <div className="deploy-result ok" role="status">
-        <p>Deployed ({body.deployment_id})</p>
-        {(body.warnings || []).map((w) => (
-          <p key={w} className="note">
-            {reasonLabel(w)}
+        <p>{view.heading}</p>
+        {view.messages.map((msg, i) => (
+          <p key={view.warnings[i]} className="note">
+            {msg}
           </p>
         ))}
       </div>
     );
   }
-  const service = status === 200 && body && Array.isArray(body.reasons);
-  const codes = service ? body.reasons : [body && body.why ? body.why : body && body.error ? body.error : `http_${status}`];
   return (
     <div className="deploy-result refused" role="alert">
-      <p>{service && !codes.every(isServiceCode) ? "Rejected by the constraint layer:" : "Refused:"}</p>
+      <p>{view.heading}</p>
       <ul>
-        {codes.map((c) => (
-          <li key={c}>{reasonLabel(c)}</li>
+        {view.codes.map((c, i) => (
+          <li key={c}>{view.messages[i]}</li>
         ))}
       </ul>
     </div>
   );
-}
-
-const SERVICE_CODES = new Set([
-  "invalid_request", "quota_hour", "not_open", "unknown_incident", "agent_cycle_in_progress", "job1_running", "jobs_api_error",
-  "already_decided", "internal_error",
-]);
-
-function isServiceCode(code) {
-  return SERVICE_CODES.has(code);
 }

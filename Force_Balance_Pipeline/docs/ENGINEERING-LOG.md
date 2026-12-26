@@ -3896,3 +3896,16 @@ Basis: ACTUAL
 Evidence: `python -m agent.run --target dev --limit 0` and `--limit -1` exited `2` naming `--limit` with 0 network calls; `agent/tests` passed 583/583 (`4.713s`, `test_seen` 10/10, `test_run` 131/131, after flattening `test_r085` nesting for CL3); all six offline CI jobs green (2,407 passed, 0 skipped, 0 failed: agent 583, edge 548, ingest 355, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
 Traces: S-012, R-083, R-085, D-001, SP-001
 Status: active
+
+
+## L-060 Report unknown vs. pre-write manual deploy failures and label merge_result_unknown as service error (S-013)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Added `phase` (`constraint`, `refused`, `pre_write`, `post_write`) and `write_outcome_unknown` in `serving/deploy.py`, mapped phases/refusals to structured HTTP status codes (`400`, `404`, `409`, `422`, `500`, `502`, `503`) in `serving/server.py`, and replaced `DeployForm.jsx`'s code set with `classifyDeployResult()` in `dashboard/src/lib/deploy.js` so post-write failures and `merge_result_unknown` render as `"Service error:"` with unknown outcome rather than constraint rejections or `"before writing"`. Added `R-081`, `R-082`, and `D-002` tests in `serving/tests/test_deploy.py`, `serving/tests/test_deploy_api.py`, and `dashboard/tests/deploy.test.js`.
+Why: Satisfies `R-081`, `R-082`, and `D-002` (`SP-002`) while keeping `R-060`, `R-061`, `DC-06`, and `dashboard/tests/deploy.test.js` code scraping intact.
+Basis: ACTUAL
+Evidence: `dashboard` build (`636ms`) + `52/52` pass (`deploy.test.js`, `guards.test.js`); `serving/tests` `237/238` then `test_deploy.py` `33/33 OK` (`58.654s`) after replacing `self.merge_without_count()` in `ErrorPhases` (`238` total); all six offline CI jobs green (2,414 passed, 0 skipped, 0 failed: agent 583, edge 548, ingest 355, intake 327, scripts 34, serving 238, intake/web node 205, dashboard build + 52, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
+Traces: S-013, R-081, R-082, D-002, SP-002, DC-06
+Status: active
