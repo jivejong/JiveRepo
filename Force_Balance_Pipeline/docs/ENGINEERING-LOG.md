@@ -3610,3 +3610,107 @@ Basis: ACTUAL
 Evidence: Commit `b1bad448`; 4 net lines removed (7 deletions, 3 insertions); full suite green (2,389 passed, 0 failed, 1 skipped; `agent/tests` 579/579; `check-dbt` pass).
 Traces: T-009, 8619c052, a8681ffd, 6616b2fa, 3b6345e3, L-034
 Status: active
+
+
+## L-038 Rewrite probe publisher tests around paho boundary (TT-010)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Rewrote `edge/tests/test_probe_publisher.py` to drive `MqttPublisher` exclusively through `FakeClient` paho callbacks and observable behavior, removing direct calls to private callbacks, `_pending`, `_early_acks`, and `_lock`.
+Why: Fixes B10 and B12 while preserving full behavioral coverage and lock-order-inversion regression checks at the paho mutex boundary.
+Basis: ACTUAL
+Evidence: Commit `977d04e4`; 122 insertions, 103 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `edge/tests` 545 passed / 1 skipped; `check-dbt` pass; `intake/tests` 327/327 standalone after known `L-035` flake).
+Traces: TT-010, R-006, R-007, R-008, R-010
+Status: active
+
+
+## L-039 Rewrite intake MQTT publisher tests around paho boundary (TT-011)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Rewrote `intake/tests/test_mqtt_publisher.py` to capture the constructed `FakeClient` at the paho factory boundary and remove all direct accesses to private `MqttPublisher` attributes (`_client`, `_cond`, `_acks`, `_abandoned`) and private callbacks.
+Why: Fixes B10 and B12 while preserving full `R-050`–`R-052` coverage and verifying lock-free `on_publish` behavior observably from a separate thread.
+Basis: ACTUAL
+Evidence: Commit `f8490052`; 68 insertions, 33 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `intake/tests` 327/327; `check-dbt` pass).
+Traces: TT-011, R-050, R-051, R-052
+Status: active
+
+
+## L-040 Split and flatten edge/probe/modes.py:update (TC-002)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_resolve_target()`, `_transition_reason()`, `_handle_deferred_sync()`, and `_apply_state()` from `ModeController.update()` in `edge/probe/modes.py`, keeping every method concise with nesting depth <= 2.
+Why: Fixes CL2 and CL3 while preserving exact mode transitions, reason precedence, and pre-clock-sync suppression ordering.
+Basis: ACTUAL
+Evidence: Commit `7d4ca696`; 71 insertions, 64 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `edge/tests` 545 passed / 1 skipped; `check-dbt` pass).
+Traces: TC-002, R-005
+Status: active
+
+
+## L-041 Split ingest/bridge/bridge.py:run and flatten loop control (TC-003)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_send_acks()`, `_start_uploader()`, `_install_stop_signals()`, `_restore_signals()`, `_configure_mqtt_client()`, `_run_event_loop()`, and `_shutdown_bridge()` from `run()` in `ingest/bridge/bridge.py`.
+Why: Fixes CL2 and CL3 while preserving signal registration order before connect, module-level helper calls for monkeypatching, and manual_ack teardown sequencing.
+Basis: ACTUAL
+Evidence: Commit `b14bdb56`; 84 insertions, 65 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `ingest/tests` 353/353; `check-dbt` pass).
+Traces: TC-003, R-016, R-017, R-019
+Status: active
+
+
+## L-042 Split oversized request handlers and entry-point orchestrators (TC-006)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted module-level handler classes and focused helpers across `serving/server.py`, `intake/intake_server.py`, `agent/run.py`, `serving/deploy.py`, `intake/web/app.js`, and `dashboard/src/DeployForm.jsx`, including `staticmethod(connect)` binding on `DashboardHandler`.
+Why: Fixes CL2 and CL3 with zero wire-contract or behavior changes (single combined commit >300 diff lines approved by user).
+Basis: ACTUAL
+Evidence: Commit `ee9df386`; 594 insertions, 492 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `serving/tests` 234/234; `dashboard` build + 48/48; `check-dbt` pass).
+Traces: TC-006, R-039, R-048, R-059, R-060
+Status: active
+
+
+## L-043 Deduplicate desktop Python ULID encoders into ingest/bridge/ulid_codec.py (TC-007)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Created stdlib `ingest/bridge/ulid_codec.py` (`CROCKFORD`, `encode_ulid`, `decode_ulid_time`) and delegated `ingest/bridge/bridge.py`, `agent/ulid.py`, and `intake/intake_core.py` to it (retaining `_CROCKFORD` alias in `bridge.py` for `ingest/tests/test_batching.py:52`).
+Why: Fixes CL5 across the three desktop packages while keeping `edge/forcesim/envelope.py` self-contained for Raspberry Pi deployment.
+Basis: ACTUAL
+Evidence: Commit `9f300945`; 39 insertions, 31 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `agent/tests` 579/579; `ingest/tests` 353/353; `intake/tests` 327/327; `check-dbt` pass).
+Traces: TC-007, R-018, DC-01
+Status: active
+
+
+## L-044 Deduplicate Gemini HTTP transport into ingest/bridge/gemini_http.py (TC-009)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Created stdlib `ingest/bridge/gemini_http.py` over `files_api.http_request`, updated `agent/gemini.py`, `intake/intake_core.py`, and `scripts/gemini_client.py` to use it (dropping unused `API_ROOT` imports and keeping `RETRY_STATUS` as a tuple for `test_inference.py:138`), and removed `scripts/gemini_client.py` from `KNOWN_EXCEPTIONS` in `scripts/tests/test_http_path.py`.
+Why: Fixes CL5 and tightens the single outbound HTTP/TLS path guard (user-approved TE4 update on `test_http_path.py:21`).
+Basis: ACTUAL
+Evidence: Commit `7c772fce`; 89 insertions, 73 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `scripts/tests` 26/26; `agent/tests` 579/579; `intake/tests` 327/327 standalone after known `L-035` flake; `check-dbt` pass).
+Traces: TC-009, R-044, R-049, R-065
+Status: active
+
+
+## L-045 Switch ingest/tests/test_batching.py from private bridge._CROCKFORD
+
+Date: 2026-12-26
+Stage: trim
+Type: PROPOSAL
+What: Update `ingest/tests/test_batching.py:52` to import `CROCKFORD` from `ulid_codec` instead of reading `bridge._CROCKFORD`, then remove the `_CROCKFORD` alias from `ingest/bridge/bridge.py`.
+Why: Removes a minor private-attribute coupling discovered while executing `TC-007` (outside approved findings; left untouched under TE4/TE6).
+Basis: ACTUAL
+Evidence: `ingest/tests/test_batching.py:52` (`bridge._CROCKFORD.index(c)`), checked via `git grep -n "_CROCKFORD"` on 2026-12-26.
+Traces: TC-007, R-018
+Status: open
