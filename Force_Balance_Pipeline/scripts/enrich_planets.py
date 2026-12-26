@@ -48,9 +48,7 @@ Usage:
     python scripts/enrich_planets.py --recompute-unknown                 # after hand edits during review
 """
 import argparse
-import hashlib
 import json
-import math
 import re
 import statistics
 import sys

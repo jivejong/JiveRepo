@@ -15,7 +15,6 @@ import os
 import sys
 import time
 import traceback
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path

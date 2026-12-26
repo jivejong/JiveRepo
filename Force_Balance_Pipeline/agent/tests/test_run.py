@@ -479,7 +479,7 @@ class MainHandler(unittest.TestCase):
         patches = [mock.patch.object(run, "configure_logging", return_value=fake_logger),
                    mock.patch.object(run, "START_PATH", Path(start_dir) / "agent_last_start.txt")]
         if opener is not None:
-            patches.append(mock.patch.object(run.urllib.request, "urlopen", opener))
+            patches.append(mock.patch("urllib.request.urlopen", opener))
         for p in patches:
             p.start()
         try:

@@ -10,12 +10,11 @@ agent_processed in the local Postgres. One line goes to logs\\deploy.log: never 
 Result: {"ok", "reasons", "deployment_id", "statements"} (plus "warnings" when the warehouse write succeeded but a later step failed).
 """
 import re
-import sys
 import time
 from datetime import timezone
 
 from agent import queries
-from agent.config import JOB1_ID, ROOT as AGENT_ROOT
+from agent.config import ROOT as AGENT_ROOT
 from agent.constraints import MAX_PARTY, check_deploy, forced_stand_down
 from agent.context import build_context, constraint_inputs
 from agent.dbsql import StatementClient
