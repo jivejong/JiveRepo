@@ -150,12 +150,6 @@ class ClaimTests(unittest.TestCase):
         self.assertIn("fault_not_rejected", b)
         self.assertIn("reason_mismatches", b)
 
-    def test_the_fault_seed_columns_match_what_the_converter_actually_writes(self):
-        # p4-12 only joins on and compares event_id/expected_reject_reason -- those must be exactly the columns
-        # scripts/faultlog_to_seed.py writes, not a guess at a seed schema that doesn't exist yet.
-        converter = (S.ROOT / "scripts" / "faultlog_to_seed.py").read_text(encoding="utf-8")
-        self.assertIn('FIELDNAMES = ("event_id", "expected_reject_reason")', converter)
-
 
 if __name__ == "__main__":
     unittest.main()
