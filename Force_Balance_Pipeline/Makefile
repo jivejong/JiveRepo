@@ -66,7 +66,6 @@ test-dashboard:
 check-dbt: export DATABRICKS_HOST = dummy.example.invalid
 check-dbt: export DATABRICKS_HTTP_PATH = /sql/1.0/warehouses/dummy
 check-dbt: export DATABRICKS_TOKEN = dummy
-check-dbt: export POSTGRES_PASSWORD = dummy
 check-dbt:
 	$(DBT) parse --project-dir warehouse/dbt --profiles-dir $(DBT_PROFILES_DIR)
 	$(PYTHON) scripts/check_dbt_manifest.py
@@ -74,11 +73,10 @@ check-dbt:
 # The static dbt docs page (docs.yml publishes warehouse/dbt/target/static_index.html). dbt parse runs first, with the prod target:
 # `docs generate --no-compile` does not parse into manifest.json itself, it embeds whatever manifest.json is already in target/
 # (a stale dev one would publish the dev schema name). --empty-catalog: no warehouse connection, so no column types.
-# The credential values are distinctive on purpose: docs.yml fails if any of the four appears in the page (keep the two in sync).
+# The credential values are distinctive on purpose: docs.yml fails if any of the three appears in the page (keep the two in sync).
 docs-dbt: export DATABRICKS_HOST = dummy.example.invalid
 docs-dbt: export DATABRICKS_HTTP_PATH = /sql/1.0/warehouses/dummy
 docs-dbt: export DATABRICKS_TOKEN = fbp-docs-dummy-token
-docs-dbt: export POSTGRES_PASSWORD = fbp-docs-dummy-password
 docs-dbt:
 	$(DBT) parse --project-dir warehouse/dbt --profiles-dir $(DBT_PROFILES_DIR) --target prod
 	$(DBT) docs generate --project-dir warehouse/dbt --profiles-dir $(DBT_PROFILES_DIR) --target prod --no-compile --empty-catalog --static

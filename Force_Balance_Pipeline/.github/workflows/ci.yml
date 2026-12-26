@@ -104,7 +104,6 @@ jobs:
           DATABRICKS_HOST: dummy.example.invalid
           DATABRICKS_HTTP_PATH: /sql/1.0/warehouses/dummy
           DATABRICKS_TOKEN: dummy
-          POSTGRES_PASSWORD: dummy
         run: |
           if [ -f warehouse/dbt/packages.yml ]; then
             dbt deps --project-dir warehouse/dbt --profiles-dir "$RUNNER_TEMP/profiles"

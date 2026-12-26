@@ -100,7 +100,6 @@ class OpsInvariantsTests(unittest.TestCase):
             "dummy.example.invalid",
             "/sql/1.0/warehouses/dummy",
             "fbp-docs-dummy-token",
-            "fbp-docs-dummy-password",
         ):
             self.assertIn(dummy, docs_jobs["build"])
             self.assertIn(dummy, docs_recipe)
