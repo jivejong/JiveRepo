@@ -40,8 +40,6 @@ ROSTER = [
     (78, "Shaak Ti"),
 ]
 
-ROSTER_URLS = [PEOPLE_URL.format(i) for i, _ in ROSTER]
-
 
 def load_people(path=PEOPLE_JSON):
     return json.loads(Path(path).read_text(encoding="utf-8"))

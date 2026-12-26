@@ -36,8 +36,6 @@ ROSTER = [
     (75, "V-wing"),                        # Alpha-3 Nimbus: Republic starfighter (Episode III)
 ]
 
-ROSTER_URLS = [STARSHIP_URL.format(i) for i, _ in ROSTER]
-
 
 def load_starships(path=STARSHIPS_JSON):
     return json.loads(Path(path).read_text(encoding="utf-8"))
