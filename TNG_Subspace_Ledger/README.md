@@ -1,10 +1,21 @@
 # Quadrant Subspace Ledger
 
-A Star Trek: The Next Generation themed polyglot backend and analytics system. Six independent faction services—written in Python, C#, Java, Go, TypeScript, and Rust—implement the exact same eight-route transactional HTTP contract over PostgreSQL, direct HTTPS AI payload synthesis with Gemini 3.1 Flash-Lite, on-demand medallion ELT into Google BigQuery, and a zero-build single-file operations console and cross-faction analytics dashboard.
+Six backend services, six languages, one HTTP contract they all agree on, which is more than most committees manage. The theme is Star Trek: The Next Generation; the plumbing is PostgreSQL, Google BigQuery and Gemini.
 
-See [SPEC.md](SPEC.md) for the locked requirements and data contracts.
+## Description
 
-## Architecture
+Each of six "faction" services keeps its own kind of log in PostgreSQL. They are written in Python, C#, Java, Go, TypeScript and Rust, and all implement the same eight-route transactional contract, so you can compare how each language handles the same problems.
+
+Around them you get:
+
+- AI-generated records and escalations from Gemini 3.1 Flash-Lite, called directly over HTTPS
+- on-demand loading of all six factions into BigQuery
+- a single-file operations console and cross-faction analytics dashboard, with no build step
+- an optional [MCP sidecar](mcp_sidecar/README.md) for MCP clients
+
+[SPEC.md](SPEC.md) holds the locked requirements and data contracts.
+
+## Design/Architecture
 
 ```mermaid
 flowchart LR
@@ -30,144 +41,180 @@ flowchart LR
     F1 -->|GET /borg/dashboard<br/>Cached Gold Views| BQ
 ```
 
-## What the Pipeline Does
+The data moves through three layers: PostgreSQL holds the live records (Bronze), BigQuery holds the merged copy (Silver), and SQL views summarize it (Gold).
 
-1. **Operational Bronze CRUD & Concurrency Control (`8081`–`8086` -> PostgreSQL `bronze`):**
-   - Each faction service validates incoming payloads strictly at its language boundary, rejecting unknown fields, immutable-field edits, null patch fields, and precision overflows with RFC 9457 Problem Details (`application/problem+json`, `422`).
-   - Updates (`PATCH /logs/{id}`) and hard deletes (`DELETE /logs/{id}?version={n}`) enforce optimistic locking atomically via `WHERE id = $1 AND version = $2`, returning `404` when absent and `409` on stale versions.
-   - Optional `Idempotency-Key` headers acquire a transaction-scoped PostgreSQL advisory lock (`pg_advisory_xact_lock`), hash the canonical request (`METHOD|PATH|QUERY|CANONICAL_JSON_BODY`) with SHA-256, replay saved outcomes without repeating work or synthesis, and reject key reuse with a different payload (`422`).
-   - Every committed `CREATE`, `PATCH`, `ESCALATE`, or `DELETE` atomically writes an immutable row to `bronze.audit_events` inside the same database transaction; rejected mutations write zero audit rows.
+### The factions
 
-2. **AI Payload Synthesis & Uniform Execution Traces (`POST /simulate/*` -> Gemini REST):**
-   - `/simulate/create` and `/simulate/escalate/{id}` call Gemini 3.1 Flash-Lite directly over HTTPS REST (no LLM SDK) with `thinkingLevel: "minimal"`, a strict `responseJsonSchema`, and a hard `maxOutputTokens: 512` ceiling.
-   - Escalations pre-check record existence (`404`) and version (`409`) before calling Gemini so doomed requests spend zero tokens. Upstream outages, timeouts, `429`/`503`, `finishReason: "MAX_TOKENS"`, or schema violations fail fast (`502`/`503`) with zero database writes.
-   - Every simulated response returns a standardized four-stage execution trace (`1_LLM_SYNTHESIS` with prompt/completion/max token counts, `2_TYPE_BOUNDARY`, `3_DB_TRANSACTION`, `4_BORG_ASSIMILATION`) echoing `X-Trace-Id`. Passing `?explain=true` attaches non-mutating `EXPLAIN (FORMAT JSON)` planner metrics to `3_DB_TRANSACTION.query_plan`.
+| Faction | Port | Stack | Data access and validation | PostgreSQL types on show |
+| --- | --- | --- | --- | --- |
+| Ferengi (plus Borg and console) | `8081` | Python 3.14, FastAPI, Uvicorn | `psycopg` v3 async, Pydantic v2 | `SERIAL`, `NUMERIC(14,2)`, `JSONB` |
+| Federation | `8082` | C# .NET 11 Minimal APIs | `Npgsql` + `Dapper`, `System.Text.Json` with custom validators | `UUID`, `TIMESTAMPTZ`, `JSONB` |
+| Cardassian | `8083` | Java 25, Spring Boot 4.2 | HikariCP + `JdbcClient`, Jackson + Bean Validation | `BIGINT IDENTITY`, `INT` range `1–10`, `CHAR(64)` |
+| Klingon | `8084` | Go 1.27, `net/http` | `pgx/v5` + `sqlc`, `encoding/json/v2` | `TEXT` key (`KLG-{uuid}`), `BIGINT` Unix time, `INT` `1–10` |
+| Romulan | `8085` | Node.js 24, TypeScript 7, Fastify 5 | `pg`, Zod 4 | `UUID`, `NUMERIC(10,4)`, `JSONB` |
+| Vulcan | `8086` | Rust 2024, `axum` 0.8 | `sqlx` 0.9 (runtime-checked), `serde` | custom `ENUM`, `DOUBLE PRECISION`, `UUID` |
 
-3. **On-Demand Medallion Assimilation (`POST /borg/assimilate` -> BigQuery Silver):**
-   - Triggered explicitly by an operator (serialized via an async lock), the Borg router on port `8081` opens one PostgreSQL transaction that locks all six faction tables and `bronze.audit_events` in `SHARE` mode to capture a consistent watermark timestamp without missing in-flight commits.
-   - It extracts incremental upserts (`updated_at > last_extracted_at`) across all six faction tables plus `'DELETE'` tombstones (`occurred_at > last_extracted_at`) from `bronze.audit_events` (if an identifier was deleted and re-created, the live row wins).
-   - Non-empty batches are uploaded via a single free BigQuery NDJSON `WRITE_TRUNCATE` Batch Load job into `subspace_silver.staging_batch` (no metered streaming inserts), followed by one GoogleSQL `MERGE` into `subspace_silver.unified_logs` that deletes matched tombstones, upserts active records, and computes `canonical_severity` (`LOW`/`MEDIUM`/`HIGH`/`CRITICAL`) and `unified_timestamp` deterministically in SQL.
-   - `bronze.borg_watermarks` advances only after BigQuery succeeds; BigQuery errors return `502` and leave watermarks unchanged for safe retry.
+### Writing records
 
-4. **Analytics Dashboard & Operations Console (`GET /borg/dashboard`, `GET /` on `8081`):**
-   - `GET /borg/dashboard` queries `subspace_silver.unified_logs` and two Gold SQL views (`subspace_gold.faction_severity_summary` and `subspace_gold.assimilation_overview`) with BigQuery 24-hour query caching enabled, combined with live `bronze.borg_watermarks`.
-   - `console/index.html` is a zero-build single-file browser client that triggers CRUD, synthesis (with optional `?explain=true`), two-request concurrent version-conflict simulations sharing one `X-Trace-Id`, and assimilation while rendering live traces, RFC 9457 problems, and cross-faction analytics.
+- Each service validates payloads at its own boundary. Unknown fields, edits to immutable fields, null patch fields and excess precision get a `422` in RFC 9457 Problem Details form (`application/problem+json`). [Notes](#notes) lists the inputs that still slip through.
+- `PATCH` and `DELETE` require the record's current `version`. A missing record gets `404`; a stale version gets `409`.
+- With an `Idempotency-Key` header, a repeated request returns the saved outcome without writing or calling Gemini again. The same key with a different payload gets `422`.
+- Every committed create, patch, escalation or delete writes an audit row in the same transaction. Rejected requests write none.
 
-5. **Optional MCP Sidecar (`mcp_sidecar/` -> Faction & Borg HTTP Routes):**
-   - Exposes 9 tools over `stdio` (default) or loopback-only `streamable-http` (`127.0.0.1:8090`): read tools (`list_logs`, `get_log`, `get_borg_dashboard`), CRUD write tools (`create_log`, `update_log`, `delete_log` reusing a stable `Idempotency-Key` across transient transport retries), opt-in metered Gemini synthesis tools (`simulate_create_log`, `simulate_escalate_log`, no auto-retry on `502`/`503`), and confirm-gated `assimilate_borg(confirm=true)`.
-   - Publishes 2 resources (`ledger://spec/summary` and live `ledger://borg/dashboard`), preserves RFC 9457 `application/problem+json` fields (`type`, `title`, `status`, `detail`, `trace_id`) as structured MCP tool errors, and requires no credentials inside the sidecar.
+### Simulated records
 
-## Tech Stack
+- `/simulate/create` and `/simulate/escalate/{id}` call Gemini with `thinkingLevel: "minimal"`, a strict `responseJsonSchema` and `maxOutputTokens: 512`.
+- Escalation checks `404` and `409` before calling Gemini, so a doomed request spends no tokens.
+- Outages, timeouts, truncated replies and schema violations return `502` or `503` and write nothing.
+- Each response carries a four-stage trace: `1_LLM_SYNTHESIS` (with token counts), `2_TYPE_BOUNDARY`, `3_DB_TRANSACTION` and `4_BORG_ASSIMILATION`.
+- `?explain=true` adds the `EXPLAIN (FORMAT JSON)` query plan to the database stage without changing any rows.
 
-| Faction | Port | Runtime & Framework | Database Layer | Validation | Native PostgreSQL Idioms Exercised |
-| --- | --- | --- | --- | --- | --- |
-| **Ferengi** (+ Borg & Console) | `8081` | Python 3.14, FastAPI, Uvicorn | `psycopg` v3 async + `psycopg-pool` | Pydantic v2 | `SERIAL` PK, exact `NUMERIC(14,2)` (`Decimal`), `JSONB` manifest |
-| **Federation** | `8082` | C# .NET 11, Minimal APIs | `Npgsql` + `Dapper` | `System.Text.Json` + custom validators | `UUID` PK, `TIMESTAMPTZ` (`DateTimeOffset`), `JSONB` hail payload |
-| **Cardassian** | `8083` | Java 25, Spring Boot 4.2 | HikariCP + `JdbcClient` | Jackson + Bean Validation | `BIGINT IDENTITY` PK & version, `INT` range `1–10`, `CHAR(64)` SHA-256 `audit_hash` |
-| **Klingon** | `8084` | Go 1.27, stdlib `net/http` | `pgx/v5` pool + `sqlc` | `encoding/json/v2` strict decode | Caller/service `TEXT` PK (`KLG-{uuid}`), `BIGINT` Unix `battle_epoch`, `INT` `1–10` |
-| **Romulan** | `8085` | Node.js 24, TypeScript 7, Fastify 5 | `pg.Pool` | Zod 4 + safe-integer JSON reviver | `UUID` PK, string-safe `NUMERIC(10,4)` drift, `JSONB` telemetry |
-| **Vulcan** | `8086` | Rust (2024), `axum` 0.8 | `sqlx` 0.9 (runtime-checked, no build DB) | `serde` / `serde_json` (`float_roundtrip`) | Custom PG `ENUM` (`bronze.logic_status`), `DOUBLE PRECISION` (`f64`), `UUID` PK |
+### Assimilation and dashboard
 
-**Shared infrastructure:**
-- **Bronze store:** PostgreSQL 17 (`assets/postgres_ddl.sql`), connection pools capped at `5–10` per service.
-- **Silver/Gold warehouse:** Google BigQuery (`warehouse/create_bigquery_objects.py`), Always Free Batch Load + GoogleSQL `MERGE` + 24h cached Gold SQL views.
-- **Synthesis:** Direct HTTPS REST to `gemini-3.1-flash-lite` (`v1beta` `generateContent`).
-- **Delivery:** Six multi-stage Dockerfiles running as non-root users (`nobody`, `app`, `node`), orchestrated by `docker-compose.yml` with loopback-only port publishing and bash `/dev/tcp` healthchecks.
-- **Verification:** Shared Python black-box contract harness (`harness/verify.py`) with a local HTTP Gemini stub (`harness/gemini_stub.py`).
-- **Optional MCP sidecar:** Python 3.14, official `mcp` SDK (`2.4.0`, `MCPServer`), `httpx`, standalone `mcp_sidecar/Dockerfile` and `mcp_sidecar/docker-compose.mcp.yml` overlay (`127.0.0.1:8090`), and offline `pytest` suite (`httpx.MockTransport`).
+Assimilation runs only when you ask for it, through `POST /borg/assimilate` on port `8081`. The Borg, at least, waits for permission here.
 
-## Engineering Skills & Patterns Represented
+1. It locks the six faction tables and the audit table in `SHARE` mode to take a consistent timestamp.
+2. It collects rows changed since the last run, plus deletions from the audit table. If an identifier was deleted and re-created, the live row wins.
+3. It batch-loads them into `subspace_silver.staging_batch` and runs one `MERGE` into `subspace_silver.unified_logs`, which also assigns a common severity (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`) and timestamp.
+4. It advances the watermarks only after BigQuery succeeds. On a BigQuery error it returns `502`, and you can retry.
 
-- **Polyglot API & wire-contract parity:** Six languages implementing one identical HTTP, timestamp (`UTC Z`), error (`RFC 9457`), and execution-trace contract verified by a single shared black-box suite.
-- **Explicit SQL without heavy ORMs:** Hand-written parameterized SQL and explicit transaction boundaries across six distinct database drivers (`psycopg3`, `Dapper`, `JdbcClient`, `pgx`/`sqlc`, `pg`, `sqlx`).
-- **Optimistic concurrency control:** Atomic compare-and-increment updates and version-checked hard deletes (`WHERE id = $1 AND version = $2`) tested under concurrent conflicting writes.
-- **Transactional idempotency:** Request canonicalization, SHA-256 payload fingerprinting, and `pg_advisory_xact_lock` serialization committing the mutation and idempotency record atomically.
-- **Immutable audit logging & CDC tombstones:** Atomic `bronze.audit_events` writes powering both auditability and downstream warehouse delete propagation.
-- **Cost-bounded, fail-fast LLM integration:** Direct HTTPS REST calls without third-party SDKs, strict JSON schema output, `maxOutputTokens` enforcement, token-usage telemetry, and pre-LLM conflict short-circuiting.
-- **Non-mutating query diagnostics:** Opt-in `?explain=true` executing `EXPLAIN (FORMAT JSON)` without altering persisted rows or sequences.
-- **Free-tier medallion ELT:** Lock-consistent incremental watermarks, `WRITE_TRUNCATE` NDJSON batch staging, deterministic SQL-side canonical normalization inside `MERGE`, and 24-hour cached Gold views.
-- **Observability & error hygiene:** Caller-propagated `X-Trace-Id` across success and error responses, uniform RFC 9457 Problem Details, and database-outage readiness recovery.
-- **Container security & contract testing:** Multi-stage non-root images, runtime read-only credential mounts, loopback-only binding, and deterministic black-box testing via a local external-I/O stub.
+`GET /borg/dashboard` reads `unified_logs`, the two Gold views (`faction_severity_summary` and `assimilation_overview`, with 24-hour query caching) and the live watermarks.
 
-## Prerequisites
+## Quick start
 
-- Docker and Docker Compose (runs PostgreSQL 17 and all six containerized services)
-- Python 3.14 (to run `warehouse/create_bigquery_objects.py` and `harness/verify.py`)
-- A Gemini API key (`GEMINI_API_KEY`)
-- A Google Cloud project with BigQuery enabled and a local credentials JSON file (`GOOGLE_APPLICATION_CREDENTIALS`)
+Run these from `TNG_Subspace_Ledger/` in PowerShell.
 
-## Setup
-
-1. Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY`, `GCP_PROJECT_ID`, and `GOOGLE_APPLICATION_CREDENTIALS` (the BigQuery dataset names default in `.env.example` to `subspace_silver` and `subspace_gold`).
-2. Create a Python virtual environment and install the warehouse/harness dependency:
+1. Copy the example settings, then fill in `GEMINI_API_KEY`, `GCP_PROJECT_ID` and `GOOGLE_APPLICATION_CREDENTIALS`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Create a virtual environment and install the warehouse and test dependency:
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\pip.exe install -r requirements.txt
    ```
-3. Initialize the BigQuery Silver tables and Gold views (safe to run repeatedly):
+3. Load `.env` into your shell. Docker Compose reads the file itself, but the Python scripts do not:
+   ```powershell
+   Get-Content .env | Where-Object { $_ -match '^\w+=.' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "env:$name" $value }
+   ```
+4. Create the BigQuery tables and views (safe to run repeatedly):
    ```powershell
    .\.venv\Scripts\python.exe warehouse\create_bigquery_objects.py
    ```
-4. Build and start PostgreSQL and all six faction services:
+5. Build and start PostgreSQL and the six services:
    ```powershell
    docker compose up --build -d --wait
    ```
+6. Open `http://127.0.0.1:8081/`.
 
-## Usage
+## Requirements
 
-Open `http://127.0.0.1:8081/` in a browser to use the operations console and cross-faction analytics dashboard.
-
-Every faction service (`127.0.0.1:8081`–`8086`) exposes:
-- `GET /health`
-- `GET /logs` and `GET /logs/{id}`
-- `POST /logs`
-- `PATCH /logs/{id}` (JSON body includes `version` and mutable fields)
-- `DELETE /logs/{id}?version={n}`
-- `POST /simulate/create` and `POST /simulate/escalate/{id}` (optional `?explain=true`)
-
-State-changing routes accept `Idempotency-Key`, and all routes accept and echo `X-Trace-Id`. Port `8081` also exposes `POST /borg/assimilate` and `GET /borg/dashboard`.
-
-Example (create and read a Ferengi log):
-```powershell
-curl -s -X POST http://127.0.0.1:8081/logs -H "Content-Type: application/json" -d '{"sector":"Ferenginar","latinum_net":"1250.50","contract_state":"NEGOTIATING","summary":"Opening bid."}'
-curl -s http://127.0.0.1:8081/logs
-```
-
-Verify the stack with the black-box harness (start Compose with `GEMINI_API_BASE_URL=http://host.docker.internal:8099` so synthesis routes hit the local stub on port `8099`):
-```powershell
-.\.venv\Scripts\python.exe harness\verify.py --check-infra
-.\.venv\Scripts\python.exe harness\verify.py --all-factions --borg
-```
-
-### Optional MCP Sidecar
-
-See [mcp_sidecar/README.md](mcp_sidecar/README.md) for full tool, resource, and error-mapping documentation.
-
-```powershell
-# Local stdio mode (default)
-.\mcp_sidecar\.venv\Scripts\python.exe -m mcp_sidecar.server
-
-# Optional Compose overlay (loopback-only on 127.0.0.1:8090)
-docker compose -f docker-compose.yml -f mcp_sidecar/docker-compose.mcp.yml up -d --build mcp-sidecar
-
-# Offline test suite (no live Postgres, Gemini, or BigQuery)
-.\mcp_sidecar\.venv\Scripts\python.exe -m pytest -v mcp_sidecar\tests\test_sidecar.py
-```
+- Docker and Docker Compose
+- Python 3.14
+- A Gemini API key
+- A Google Cloud project with BigQuery enabled, and a local credentials JSON file
 
 ## Configuration
 
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection URL (Compose sets `postgresql://subspace:subspace@postgres:5432/subspace`) |
-| `LISTEN_HOST` | Bind address for each faction service (default `127.0.0.1`; Compose sets `0.0.0.0` with ports published on `127.0.0.1` only) |
-| `GEMINI_API_KEY` | API key sent in `x-goog-api-key` for Gemini synthesis requests |
-| `GEMINI_API_BASE_URL` | Gemini API base URL (default `https://generativelanguage.googleapis.com`; set `http://host.docker.internal:8099` for containerized harness runs) |
-| `GCP_PROJECT_ID` | Google Cloud project hosting the BigQuery datasets |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Path to the GCP credentials JSON file (mounted read-only into the `ferengi` container by Compose) |
-| `BQ_DATASET_SILVER` | BigQuery Silver dataset name (`subspace_silver`) |
-| `BQ_DATASET_GOLD` | BigQuery Gold dataset name (`subspace_gold`) |
-| `FACTION_BASE_URLS` | Optional `mcp_sidecar/` JSON object or CSV `faction=url` override (defaults to `http://127.0.0.1:8081`–`8086`) |
-| `BORG_BASE_URL` | Optional `mcp_sidecar/` override for `/borg/*` routes (defaults to resolved `ferengi` URL) |
-| `MCP_TRANSPORT` | Optional `mcp_sidecar/` transport: `stdio` (default) or `streamable-http` |
-| `MCP_HOST` | Optional `mcp_sidecar/` bind address for `streamable-http` (default `127.0.0.1`) |
-| `MCP_PORT` | Optional `mcp_sidecar/` listen port for `streamable-http` (default `8090`) |
+| `LISTEN_HOST` | Bind address for each service (default `127.0.0.1`; Compose sets `0.0.0.0` and publishes ports on `127.0.0.1` only) |
+| `GEMINI_API_KEY` | Sent to Gemini in the `x-goog-api-key` header |
+| `GEMINI_API_BASE_URL` | Gemini base URL (default `https://generativelanguage.googleapis.com`) |
+| `GCP_PROJECT_ID` | Google Cloud project that holds the BigQuery datasets |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to the GCP credentials JSON file (Compose mounts it read-only into the `ferengi` container) |
+| `BQ_DATASET_SILVER` | Silver dataset name (`subspace_silver` in `.env.example`) |
+| `BQ_DATASET_GOLD` | Gold dataset name (`subspace_gold` in `.env.example`) |
+
+The sidecar has [its own variables](mcp_sidecar/README.md#configuration).
+
+## Usage
+
+The console at `http://127.0.0.1:8081/` creates, updates and deletes records, runs simulations and version conflicts, triggers assimilation, and shows the traces and dashboard.
+
+Every service on `8081`–`8086` has these routes:
+
+- `GET /health`
+- `GET /logs` and `GET /logs/{id}`
+- `POST /logs`
+- `PATCH /logs/{id}` (the body includes `version` and the fields to change)
+- `DELETE /logs/{id}?version={n}`
+- `POST /simulate/create` and `POST /simulate/escalate/{id}` (optional `?explain=true`)
+
+State-changing routes accept `Idempotency-Key`, and all routes accept and echo `X-Trace-Id`. Port `8081` also has `POST /borg/assimilate` and `GET /borg/dashboard`.
+
+Create a Ferengi log and list the logs:
+
+```powershell
+$body = '{"sector":"Ferenginar","latinum_net":"1250.50","contract_state":"NEGOTIATING","summary":"Opening bid."}'
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/logs -ContentType "application/json" -Body $body
+Invoke-RestMethod http://127.0.0.1:8081/logs
+```
+
+To reach the ledger from an MCP client, see the [sidecar README](mcp_sidecar/README.md).
+
+## Tests
+
+One black-box harness, `harness/verify.py`, holds all six services to the same contract.
+
+> **Warning:** `--borg` empties the `unified_logs` table in your configured Silver dataset and resets the watermarks. Do not point it at data you want to keep.
+
+The harness serves a fake Gemini on port `8099`. Load `.env` (Quick start step 3), restart the services against the fake, and run the checks:
+
+```powershell
+$env:GEMINI_API_BASE_URL = "http://host.docker.internal:8099"
+docker compose up -d --wait
+.\.venv\Scripts\python.exe harness\verify.py --check-infra
+.\.venv\Scripts\python.exe harness\verify.py --all-factions --borg
+```
+
+Then switch back to the real Gemini API:
+
+```powershell
+Remove-Item Env:GEMINI_API_BASE_URL
+docker compose up -d --wait
+```
+
+The sidecar has [its own offline tests](mcp_sidecar/README.md#tests).
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `ferengi/`, `federation/`, `cardassian/`, `klingon/`, `romulan/`, `vulcan/` | One faction service each (`ferengi/` also holds the Borg routes) |
+| `console/` | Single-file operations console and dashboard |
+| `assets/` | PostgreSQL DDL |
+| `warehouse/` | BigQuery table and view setup |
+| `harness/` | Black-box tests and the Gemini stub |
+| `mcp_sidecar/` | Optional MCP server |
+| `docs/` | Design, plan, engineering log and close-out |
+
+## Skills and Technologies Demonstrated
+
+- **One contract in six languages:** identical routes, UTC `Z` timestamps, RFC 9457 errors and execution traces, checked by one shared test suite.
+- **Explicit SQL without heavy ORMs:** parameterized queries and visible transaction boundaries across `psycopg`, `Dapper`, `JdbcClient`, `pgx`/`sqlc`, `pg` and `sqlx`.
+- **Concurrency and idempotency:** version-checked updates and deletes, and SHA-256 request fingerprints serialized with `pg_advisory_xact_lock`.
+- **Audit and change capture:** atomic audit rows that also carry deletions to the warehouse.
+- **Cost-bounded LLM calls:** no SDK, strict output schema, a token ceiling and conflict checks before the call.
+- **Batch ELT:** lock-consistent watermarks, free batch loads, `MERGE` normalization and cached views.
+- **Containers:** multi-stage images running as non-root users, loopback-only ports, health checks and credentials mounted at run time.
+
+## Notes
+
+**Security:** the services and console have no authentication. Compose publishes their ports on `127.0.0.1` only; keep it that way.
+
+**Known limitations**, open in the [engineering log](docs/ENGINEERING_LOG.md):
+
+- A NUL character in a text field returns `500` on ports `8081`–`8084` instead of `422` (L-046).
+- Cardassian accepts an unpaired surrogate and stores it altered (L-046).
+- Deeply nested JSON is not limited. A Romulan record nested too deeply for BigQuery blocks assimilation for every faction until you delete it, and Ferengi returns `500` for a moderately nested `cargo_manifest` (L-053).
+- Romulan rounds telemetry fractions that a double cannot hold (L-042).
+
+The [close-out report](docs/CLOSE-OUT.md) records verification results and other open items. It predates the MCP sidecar.
+
+## Attribution
+
+Released under the [MIT License](license). Third-party license exceptions are listed in [SPEC.md](SPEC.md).
+
+This is an unofficial fan project. It is not affiliated with or endorsed by the owners of Star Trek.
