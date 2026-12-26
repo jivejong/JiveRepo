@@ -3740,3 +3740,16 @@ Basis: ACTUAL
 Evidence: Inspected `serving/server.py:263,322-371`, `serving/deploy.py:160-200`, `dashboard/src/api.js:24-43`, `dashboard/src/DeployForm.jsx:114-183`, `dashboard/src/lib/deploy.js:76-89`, and `dashboard/tests/deploy.test.js:44-67`; `docs/KICKOFF/DESIGN.md` `SP-002` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
 Traces: R-081, R-082, R-060, R-061, DC-06, D-002, SP-002, S-002
 Status: active
+
+
+## L-048 Spike SP-003: R-046 flaky fixture root cause and live Gemini key check
+
+Date: 2026-12-26
+Stage: build
+Type: SPIKE
+What: Recorded `SP-003` in `docs/KICKOFF/DESIGN.md`: `report_with_injection_attempt` is the sole non-passing fixture (`FLAKY`, `stand_down/stand_down/deploy`, 0 failed checks), caused by fixture ambiguity on the deploy/stand-down boundary combined with `fixture_status()` requiring decision-class agreement across runs rather than a prompt-injection failure. Verified live `agent.eval` execution succeeds against `gemini-3.1-flash-lite` using the key in `.env` (`probe_sith_presence_mustafar` `PASS`, 1 call), while `.env.agent` (and `.env.intake`) returned `HTTP 400: API key not valid` (also explaining the 2026-12-22/23 `http_400` log errors).
+Why: Answers `SP-003` (`S-003`) so `S-014` targets the fixture in `agent/fixtures/spec.py` (preserving `SYSTEM_PROMPT`) and knows to update `.env.agent` or pass a 2-key `--env` file before running the 24x3 live evaluation.
+Basis: ACTUAL
+Evidence: Inspected `agent/eval_results.md:23`, `logs/agent_eval/20261015T025249Z.ndjson`, `agent/eval.py:92-97`, `agent/fixtures/spec.py:45-49`, `agent/prompt.py`, `agent/config.py:73-79`, and `logs/agent.log`; live `agent.eval` check passed with `.env` key (`probe_sith_presence_mustafar` deploy, 1 HTTP attempt) and failed `HTTP 400` with `.env.agent`; `docs/KICKOFF/DESIGN.md` `SP-003` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
+Traces: R-046, SP-003, S-003
+Status: active
