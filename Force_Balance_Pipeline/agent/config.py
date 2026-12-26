@@ -5,10 +5,16 @@ Implements doc 06 "Runtime" (AGENT_EPOCH, MAX_INCIDENTS_PER_RUN, credentials in 
 and they come only from TARGETS after tables() has checked each one against TABLE_NAME.
 """
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+_BRIDGE_DIR = str(ROOT / "ingest" / "bridge")
+if _BRIDGE_DIR not in sys.path:
+    sys.path.insert(0, _BRIDGE_DIR)
+
+from envfile import parse_env_file  # noqa: E402
 DEFAULT_ENV_FILE = ROOT / ".env.agent"                   # gitignored
 
 AGENT_EPOCH = datetime(2026, 10, 12, 0, 0, tzinfo=timezone.utc)
@@ -67,22 +73,7 @@ def load_env(path=DEFAULT_ENV_FILE, required=ENV_KEYS):
     """KEY=VALUE lines of .env.agent, # comments, optional quotes. The keys in `required` (default: all of ENV_KEYS) must be set
     and non-empty; a key outside ALLOWED_KEYS is refused."""
     path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise ConfigError(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key not in ALLOWED_KEYS:
-            raise ConfigError(f"{path.name} line {number}: {key} is not allowed; this file holds only " + ", ".join(ALLOWED_KEYS))
-        if key in values:
-            raise ConfigError(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
+    values = parse_env_file(path, ALLOWED_KEYS, error_cls=ConfigError)
     for key in required:
         if not values.get(key):
             raise ConfigError(f"{path.name}: {key} is missing or empty")

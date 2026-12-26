@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ingest" / "bridge"))      # files_api: the one outbound HTTP path
 
 import files_api  # noqa: E402
+from envfile import parse_env_file  # noqa: E402
 
 DEFAULT_SEED = ROOT / "warehouse" / "dbt" / "seeds" / "dim_sector.csv"
 DEFAULT_ENV_FILE = ROOT / ".env.intake"                   # gitignored; template .env.intake.example
@@ -491,24 +492,7 @@ def assess_report(body, *, sectors, api_key, model, now, thinking_level=DEFAULT_
 def read_env_file(path):
     """KEY=VALUE lines of .env.intake, # comments, optional quotes. Only GEMINI_API_KEY and INFERENCE_MODEL are allowed; in
     particular DATABRICKS_TOKEN (the dbt token that lives in .env) is refused outright. Messages name the file and line."""
-    path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise ConfigError(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key not in ENV_KEYS:
-            raise ConfigError(f"{path.name} line {number}: {key} is not allowed; this file holds only " + ", ".join(ENV_KEYS))
-        if key in values:
-            raise ConfigError(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
-    return values
+    return parse_env_file(path, ENV_KEYS, error_cls=ConfigError)
 
 
 def intake_settings(environ, env_file):

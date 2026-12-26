@@ -65,6 +65,7 @@ from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from envfile import parse_env_file
 from files_api import CONFLICT, DEFAULT_SCOPE, FilesApiUploader, TokenProvider, normalise_scope
 from monitor import build_monitor
 from upload import ALREADY_LANDED, UPLOADED, upload_file
@@ -446,28 +447,10 @@ def read_env_file(path):
     """The bridge's env file: KEY=VALUE lines, # comments, optional quotes. It may hold ONLY the three
     bridge keys and the two optional monitoring URLs. DATABRICKS_TOKEN (the dbt personal access token) is refused
     outright. Error messages name the file and line, never a value."""
-    path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise SystemExit(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key == "DATABRICKS_TOKEN":
-            raise SystemExit(f"{path.name} line {number}: DATABRICKS_TOKEN is your dbt personal access token and "
-                             "never belongs in the bridge's env file (doc 05). Remove it.")
-        if key not in ALLOWED_ENV_KEYS:
-            raise SystemExit(f"{path.name} line {number}: {key} is not allowed; this file holds only "
-                             + ", ".join(ALLOWED_ENV_KEYS))
-        if key in values:
-            raise SystemExit(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
-    return values
+    return parse_env_file(
+        path, ALLOWED_ENV_KEYS, error_cls=SystemExit,
+        forbidden={"DATABRICKS_TOKEN": "DATABRICKS_TOKEN is your dbt personal access token and "
+                   "never belongs in the bridge's env file (doc 05). Remove it."})
 
 
 def build_uploader(args, environ=os.environ, default_env_file=ENV_FILE_DEFAULT):
@@ -526,27 +509,10 @@ def read_mqtt_env_file(path):
     """The bridge's MQTT credentials file (.env.mqtt, gitignored): KEY=VALUE lines, # comments, optional quotes, and ONLY the two
     bridge keys. The operator password is never stored in a file (edge/probe_ctl.py prompts for it) and the Databricks keys belong in
     .env.bridge, so any other key is refused. Messages name the file and line, never a value."""
-    path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise SystemExit(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key == "OPERATOR_MQTT_PASSWORD":
-            raise SystemExit(f"{path.name} line {number}: the operator password is never stored in a file; "
-                             "probe_ctl.py asks for it at a prompt. Remove it.")
-        if key not in MQTT_ENV_KEYS:
-            raise SystemExit(f"{path.name} line {number}: {key} is not allowed; this file holds only " + ", ".join(MQTT_ENV_KEYS))
-        if key in values:
-            raise SystemExit(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
-    return values
+    return parse_env_file(
+        path, MQTT_ENV_KEYS, error_cls=SystemExit,
+        forbidden={"OPERATOR_MQTT_PASSWORD": "the operator password is never stored in a file; "
+                   "probe_ctl.py asks for it at a prompt. Remove it."})
 
 
 def mqtt_credentials(environ=os.environ, env_file=MQTT_ENV_FILE_DEFAULT):

@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 import intake_core as core
+from envfile import parse_env_file  # noqa: E402
 
 MQTT_ENV_FILE_DEFAULT = core.ROOT / ".env.intake.mqtt"
 MQTT_ENV_KEYS = ("INTAKE_MQTT_USERNAME", "INTAKE_MQTT_PASSWORD")
@@ -48,24 +49,7 @@ class PublishError(Exception):
 def read_mqtt_env_file(path):
     """KEY=VALUE lines, # comments, optional quotes, and ONLY the two intake MQTT keys. Any other key (the Gemini key, the dbt
     token, the bridge's or operator's passwords) is refused. Messages name the file and line, never a value."""
-    path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise core.ConfigError(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key not in MQTT_ENV_KEYS:
-            raise core.ConfigError(f"{path.name} line {number}: {key} is not allowed; this file holds only " + ", ".join(MQTT_ENV_KEYS))
-        if key in values:
-            raise core.ConfigError(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
-    return values
+    return parse_env_file(path, MQTT_ENV_KEYS, error_cls=core.ConfigError)
 
 
 def mqtt_credentials(environ=os.environ, env_file=MQTT_ENV_FILE_DEFAULT):
