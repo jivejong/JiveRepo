@@ -3857,3 +3857,16 @@ Basis: ACTUAL
 Evidence: Audit scan across `README.md` and `docs/00`–`docs/09` found 0 remaining `X-01`–`X-27` mismatches, 0 CRLFs, and 0 BEL bytes; all six CI jobs green (2,400 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
 Traces: S-009, R-080, X-01 to X-27, L-033
 Status: active
+
+
+## L-057 Untrack sensitive-strings.txt and read local copy in guard (S-010)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Added `sensitive-strings.txt` to `Force_Balance_Pipeline/.gitignore`, untracked it from the git index while keeping it on disk, updated `edge/tests/test_no_sensitive_addresses.py` to read `ROOT / "sensitive-strings.txt"` instead of `~/.force_balance_pipeline/sensitive-strings.txt`, and added `R068GuardTests` covering untracked/ignored state, RFC 1918 failure, visible skip when absent, and literal-leak failure.
+Why: Satisfies `R-068` and `DEC-2` so the local sensitive-strings list is ignored and never tracked while remaining checked locally and skipping visibly in fresh CI checkouts.
+Basis: ACTUAL
+Evidence: `git ls-files sensitive-strings.txt` empty, `git check-ignore -v sensitive-strings.txt` matched `.gitignore:10`, file remains on disk, and `edge.tests.test_no_sensitive_addresses` passed 15/15 (0 skipped); all six CI jobs green (2,402 passed, 0 skipped, 0 failed: agent 579, edge 548, ingest 354, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up); local commit authorized by user on 2026-12-26.
+Traces: S-010, R-068, DEC-2
+Status: active

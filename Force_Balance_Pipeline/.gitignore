@@ -7,6 +7,7 @@
 .env.intake.mqtt
 .env.agent
 .env.serving
+sensitive-strings.txt
 
 # Python
 __pycache__/
