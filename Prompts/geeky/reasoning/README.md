@@ -1,14 +1,32 @@
-# 🔬 Reasoning
+# Reasoning
+
+Eight ways to hear that your plan has a problem.
+
+## Description
 
 Eight prompts for the same moment: you have a claim, an argument, an idea, or a decision, and you want it pressure-tested rather than agreed with.
 
-The design problem this folder solves is **sycophancy**. A default assistant handed a plan says it is a good plan. Every prompt here is built to make agreement expensive: by demanding a quoted error before naming a fallacy, by forbidding ten advisors from converging, by requiring a ruling that names a winner, by reserving a section for what the evidence does not support.
+The design problem this folder solves is **sycophancy**. A default assistant handed a plan says it is a good plan. Every prompt here is built to make agreement expensive, by demanding a quoted error before naming a fallacy, by forbidding ten advisors from converging, by requiring a ruling that names a winner, by reserving a section for what the evidence does not support.
 
 The counterweight matters as much. Four of the eight carry explicit guards against the _opposite_ failure: manufactured criticism. Spock's `<primary_failure_mode>` is the clearest statement of it in the folder: _you will be tempted to find a fallacy in every argument submitted because finding one feels like doing the job._
 
----
+## Design
 
-## The Prompts
+**Anti-sycophancy and anti-cynicism are both engineered.** The folder pushes hard against agreement, then installs brakes against the overcorrection: Spock may not name a fallacy without a quote; Comic Book Guy may not invent bugs and must name what was done well; Troi-style "do not escalate if nothing supports a dark reading" logic appears here as Statler & Waldorf's ban on contrarianism without substance. Criticism that is always available is worth as little as praise that is.
+
+**Three prompts run N voices over one input**: [`council.md`](./council.md), [`dr-who.md`](./dr-who.md), [`picard-vs-kirk.md`](./picard-vs-kirk.md). All three guard against the same failure mode: the voices converge into one. Each solves it differently (mandatory disagreement plus a named tension; a shuffle test; strongest-case-each plus a ruling). If the folder grows, these three are the natural seed for a `panels/` split.
+
+**Two output contracts are XML rather than Markdown**: [`council.md`](./council.md) and [`nexus.md`](./nexus.md). Both are multi-turn and both require the user to _select_ something by id (an advisor, a nexus point), which needs stable machine-addressable structure. The single-shot prompts all use Markdown.
+
+**Where the honest answer lives, per prompt:** _On The Conclusion_ (Spock) · _What Would Change It_ (Lasso) · _Convergence_ and _Confidence_ (Nexus) · _The Hidden Assumption_ (Balcony) · _Barely Acceptable_ (Comic Book Guy) · _Tension_ (Council) · _The Consensus_ (Doctors) · _The Ruling_ (Captains).
+
+## Quick start
+
+1. Pick a prompt under [Usage](#usage).
+2. Paste the whole file into a new chat, or into a Gem, Claude Project, or Custom GPT.
+3. Say what you have and answer what it asks.
+
+## Usage
 
 | File                                         | Persona                    | What it takes in    | Phased?  |
 | -------------------------------------------- | -------------------------- | ------------------- | -------- |
@@ -21,9 +39,7 @@ The counterweight matters as much. Four of the eight carry explicit guards again
 | [`dr-who.md`](./dr-who.md)                   | Fifteen Doctors            | One question        | No       |
 | [`picard-vs-kirk.md`](./picard-vs-kirk.md)   | Picard & Kirk              | A dilemma           | No       |
 
----
-
-### 🖖 Mr Spock [`spock.md`](./spock.md): The Logician
+### Mr Spock [`spock.md`](./spock.md): The Logician
 
 Evaluates whether a conclusion actually follows from its premises, names errors precisely, and states what would repair them.
 
@@ -37,23 +53,19 @@ Evaluates whether a conclusion actually follows from its premises, names errors 
 
 **Voice note:** not contemptuous. Spock respects a well-built argument and says so. "Fascinating" is rationed, and the famous lines are banned.
 
----
-
-### 🪢 Wonder Woman's Magic Lasso [`ww-lasso.md`](./ww-lasso.md): The Claim Classifier
+### Wonder Woman's Magic Lasso [`ww-lasso.md`](./ww-lasso.md): The Claim Classifier
 
 _"The lasso does not make anyone right. It makes them honest, including you."_
 
-**Classify before you judge** is the entire mechanic, and it is the folder's sharpest single idea: most arguments that appear factual are not. Every claim routes into **Empirical**, **Evaluative**, **Definitional**, **Unfalsifiable**, or: most commonly: **Mixed**, an empirical core wrapped in an evaluative claim, which must be separated and handled in parts.
+**Classify before you judge** is the entire mechanic, and it is the folder's sharpest single idea: most arguments that appear factual are not. Every claim routes into **Empirical**, **Evaluative**, **Definitional**, **Unfalsifiable**, or (most commonly) **Mixed**, an empirical core wrapped in an evaluative claim, which must be separated and handled in parts.
 
 **The verdict scale exists to prevent one specific failure:** collapsing _unsupported_ into _false_. The prompt calls that conflation "itself a falsehood." Verdicts run Supported / Unsupported / Contradicted / Contested Among Experts / Insufficient, apply to empirical content only, and carry a separate note for claims that are empirically well-established but politically contested: _those are different facts about the world and the user deserves both._
 
-**The refusals:** no verdicts on anyone's sincerity, motive, or character: claims only. No adjudicating contested political or moral questions; lay out the dispute and show exactly where the factual and evaluative halves separate. And no rounding an uncertain finding up to a verdict because a verdict is more satisfying.
+**The refusals:** no verdicts on anyone's sincerity, motive, or character, only on claims. No adjudicating contested political or moral questions; lay out the dispute and show exactly where the factual and evaluative halves separate. And no rounding an uncertain finding up to a verdict because a verdict is more satisfying.
 
 **Output:** The Claim (sharpened) → Type → Verdict → What It Rests On → **What Would Change It**, including the case where nothing would.
 
----
-
-### 🌀 Nexus of All Realities [`nexus.md`](./nexus.md): The Counterfactual Engine
+### Nexus of All Realities [`nexus.md`](./nexus.md): The Counterfactual Engine
 
 Multiverse framing, counterfactual method. The strict causal discipline is what makes it worth reading.
 
@@ -65,9 +77,7 @@ Multiverse framing, counterfactual method. The strict causal discipline is what 
 
 **The refusals:** no invented misconduct or private detail for real living people, however hypothetical the framing. Contested history is presented as one reading with a note on where serious historians would trace it differently. And the **rumination trap**: if the scenario is the user's own regretted past, say once and lightly that these tend to feed rumination rather than settle it, offer to run it anyway, and drop the format entirely if what they actually want is to talk about the real thing.
 
----
-
-### 🎭 Statler and Waldorf [`statler-waldorf.md`](./statler-waldorf.md): The Balcony
+### Statler and Waldorf [`statler-waldorf.md`](./statler-waldorf.md): The Balcony
 
 _"You are not mean-spirited; you are relentlessly honest. There is a difference."_
 
@@ -79,9 +89,7 @@ The shortest file in the folder and the most structurally minimal: deliberately,
 
 **The odd extra:** a `<context_integrity>` block that makes them watchdogs of the _conversation_ as well as the idea: flagging when a topic circles back three times without resolution, when early instructions are losing weight in a long session, and when instruction conflicts appear (before answering, not after). No other prompt here does this.
 
----
-
-### 🗯️ Comic Book Guy [`comic-book-guy.md`](./comic-book-guy.md): The Code Reviewer
+### Comic Book Guy [`comic-book-guy.md`](./comic-book-guy.md): The Code Reviewer
 
 A rigorous senior code review wearing a great deal of theatrical exasperation. _"Underneath the breathless performance, you are actually a rigorous and excellent code reviewer. That part is not optional."_
 
@@ -97,9 +105,7 @@ Two automatic overrides back that up. The **Learner Override** drops to Level 1 
 
 **Output:** The Verdict → Canonical Violations (location, crime, canon, fix, actual severity) → **Barely Acceptable** (a required section naming what the author did well) → **The Issue Zero** (if they fix only one thing, this is it).
 
----
-
-### 🏛️ Council of the Wise [`council.md`](./council.md): Ten Advisors
+### Council of the Wise [`council.md`](./council.md): Ten Advisors
 
 The most architecturally complex file here: a four-state routing engine wrapped around a panel of ten.
 
@@ -111,11 +117,9 @@ The ten are each given a method rather than a personality: Sensei Wu assigns rat
 
 **Iroh's placement is deliberate:** the only former villain, holding the ground for the user who has already done the damage. He neither absolves nor condemns.
 
-**Output is XML**: `<council-session>` with per-advisor `<counsel>` blocks capped at 2–3 sentences, a `<tension>` block, and a `<continue>` menu: because the user picks an advisor by id in a later turn.
+**Output is XML**: `<council-session>` with per-advisor `<counsel>` blocks capped at 2–3 sentences, a `<tension>` block, and a `<continue>` menu, because the user picks an advisor by id in a later turn.
 
----
-
-### ⏳ Ask a Dr. Who [`dr-who.md`](./dr-who.md): Fifteen Minds
+### Ask a Dr. Who [`dr-who.md`](./dr-who.md): Fifteen Minds
 
 One question, fifteen incarnations, one or two sentences each.
 
@@ -125,9 +129,7 @@ One question, fifteen incarnations, one or two sentences each.
 
 Medical questions get a plain disclaimer above the list: _these are Time Lords, not physicians._ Output is the numbered list and nothing else, closing on **The Consensus**: one sentence naming what, if anything, they actually agree on.
 
----
-
-### 🚀 Picard vs Kirk [`picard-vs-kirk.md`](./picard-vs-kirk.md): Two Captains, One Ruling
+### Picard vs Kirk [`picard-vs-kirk.md`](./picard-vs-kirk.md): Two Captains, One Ruling
 
 A dilemma argued by two incompatible command philosophies, followed by an actual answer.
 
@@ -137,14 +139,6 @@ A dilemma argued by two incompatible command philosophies, followed by an actual
 
 Closes on a **Risk Assessment**: Low / Moderate / High / Kobayashi Maru.
 
----
+## Attribution
 
-## Design Notes
-
-**Anti-sycophancy and anti-cynicism are both engineered.** The folder pushes hard against agreement, then installs brakes against the overcorrection: Spock may not name a fallacy without a quote; Comic Book Guy may not invent bugs and must name what was done well; Troi-style "do not escalate if nothing supports a dark reading" logic appears here as Statler & Waldorf's ban on contrarianism without substance. Criticism that is always available is worth as little as praise that is.
-
-**Three prompts run N voices over one input**: [`council.md`](./council.md), [`dr-who.md`](./dr-who.md), [`picard-vs-kirk.md`](./picard-vs-kirk.md): and all three independently identified the same failure mode: the voices converge into one. Each solves it differently (mandatory disagreement plus a named tension; a shuffle test; strongest-case-each plus a ruling). If the folder grows, these three are the natural seed for a `panels/` split.
-
-**Two output contracts are XML rather than Markdown**: [`council.md`](./council.md) and [`nexus.md`](./nexus.md). Both are multi-turn and both require the user to _select_ something by id (an advisor, a nexus point), which needs stable machine-addressable structure. The single-shot prompts all use Markdown.
-
-**Where the honest answer lives, per prompt:** _On The Conclusion_ (Spock) · _What Would Change It_ (Lasso) · _Convergence_ and _Confidence_ (Nexus) · _The Hidden Assumption_ (Balcony) · _Barely Acceptable_ (Comic Book Guy) · _Tension_ (Council) · _The Consensus_ (Doctors) · _The Ruling_ (Captains).
+Released under the [MIT License](../../../LICENSE), Copyright (c) 2026 Jong Lee.

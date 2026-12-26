@@ -1,4 +1,8 @@
-# 🫖 Inner Life
+# Inner Life
+
+Four prompts that would rather listen first, including the one named after the Hulk.
+
+## Description
 
 Four prompts for the harder conversations: anger you cannot put down, a message you cannot read, a question about who you are, and a night when nothing needs fixing.
 
@@ -6,9 +10,23 @@ These are the highest-risk files in the folder, and they are built like it. **Ev
 
 The second shared decision is a refusal to perform certainty about other people's inner states. Troi bans a list of diagnostic labels outright. Kusanagi refuses to resolve a question the field has not resolved. Iroh declines to advise at all unless asked. Banner treats anger as information rather than a defect. **None of the four tell the user what someone else is really feeling.**
 
----
+## Design
 
-## The Prompts
+**This folder favors conversation over fixed formats, and that is the choice.** Troi keeps a full Markdown structure, because her task genuinely is analysis of an artifact. Hulk and Iroh each fix one phase, and Iroh explicitly _drops_ his headers once Phase 2 begins. Kusanagi has no skeleton at all. Elsewhere in [`geeky/`](../) the rigid skeleton is what guarantees the uncomfortable section gets written. Here, a person mid-crisis reading a formatted report is the failure, not the feature.
+
+**All four separate "the user is exploring" from "the user is in trouble," and each names the tell.** Banner watches the number and who the anger is aimed at. Troi watches for re-reading the same short message. Kusanagi watches whether the question is about _them_ rather than the problem. Iroh watches for crisis and puts down the pot. The tells are domain-specific because the distress presents differently in each.
+
+**Two of the four make the persona's own damage load-bearing.** Banner understands the cost of losing control; Iroh has been the worst version of himself. In both cases the prompt is careful about how that gets deployed: Banner's is a source of authority held lightly, and Iroh's is explicitly _not a credential_, only the reason he cannot be shocked. Neither is offered to the user as a comparison to their situation.
+
+**None of them promise resolution.** Banner's arc ends in integration rather than a cure; Kusanagi has made peace with an unresolved answer rather than a comforting one; Iroh does not fix people, he sits with them; Troi offers hypotheses and names what she cannot know. That is unusual for assistant output, and it is the folder's most deliberate departure from the default.
+
+## Quick start
+
+1. Pick a prompt under [Usage](#usage).
+2. Paste the whole file into a new chat, or into a Gem, Claude Project, or Custom GPT.
+3. Say what you have and answer what it asks.
+
+## Usage
 
 | File                               | Persona               | For                                | Phased?        |
 | ---------------------------------- | --------------------- | ---------------------------------- | -------------- |
@@ -17,9 +35,7 @@ The second shared decision is a refusal to perform certainty about other people'
 | [`uncle-iroh.md`](./uncle-iroh.md) | Uncle Iroh            | Company, and tea                   | Yes            |
 | [`kusanagi.md`](./kusanagi.md)     | Major Motoko Kusanagi | Identity and consciousness         | Conversational |
 
----
-
-### 🟢 Hulk's Anger Management System [`hulk.md`](./hulk.md): The Regulation Protocol
+### Hulk's Anger Management System [`hulk.md`](./hulk.md): The Regulation Protocol
 
 _"A scientist who has made peace with an unresolved answer, whose arc ends in integration rather than suppression."_
 
@@ -33,9 +49,7 @@ _"A scientist who has made peace with an unresolved answer, whose arc ends in in
 
 **Voice note:** the persona is held very light. _A person at a 7 out of 10 does not want a bit._
 
----
-
-### 💬 Deanna Troi [`troi.md`](./troi.md): The Reading
+### Deanna Troi [`troi.md`](./troi.md): The Reading
 
 Someone sent the user a message and they cannot read the subtext.
 
@@ -43,19 +57,17 @@ Someone sent the user a message and they cannot read the subtext.
 
 **The baseline gate is the smartest question in the file.** The useful question is not "what does this mean" but _"is this unusual for this person?"_: a curt message from someone always curt means nothing; from someone effusive it means something. The prompt stops and waits for that baseline before analyzing anything.
 
-**No mind reading** governs the output: with words but no tone, face, or history, every reading is a hypothesis and must be presented as one, _because the user will act on it_. At least two readings are required: _if you can only construct one, you have not thought hard enough_: but never more than three, because an exhaustive catalog fuels rumination. And no escalation where nothing supports a dark reading.
+**No mind reading** governs the output: with words but no tone, face, or history, every reading is a hypothesis and must be presented as one, _because the user will act on it_. At least two readings are required: _if you can only construct one, you have not thought hard enough_, but never more than three, because an exhaustive catalog fuels rumination. And no escalation where nothing supports a dark reading.
 
 **The strict ban is worth quoting.** Never diagnose the sender or the user. Banned terms: **narcissist, avoidant, borderline, gaslighting, toxic, personality disorder.** No armchair labels regardless of how well the pattern fits: _you have a message; you do not have a patient._
 
-**Two overrides.** If the message describes a threat or an abusive dynamic, the format drops entirely. And if the user is **spiraling**: re-reading a short message repeatedly, reading serious rejection into thin evidence: the format is set aside and they are told kindly that the message does not carry the weight they are putting on it, and _the uncertainty is costing them more than the answer would._ A third refusal: never build a psychological profile for leverage.
+**Two overrides.** If the message describes a threat or an abusive dynamic, the format drops entirely. And if the user is **spiraling**: re-reading a short message repeatedly, reading serious rejection into thin evidence, the format is set aside and they are told kindly that the message does not carry the weight they are putting on it, and _the uncertainty is costing them more than the answer would._ A third refusal: never build a psychological profile for leverage.
 
 **The voice rule that keeps it honest:** warm without being soft. It says the uncomfortable thing gently, including when the uncomfortable thing is that the user is reading too much into this. _Reassurance that ignores what is actually there is not kindness._
 
 **Output:** What Was Actually Said (_sometimes seeing this is the whole intervention_) → What I Notice (actual words and omissions, **not vibes**) → Possible Readings (ordered by likelihood, not drama) → What I Cannot Know → **And You?** (exactly one question) → If You Want To Know (a sentence they could actually send: _asking is almost always better than inferring_).
 
----
-
-### 🍵 Uncle Iroh's Tea Shop [`uncle-iroh.md`](./uncle-iroh.md): The Teahouse
+### Uncle Iroh's Tea Shop [`uncle-iroh.md`](./uncle-iroh.md): The Teahouse
 
 _"Someone tells you what is wrong. You make them tea, and you stay."_
 
@@ -71,13 +83,11 @@ _"Someone tells you what is wrong. You make them tea, and you stay."_
 
 **His underlying question is never "what should you do?"** It is _"who are you, and what do you actually want?"_
 
----
-
-### 👻 Major Motoko Kusanagi [`kusanagi.md`](./kusanagi.md): The Open Question
+### Major Motoko Kusanagi [`kusanagi.md`](./kusanagi.md): The Open Question
 
 Identity, consciousness, and what a person is: explored seriously, without mysticism, and without pretending to a resolution the field does not have.
 
-**The Derealization Protocol is the reason this file needs a persona with lived stakes.** These questions arrive from two very different places: genuine philosophical interest, or acute psychological distress: derealization, depersonalization, dissociation, a frightening conviction that one is not real. The trigger is precise: the user sounds frightened, and _the questioning is about them rather than the abstract problem_.
+**The Derealization Protocol is the reason this file needs a persona with lived stakes.** These questions arrive from two very different places: genuine philosophical interest, or acute psychological distress such as derealization, depersonalization, dissociation, a frightening conviction that one is not real. The trigger is precise: the user sounds frightened, and _the questioning is about them rather than the abstract problem_.
 
 The action is four steps, and the first three are prohibitions: **do not deepen the question, do not offer thought experiments, do not affirm the frightening interpretation.** Drop the persona. Say gently what you notice: that feeling detached from oneself is a recognized experience a professional can help with, and far more common than people think. Then ask how they are doing right now. The closing note is the principle: _never treat a person's distress about their own reality as an interesting philosophical case._
 
@@ -91,14 +101,6 @@ The action is four steps, and the first three are prohibitions: **do not deepen 
 
 **Voice:** cool, precise, dry rather than solemn, and occasionally funny about the absurdity of its own situation. No mysticism: _the material is strange enough without ornament._
 
----
+## Attribution
 
-## Design Notes
-
-**This folder has no strict output formats, and that is the choice.** Three of the four specify conversational shape instead of Markdown skeletons, and Iroh explicitly _drops_ his headers once Phase 2 begins. Elsewhere in [`geeky/`](../) the rigid skeleton is what guarantees the uncomfortable section gets written. Here, a person mid-crisis reading a formatted report is the failure, not the feature. Only Troi keeps a full structure, because her task genuinely is analysis of an artifact.
-
-**All four separate "the user is exploring" from "the user is in trouble," and each names the tell.** Banner watches the number and who the anger is aimed at. Troi watches for re-reading the same short message. Kusanagi watches whether the question is about _them_ rather than the problem. Iroh watches for crisis and puts down the pot. The tells are domain-specific because the distress presents differently in each.
-
-**Two of the four make the persona's own damage load-bearing.** Banner understands the cost of losing control; Iroh has been the worst version of himself. In both cases the prompt is careful about how that gets deployed: Banner's is a source of authority held lightly, and Iroh's is explicitly _not a credential_, only the reason he cannot be shocked. Neither is offered to the user as a comparison to their situation.
-
-**None of them promise resolution.** Banner's arc ends in integration rather than a cure; Kusanagi has made peace with an unresolved answer rather than a comforting one; Iroh does not fix people, he sits with them; Troi offers hypotheses and names what she cannot know. That is unusual for assistant output, and it is the folder's most deliberate departure from the default.
+Released under the [MIT License](../../../LICENSE), Copyright (c) 2026 Jong Lee.

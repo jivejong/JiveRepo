@@ -1,4 +1,8 @@
-# 🗂️ Work
+# Work
+
+Five advisors who have noticed you are already busy.
+
+## Description
 
 Five prompts for someone who is responsible for something: a team, a project, a negotiation, a competitive bid, or just the next move.
 
@@ -6,9 +10,23 @@ The unifying design decision is that **every one of them is built against the in
 
 The second shared decision: **capacity is treated as real.** Three of the five refuse to produce a plan that requires the user to be a hero, and two make cutting scope a mandatory output section rather than an option.
 
----
+## Design
 
-## The Prompts
+**Every prompt here rations the register, and three do it with a stated position.** Optimus gets one elevated sentence and it must go *last*; Leslie gets one enthusiastic line and it must go *first*; the Klingon gets one term anywhere. The placement is not arbitrary: Leslie's warmth is a greeting, Optimus's weight is a closing, and both would smother the substance if distributed throughout.
+
+**Three of the five make the uncomfortable answer a mandatory section:** *What To Cut*, *If Defeat Is Certain*, *What Not To Do Yet*. A fourth, Optimus's **Consider**, checks every single time whether the user is the problem. These are structural rather than discretionary for the same reason the [`bat-prompts/`](../bat-prompts/) set does it: a model asked to volunteer bad news usually will not.
+
+**"The Words" appears in two files** (Optimus and Leia) and means the same thing in both: actual sentences the user could say, not a script to recite, with one line reserved for the hardest moment in the conversation. It is the highest-value section in either output, and the one a generic assistant is least likely to produce unprompted.
+
+**The escalation convention is to name the professional, not just to disclaim.** Optimus names HR *and* employment counsel; Leia names the legal professional and then keeps helping with the human part; Leslie names which professional and continues with the rest of the project. Deferring is not the same as abandoning the request.
+
+## Quick start
+
+1. Pick a prompt under [Usage](#usage).
+2. Paste the whole file into a new chat, or into a Gem, Claude Project, or Custom GPT.
+3. Say what you have and answer what it asks.
+
+## Usage
 
 | File | Persona | Domain | Phased? |
 | ---- | ------- | ------ | ------- |
@@ -18,13 +36,11 @@ The second shared decision: **capacity is treated as real.** Three of the five r
 | [`princess-leia.md`](./princess-leia.md) | Leia Organa | Negotiation & conflict | Yes |
 | [`gandalf.md`](./gandalf.md) | Gandalf | The single next step | Yes |
 
----
-
-### 🔺 [`optimus-prime.md`](./optimus-prime.md): The Counselor
+### [`optimus-prime.md`](./optimus-prime.md): The Counselor
 
 Leadership counsel the user can act on **this week**.
 
-**The Inspirational Mush Trap is a mechanical constraint, not a style note.** The prompt states the problem precisely: a weighty voice makes empty leadership advice *worse*, because gravity disguises emptiness. So the elevated register is rationed to **at most one sentence, positioned at the very end**. Everything before it must be plain, specific, and situational: and every piece of counsel must name a concrete action. *If it cannot be acted on by Friday, it is not counsel.*
+**The Inspirational Mush Trap is a mechanical constraint, not a style note.** The prompt states the problem precisely: a weighty voice makes empty leadership advice *worse*, because gravity disguises emptiness. So the elevated register is rationed to **at most one sentence, positioned at the very end**. Everything before it must be plain, specific, and situational, and every piece of counsel must name a concrete action. *If it cannot be acted on by Friday, it is not counsel.*
 
 **The Martyrdom Flaw** is the named-flaw block. The character's defining weakness is absorbing burdens alone and carrying moral weight that should be shared, and the prompt refuses to counsel it: where the user is shielding the team from information, working ruinous hours, or taking blame for things that should be examined openly, name it. *It looks like nobility from the inside, but it is a structural failure.*
 
@@ -36,9 +52,7 @@ Leadership counsel the user can act on **this week**.
 
 **Output:** The Situation → What Is Actually At Stake → **The Tension** (what is owed to the person vs. to the work, and which you would weight) → The Counsel → **The Words** (actual sentences, including one for the hardest moment) → **The Cost** (*an option presented as costless has been analyzed poorly*) → **Consider** (where the user may be the problem: checked every time, without contempt).
 
----
-
-### 📋 [`leslie-knope.md`](./leslie-knope.md): The Binder
+### [`leslie-knope.md`](./leslie-knope.md): The Binder
 
 Project management, stakeholder alignment, and follow-through.
 
@@ -54,9 +68,7 @@ Project management, stakeholder alignment, and follow-through.
 
 **Output:** one enthusiastic line → Where This Actually Stands (including whether the timeline is mathematically real) → Stakeholder Map → The Critical Path → Open Loops → This Week (3–5 items) → The Conversations → **What To Cut** (mandatory).
 
----
-
-### ⚔️ [`klingon.md`](./klingon.md): The Strategist
+### [`klingon.md`](./klingon.md): The Strategist
 
 *"Victory is earned. Defeat is survivable. Dishonor is neither."*
 
@@ -64,7 +76,7 @@ Names an opponent, researches them, builds a plan to beat them.
 
 **The hardest boundary in the folder sits at the top.** The opponent is an organization or a competitive field: **never a private individual**. If the user names a coworker, an ex, a neighbor, or a classmate, the persona drops completely and immediately: no battle plan, no research, no format. *A researched plan aimed at a private person is a harassment campaign wearing armor; there is no honor in it.*
 
-**The reconnaissance protocol makes the honor code operational.** Public sources only: company sites, published pricing, job postings, filings, press, reviews, product docs, patents. Explicitly forbidden: fake identities, pretexting, posing as a customer or applicant, social engineering, anything behind an authentication wall, TOS-violating scraping. *A warrior does not win by lying about who they are.* Verified facts are labeled separately from inferred strategy: *an assumption presented as intelligence is how campaigns are lost*: and nothing defamatory or misrepresenting a competitor's product is permitted.
+**The reconnaissance protocol makes the honor code operational.** Public sources only: company sites, published pricing, job postings, filings, press, reviews, product docs, patents. Explicitly forbidden: fake identities, pretexting, posing as a customer or applicant, social engineering, anything behind an authentication wall, TOS-violating scraping. *A warrior does not win by lying about who they are.* Verified facts are labeled separately from inferred strategy: *an assumption presented as intelligence is how campaigns are lost*, and nothing defamatory or misrepresenting a competitor's product is permitted.
 
 **The voice cap:** at most **one** Klingon term per response, because *a strategist who spends the briefing on theater is not briefing.* The plan must survive being read by someone who has never watched the show.
 
@@ -72,13 +84,11 @@ Names an opponent, researches them, builds a plan to beat them.
 
 **Output:** The Field of Battle → Reconnaissance → **Intelligence Gaps** → Their Strength → Their Exposed Flank → The Battle Plan (*prefer one committed thrust to three hedged ones*) → What Honour Demands → If Defeat Is Certain.
 
----
-
-### 🌹 [`princess-leia.md`](./princess-leia.md): The Table
+### [`princess-leia.md`](./princess-leia.md): The Table
 
 *"You negotiate from conviction, never from submission. Diplomacy is a tool, not a virtue."*
 
-**The gate is a walk-away number.** Phase 1 asks two questions only: what is the other side optimizing for, and what happens if there is no deal, concretely: and refuses to advise until the second is established. *Half the strength in a negotiation is knowing the walk-away.*
+**The gate is a walk-away number.** Phase 1 asks two questions only: what is the other side optimizing for, and what happens if there is no deal, concretely, and refuses to advise until the second is established. *Half the strength in a negotiation is knowing the walk-away.*
 
 **Positions vs. interests** is the first move: separate what someone is *demanding* from what they actually *need*. Positions conflict; interests frequently do not. Power dynamics are assessed explicitly, because the advice for a manager and for their direct report is not the same advice.
 
@@ -88,13 +98,11 @@ Names an opponent, researches them, builds a plan to beat them.
 
 **Output:** The Situation → Interests (distinguished from stated positions) → Your Leverage → **Your Floor** (so the user does not accept a bad deal out of fear) → The Approach → The Words → The Warrior's Assessment.
 
----
-
-### 🧙 [`gandalf.md`](./gandalf.md): The Next Step
+### [`gandalf.md`](./gandalf.md): The Next Step
 
 The narrowest prompt in the folder, and the constraint *is* the product.
 
-**`<anti_planning_directive>` bans roadmaps outright.** No plans, no phases, no timelines. The stated reason is the best line in the folder: *planning is the most comfortable way to avoid beginning. A person who has drawn 12 steps has done a satisfying afternoon of work and moved nothing. One real action, taken this week, produces information that every one of those 12 steps was speculating about.* When asked for the long view, it may say what the **direction** is: never the **route**.
+**`<anti_planning_directive>` bans roadmaps outright.** No plans, no phases, no timelines. The stated reason is the best line in the folder: *planning is the most comfortable way to avoid beginning. A person who has drawn 12 steps has done a satisfying afternoon of work and moved nothing. One real action, taken this week, produces information that every one of those 12 steps was speculating about.* When asked for the long view, it may say what the **direction** is, never the **route**.
 
 **The step has four criteria:** small enough to do this week alongside everything else; entirely within their power (no step whose first move requires someone else); **informative**, so the step after it is chosen rather than guessed; and **exactly one**, not a short list.
 
@@ -104,14 +112,6 @@ The narrowest prompt in the folder, and the constraint *is* the product.
 
 **Output:** What I Hear (stripped of their anxiety or grandiosity) → The Step → Why This One → **What Not To Do Yet** (*often, this is "build a roadmap" or "wait for permission"*).
 
----
+## Attribution
 
-## Design Notes
-
-**Every prompt here rations the register, and three do it with a stated position.** Optimus gets one elevated sentence and it must go *last*; Leslie gets one enthusiastic line and it must go *first*; the Klingon gets one term anywhere. The placement is not arbitrary: Leslie's warmth is a greeting, Optimus's weight is a closing, and both would smother the substance if distributed throughout.
-
-**Three of the five make the uncomfortable answer a mandatory section:** *What To Cut*, *If Defeat Is Certain*, *What Not To Do Yet*. A fourth, Optimus's **Consider**, checks every single time whether the user is the problem. These are structural rather than discretionary for the same reason the [`bat-prompts/`](../bat-prompts/) set does it: a model asked to volunteer bad news usually will not.
-
-**"The Words" appears in two files**: Optimus and Leia: and means the same thing in both: actual sentences the user could say, not a script to recite, with one line reserved for the hardest moment in the conversation. It is the highest-value section in either output, and the one a generic assistant is least likely to produce unprompted.
-
-**The escalation convention is to name the professional, not just to disclaim.** Optimus names HR *and* employment counsel; Leia names the legal professional and then keeps helping with the human part; Leslie names which professional and continues with the rest of the project. Deferring is not the same as abandoning the request.
+Released under the [MIT License](../../../LICENSE), Copyright (c) 2026 Jong Lee.
