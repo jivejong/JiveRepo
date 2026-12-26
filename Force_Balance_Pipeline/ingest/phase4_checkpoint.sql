@@ -11,10 +11,8 @@
 --   <replay_window_start_utc>, <replay_window_end_utc>   the next scheduled DISCONNECTED window's own bounds,
 --                                                          from mode_transitions.jsonl on the Pi (p4-8)
 --   <inject_ts_utc>, <inject_sector>                      the control-topic injection's own timestamp and target (p4-9, p4-10)
---   <fault_seed_table>                                     the fault-injection seed's full table name, once
---                                                          scripts/faultlog_to_seed.py and `dbt seed` have built it
---                                                          (doc 05, "Fault injection still at --fault-rate 0" open
---                                                          item) -- not available yet (p4-12)
+--   <fault_seed_table>                                     the frozen fault-injection seed table (loaded in Phase 4 as
+--                                                          force.gold.fault_injection_20261007 from fault_injection.jsonl; p4-12)
 
 -- (p4-0) Job 1 green, informational -- not a SQL check, the job run output itself is the evidence. Recorded here so
 --        it's in the same file as everything else: force_pipeline's first manual run (2026-09-30, Stage 3a) --
@@ -179,9 +177,8 @@ SELECT
 -- this is the live-data version of the same check.
 
 -- (p4-12) Fault reconciliation (last, per doc 07's own ordering): rejects match the fault-injection log exactly,
---        reason for reason, over the fault period. NOT YET AVAILABLE -- fault injection is still at --fault-rate 0
---        (doc 05 open item), so the seed named below (<fault_seed_table>, built by scripts/faultlog_to_seed.py
---        and `dbt seed` once a real fault_injection.jsonl exists -- doc 04, "Fault injection") doesn't exist yet.
+--        reason for reason, over the fault period (Phase 4 used the frozen seed force.gold.fault_injection_20261007,
+--        converted from fault_injection.jsonl; the one-off converter script was later removed).
 --        Its two columns, event_id and expected_reject_reason, are exactly what this full outer join needs.
 SELECT
   count_if(f.event_id IS NOT NULL AND r.event_id IS NOT NULL) AS matched,

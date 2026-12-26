@@ -35,7 +35,7 @@ def build_request(system_prompt, user_prompt, schema, thinking_level, max_output
     for thinking (scripts/enrich_common.py and the enrich scripts set it).
 
     Structured output is generationConfig.responseMimeType + generationConfig.responseJsonSchema.
-    Evidence from scripts/gemini_probe.py against gemini-3.1-flash-lite (2026-09-24): that pair was
+    Evidence from a Phase 1 probe against gemini-3.1-flash-lite (2026-09-24): that pair was
     accepted (step 6), while generationConfig.responseFormat.text.{mimeType, schema}, the shape
     shown on some Google docs pages, was rejected (step 7) with exactly:
         Invalid value at 'generation_config.response_format.text.mime_type'

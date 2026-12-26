@@ -45,7 +45,7 @@ invented rows.
 | `power_rating` | 1–10 |
 | `lightsaber_form`, `notable_for` | Dashboard flavor |
 
-### `dim_species`, `dim_starship`
+### `dim_starship`
 
 From SWAPI, unchanged. Starships with null or `"unknown"` `hyperdrive_rating` are filtered out
 at seed time, not at runtime.
@@ -166,7 +166,7 @@ First match wins, in that order.
 **The report window is 90 days back and 10 minutes ahead, and why.** This doc gave only the probe bounds. A report's `event_time` is
 the browser's `observed_at`, which the intake accepts within 7 days back and 10 minutes ahead of **its own clock** (doc 04, "Web
 intake"). Silver measures it against bronze **arrival**, which trails the intake's clock by the bridge's flush (up to 90 seconds) plus
-Job 1's hourly cadence, and by days when the bridge or Databricks is down while the broker holds the message (the broker holds a
+Job 1's 2-hour cadence (at :03 on even UTC hours), and by days when the bridge or Databricks is down while the broker holds the message (the broker holds a
 disconnected bridge's messages for up to about 8.7 days, doc 04 and doc 05). A 7-day silver bound would therefore reject reports the intake had already accepted. Silver's bounds are
 sanity bounds instead: the probe's 90 days back, and the intake's 10 minutes ahead. `edge/tests/test_dbt_doc_parity.py` asserts that
 each is at least as wide as the intake's on both sides, and that the age bound is the probe's.
@@ -214,7 +214,7 @@ event is not an `unknown_sector` reject and does not count against the fault-inj
 
 ### `silver.source_health`
 
-Latest state per source: current mode, last seen, buffer depth if reported, scan completeness
+Latest state per source: current mode, last seen, `buffer_depth` (always NULL; not populated or shown on the dashboard), scan completeness
 (did the last `scan_id` contain all 60 planets?). Drives the fleet health panel.
 
 ---
@@ -530,10 +530,10 @@ Minimum set. Part of the deliverable.
   verbatim description; a probe incident carries report fields only when a qualifying report escalated it),
   `assert_gold_report_rows_match_silver`, `assert_reports_stay_in_their_own_tables` (a report event is in `silver.force_report` or
   `silver.report_rejects` and in no probe table), `assert_stg_report_fields_are_typed`, and `assert_walk_depth_below_limit` (above)
-- Every `gold.deployment` references a `gold.disturbance` with `agent_processed = true` (added in Phase 6 R6 as a test on the `deployment` source). `assert_deployment_incident_processed` has severity **warn**, not error: Job 1 runs at :03 and the agent repairs an unmarked row only at its :15 cycle, so such a row can exist for a few minutes without anything being wrong
+- Every `gold.deployment` references a `gold.disturbance` with `agent_processed = true` (added in Phase 6 R6 as a test on the `deployment` source). `assert_deployment_incident_processed` has severity **warn**, not error: Job 1 runs at :03 and the agent repairs an unmarked row only at its :11 cycle, so such a row can exist for a few minutes without anything being wrong
 - Every `signature` value has at least one matching Jedi specialty available in `dim_jedi`
 - Freshness is **not** a dbt test: it is monitored outside dbt by three dead-man's-switch signals (S1 bridge alive, S2 Job 1
-  succeeding, S3 data landed), doc 05 "Monitoring". (A 45-minute `bronze.events` rule would trip between hourly Job 1 runs and in
+  succeeding, S3 data landed), doc 05 "Monitoring". (A 45-minute `bronze.events` rule would trip between Job 1's 2-hour runs (at :03 on even UTC hours) and in
   every scheduled DISCONNECTED window.)
 - `synthetic_ingest_ts` is null on every bronze row where `is_synthetic` is false, and not null
   where it is true

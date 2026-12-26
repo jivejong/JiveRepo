@@ -26,12 +26,12 @@ what was decided and why.
 | Ingestion | Bridge writes NDJSON to a UC volume via Files API; Auto Loader with `trigger(availableNow=True)` — same streaming semantics, one-line change to continuous |
 | Transform | dbt Core + `dbt-databricks` (pinned ≥1.6), run as native `dbt` job task pulled from Git |
 | Serving | Postgres in Docker on the desktop (`force-postgres`, 127.0.0.1:5433), filled by the `ForceServe` Windows scheduled task; dashboard never queries the warehouse |
-| Bridge | `ForceBridge` Windows scheduled task on the desktop, with Mosquitto in Docker on the desktop; also hosts the report inference endpoint |
+| Bridge | `ForceBridge` Windows scheduled task on the desktop, with Mosquitto in Docker on the desktop (report intake runs as a separate desktop process, `intake/intake_server.py`, on 127.0.0.1:8080) |
 | Agent | `ForceAgent` Windows scheduled task on the desktop, Gemini (`gemini-3.1-flash-lite`), function calling; reads/writes via SQL Statement Execution API (doc 06, "Runtime") |
 | Dashboard | Node/React, built with Vite and served by the Python backend (`python -m serving.server`), started by hand on 127.0.0.1:8081 |
-| Local demo | Docker Compose, Postgres standing in for the lakehouse, `make demo` |
+| Local demo | `make demo` (`scripts/demo.py` + `infra/demo/compose.yml`): Postgres loaded with display fixtures, React dashboard on 127.0.0.1:8082, deploy off, no dbt or cloud credentials |
 
-Deviation (2026-11-17): the GCP components in the original design were never deployed; Phases 3-7 run them on the development desktop (see the log).
+The Windows desktop is the **final host** for the broker, bridge, intake, agent, puller, Postgres, and dashboard. The GCP components in the original design were never deployed, and no cloud migration is planned.
 
 ## Verified in this session
 
@@ -41,12 +41,12 @@ Deviation (2026-11-17): the GCP components in the original design were never dep
   Cloudflare `403` / `error code: 1010`, which looks like blocked egress but isn't.
 - `pypi.org` is allowlisted — never use it alone to test egress.
 
-## Still unverified — Phase 0
+## Phase 0 verification (resolved)
 
-1. Does Free Edition support the `dbt` job task type? (Fallback: Python task shelling out to dbt.)
-2. Are UC external locations to GCS permitted? (If yes, bridge can write to GCS directly.)
-3. Is `streaming_table` materialization stable in the pinned adapter? (If yes, Auto Loader can
-   move into the dbt DAG.)
+Resolved in `docs/PHASE0-RESULTS.md`:
+1. Free Edition supports the `dbt` job task type sourced from Git (`Q1`: yes).
+2. UC external locations to GCS are not permitted on this AWS workspace (`Q2`: no), so the bridge writes to the UC volume through the Files API.
+3. `streaming_table` materialization works with a stability caveat (`Q3`: yes); Auto Loader remains in `ingest/autoloader_bronze.py`.
 
 ## Probe (RPi 3)
 
@@ -62,8 +62,8 @@ Deviation (2026-11-17): the GCP components in the original design were never dep
 - Control topic injects a named signature on demand for demos.
 - Control topic also forces a mode for a period. The mode schedule (DISCONNECTED, 1–3 hours about twice a day) was off until the
   Phase 3 checkpoint passed; it passed 2026-09-29 and the schedule is on.
-- Phase 3 staging: the broker and the bridge run on the developer's desktop and the Pi publishes over the LAN (password and topic
-  permissions, no TLS). They still run there; the e2-micro was never deployed.
+- Desktop host: the broker and the bridge run on the developer's desktop (the final host), and the Pi publishes over the LAN (password and topic
+  permissions, no TLS — an accepted limit). No e2-micro migration is planned.
 
 ## Detection and classification — all deterministic SQL
 
@@ -72,7 +72,7 @@ Deviation (2026-11-17): the GCP components in the original design were never dep
   historical emergencies, one slow-rising planet, some DISCONNECTED/BURST gaps.
 - **Composite deviation score:** weighted Euclidean over signed z-scores, dark side ×2, scaled
   by `SQRT(3/channels_present)` for partial readings. Signed z-scores kept as columns.
-- **Thresholds:** anomaly 4.0 (provisional), emergency 5.75, tuned on the backfill. Doc 03 has the basis.
+- **Thresholds:** anomaly 4.0 (dashboard color band), emergency 5.75, tuned on the backfill. Doc 03 has the basis.
 - **Signatures** (doc 03): sith_presence, dark_adept, nexus_awakening, force_drain,
   kyber_cache, civil_unrest, veiled_presence, unclassified — each mapped to a Jedi specialty.
 - Grain is one row per planet per scan; no windowing.
@@ -125,8 +125,6 @@ Deviation (2026-11-17): the GCP components in the original design were never dep
 | Scraping Wookieepedia | Licensing and ToS |
 | IoT in the repo name | Mis-sets expectations; points at the wrong search |
 
-**To do:** add "on-device inference" as a formal rejected-alternative decision in doc 01.
-
 ## Working guidance
 
 - **Models in Claude Code:** Sonnet by default. Opus for Phase 4 (STEALTH-vs-fault validation,
@@ -143,4 +141,4 @@ Deviation (2026-11-17): the GCP components in the original design were never dep
 
 ## Next action
 
-Phase 0 in doc 07: confirm the `dbt` job task works from Git on Free Edition before anything else.
+Phases 0–8 are complete. The live system is off by default (Databricks Jobs 1 and 2 are paused). Visitors can run `make demo` without credentials; live demonstrations follow `docs/09-live-runbook.md`.

@@ -20,7 +20,7 @@ split happens at silver.
   "schema_version": 1,
   "event_time":     "2026-09-05T14:22:07.412Z",
   "mode":           "CONNECTED",
-  "scan_id":        "01K4X8QP2K",
+  "scan_id":        "01K4X8QP2K7YRZ9NBVCDXWQF3S",
   "sector_id":      "tatooine",
   "is_synthetic":        false,
   "synthetic_ingest_ts": null,

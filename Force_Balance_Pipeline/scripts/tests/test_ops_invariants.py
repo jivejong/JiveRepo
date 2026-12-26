@@ -1,4 +1,4 @@
-"""Offline invariant tests for Databricks job definitions (R-026, R-027) and GitHub workflows (R-069)."""
+"""Offline invariant tests for Databricks job definitions (R-026, R-027, R-079), workflows (R-069), runbook (R-077, R-078), and doc parity (R-080)."""
 import re
 import unittest
 from pathlib import Path
@@ -156,6 +156,51 @@ class OpsInvariantsTests(unittest.TestCase):
             "docker stop force-mosquitto",
         ):
             self.assertIn(token, stop_body)
+
+    def test_r080_docs_match_observed_behavior_and_exclude_non_goals(self):
+        def read(*parts):
+            return ROOT.joinpath(*parts).read_text(encoding="utf-8")
+
+        readme = read("README.md")
+        self.assertIn(
+            "data survives edge and bridge outages with no gaps and no loss; "
+            "if a cloud outage outlasts the upload retries, events are kept in a local file for recovery.",
+            readme,
+        )
+        self.assertIn("`decided_by` (`yoda_agent` or `user`)", readme)
+        doc02 = read("docs", "02-event-contract.md")
+        scan_match = re.search(r'"scan_id":\s*"([^"]+)"', doc02)
+        self.assertIsNotNone(scan_match)
+        self.assertRegex(scan_match.group(1), r"^[0-9A-HJKMNP-TV-Z]{26}$")
+        doc06_bytes = (ROOT / "docs" / "06-yoda-agent.md").read_bytes()
+        self.assertNotIn(b"\x07", doc06_bytes)
+        self.assertIn(rb"`logs\agent_decisions.ndjson`", doc06_bytes)
+        doc05 = read("docs", "05-platform-setup.md")
+        self.assertIn("arrival_ts", doc05)
+        self.assertIn("_gold_built_at", doc05)
+        for doc_text in (readme, doc05, read("docs", "07-implementation-plan.md")):
+            self.assertIn("10 models, 4 seeds, 115 tests, 81 unit tests", doc_text)
+            self.assertNotIn("12 models", doc_text)
+        forbidden = (
+            (("docs", "01-architecture.md"), ("five-minute schedule", "not yet built", "refresh_dimensions job can run")),
+            (("docs", "03-data-model.md"), ("dim_species", "Job 1's hourly cadence", ":15 cycle", "between hourly Job 1")),
+            (("docs", "04-edge-simulators.md"), ("Runs on the GCP e2-micro", "HTTP endpoint is built in Phase 7", "Secret Manager")),
+            (("docs", "05-platform-setup.md"), ("### Job 3", "### Job 4", "dim_species", "gold_deployment.sql", "_last_built", "WHERE _ingest_ts >", "make seed` regenerates", "18:00–19:15Z on 2026-12-25", "~/.force_balance_pipeline/sensitive-strings.txt", "holds only those three keys")),
+            (("docs", "06-yoda-agent.md"), ("Cloud Run is an optional later",)),
+            (("docs", "07-implementation-plan.md"), ("hourly at :15", "Cloud Run is an optional later cloud stage")),
+            (("docs", "08-ai-enrichment.md"), ("header comment in each CSV", "check_gate_parity.py")),
+            (("ingest", "autoloader_bronze.py"), ("Run it by hand:",)),
+            (("ingest", "bridge", "bridge.py"), ("HTTP health endpoint is Phase 7", "Not implemented yet: POST /api/report", "holds ONLY those three keys")),
+            (("resources", "force_pipeline.job.yml"), ("Add it as this job's third task", "Job 4's own explicit")),
+            (("edge", "forcesim", "signatures.py"), ("provisional until Phase 6",)),
+        )
+        for parts, phrases in forbidden:
+            text = read(*parts)
+            for phrase in phrases:
+                with self.subTest(file="/".join(parts), forbidden=phrase):
+                    self.assertNotIn(phrase, text)
+        for name in ("04-edge-simulators.md", "05-platform-setup.md"):
+            self.assertIn("final host", read("docs", name))
 
 
 if __name__ == "__main__":

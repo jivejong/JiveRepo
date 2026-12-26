@@ -326,7 +326,8 @@ class BrokerConfigTests(unittest.TestCase):
     def test_the_config_is_still_local_only(self):
         self.assertIn("allow_anonymous true", self.conf())
         self.assertIn("127.0.0.1", self.conf())
-        self.assertIn("OPEN:", doc04())
+        self.assertIn("single-machine development", doc04())
+        self.assertNotIn("OPEN:", doc04())
 
 
 if __name__ == "__main__":

@@ -3844,3 +3844,16 @@ Basis: ACTUAL
 Evidence: `09-live-runbook.md` passed LF and RFC 1918 checks (0 hits); all six CI jobs green (2,398 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 33, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
 Traces: S-008, R-077, R-078, R-079, D-003
 Status: active
+
+
+## L-056 Align documents and code comments with observed behavior (S-009)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Updated `README.md`, `docs/00`–`docs/08`, `intake/MANUAL-CHECKLIST.md`, cited code comments (including `ingest/autoloader_bronze.py`, `ingest/bridge/bridge.py`, `resources/force_pipeline.job.yml`, `edge/forcesim/signatures.py`, Mosquitto configs/ACL, `scripts/enrich_planets.py`, `scripts/gemini_client.py`, `ingest/phase4_checkpoint.sql`, and two `warehouse/dbt/analyses/` files), and `ingest/tests/test_cli.py`, and added the `R-080` pinning test in `scripts/tests/test_ops_invariants.py`. Resolved all 27 audit discrepancies (`X-01`–`X-27`), fixed the literal BEL (`0x07`) byte on `docs/06-yoda-agent.md:33`, updated the verbatim `README.md` core claim and test counts, and stated the desktop as the final host with no `<non_goals>` shown as live or planned.
+Why: Brings current-state documentation and comments into agreement with observed behavior (`R-080`, `DEC-1`, `DEC-3`, `DEC-4`, `DEC-6`, `DEC-9`–`DEC-12`, `DEC-15`).
+Basis: ACTUAL
+Evidence: Audit scan across `README.md` and `docs/00`–`docs/09` found 0 remaining `X-01`–`X-27` mismatches, 0 CRLFs, and 0 BEL bytes; all six CI jobs green (2,400 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
+Traces: S-009, R-080, X-01 to X-27, L-033
+Status: active

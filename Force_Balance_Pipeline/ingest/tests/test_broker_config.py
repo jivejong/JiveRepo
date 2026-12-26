@@ -17,7 +17,7 @@ from probe.runtime import DEFAULT_INTERVAL  # noqa: E402  edge/probe/runtime.py:
 
 ROOT = S.ROOT
 CONF = ROOT / "infra" / "mosquitto" / "mosquitto.lan.conf"
-LOCAL_CONF = ROOT / "infra" / "mosquitto" / "mosquitto.conf"     # local-dev broker; read by ingest/e2e_local.py's throwaway broker
+LOCAL_CONF = ROOT / "infra" / "mosquitto" / "mosquitto.conf"     # local-dev broker for single-machine development
 MOSQUITTO_DEFAULT_INFLIGHT = 20                                   # mosquitto.conf(5): "Defaults to 20"
 
 # The values as committed. persistent_client_expiration must outlast the time the queue takes to fill (below), and

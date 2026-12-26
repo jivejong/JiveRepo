@@ -1,5 +1,7 @@
 # Manual browser check of the web intake page
 
+> **Archived record:** This Phase 5 manual checklist passed on 2026-10-12. Its helper script (`intake/manual_check.py`) was removed during cleanup; this document is kept as a historical record only.
+
 What this proves: the page, the browser queue and the intake server work together in a real browser, including the failure paths that
 the automated tests only simulate. It runs ONLY against a throwaway broker container and the STUB model. No model call, no key, no
 quota, and nothing reaches the live broker or production bronze.

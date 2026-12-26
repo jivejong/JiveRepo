@@ -6,7 +6,7 @@
 
 A Star Wars-themed streaming ETL portfolio project. A Raspberry Pi probe simulates Force telemetry for 60 planets and publishes it over MQTT to a desktop bridge. The bridge lands it in Databricks Unity Catalog, where Auto Loader and dbt medallion layers (bronze, silver, gold) detect and classify disturbances. An LLM agent decides what to do about each incident, but only behind a code-enforced constraint layer. A local React dashboard shows the state and offers a manual deploy path through the same constraints.
 
-The core claim: data survives edge, bridge and cloud outages with no gaps and no loss.
+The core claim: data survives edge and bridge outages with no gaps and no loss; if a cloud outage outlasts the upload retries, events are kept in a local file for recovery.
 
 All telemetry is simulated. Reference data comes from [SWAPI](https://swapi.info), extended by a governed AI enrichment layer that was generated once, human-reviewed and frozen (it is never called at runtime; [doc 08](docs/08-ai-enrichment.md)).
 
@@ -118,7 +118,7 @@ Gemini (`gemini-3.1-flash-lite`) uses function calling to propose; code decides.
 
 A deployment must also name no Jedi twice, use Jedi and a ship with no open deployment, match the signature's specialty, and fit the ship's capacity. An illegal proposal is rejected with every reason that applies, not just the first (one live manual deploy was rejected with five). A rejected manual deployment writes nothing. The first live manual deployment ran on 2026-11-20: a party rejected with two reasons wrote nothing, and the party submitted next was accepted and recorded as one `decided_by = 'user'` row.
 
-Humans get the first look: the agent decides an incident only in a cycle after the one that first saw it, and only when it was first seen at least 30 minutes before, which with Job 1 every 2 hours is about a 2-hour window. Manual deployments from the dashboard run the identical constraint code; `decided_by` (`agent` or `user`) is the only difference in the record. The agent's evaluation is 24 fixtures run 3 times each, asserting on decision class and constraint compliance ([doc 06](docs/06-yoda-agent.md)).
+Humans get the first look: the agent decides an incident only in a cycle after the one that first saw it, and only when it was first seen at least 30 minutes before, which with Job 1 every 2 hours is about a 2-hour window. Manual deployments from the dashboard run the identical constraint code; `decided_by` (`yoda_agent` or `user`) is the only difference in the record. The agent's evaluation is 24 fixtures run 3 times each, asserting on decision class and constraint compliance ([doc 06](docs/06-yoda-agent.md)).
 
 ### Operating inside Free Edition limits
 
@@ -141,16 +141,16 @@ Free Edition runs serverless compute only, with one 2X-Small SQL warehouse, so t
 
 | Suite                         | Tests                                                   |
 | ----------------------------- | ------------------------------------------------------- |
-| agent                         | 585                                                     |
-| edge                          | 553 (1 skipped)                                         |
-| ingest                        | 401                                                     |
-| intake                        | 384                                                     |
-| serving                       | 234                                                     |
-| scripts                       | 23                                                      |
+| agent                         | 579                                                     |
+| edge                          | 546 (1 skipped)                                         |
+| ingest                        | 354                                                     |
+| intake                        | 327                                                     |
+| serving                       | 235                                                     |
+| scripts                       | 34                                                      |
 | intake page (node)            | 205                                                     |
-| dashboard (node)              | 49                                                      |
+| dashboard (node)              | 48                                                      |
 | Pester (desktop task scripts) | 72                                                      |
-| dbt                           | 12 models, 5 seeds, 121 tests, 81 unit tests, 2 sources |
+| dbt                           | 10 models, 4 seeds, 115 tests, 81 unit tests, 2 sources |
 
 Every new test was mutation-checked: the production code is broken on a copy outside the repository and the test must fail on an assertion, because an error does not count as a catch. CI runs in six jobs (`python`, `serving` against a throwaway Postgres, `node`, `dbt`, `demo`, and `pester` on Windows), with no secrets and no warehouse, Gemini, broker or Pi. A manifest check after `dbt parse` fails if the dbt project no longer has exactly the expected resource counts above ([`scripts/check_dbt_manifest.py`](scripts/check_dbt_manifest.py)).
 
@@ -178,7 +178,7 @@ Running the full pipeline needs a Databricks Free Edition workspace, a Raspberry
 | `agent/`     | The Yoda agent: constraint layer, Gemini loop, Statement API client, evaluation fixtures                     |
 | `dashboard/` | The React and Vite dashboard and its node tests                                                              |
 | `data/`      | The SWAPI snapshot and the enrichment corrections                                                            |
-| `docs/`      | The design docs 00-08, the engineering log and the phase results                                             |
+| `docs/`      | The design docs 00-09, the engineering log and the phase results                                             |
 | `edge/`      | The probe simulator (`forcesim`, `probe_sim.py`) and the 90-day backfill generator                           |
 | `infra/`     | Docker Compose files, Mosquitto config, Raspberry Pi service files and the Windows task registration scripts |
 | `ingest/`    | The collector bridge, Auto Loader notebook, and the per-phase checkpoint SQL                                 |

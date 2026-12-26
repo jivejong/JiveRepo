@@ -8,8 +8,8 @@ Responsibilities implemented here (Phase 2):
     dead-letter file
   * accumulate and flush NDJSON to dt=YYYY-MM-DD/hh=HH/{source_id}-{ulid}.ndjson, either into a local
     directory (--local-dir) or, in workspace mode, a UC volume through the Files API
-  * console counters (buffer depth, flush count, last flush); the HTTP health endpoint is Phase 7
-Not implemented yet: POST /api/report (Phase 5).
+  * periodic counters written to logs/bridge.log plus S1/S3 heartbeats (monitor.py); no HTTP health endpoint exists
+Report intake runs in a separate process (intake/intake_server.py), not in the bridge.
 
 What it must never do (doc 04): overwrite event_time, reorder events, or deduplicate. Lines are the
 bytes that were published; the only exception is a payload that contains a raw newline, which is
@@ -40,7 +40,8 @@ source_id, so a flush containing several sources produces one file per source, e
 
 Configuration is command-line flags plus environment variables (docs 04, 05). Workspace mode needs
 DATABRICKS_HOST, BRIDGE_DATABRICKS_CLIENT_ID and BRIDGE_DATABRICKS_CLIENT_SECRET, read from the process
-environment or from a gitignored .env.bridge that holds ONLY those three keys (the environment wins). The
+environment or from a gitignored .env.bridge that holds up to five keys: those three required keys plus
+optional BRIDGE_PING_S1_URL and BRIDGE_PING_S3_URL (the environment wins). The
 bridge never uses DATABRICKS_TOKEN, and refuses an env file that contains it.
 
 Usage:

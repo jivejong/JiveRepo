@@ -12,8 +12,7 @@
   all_anchors_ok is true. An anchor missing from dim_sector counts as failing.
   Anchors are the planets named in the doc 07 Phase 1 checkpoint and the doc 08 review checklist.
 
-  Mirrored by scripts/enrich_planets.py (ANCHORS, HIGH_PCT_RANK, LOW_PCT_RANK);
-  scripts/check_gate_parity.py verifies they match.
+  Mirrored by scripts/enrich_planets.py (ANCHORS, HIGH_PCT_RANK, LOW_PCT_RANK).
 #}
 
 with s as (

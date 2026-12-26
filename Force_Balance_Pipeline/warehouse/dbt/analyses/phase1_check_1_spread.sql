@@ -13,7 +13,7 @@
   rare) makes the kyber and dark distributions right-skewed by design. p10/p50/p90 are shown for
   context only and are not criteria.
 
-  Mirrored by scripts/enrich_planets.py (RANGE_USE); scripts/check_gate_parity.py verifies they match.
+  Mirrored by scripts/enrich_planets.py (RANGE_USE).
 #}
 
 with s as (

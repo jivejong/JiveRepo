@@ -94,8 +94,7 @@ RANGES = {"midi": (1000.0, 25000.0), "kyber": (0.0, 100.0), "dark": (0.0, 100.0)
 NUMERIC_TEXT = re.compile(r"-?\d+(\.\d+)?")
 
 # Review gate (doc 08), per channel. RANGE_USE mirrors warehouse/dbt/analyses/phase1_check_1_spread.sql
-# and ANCHORS/HIGH_PCT_RANK/LOW_PCT_RANK mirror phase1_check_2_anchors.sql; scripts/check_gate_parity.py
-# verifies they stay in sync. The gate deliberately does not test even spread (P10-P90 span, SD, bins):
+# and ANCHORS/HIGH_PCT_RANK/LOW_PCT_RANK mirror phase1_check_2_anchors.sql. The gate deliberately does not test even spread (P10-P90 span, SD, bins):
 # the prompt's own lore (peaceful worlds low, crystal worlds rare) makes the kyber and dark
 # distributions right-skewed by design, so it tests range use instead.
 #   * at most 10% of rows have a sigma clamped (MAX_CLAMPED_SHARE)
