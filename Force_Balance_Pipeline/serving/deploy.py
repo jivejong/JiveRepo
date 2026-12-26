@@ -16,7 +16,7 @@ from datetime import timezone
 
 from agent import queries
 from agent.config import JOB1_ID, ROOT as AGENT_ROOT
-from agent.constraints import check_deploy, forced_stand_down
+from agent.constraints import MAX_PARTY, check_deploy, forced_stand_down
 from agent.context import build_context, constraint_inputs
 from agent.dbsql import StatementClient
 from agent.distance import party_eta_hours
@@ -34,7 +34,6 @@ TARGET = "prod"
 QUOTA_WINDOW_HOUR_UTC = 3
 LOCK_TRIES = 10
 LOCK_WAIT_SECONDS = 1
-MAX_PARTY = 4
 MAX_RATIONALE = 2000
 DEPLOY_LOG = config.ROOT / "logs" / "deploy.log"
 AGENT_LOCK = AGENT_ROOT / "logs" / "agent.lock"

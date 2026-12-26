@@ -4,8 +4,9 @@ The three information tools return data that is already in the user message (doc
 declared so the model can use the call pattern it expects. deploy and stand_down are the two terminal calls.
 """
 
+from agent.constraints import MAX_PARTY
+
 MAX_RATIONALE_CHARS = 1000
-MAX_PARTY = 4
 
 FUNCTION_DECLARATIONS = [
     {
