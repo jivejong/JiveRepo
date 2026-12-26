@@ -3,7 +3,8 @@
 
     A single-player Battleship game played entirely through SQL. Ships are
     pre-placed, then each shot is fired via EXEC FireShot, which updates game
-    state and prints the current combat map.
+    state and prints the current combat map. Shots off the board, or after the
+    game is over, are refused.
 
     Usage:
         EXEC FireShot @game_id = 1, @x = 3, @y = 3;
@@ -85,7 +86,19 @@ AS
 BEGIN
     SET NOCOUNT ON; 
     
-    IF EXISTS (SELECT 1 FROM Shots_Fired WHERE game_id = @game_id AND x = @x AND y = @y)
+    IF NOT EXISTS (SELECT 1 FROM Games WHERE game_id = @game_id)
+    BEGIN
+        PRINT 'No such game.';
+    END
+    ELSE IF EXISTS (SELECT 1 FROM Games WHERE game_id = @game_id AND status <> 'ACTIVE')
+    BEGIN
+        PRINT 'The game is over. Run the script again to play again.';
+    END
+    ELSE IF @x IS NULL OR @y IS NULL OR @x NOT BETWEEN 1 AND 10 OR @y NOT BETWEEN 1 AND 10
+    BEGIN
+        PRINT 'Off the board. Use 1 to 10 for x and y.';
+    END
+    ELSE IF EXISTS (SELECT 1 FROM Shots_Fired WHERE game_id = @game_id AND x = @x AND y = @y)
     BEGIN
         PRINT 'Coordinate already fired upon.';
     END

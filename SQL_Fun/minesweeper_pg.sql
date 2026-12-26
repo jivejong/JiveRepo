@@ -4,11 +4,13 @@
     Classic Minesweeper played through SQL. start_minesweeper() builds a fresh
     9x9 board with 10 hidden mines; click_cell(x, y) reveals a cell (cascading
     through connected zero-adjacency cells, like a real flood fill) and prints
-    the board via RAISE NOTICE.
+    the board via RAISE NOTICE. toggle_flag(x, y) places or removes a flag.
+    Moves are refused once the game is won or lost.
 
     Usage:
         CALL start_minesweeper();
         CALL click_cell(5, 5);
+        CALL toggle_flag(1, 1);
 */
 DROP TABLE IF EXISTS ms_board CASCADE;
 
@@ -79,6 +81,18 @@ DECLARE
     hit_mine BOOLEAN;
     board_output RECORD;
 BEGIN
+    IF NOT EXISTS (SELECT 1 FROM ms_board WHERE x = p_x AND y = p_y) THEN
+        RAISE NOTICE 'No such cell. Start a game, then use 1 to 9 for x and y.';
+        RETURN;
+    END IF;
+
+    -- The game is over once a mine is revealed or every safe cell is
+    IF EXISTS (SELECT 1 FROM ms_board WHERE is_mine AND is_revealed)
+       OR NOT EXISTS (SELECT 1 FROM ms_board WHERE NOT is_mine AND NOT is_revealed) THEN
+        RAISE NOTICE 'The game is over. CALL start_minesweeper() to play again.';
+        RETURN;
+    END IF;
+
     -- Ignore clicks on flagged or already revealed cells
     IF EXISTS (SELECT 1 FROM ms_board WHERE x = p_x AND y = p_y AND (is_flagged OR is_revealed)) THEN
         RETURN;
@@ -117,6 +131,34 @@ BEGIN
     END IF;
 
     -- Output the current board state to the Messages console
+    RAISE NOTICE ' ';
+    FOR board_output IN SELECT board_row FROM vw_minesweeper ORDER BY sort_key LOOP
+        RAISE NOTICE '%', board_output.board_row;
+    END LOOP;
+END;
+$$;
+
+---
+CREATE OR REPLACE PROCEDURE toggle_flag(p_x INT, p_y INT)
+LANGUAGE plpgsql AS $$
+DECLARE
+    board_output RECORD;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM ms_board WHERE x = p_x AND y = p_y) THEN
+        RAISE NOTICE 'No such cell. Start a game, then use 1 to 9 for x and y.';
+        RETURN;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM ms_board WHERE is_mine AND is_revealed)
+       OR NOT EXISTS (SELECT 1 FROM ms_board WHERE NOT is_mine AND NOT is_revealed) THEN
+        RAISE NOTICE 'The game is over. CALL start_minesweeper() to play again.';
+        RETURN;
+    END IF;
+
+    -- A revealed cell cannot be flagged
+    UPDATE ms_board SET is_flagged = NOT is_flagged
+    WHERE x = p_x AND y = p_y AND NOT is_revealed;
+
     RAISE NOTICE ' ';
     FOR board_output IN SELECT board_row FROM vw_minesweeper ORDER BY sort_key LOOP
         RAISE NOTICE '%', board_output.board_row;

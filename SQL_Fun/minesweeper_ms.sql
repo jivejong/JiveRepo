@@ -4,10 +4,13 @@
     Classic Minesweeper played through SQL. Start_Minesweeper builds a fresh
     9x9 board with 10 hidden mines; ClickCell reveals a cell (cascading through
     connected zero-adjacency cells, like a real flood fill) and prints the board.
+    ToggleFlag places or removes a flag. Moves are refused once the game is won
+    or lost.
 
     Usage:
         EXEC Start_Minesweeper;
         EXEC ClickCell @x = 5, @y = 5;
+        EXEC ToggleFlag @x = 1, @y = 1;
 */
 IF OBJECT_ID('MS_Board', 'U') IS NOT NULL DROP TABLE MS_Board;
 
@@ -86,6 +89,20 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    IF NOT EXISTS (SELECT 1 FROM MS_Board WHERE x = @x AND y = @y)
+    BEGIN
+        PRINT 'No such cell. Start a game, then use 1 to 9 for x and y.';
+        RETURN;
+    END
+
+    -- The game is over once a mine is revealed or every safe cell is
+    IF EXISTS (SELECT 1 FROM MS_Board WHERE is_mine = 1 AND is_revealed = 1)
+       OR NOT EXISTS (SELECT 1 FROM MS_Board WHERE is_mine = 0 AND is_revealed = 0)
+    BEGIN
+        PRINT 'The game is over. EXEC Start_Minesweeper to play again.';
+        RETURN;
+    END
+
     -- Ignore clicks on flagged or already revealed cells
     IF EXISTS (SELECT 1 FROM MS_Board WHERE x = @x AND y = @y AND (is_flagged = 1 OR is_revealed = 1))
         RETURN;
@@ -126,6 +143,35 @@ BEGIN
     END
 
     -- Output the current board state
+    SELECT board_row AS [Minesweeper] FROM vw_Minesweeper ORDER BY sort_key;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE ToggleFlag
+    @x INT,
+    @y INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM MS_Board WHERE x = @x AND y = @y)
+    BEGIN
+        PRINT 'No such cell. Start a game, then use 1 to 9 for x and y.';
+        RETURN;
+    END
+
+    IF EXISTS (SELECT 1 FROM MS_Board WHERE is_mine = 1 AND is_revealed = 1)
+       OR NOT EXISTS (SELECT 1 FROM MS_Board WHERE is_mine = 0 AND is_revealed = 0)
+    BEGIN
+        PRINT 'The game is over. EXEC Start_Minesweeper to play again.';
+        RETURN;
+    END
+
+    -- A revealed cell cannot be flagged
+    UPDATE MS_Board
+    SET is_flagged = CASE WHEN is_flagged = 1 THEN 0 ELSE 1 END
+    WHERE x = @x AND y = @y AND is_revealed = 0;
+
     SELECT board_row AS [Minesweeper] FROM vw_Minesweeper ORDER BY sort_key;
 END;
 GO

@@ -4,6 +4,7 @@
     A single-player Battleship game played entirely through SQL. Ships are
     pre-placed, then each shot is fired by calling the fire_shot() procedure,
     which updates game state and prints the current combat map via RAISE NOTICE.
+    Shots off the board, or after the game is over, are refused.
 
     Usage:
         CALL fire_shot(1, 3, 3);   -- fire at column 3, row 3 of game 1
@@ -86,7 +87,13 @@ DECLARE
     v_active_ships INT;
     board_output RECORD;
 BEGIN
-    IF EXISTS (SELECT 1 FROM shots_fired WHERE game_id = p_game_id AND x = p_x AND y = p_y) THEN
+    IF NOT EXISTS (SELECT 1 FROM games WHERE game_id = p_game_id) THEN
+        RAISE NOTICE 'No such game.';
+    ELSIF EXISTS (SELECT 1 FROM games WHERE game_id = p_game_id AND status <> 'ACTIVE') THEN
+        RAISE NOTICE 'The game is over. Run the script again to play again.';
+    ELSIF p_x IS NULL OR p_y IS NULL OR p_x NOT BETWEEN 1 AND 10 OR p_y NOT BETWEEN 1 AND 10 THEN
+        RAISE NOTICE 'Off the board. Use 1 to 10 for x and y.';
+    ELSIF EXISTS (SELECT 1 FROM shots_fired WHERE game_id = p_game_id AND x = p_x AND y = p_y) THEN
         RAISE NOTICE 'Coordinate already fired upon.';
     ELSE
         SELECT ship_id INTO v_target_ship_id

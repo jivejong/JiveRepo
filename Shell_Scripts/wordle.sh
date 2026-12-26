@@ -31,6 +31,7 @@ while (( ATTEMPT <= MAX_ATTEMPTS )); do
 
     # Initialize tracking arrays
     declare -a RESULT=("" "" "" "" "")
+    unset TARGET_COUNTS   # start the tally again for each guess
     declare -A TARGET_COUNTS
 
     # Tally target letter frequencies
