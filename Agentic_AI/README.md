@@ -112,7 +112,7 @@ Open <http://127.0.0.1:8765>. The [project README](Data_Maker/README.md) covers 
 | --- | --- | --- |
 | Agentic Adversarial, Agentic Approval, Agentic Collaborative, No Cap, South Park Debate | Streamlit Secrets. `gemini = false` switches to models served by Groq. | Private-demo access gate, on by default. The `owner` code is unlimited; other codes have a per-session quota. |
 | Cheers & The Jasmine Dragon | `GEMINI_API_KEY` in Streamlit Secrets; optional `CHAT_MODEL` and `EMBED_MODEL`. Patron data stays in a local SQLite file. | No access gate. |
-| CringeMaxxing | `GEMINI_API_KEY` in the environment, Streamlit Secrets, or the sidebar. Gemini TTS needs `google-genai>=2.33.0`. | No access gate. |
+| CringeMaxxing | `GEMINI_API_KEY` in the environment or Streamlit Secrets. Gemini TTS needs `google-genai>=2.33.0`. | No access gate. |
 | Code Matrix | Optional `GEMINI_API_KEY` in Streamlit Secrets or the environment. | Gate off unless `ACCESS_CODE` is set. Live generation has a per-session batch limit. |
 | WWE Hallmark | `GEMINI_API_KEY` in Streamlit Secrets or the environment. Posters use `gemini-nano-banana-2.1`. | No access gate. |
 | Agentic MIDI Band | Optional `GEMINI_API_KEY`, `GEMINI_MODEL`, and `AUTO_JAM_CAP` (default 8) in `.env`. | No authentication. |

@@ -1,8 +1,12 @@
 # WWE to Hallmark Pitch Generator
 
-A single-page Streamlit demo that turns live WWE Superstar kayfabe biographies into Hallmark Channel movie pitches and 16:9 movie posters. A user enters one or more wrestler names, selects Hallmark trope settings in the sidebar, and triggers a Gemini tool-calling loop that looks up the wrestler on WWE.com, scrapes their bio and portrait, writes a three-act rom-com pitch, and generates a matching poster alongside per-hop telemetry.
+A single-page Streamlit demo that turns WWE Superstars' in-character biographies from WWE.com into Hallmark Channel movie pitches and 16:9 movie posters. Finally, a wrestler learns the true meaning of a small-town bakery.
 
-## Flow
+What it shows: a hand-written tool-calling loop, chained into image generation, with tokens, latency, and estimated cost measured at every hop.
+
+## Design and architecture
+
+### Flow
 
 ```text
 enter wrestler(s) + tropes -> Gemini agent loop (up to 6 hops)
@@ -13,55 +17,89 @@ enter wrestler(s) + tropes -> Gemini agent loop (up to 6 hops)
                                                              `-> poster, portrait, bio, story, telemetry
 ```
 
-The agent decides which roster queries and profile fetches to execute before writing the pitch, allowing single-wrestler stories or multi-wrestler mashups from the same prompt box. Once the script completes, the app extracts the generated title, tagline, and fetched cast names to ground the poster prompt so the artwork matches the story. If a profile fails to load or lacks body text, the prompt instructs the model to report the gap rather than invent biographical details.
+The agent decides which roster searches and profile fetches to run, so one prompt box handles a single wrestler or a mashup. The title, tagline, and cast names then ground the poster prompt so the artwork matches the story. If a profile fails to load or has no text, the prompt tells the model to report the gap rather than invent details.
 
-## Components
+### Components
 
-| Component                                                                | Responsibility                                                                                                                                                                 |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Roster Index (`load_wwe_roster`, `search_wwe_roster`)                    | Fetches and caches WWE.com's `/superstar/talent` JSON index for 1 hour and resolves queries via substring and `difflib` fuzzy matching.                                        |
-| Profile Scraper (`fetch_wwe_profile`)                                    | Validates the `wwe.com` host, extracts the portrait from `og:image`, and pulls kayfabe bio paragraphs with `BeautifulSoup` and meta fallbacks.                                 |
-| Agent Loop (`run_agent_with_telemetry`)                                  | Runs an explicit multi-hop function-calling loop against `gemini-3.1-flash-lite` while preserving model content and thought signatures.                                        |
-| Poster Generator (`parse_metadata_from_script`, `generate_movie_poster`) | Extracts the movie title and tagline from the pitch and calls `gemini-nano-banana-2.1` via `generate_content` with `response_modalities=["IMAGE"]` to render a 16:9 1K poster. |
-| Telemetry and Cost Estimator                                             | Aggregates input, cached, output, and thinking tokens across every hop, tracks image generation counts, splits LLM, image, and tool latency, and estimates USD cost.           |
-| Streamlit UI                                                             | Renders Hallmark trope controls, live `st.status` tool logs, a two-column poster/photo and story layout, per-hop metrics, and up-to-date sidebar session totals.               |
+| Component | Responsibility |
+| --- | --- |
+| Roster index | Fetches WWE.com's talent index, caches it for an hour, and matches names by substring and fuzzy search. |
+| Profile scraper | Accepts only `wwe.com` addresses and pulls the portrait and biography with BeautifulSoup. |
+| Agent loop | Runs the function-calling hops on `gemini-3.1-flash-lite` with `thinking_level="MEDIUM"`, preserving thought signatures. |
+| Poster generator | Renders a 16:9 1K poster with `gemini-nano-banana-2.1`, skipping interim "thought" images. |
+| Telemetry | Adds up tokens, posters, latency, and estimated cost across hops and the session. |
 
-Text generation and tool calling run on `gemini-3.1-flash-lite` with `thinking_level="MEDIUM"` for reliable multi-step tool use. Poster generation uses native Gemini image output on `gemini-nano-banana-2.1` (swappable to `gemini-3.1-flash-lite-image`), skipping interim `thought` image parts so only the final rendered poster is returned. Streamlit session state carries fetched profile media to the UI side-channel and tracks cumulative runs, tokens, posters, and cost, rendered at the end of the script so sidebar metrics update on the same run.
+Automatic function calling is off (`AutomaticFunctionCallingConfig(disable=True)`) so the loop can read `usage_metadata` on every hop instead of only the last one.
 
-## Setup
+## Quick start
+
+From this folder:
 
 ```powershell
 pip install -r requirements.txt
+New-Item -ItemType Directory -Force .streamlit
+# Create .streamlit\secrets.toml containing GEMINI_API_KEY = "your-key"
 streamlit run app.py
 ```
 
-Create `.streamlit\secrets.toml` locally (and keep it in `.gitignore`) with:
+## Requirements
 
-```toml
-GEMINI_API_KEY = "your-gemini-api-key"
-```
+- A Gemini API key.
+- Network access to WWE.com.
 
-The application reads `GEMINI_API_KEY` from `st.secrets` first and falls back to the `GEMINI_API_KEY` environment variable. For Streamlit Community Cloud, add the key under App Settings -> Secrets.
+## Configuration
 
-## Telemetry and cost
+`GEMINI_API_KEY` is read from Streamlit secrets first, then the environment. There is no tracked example file; never commit your secrets file. On Streamlit Community Cloud, add the key under **App Settings -> Secrets**.
 
-Automatic function calling is intentionally disabled (`AutomaticFunctionCallingConfig(disable=True)`) so the loop can inspect `usage_metadata` on every hop instead of only the final turn. Each run records LLM latency, image pipeline latency, and WWE.com HTTP/scraping latency separately and displays a per-hop breakdown table under the generated pitch.
+There is no access gate or quota, so anyone who can reach the app can spend the key.
 
-Cost estimates use `gemini-3.1-flash-lite` list rates (`$0.25` / 1M uncached input tokens, `$0.025` / 1M cached input tokens, and `$1.50` / 1M output + thinking tokens) plus image generation (`$0.067` per 1K poster on `gemini-nano-banana-2.1`, or `$0.034` on `gemini-3.1-flash-lite-image`). Because Gemini reports `thoughts_token_count` separately from `candidates_token_count`, both are added when calculating billable output.
+To use the other image model, change `IMAGE_MODEL_NAME` in `app.py` to `gemini-3.1-flash-lite-image`.
 
-## Project layout
+## Usage
+
+1. In the sidebar, choose the season, small-town crisis, and tone.
+2. Enter a WWE Superstar, or two for a mashup.
+3. Press **Generate Hallmark Pitch**.
+
+Each run records model, image, and WWE.com latency separately, with a per-hop table under the pitch.
+
+### Cost estimates
+
+| Item | Rate used |
+| --- | --- |
+| Uncached input | $0.25 per 1M tokens |
+| Cached input | $0.025 per 1M tokens |
+| Output and thinking | $1.50 per 1M tokens |
+| Poster | $0.067 per 1K image |
+
+The poster rate is fixed at the `gemini-nano-banana-2.1` price. If you switch to the lite image model, listed at about $0.034, the estimate reads high.
+
+## Layout
 
 ```text
-app.py                  UI, WWE.com tools, manual Gemini tool loop, poster pipeline, and telemetry
-requirements.txt        Streamlit, google-genai, requests, beautifulsoup4, and pillow
-.streamlit/secrets.toml local API key (gitignored)
+app.py              UI, WWE.com tools, tool loop, poster pipeline, and telemetry
+requirements.txt    Streamlit, google-genai, requests, and beautifulsoup4
+SPEC.md             requirements
+ENGINEERING_LOG.md  decisions, limitations, and roadmap
 ```
 
-## Concepts demonstrated
+Pillow, used for the poster, arrives with Streamlit rather than being listed.
+
+## Skills and technologies demonstrated
 
 - Explicit multi-hop tool calling with thought-signature preservation
-- Multimodal chaining from structured LLM output to grounded image generation
-- Per-hop token accounting across input, cached, output, thinking tokens, and image outputs
-- Latency attribution across LLM inference, image generation, and external HTTP tools
-- Cached directory lookup with fuzzy matching and domain-validated scraping
-- Side-channel media handoff and hot-reload-safe session state in Streamlit
+- Chaining text output into grounded image generation
+- Per-hop token accounting, thinking tokens and images included
+- Latency attribution across model calls, image generation, and external HTTP
+- Cached directory lookup with fuzzy matching and domain-checked scraping
+
+## Notes
+
+- A rerun clears the pitch and poster; results are not saved.
+- A change to WWE.com's pages or anti-bot protection can leave biographies empty or fail the fetch.
+- If the model uses all 6 hops on tools, the pitch comes out empty without a warning.
+- Unexpected formatting in the pitch makes the poster fall back to a default title and tagline.
+
+## Attribution
+
+Released under the MIT License; see [license](license).

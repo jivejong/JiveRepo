@@ -1,79 +1,71 @@
 # 📉 CringeMaxxing
 
-**Peer-reviewed Gen-Z brainrot engineered to tank your aura in front of your kids.**
+**Gen-Z brainrot engineered to tank your aura in front of your kids.**
 
-CringeMaxxing is a single-page multi-agent AI app built with **Streamlit**, **Gemini 3.1 Flash-Lite**, and **Gemini 3.8 Flash TTS**. A parent enters a normal everyday phrase (e.g., _"Clean your room before dinner"_), and two clashing Gen-Z AI personas translate it and argue live in a writers' room. The app can synthesize their argument into a 2-speaker audio clip, then merges their worst instincts into one maximally embarrassing Dad Script with a client-side "Hear Dad Say It" voice button.
+A single-page multi-agent Streamlit app. A parent enters an everyday phrase, such as "Clean your room before dinner", and two clashing Gen-Z personas translate it and argue in a writers' room. Their worst instincts are then merged into one Dad Script.
 
----
+What it shows: a bounded agent debate, two kinds of text-to-speech, schema-enforced output, and token and latency figures for each step.
 
-## ✨ Features
+## Design and architecture
 
-- **Live Multi-Agent Debate:** Two distinct personas—**Kyle (Brainrot Maximalist)** and **Chloe (Aesthetic Snob)**—stream their takes and rebuttals in real time via `gemini-3.1-flash-lite`.
-- **Multi-Speaker Writers' Room Audio (Gemini 3.8 Flash TTS):** Toggleable 2-speaker audio synthesis that renders Kyle (`Fenrir`) and Chloe (`Kore`) arguing in a single API call with per-turn style cues.
-- **Hybrid Zero-Cost "Hear Dad Say It" TTS:** Client-side Web Speech API integration reads the final Dad Script aloud in a stiff, slightly slowed-down cadence at zero API cost—creating an intentional contrast against the expressive Gemini consultant voices.
-- **Dynamic Cringe Intensity:** A 1–5 slider adjusts both system-prompt directives and sampling temperature (`0.7` to `1.1`).
-- **Structured JSON Output:** Final output is schema-enforced via Pydantic (`DadScript`), returning a final phrase, an Aura Loss score, stage-direction delivery notes, and a Dad's Slang Glossary.
-- **Under-the-Hood Telemetry:** Built-in observability drawer tracking per-step model ID, latency, and input/output token counts across both text and audio stages.
+1. **Initial takes:** Kyle (Brainrot Maximalist) and Chloe (Aesthetic Snob) each translate the phrase, streamed live from `gemini-3.1-flash-lite`.
+2. **Bounded argument:** for one or two rounds, each reads the transcript, roasts the other's slang, and pitches a tweak.
+3. **Writers' room audio (optional):** `gemini-3.8-flash-tts` voices the whole argument in one two-speaker request (`Fenrir` and `Kore`) with per-turn style cues.
+4. **Forced consensus:** one final call returns a Pydantic-validated `DadScript`: the phrase, an Aura Loss score from 1 to 10, delivery notes, and a slang glossary.
 
----
+The **Hear Dad Say It** button uses the browser's Web Speech API, so it costs nothing and sounds suitably stiff next to the Gemini voices. If audio generation fails, you still get the script.
 
-## 🏗️ Pipeline Architecture
+## Quick start
 
-1. **Initial Takes (`gemini-3.1-flash-lite`):** Kyle and Chloe independently translate the user's input phrase while logging structured dialogue turns.
-2. **Bounded Argument (1–2 Rounds):** Each agent reads the live transcript, roasts the other's slang choices, and pitches a tweak.
-3. **Writers' Room Audio (Optional — `gemini-3.8-flash-tts`):** Sends all collected dialogue turns in a single multi-speaker request with per-turn `speech_metadata` (`speaker` + `style`) and renders the returned WAV via `st.audio()`.
-4. **Forced Consensus (Structured Output):** A synthesizer call combines the clashing suggestions into a single `DadScript` JSON payload, paired with the browser-native "Hear Dad Say It" button.
+From this folder:
 
----
-
-## 🚀 Quickstart
-
-### 1. Clone & Install
-
-```bash
-git clone [https://github.com/](https://github.com/)<your-username>/cringemaxxing.git
-cd cringemaxxing
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+```powershell
 pip install -r requirements.txt
-```
-
-_(Requires `google-genai>=2.33.0` for Gemini 3.8 TTS support.)_
-
-### 2. Set Your API Key
-
-```bash
-export GEMINI_API_KEY="your-gemini-api-key"
-```
-
-_(You can also paste the key directly into the app's sidebar at runtime.)_
-
-### 3. Run Locally
-
-```bash
+Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml
+# Add your API key to the copy.
 streamlit run app.py
 ```
 
----
+## Requirements
 
-## ☁️ Deploying to Streamlit Community Cloud
+- A Gemini API key.
+- `google-genai` 2.33.0 or later for the TTS features; the requirements file asks for it.
 
-1. Push `app.py` and `requirements.txt` to a GitHub repository.
-2. Create a new app in [Streamlit Community Cloud](https://share.streamlit.io/) pointing to `app.py`.
-3. In **App Settings → Secrets**, add:
-   ```toml
-   GEMINI_API_KEY = "your-gemini-api-key"
-   ```
-   `app.py` checks `os.getenv("GEMINI_API_KEY")` first and falls back to `st.secrets`.
+## Configuration
 
----
+`GEMINI_API_KEY` comes from the environment first, then `.streamlit/secrets.toml`. The app has no key field, so the key stays on the server. Never commit the secrets file.
 
-## 📂 Project Structure
+## Usage
+
+1. In the sidebar, set **Maxxing Intensity** (1 to 5; default 4), **Argument Rounds** (1 or 2; default 1), and whether to generate audio. Intensity changes both the prompts and the sampling temperature (0.7 to 1.1).
+2. Type what you want to say to your kids.
+3. Press **Initiate Aura Loss**.
+
+**Show Under-the-Hood Metrics** lists model, latency, and token counts per step, text and audio included.
+
+## Layout
 
 ```text
-cringemaxxing/
-├── app.py               # Single-page Streamlit app, agent loop, Gemini TTS, & Web Speech UI
-├── requirements.txt     # Python dependencies (including google-genai>=2.33.0)
-├── README.md            # Project overview & setup instructions
-└── ENGINEERING_LOG.md   # Architecture decisions, hybrid audio trade-offs, & roadmap
+app.py              Streamlit app, agent loop, Gemini TTS, and Web Speech button
+requirements.txt    Python dependencies
+.streamlit/         local secrets and the tracked safe template
+SPEC.md             requirements
+ENGINEERING_LOG.md  design decisions, audio trade-offs, and roadmap
 ```
+
+## Skills and technologies demonstrated
+
+- Persona design with deliberate friction between agents
+- A bounded two-round debate instead of an open-ended loop
+- Multi-speaker TTS alongside free client-side speech
+- Structured output with Pydantic
+- Per-step telemetry across text and audio
+
+## Notes
+
+- There is no access gate or rate limit. Add one before hosting the app publicly with your own key.
+- To deploy on Streamlit Community Cloud, point it at `app.py` and add `GEMINI_API_KEY` under **App Settings -> Secrets**.
+
+## Attribution
+
+Released under the MIT License; see [license](license).
