@@ -329,7 +329,7 @@ Why: Noticed while applying `TC-004`; not modified because fixing behavior outsi
 Basis: SPECULATIVE
 Evidence: `static/app.js:389-396` (`source.onerror`) omits `stopAllAudio()`, whereas `static/app.js:319-324` (`service_error`) calls `stopAllAudio()`.
 Traces: TC-004, R-008, R-009
-Status: open
+Status: accepted
 
 
 ## L-027 Close out Sunday_Service trim stage (SPEC v0.1)
@@ -407,4 +407,16 @@ Why: Keeps `SPEC.md` and `static/audio/` synchronized with the implemented behav
 Basis: ACTUAL
 Evidence: User instruction (2026-12-01); `git grep "_bed"` shows only the negative test in `tests/test_organ_catalog.py`; `pytest` 45 passed, 0 failed, 0 skipped.
 Traces: R-008, R-009, R-013, L-028, L-029, L-031
+Status: active
+
+## L-033 Stop audio when the event stream fails
+
+Date: 2026-12-25
+Stage: build
+Type: CHANGE
+What: `source.onerror` in `static/app.js` now calls `stopAllAudio()` (accepts L-026).
+Why: A dropped connection left organ or Shout audio looping.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-25; `node --check static/app.js` exited 0; not tried in a browser.
+Traces: L-026, R-008, R-009
 Status: active

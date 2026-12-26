@@ -409,6 +409,7 @@ function bindStreamListeners(source) {
     if (activeSource !== source) return;
     source.close();
     activeSource = null;
+    stopAllAudio();
     serviceStatus.textContent = "Error";
     showError("Service stream failed before completion.");
     setControlsLocked(false);
