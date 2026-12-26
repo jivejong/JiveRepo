@@ -3714,3 +3714,16 @@ Basis: ACTUAL
 Evidence: `ingest/tests/test_batching.py:52` (`bridge._CROCKFORD.index(c)`), checked via `git grep -n "_CROCKFORD"` on 2026-12-26.
 Traces: TC-007, R-018
 Status: open
+
+
+## L-046 Spike SP-001: agent permanent-error classification and seen store
+
+Date: 2026-12-26
+Stage: build
+Type: SPIKE
+What: Recorded `SP-001` in `docs/KICKOFF/DESIGN.md`: `GeminiPermanent` (`http_<status>` for non-200/429/5xx, `bad_output` after 2 malformed/non-STOP replies) is the sole permanent model-error class, and `logs/agent_seen_<target>.json` is a flat `{disturbance_id: iso_z}` UTF-8 JSON object. Also identified that `serving/server.py:203` reads `SeenStore.load().get(disturbance_id)` directly for `agent_first_seen`, which `S-012` must keep string-compatible alongside existing flat files.
+Why: Answers `SP-001` (`S-001`) so `S-012` can implement `R-083` permanent-error cycle counting in the local seen store (`D-001`) without breaking `R-040` or `/api/deploy/options`.
+Basis: ACTUAL
+Evidence: Inspected `agent/gemini.py:27-132`, `agent/loop.py:121-180`, `agent/run.py:194-298,464`, `agent/seen.py:19-61`, `serving/server.py:48,203`, and `logs/agent_seen_prod.json`; `docs/KICKOFF/DESIGN.md` `SP-001` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
+Traces: R-083, R-040, D-001, SP-001, S-001
+Status: active
