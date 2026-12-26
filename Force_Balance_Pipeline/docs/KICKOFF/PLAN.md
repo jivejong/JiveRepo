@@ -21,6 +21,7 @@ Effort summary: 9.5 sessions total (`9 S` × 0.5 + `5 M` × 1.0; spikes 1.5, inv
 
 Notes:
 - `S-005`–`S-007` map the 12 `to_delete` items and align with the planned `/clean-code-trim-review` / `/clean-code-trim-execute` pass; re-confirm each item is unused before deleting and remove tests that exercise only deleted code.
+- `PLAN_CHANGE` (`L-051`, approved 2026-12-26): `S-005`, `S-006`, and `S-007` (all 12 `<to_delete>` items) were completed by the prior trim pass (`L-004`–`L-007`, `L-009`–`L-010`, `L-012`–`L-013`, `L-015`, `L-021`–`L-022`, `L-036`) and verified green on `HEAD` `7a3e1e92` by `S-004` (`L-050`), so they are closed via `L-052`–`L-054`, satisfying dependencies for `S-009`, `S-012`, `S-013`, and `S-014`. Remaining stale comment references are tracked in `L-033` / `S-009`.
 - `S-009` relies on audit citations `X-01`–`X-27` in `docs/KICKOFF/SPEC.audit.md`.
 - `S-010` requires the user to run `git rm --cached sensitive-strings.txt` per the working constraint that the user runs every git command.
 - `S-004` checks whether `R-020`, `R-026`, `R-027`, `R-038`, `R-065`, and `R-069` already have unreferenced tests or need new pinning tests before any deletion or build slice runs.

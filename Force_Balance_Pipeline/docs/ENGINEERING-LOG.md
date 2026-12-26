@@ -3779,3 +3779,55 @@ Basis: ACTUAL
 Evidence: All six CI jobs green (2,396 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 31, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
 Traces: S-004, INV:R-001 to INV:R-045, INV:R-047 to INV:R-067, INV:R-069, INV:DC-01 to INV:DC-09, R-020, R-026, R-027, R-038, R-065, R-069
 Status: active
+
+
+## L-051 Close S-005, S-006, and S-007 as completed by prior trim pass
+
+Date: 2026-12-26
+Stage: build
+Type: PLAN_CHANGE
+What: Closed `S-005`, `S-006`, and `S-007` as already satisfied by prior `/clean-code-trim-execute` commits (`L-004`–`L-007`, `L-009`–`L-010`, `L-012`–`L-013`, `L-015`, `L-021`–`L-022`, `L-036`) and proceeded directly to `S-008`. Remaining stale comment references stay tracked under `L-033` for `S-009`.
+Why: All 12 `<to_delete>` items are already absent on disk and verified green at HEAD `7a3e1e92` by `S-004` (`L-050`), avoiding redundant no-op deletion slices.
+Basis: ACTUAL
+Evidence: User approved Option 1 on 2026-12-26; `git grep` and `Test-Path` checks on 2026-12-26 confirmed all 12 items absent outside comments, `docs/`, and `SPEC.md`; `S-004` (`L-050`) passed all six CI jobs.
+Traces: S-005, S-006, S-007, L-004, L-005, L-006, L-007, L-009, L-010, L-012, L-013, L-015, L-021, L-022, L-036, L-050
+Status: active
+
+
+## L-052 Close S-005: dbt Phase 0 models, seed, vars, and local target branches already removed
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Closed `S-005` because `warehouse/dbt/models/phase0`, `warehouse/dbt/seeds/phase0_seed.csv`, `enable_streaming_check`, `anomaly_threshold`, and non-Databricks macro target branches were already deleted during trim (`L-007`, `L-015`, `L-021`). `scripts/check_dbt_manifest.py` already enforces 10 models, 4 seeds, 115 tests, 81 unit tests, and 2 sources.
+Why: Satisfies `S-005` and unblocks `S-009` under `PLAN_CHANGE` `L-051`.
+Basis: ACTUAL
+Evidence: On 2026-12-26 `Test-Path` confirmed `phase0` and `phase0_seed.csv` absent and `git grep` found 0 code refs in `warehouse/dbt/` or `scripts/check_dbt_manifest.py`; `S-004` (`L-050`) `check-dbt` and all six CI jobs passed.
+Traces: S-005, DEL:warehouse/dbt/macros/epoch_seconds.sql:12, DEL:warehouse/dbt/dbt_project.yml:23, DEL:warehouse/dbt/dbt_project.yml:24, INV:DC-09, INV:R-069, L-007, L-015, L-021, L-050, L-051
+Status: active
+
+
+## L-053 Close S-006: dead scripts and unimplemented Make targets already removed
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Closed `S-006` because `scripts/check_platform.py` (and its `test_http_path.py` exemption), `scripts/check_gate_parity.py`, `scripts/gemini_probe.py`, and the `seed`/`inject` targets in `Makefile` were already deleted during trim (`L-004`, `L-005`, `L-006`, `L-009`).
+Why: Satisfies `S-006` and unblocks `S-009` under `PLAN_CHANGE` `L-051`.
+Basis: ACTUAL
+Evidence: On 2026-12-26 `Test-Path` confirmed all three scripts absent and `git grep` found 0 refs in `Makefile` or `scripts/tests/test_http_path.py`; `S-004` (`L-050`) passed all six CI jobs.
+Traces: S-006, DEL:scripts/check_platform.py, DEL:scripts/check_gate_parity.py, DEL:scripts/gemini_probe.py, DEL:Makefile:21, L-004, L-005, L-006, L-009, L-050, L-051
+Status: active
+
+
+## L-054 Close S-007: unused agent, bridge, and dashboard code already removed
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Closed `S-007` because `open_jedi_ids`/`open_starship_ids`, `agent/queries.py:create_deployment`, `MAX_MODEL_CALLS_PER_RUN`, `ingest/bridge/upload.py:upload_tree`, and dashboard `bufferDepth: "n/a"` were already deleted during trim (`L-010`, `L-012`, `L-013`, `L-022`, `L-036`).
+Why: Satisfies `S-007` and unblocks `S-012`, `S-013`, and `S-014` under `PLAN_CHANGE` `L-051`.
+Basis: ACTUAL
+Evidence: On 2026-12-26 `git grep` found 0 code refs to those five deleted paths in `agent/`, `ingest/`, or `dashboard/`; `S-004` (`L-050`) passed all six CI jobs.
+Traces: S-007, DEL:agent/constraints.py:open_jedi_ids, DEL:agent/queries.py:create_deployment, DEL:agent/loop.py:MAX_MODEL_CALLS_PER_RUN, DEL:ingest/bridge/upload.py:upload_tree, DEL:dashboard/src/lib/health.js:17, L-010, L-012, L-013, L-022, L-036, L-050, L-051
+Status: active
