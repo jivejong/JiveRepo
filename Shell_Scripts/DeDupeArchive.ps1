@@ -10,36 +10,33 @@ param (
 )
 
 # Clean and resolve paths
-if (Test-Path $AnalyzePath) {
-    $AnalyzePath = (Convert-Path $AnalyzePath)
-} else {
+if (-not (Test-Path -LiteralPath $AnalyzePath)) {
     Write-Error "The analysis path '$AnalyzePath' does not exist."
     return
 }
+$AnalyzePath    = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($AnalyzePath)
+$DuplicatesPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DuplicatesPath)
 
 # Create duplicates folder if needed and not in a dry run
-if (-not (Test-Path $DuplicatesPath)) {
+if (-not (Test-Path -LiteralPath $DuplicatesPath)) {
     if ($WhatIf) {
         Write-Host "[WhatIf] Would create duplicates directory: $DuplicatesPath" -ForegroundColor Cyan
     } else {
         New-Item -ItemType Directory -Path $DuplicatesPath | Out-Null
-        $DuplicatesPath = (Convert-Path $DuplicatesPath)
     }
-} else {
-    $DuplicatesPath = (Convert-Path $DuplicatesPath)
 }
 
 Write-Host "Scanning all files under: $AnalyzePath..." -ForegroundColor Gray
-$AllFiles = Get-ChildItem -Path $AnalyzePath -Recurse -File
+$AllFiles = Get-ChildItem -LiteralPath $AnalyzePath -Recurse -File
 $HashSet = @{}
 
 Write-Host "Calculating MD5 cryptographic hashes..." -ForegroundColor Gray
 foreach ($File in $AllFiles) {
     # Protection: Do not scan inside the duplicates folder if it sits inside the target folder
-    if ($File.FullName -like "$DuplicatesPath*") { continue }
+    if ($File.FullName.StartsWith($DuplicatesPath.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
 
     try {
-        $HashObj = Get-FileHash -Path $File.FullName -Algorithm MD5 -ErrorAction Stop
+        $HashObj = Get-FileHash -LiteralPath $File.FullName -Algorithm MD5 -ErrorAction Stop
         $Hash    = $HashObj.Hash
         
         # Calculate folder depth by counting directory separator characters
@@ -86,7 +83,7 @@ foreach ($Hash in $HashSet.Keys) {
         $NewFileName = $FileToMove.Name
         $Counter     = 1
 
-        while (Test-Path (Join-Path $DuplicatesPath $NewFileName)) {
+        while (Test-Path -LiteralPath (Join-Path $DuplicatesPath $NewFileName)) {
             $NewFileName = "${BaseName}_Duplicate_${Counter}${Extension}"
             $Counter++
         }
@@ -99,8 +96,7 @@ foreach ($Hash in $HashSet.Keys) {
             Write-Host "          -> Preserving Master (Deepest/Lowest Level Copy): $($PreservedMaster.FullName)`n" -ForegroundColor Gray
         } else {
             try {
-                Copy-Item -Path $FileToMove.FullName -Destination $DestinationPath -Force
-                Remove-Item -Path $FileToMove.FullName -Force
+                Move-Item -LiteralPath $FileToMove.FullName -Destination $DestinationPath -ErrorAction Stop
                 Write-Host "ISOLATED: $($FileToMove.FullName)" -ForegroundColor Yellow
                 Write-Host "          Preserved Deepest Copy: $($PreservedMaster.FullName)`n" -ForegroundColor Gray
             } catch {

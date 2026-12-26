@@ -1,68 +1,63 @@
 # Shell Scripts
 
-A small cross-platform operations toolkit: Bash utilities for backup, database operations, and AI-ingestion hygiene; PowerShell utilities for Windows storage analysis and cleanup. Each script is standalone and intentionally keeps its scope narrow.
+Small scripts for backups, cleanup and the other chores nobody volunteers for.
 
-## Highlights
+## Contents
 
-- **Security-conscious database automation**: `db_orchestrator.sh` supports the same CRUD workflow across Oracle, Teradata, and SQL Server without putting passwords in command-line arguments.
-- **Safe cleanup patterns**: duplicate-file tools verify content with hashes and quarantine files for review instead of permanently deleting them.
-- **Practical AI tooling**: `scan_injections.sh` provides a simple pre-ingestion screening step, while `dir-lens.ps1` produces a local-LLM directory audit through Ollama.
-- **Defensive defaults**: Bash scripts use `set -euo pipefail`; PowerShell cleanup scripts support previewing work with `-WhatIf`.
+- [Description](#description)
+- [Design](#design)
+- [Quick start](#quick-start)
+- [Requirements](#requirements)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Layout](#layout)
+- [Skills and technologies demonstrated](#skills-and-technologies-demonstrated)
+- [Notes](#notes)
+- [Attribution](#attribution)
 
-## Requirements
+## Description
 
-| Area | Requirements |
-| --- | --- |
-| Bash scripts | Bash, plus standard Unix tools such as `tar`, `gzip`, `find`, and `grep` where applicable |
-| Database script | One supported client: Oracle SQL*Plus, Teradata BTEQ, or Microsoft `sqlcmd` |
-| PowerShell scripts | PowerShell 5.1+ or PowerShell 7+ on Windows; file hashing is built in |
-| `dir-lens.ps1` | [Ollama](https://ollama.com/) running locally and a local model (default: `llama3.2`) |
+Bash scripts for backups, database operations and screening text before an AI reads it, plus PowerShell scripts for Windows storage analysis and cleanup. Each script stands alone and keeps its scope narrow.
 
-On Linux or macOS, make the Bash scripts executable before first use:
+## Design
+
+- **Duplicates are moved, not deleted.** The duplicate tools match file contents by hash and set extra copies aside for you to review.
+- **You can preview.** Every cleanup script accepts `-WhatIf`.
+- **Passwords stay off the command line.** `db_orchestrator.sh` runs the same create, read, update and delete workflow on Oracle, Teradata and SQL Server.
+- **The AI parts are modest.** `scan_injections.sh` is pattern matching before ingestion, and `dir-lens.ps1` asks a local Ollama model to review a folder.
+
+## Quick start
+
+Screen a folder of text files, on Linux or macOS:
 
 ```bash
 chmod +x *.sh
+./scan_injections.sh ./incoming ./quarantine
 ```
 
-## Script Guide
+Preview a duplicate cleanup, on Windows:
 
-### Bash
-
-| Script | Purpose | Example |
-| --- | --- | --- |
-| `db_orchestrator.sh` | Runs CRUD actions against a fixed `app_users` table on Oracle, Teradata, or SQL Server. | `./db_orchestrator.sh -e oracle -a read -i 101` |
-| `rolling_backup.sh` | Creates and verifies timestamped `.tar.gz` backups, then removes expired archives for that source. | `./rolling_backup.sh /var/www/site /mnt/backups 7` |
-| `scan_injections.sh` | Screens common text formats for configurable prompt-injection signatures and moves flagged files to quarantine. | `./scan_injections.sh ./incoming ./quarantine` |
-| `wordle.sh` | A terminal Wordle-style game with duplicate-letter-aware feedback. | `./wordle.sh` |
-
-### PowerShell
-
-| Script | Scope | Detection / action | Example |
-| --- | --- | --- | --- |
-| `dir-lens.ps1` | One directory tree | Collects size, extension, and large-file metadata; asks a local Ollama model for cleanup recommendations. | `.\dir-lens.ps1 -Path 'C:\Users\me\Downloads'` |
-| `DeDupeArchive.ps1` | One directory tree | MD5; keeps the deepest copy and places others in a flat isolation folder. | `.\DeDupeArchive.ps1 -AnalyzePath 'D:\Archive' -DuplicatesPath 'D:\Dupes' -WhatIf` |
-| `Move-DuplicateFiles.ps1` | One directory tree | Size + SHA-256; keeps the deepest copy and moves the rest to a path-preserving quarantine. | `.\Move-DuplicateFiles.ps1 -SourcePath 'D:\Photos' -QuarantinePath 'D:\Quarantine' -WhatIf` |
-| `Remove-DuplicateFiles_all.ps1` | One directory tree | Size + SHA-256; keeps the shallowest copy and quarantines the rest. Includes informational filename-similarity logging. | `.\Remove-DuplicateFiles_all.ps1 -TargetPath 'D:\Media' -QuarantinePath 'D:\Quarantine' -WhatIf` |
-| `Remove-DuplicateFiles.ps1` | Folder A compared to Folder B | Size + SHA-256; preserves Folder B and quarantines matching copies from Folder A. | `.\Remove-DuplicateFiles.ps1 -FolderA 'D:\Inbox' -FolderB 'D:\Master' -QuarantinePath 'D:\Quarantine' -WhatIf` |
-| `Remove-DuplicateFolders.ps1` | Directory trees | Matches folders with the same name and a SHA-256 manifest fingerprint; keeps the shortest path. | `.\Remove-DuplicateFolders.ps1 -TargetPath 'D:\Projects' -QuarantinePath 'D:\Quarantine' -WhatIf` |
-| `Remove-EmptyFolders.ps1` | One directory tree | Removes empty folders bottom-up, repeating until no newly empty parents remain. | `.\Remove-EmptyFolders.ps1 -TargetPath 'D:\Archive' -WhatIf` |
-
-## Database Orchestrator
-
-`db_orchestrator.sh` targets `app_users (id, username, email)` and accepts these core options:
-
-```text
-./db_orchestrator.sh -e <teradata|oracle|sqlserver> -a <create|read|update|delete> [options]
+```powershell
+.\Move-DuplicateFiles.ps1 -SourcePath 'D:\Photos' -QuarantinePath 'D:\Quarantine' -WhatIf
 ```
 
-| Option | Meaning |
+If Windows refuses to run a downloaded script, review it and then run `Unblock-File` on it.
+
+## Requirements
+
+| Scripts | Requirements |
 | --- | --- |
-| `-i <id>` | Numeric ID; required for update and delete, optional filter for read |
-| `-u <username>` | Required for create; optional for update |
-| `-m <email>` | Required for create; optional for update |
-| `--config <path>` | Credentials file; defaults to `~/.db_credentials.env` |
+| Bash | Bash and standard Unix tools (`tar`, `gzip`, `find`, `grep`, `realpath`) |
+| `wordle.sh` | Bash 4 or later, which the Bash shipped with macOS is not |
+| `db_orchestrator.sh` | The client for your engine: SQL\*Plus, BTEQ or `sqlcmd` |
+| PowerShell | Windows PowerShell 5.1 or later |
+| `dir-lens.ps1` | [Ollama](https://ollama.com/) running, with a local model |
 
-The credentials file must be permissioned `600` or `400`. It is sourced by Bash, so use ordinary `KEY=value` entries; only the selected engine's variables are needed.
+## Configuration
+
+### Database credentials
+
+`db_orchestrator.sh` reads `~/.db_credentials.env`, or the file given by `--config`. The file must have permission `600` or `400`. Bash sources it, so use plain `KEY=value` lines, and include only your engine's variables.
 
 ```bash
 # chmod 600 ~/.db_credentials.env
@@ -80,19 +75,135 @@ SQLSERVER_DB=...
 SQLCMDPASSWORD=...
 ```
 
-Oracle and Teradata credentials are sent through standard input; SQL Server reads `SQLCMDPASSWORD` from the environment. This avoids password exposure in process arguments. The script interpolates username and email values into SQL, so it is a trusted-operator utility, not a public-facing API.
+Do not commit credential files or quarantined data. The `.gitignore` in this folder excludes `logins/` and `.logins/`, but keeping secrets outside the repository is safer.
 
-## Safety Notes
+### Other settings
 
-- Start every PowerShell cleanup run with `-WhatIf`, inspect the log and quarantine contents, then rerun without it only when the result is expected.
-- `Remove-EmptyFolders.ps1` is the exception: it deletes empty folders rather than quarantining them.
-- Quarantine folders should be outside the source tree where practical. `DeDupeArchive.ps1` explicitly avoids scanning its isolation folder when it is nested within the source tree.
-- Hashing and folder fingerprinting read file contents and can take significant time on large or remote volumes.
-- `scan_injections.sh` is pattern-based triage, not a complete prompt-injection defense. Review flagged files before discarding them, and extend its `PATTERNS` array for your threat model.
-- `rolling_backup.sh` removes matching archives older than the retention window only after the newly created archive passes `gzip -t` validation. Test retention behavior in a non-production location first.
+| Setting | Default | How to change it |
+| --- | --- | --- |
+| Ollama model | `llama3.2` | `-Model` or `OLLAMA_MODEL` |
+| Ollama address | `http://localhost:11434` | `-OllamaHost` or `OLLAMA_HOST` |
+| Backup retention | 3 days | Third argument of `rolling_backup.sh` |
+| Injection patterns | A built-in list | The `PATTERNS` array in `scan_injections.sh` |
 
-## Operational Details
+## Usage
 
-Most PowerShell cleanup scripts write timestamped logs to the **current working directory**. Run them from a writable location or provide `-LogFile` where that parameter is available. `DeDupeArchive.ps1` has a custom `-WhatIf` switch; the other cleanup scripts use PowerShell's standard `SupportsShouldProcess` pattern.
+### Bash
 
-Do not commit database credential files or quarantine data. The repository `.gitignore` excludes `logins/` and `.logins/`; storing secrets outside the repository remains the safest choice.
+| Script | Purpose |
+| --- | --- |
+| `db_orchestrator.sh` | Creates, reads, updates and deletes rows in an `app_users` table |
+| `rolling_backup.sh` | Makes a verified `.tar.gz` backup and prunes expired ones |
+| `scan_injections.sh` | Moves text files that match prompt-injection patterns to quarantine |
+| `wordle.sh` | A Wordle-style game for the terminal |
+
+```bash
+./db_orchestrator.sh -e oracle -a read -i 101
+./rolling_backup.sh /var/www/site /mnt/backups 7
+./scan_injections.sh ./incoming ./quarantine
+./wordle.sh
+```
+
+#### Database orchestrator
+
+```text
+./db_orchestrator.sh -e <teradata|oracle|sqlserver> -a <create|read|update|delete> [options]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `-i <id>` | Numeric ID; required for update and delete, optional filter for read |
+| `-u <username>` | Required for create; optional for update |
+| `-m <email>` | Required for create; optional for update |
+| `--config <path>` | Credentials file |
+
+The table is `app_users (id, username, email)`. Oracle and Teradata credentials go through standard input, and `sqlcmd` reads `SQLCMDPASSWORD` from the environment.
+
+**Warning:** usernames and email addresses are inserted into the SQL as typed. This is a tool for a trusted operator, not something to put behind a public API.
+
+#### Rolling backup
+
+Old archives are pruned only after the new one passes `gzip -t`. Pruning matches on the source folder's name, so give two folders with the same name separate backup directories. Try your retention setting somewhere harmless first.
+
+#### Injection scanner
+
+It scans `.txt`, `.md`, `.json`, `.csv` and `.log` files in the input folder and one level of subfolders. The quarantine folder defaults to `./quarantine`, and a name clash gets a number instead of overwriting.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Nothing suspicious |
+| 1 | Bad arguments, or a file could not be read |
+| 2 | Files were quarantined |
+
+**Warning:** this is pattern-based triage, not a complete defense against prompt injection. Review flagged files before discarding them.
+
+### PowerShell cleanup
+
+**Warning:** run every cleanup with `-WhatIf` first, read the output, and only then run it for real. Keep quarantine folders outside the folder you are scanning.
+
+| Script | Looks for | Keeps | Extra copies go |
+| --- | --- | --- | --- |
+| `Move-DuplicateFiles.ps1` | Identical files (size and SHA-256) | The deepest copy | To quarantine, keeping relative paths |
+| `Remove-DuplicateFiles_all.ps1` | Identical files (size and SHA-256) | The shallowest copy | To quarantine, keeping relative paths |
+| `Remove-DuplicateFiles.ps1` | Files in folder A that also exist in folder B | Folder B | From A to quarantine |
+| `Remove-DuplicateFolders.ps1` | Folders with the same name and contents | The shortest path | To quarantine |
+| `DeDupeArchive.ps1` | Identical files (MD5) | The deepest copy | To one flat folder |
+| `Remove-EmptyFolders.ps1` | Empty folders, bottom up | Nothing | **Deleted, not quarantined** |
+
+```powershell
+.\Move-DuplicateFiles.ps1 -SourcePath 'D:\Photos' -QuarantinePath 'D:\Quarantine' -WhatIf
+.\Remove-DuplicateFiles_all.ps1 -TargetPath 'D:\Media' -QuarantinePath 'D:\Quarantine' -WhatIf
+.\Remove-DuplicateFiles.ps1 -FolderA 'D:\Inbox' -FolderB 'D:\Master' -QuarantinePath 'D:\Quarantine' -WhatIf
+.\Remove-DuplicateFolders.ps1 -TargetPath 'D:\Projects' -QuarantinePath 'D:\Quarantine' -WhatIf
+.\DeDupeArchive.ps1 -AnalyzePath 'D:\Archive' -DuplicatesPath 'D:\Dupes' -WhatIf
+.\Remove-EmptyFolders.ps1 -TargetPath 'D:\Archive' -WhatIf
+```
+
+- `Remove-DuplicateFiles.ps1` refuses to run if A and B are the same folder or one contains the other.
+- `Remove-DuplicateFiles_all.ps1` also logs how similar the file names are. Names do not affect the match.
+- `Remove-DuplicateFolders.ps1` treats empty folders with the same name as duplicates.
+- All but `DeDupeArchive.ps1` write a timestamped log to the current directory, so run them from a writable place. `Move-DuplicateFiles.ps1` has no `-LogFile` option; the other logging scripts do.
+- Hashing reads whole files and can take a long time on large or remote volumes.
+
+### Directory audit
+
+```powershell
+.\dir-lens.ps1 -Path 'C:\Users\me\Downloads'
+```
+
+It collects sizes, extensions and the five largest files, then asks the model for cleanup suggestions. It downloads the model first if you don't have it. The request includes folder and file paths, so it stays on your machine only if the Ollama address is local.
+
+## Layout
+
+```text
+Shell_Scripts/
+├── db_orchestrator.sh
+├── rolling_backup.sh
+├── scan_injections.sh
+├── wordle.sh
+├── dir-lens.ps1
+├── DeDupeArchive.ps1
+├── Move-DuplicateFiles.ps1
+├── Remove-DuplicateFiles.ps1
+├── Remove-DuplicateFiles_all.ps1
+├── Remove-DuplicateFolders.ps1
+├── Remove-EmptyFolders.ps1
+├── license
+└── README.md
+```
+
+## Skills and technologies demonstrated
+
+- Bash: argument handling, exit codes, strict mode and safe file handling.
+- PowerShell: `SupportsShouldProcess`, content hashing and logging.
+- Database clients for Oracle, Teradata and SQL Server.
+- Calling a local LLM through Ollama's HTTP API.
+
+## Notes
+
+- The Bash scripts other than `wordle.sh` use `set -euo pipefail`.
+- Check the log or console output before you delete a quarantine folder.
+
+## Attribution
+
+Released under the [MIT License](license), Copyright (c) 2026 Jong Lee.

@@ -56,6 +56,7 @@ if [[ ! -d "$INPUT_DIR" ]]; then
 fi
 
 mkdir -p "$QUARANTINE_DIR"
+QUARANTINE_REAL=$(realpath "$QUARANTINE_DIR")
 
 # Injection patterns
 PATTERNS=(
@@ -77,6 +78,7 @@ PATTERNS=(
 REGEX=$(IFS="|"; echo "${PATTERNS[*]}")
 INFECTED_COUNT=0
 CLEAN_COUNT=0
+ERROR_COUNT=0
 
 echo "=== Starting Ingestion Scan on: $INPUT_DIR ==="
 
@@ -85,17 +87,37 @@ while IFS= read -r -d '' filepath; do
     continue
   fi
 
-  if matches=$(grep -Ein -- "$REGEX" "$filepath"); then
+  # Leave already quarantined files alone
+  if [[ "$(realpath "$filepath")" == "$QUARANTINE_REAL"/* ]]; then
+    continue
+  fi
+
+  status=0
+  matches=$(grep -Ein -- "$REGEX" "$filepath") || status=$?
+
+  if (( status == 0 )); then
     echo "[!] ALERT: Potential prompt injection detected in: $filepath"
     while IFS= read -r line; do
       echo "    Line: $line"
     done <<< "$matches"
 
-    mv "$filepath" "$QUARANTINE_DIR/"
-    echo "    Action: Moved to $QUARANTINE_DIR/$(basename "$filepath")"
-    ((INFECTED_COUNT++))
+    # Never overwrite an earlier quarantined file with the same name
+    name=$(basename "$filepath")
+    dest="$QUARANTINE_DIR/$name"
+    suffix=1
+    while [[ -e "$dest" ]]; do
+      dest="$QUARANTINE_DIR/${name%.*}_$suffix.${name##*.}"
+      suffix=$((suffix + 1))
+    done
+
+    mv -- "$filepath" "$dest"
+    echo "    Action: Moved to $dest"
+    INFECTED_COUNT=$((INFECTED_COUNT + 1))
+  elif (( status == 1 )); then
+    CLEAN_COUNT=$((CLEAN_COUNT + 1))
   else
-    ((CLEAN_COUNT++))
+    echo "Error: Could not read: $filepath" >&2
+    ERROR_COUNT=$((ERROR_COUNT + 1))
   fi
 done < <(find "$INPUT_DIR" -maxdepth 2 -type f -print0)
 
@@ -103,6 +125,11 @@ echo "============================================="
 echo "Scan complete."
 echo "Clean files verified: $CLEAN_COUNT"
 echo "Suspicious files quarantined: $INFECTED_COUNT"
+
+if (( ERROR_COUNT > 0 )); then
+  echo "Files that could not be scanned: $ERROR_COUNT" >&2
+  exit 1
+fi
 
 if (( INFECTED_COUNT > 0 )); then
   exit 2

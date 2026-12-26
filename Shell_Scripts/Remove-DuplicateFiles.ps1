@@ -32,7 +32,7 @@ param(
 function Write-Log {
     param([string]$Msg, [string]$Level = "INFO")
     $line = "[$(Get-Date -f 'yyyy-MM-dd HH:mm:ss')] [$Level] $Msg"
-    Add-Content -Path $LogFile -Value $line
+    Add-Content -LiteralPath $LogFile -Value $line -WhatIf:$false
     switch ($Level) {
         "WARN"  { Write-Host $line -ForegroundColor Yellow }
         "ERROR" { Write-Host $line -ForegroundColor Red    }
@@ -41,7 +41,7 @@ function Write-Log {
 }
 
 function Get-FileHash256([string]$Path) {
-    try { (Get-FileHash -Path $Path -Algorithm SHA256 -ErrorAction Stop).Hash }
+    try { (Get-FileHash -LiteralPath $Path -Algorithm SHA256 -ErrorAction Stop).Hash }
     catch { "HASH_ERROR_$(New-Guid)" }
 }
 
@@ -49,21 +49,33 @@ function Safe-Quarantine([string]$SourceFile, [string]$QBase, [string]$RootPath)
     $rel  = $SourceFile.Substring($RootPath.TrimEnd('\').Length).TrimStart('\','/')
     $dest = Join-Path $QBase $rel
     $dir  = Split-Path $dest -Parent
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    if (Test-Path $dest) {
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if (Test-Path -LiteralPath $dest) {
         $base = [System.IO.Path]::GetFileNameWithoutExtension($dest)
         $ext  = [System.IO.Path]::GetExtension($dest)
         $i    = 1
-        while (Test-Path $dest) { $dest = Join-Path $dir "${base}_dup${i}${ext}"; $i++ }
+        while (Test-Path -LiteralPath $dest) { $dest = Join-Path $dir "${base}_dup${i}${ext}"; $i++ }
     }
-    Move-Item -Path $SourceFile -Destination $dest -ErrorAction Stop
+    Move-Item -LiteralPath $SourceFile -Destination $dest -ErrorAction Stop
     $dest
 }
 
 # -- validate -------------------------------------------------
-if (-not (Test-Path $FolderA)) { Write-Error "FolderA '$FolderA' not found."; exit 1 }
-if (-not (Test-Path $FolderB)) { Write-Error "FolderB '$FolderB' not found."; exit 1 }
-if (-not (Test-Path $QuarantinePath)) {
+# Make paths absolute: relative ones break the quarantine layout
+$FolderA = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FolderA)
+$FolderB = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FolderB)
+$QuarantinePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($QuarantinePath)
+if (-not (Test-Path -LiteralPath $FolderA)) { Write-Error "FolderA '$FolderA' not found."; exit 1 }
+if (-not (Test-Path -LiteralPath $FolderB)) { Write-Error "FolderB '$FolderB' not found."; exit 1 }
+# A file must never match itself, so the two folders cannot overlap
+$aRoot = $FolderA.TrimEnd('\') + '\'
+$bRoot = $FolderB.TrimEnd('\') + '\'
+if ($aRoot.StartsWith($bRoot, [StringComparison]::OrdinalIgnoreCase) -or
+    $bRoot.StartsWith($aRoot, [StringComparison]::OrdinalIgnoreCase)) {
+    Write-Error "FolderA and FolderB must not be the same folder or contain each other."
+    exit 1
+}
+if (-not (Test-Path -LiteralPath $QuarantinePath)) {
     New-Item -ItemType Directory -Path $QuarantinePath -Force | Out-Null
 }
 
@@ -72,7 +84,7 @@ Write-Log "Folder A (delete from) : $FolderA"
 Write-Log "Folder B (keep from)   : $FolderB"
 Write-Log "Quarantine             : $QuarantinePath"
 Write-Log "MinSize                : $MinSizeBytes bytes"
-Write-Log "WhatIf                 : $($WhatIfPreference -eq 'Continue')"
+Write-Log "WhatIf                 : $([bool]$WhatIfPreference)"
 
 $moved  = 0
 $errors = 0
@@ -80,7 +92,7 @@ $errors = 0
 # -- PHASE 1: index FolderB by size then hash -----------------
 Write-Log "Phase 1: Indexing FolderB..."
 
-$bFiles = Get-ChildItem -Path $FolderB -Recurse -File -Force -ErrorAction SilentlyContinue |
+$bFiles = Get-ChildItem -LiteralPath $FolderB -Recurse -File -Force -ErrorAction SilentlyContinue |
           Where-Object { $_.Length -ge $MinSizeBytes }
 
 Write-Log "FolderB files found: $($bFiles.Count)"
@@ -100,7 +112,7 @@ $bHashIndex = @{}
 # -- PHASE 2: scan FolderA and compare ------------------------
 Write-Log "Phase 2: Scanning FolderA and comparing..."
 
-$aFiles = Get-ChildItem -Path $FolderA -Recurse -File -Force -ErrorAction SilentlyContinue |
+$aFiles = Get-ChildItem -LiteralPath $FolderA -Recurse -File -Force -ErrorAction SilentlyContinue |
           Where-Object { $_.Length -ge $MinSizeBytes }
 
 Write-Log "FolderA files found: $($aFiles.Count)"
@@ -135,7 +147,7 @@ foreach ($aFile in $aFiles) {
     if ($null -eq $matchedB) { continue }
 
     # Duplicate confirmed -- move FolderA copy to quarantine
-    if ($WhatIfPreference -eq 'Continue') {
+    if ($WhatIfPreference) {
         Write-Log "[WHATIF] Would quarantine: $($aFile.FullName)"
         Write-Log "         Matched by     : $($matchedB.FullName)"
     } else {

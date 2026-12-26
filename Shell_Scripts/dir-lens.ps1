@@ -41,8 +41,8 @@ if (-not $Model) { $Model = "llama3.2" }
 if (-not $OllamaHost) { $OllamaHost = "http://localhost:11434" }
 
 # --- 1. Path Resolution ---
-$resolvedPath = Resolve-Path -Path $Path -ErrorAction SilentlyContinue
-if (-not $resolvedPath -or -not (Test-Path -Path $resolvedPath -PathType Container)) {
+$resolvedPath = Resolve-Path -LiteralPath $Path -ErrorAction SilentlyContinue
+if (-not $resolvedPath -or -not (Test-Path -LiteralPath $resolvedPath -PathType Container)) {
     Write-Error "Invalid target path: '$Path' is not a valid directory."
     exit 1
 }
@@ -94,10 +94,11 @@ function Get-DirectoryMetadata {
     Write-Host "$Dir" -ForegroundColor White
 
     # Gather items safely ignoring permission-denied entries
-    $allItems = Get-ChildItem -Path$Dir -Recurse -Force -File -ErrorAction SilentlyContinue
-    $allDirs = Get-ChildItem -Path$Dir -Recurse -Force -Directory -ErrorAction SilentlyContinue
+    $allItems = Get-ChildItem -LiteralPath $Dir -Recurse -Force -File -ErrorAction SilentlyContinue
+    $allDirs = Get-ChildItem -LiteralPath $Dir -Recurse -Force -Directory -ErrorAction SilentlyContinue
 
-    $fileCount = if ($allItems) { ($allItems \vert {} Measure-Object).Count } else { 0 }$dirCount = if ($allDirs) { ($allDirs | Measure-Object).Count }  else { 0 }
+    $fileCount = if ($allItems) { ($allItems | Measure-Object).Count } else { 0 }
+    $dirCount = if ($allDirs) { ($allDirs | Measure-Object).Count }  else { 0 }
     
     $totalBytes = ($allItems | Measure-Object -Property Length -Sum).Sum
     if (-not $totalBytes) { $totalBytes = 0 }
@@ -119,7 +120,7 @@ function Get-DirectoryMetadata {
             { $_ -ge 1GB } { "{0:N2} GB" -f ($_ / 1GB); break }
             { $_ -ge 1MB } { "{0:N2} MB" -f ($_ / 1MB); break }
             { $_ -ge 1KB } { "{0:N2} KB" -f ($_ / 1KB); break }
-            default { "$($_.Length) B" }
+            default { "$_ B" }
         }
         [PSCustomObject]@{
             size = $sizeStr
@@ -128,7 +129,8 @@ function Get-DirectoryMetadata {
     }
 
     # Top 8 extension counts
-    $extensionSummary = @{}$allItems | 
+    $extensionSummary = @{}
+    $allItems | 
     Where-Object { $_.Extension } | 
     Group-Object { $_.Extension.TrimStart('.').ToLowerInvariant() } | 
     Sort-Object Count -Descending | 
@@ -155,7 +157,7 @@ function Get-DirectoryMetadata {
 # --- 4. Main Execution ---
 Test-OllamaHealth
 
-$metadataJson = Get-DirectoryMetadata -Dir$targetDir
+$metadataJson = Get-DirectoryMetadata -Dir $targetDir
 
 Write-Host "==> " -ForegroundColor Green -NoNewline
 Write-Host "Analyzing metadata with local model " -NoNewline

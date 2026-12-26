@@ -14,7 +14,7 @@ param(
 function Write-Log {
     param([string]$Msg, [string]$Level = "INFO")
     $line = "[$(Get-Date -f 'yyyy-MM-dd HH:mm:ss')] [$Level] $Msg"
-    Add-Content -Path $LogFile -Value $line
+    Add-Content -LiteralPath $LogFile -Value $line -WhatIf:$false
     switch ($Level) {
         "WARN"  { Write-Host $line -ForegroundColor Yellow }
         "ERROR" { Write-Host $line -ForegroundColor Red    }
@@ -23,14 +23,14 @@ function Write-Log {
 }
 
 # ── validate ─────────────────────────────────────────────────
-if (-not (Test-Path $TargetPath)) {
+if (-not (Test-Path -LiteralPath $TargetPath)) {
     Write-Error "TargetPath '$TargetPath' does not exist."
     exit 1
 }
 
 Write-Log "=== Remove-EmptyFolders START ==="
 Write-Log "Target : $TargetPath"
-Write-Log "WhatIf : $($WhatIfPreference -eq 'Continue')"
+Write-Log "WhatIf : $([bool]$WhatIfPreference)"
 
 $removed = 0
 $errors  = 0
@@ -41,25 +41,32 @@ do {
     $emptied = 0
 
     # Deepest first (bottom-up) so parents are checked after children.
-    $folders = Get-ChildItem -Path $TargetPath -Recurse -Directory |
+    $folders = Get-ChildItem -LiteralPath $TargetPath -Recurse -Directory |
                Sort-Object { $_.FullName.Length } -Descending
 
     foreach ($folder in $folders) {
-        $children = Get-ChildItem -Path $folder.FullName -Force -ErrorAction SilentlyContinue
+        try {
+            $children = @(Get-ChildItem -LiteralPath $folder.FullName -Force -ErrorAction Stop)
+        } catch {
+            # A folder that cannot be listed is not known to be empty
+            Write-Log "Skipped (cannot list) '$($folder.FullName)': $_" "WARN"
+            continue
+        }
+        if ($children.Count -gt 0) { continue }
 
-        if ($null -eq $children -or $children.Count -eq 0) {
-            if ($WhatIfPreference -eq 'Continue') {
-                Write-Log "[WHATIF] Would delete empty folder: $($folder.FullName)"
-            } else {
-                try {
-                    Remove-Item -Path $folder.FullName -Force -Recurse -ErrorAction Stop
-                    Write-Log "Deleted: $($folder.FullName)"
-                    $removed++
-                    $emptied++
-                } catch {
-                    Write-Log "Failed to delete '$($folder.FullName)': $_" "ERROR"
-                    $errors++
-                }
+        if ($WhatIfPreference) {
+            Write-Log "[WHATIF] Would delete empty folder: $($folder.FullName)"
+        } elseif ($PSCmdlet.ShouldProcess($folder.FullName, 'Delete empty folder')) {
+            try {
+                # Directory.Delete refuses a folder that has anything in it
+                $folder.Attributes = 'Directory'
+                [System.IO.Directory]::Delete($folder.FullName)
+                Write-Log "Deleted: $($folder.FullName)"
+                $removed++
+                $emptied++
+            } catch {
+                Write-Log "Failed to delete '$($folder.FullName)': $_" "ERROR"
+                $errors++
             }
         }
     }
