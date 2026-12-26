@@ -68,6 +68,7 @@ from pathlib import Path
 from envfile import parse_env_file
 from files_api import CONFLICT, DEFAULT_SCOPE, FilesApiUploader, TokenProvider, normalise_scope
 from monitor import build_monitor
+from ulid_codec import CROCKFORD as _CROCKFORD, encode_ulid
 from upload import ALREADY_LANDED, UPLOADED, upload_file
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -97,19 +98,11 @@ DEFAULT_VOLUME_PATH = "/Volumes/force/raw/telemetry"
 ENVELOPE_KEYS = ("event_id", "source_id", "source_type", "schema_version", "event_time", "mode",
                  "scan_id", "sector_id", "is_synthetic", "synthetic_ingest_ts", "payload")
 _SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-
-
 def new_ulid(timestamp_ms, randomness=None):
     """A ULID (48-bit ms timestamp + 80 random bits, 26 Crockford base32 characters)."""
     if randomness is None:
         randomness = int.from_bytes(secrets.token_bytes(10), "big")
-    value = (timestamp_ms << 80) | randomness
-    chars = []
-    for _ in range(26):
-        chars.append(_CROCKFORD[value & 31])
-        value >>= 5
-    return "".join(reversed(chars))
+    return encode_ulid(timestamp_ms, randomness)
 
 
 def _parse_iso(text):

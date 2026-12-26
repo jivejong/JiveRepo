@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT / "ingest" / "bridge"))      # files_api: the one ou
 
 import files_api  # noqa: E402
 from envfile import parse_env_file  # noqa: E402
+from ulid_codec import decode_ulid_time, encode_ulid  # noqa: E402
 
 DEFAULT_SEED = ROOT / "warehouse" / "dbt" / "seeds" / "dim_sector.csv"
 DEFAULT_ENV_FILE = ROOT / ".env.intake"                   # gitignored; template .env.intake.example
@@ -77,7 +78,6 @@ RETRY_AFTER_TRANSIENT_S, RETRY_AFTER_OTHER_S = 30, 300
 BLOCKED_FINISH_REASONS = ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII")
 BLOCKED_MESSAGE = "This report could not be assessed. Try describing what you saw in different words."
 
-_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 _ULID_RE = re.compile(r"^[0-7][0-9A-HJKMNP-TV-Z]{25}$")
 _REPORTER_RE = re.compile(r"^[a-z0-9]{4,16}$")
 _MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -137,19 +137,11 @@ class ConfigError(Exception):
 # ---- ULIDs and the deterministic event_id -------------------------------------------------------------------
 def new_ulid(timestamp_ms, randomness):
     """A ULID: 48-bit millisecond timestamp + 80 bits, 26 Crockford base32 characters (same encoding as bridge.new_ulid)."""
-    value = (timestamp_ms << 80) | randomness
-    chars = []
-    for _ in range(26):
-        chars.append(_CROCKFORD[value & 31])
-        value >>= 5
-    return "".join(reversed(chars))
+    return encode_ulid(timestamp_ms, randomness)
 
 
 def ulid_timestamp_ms(ulid):
-    value = 0
-    for char in ulid[:10]:
-        value = value * 32 + _CROCKFORD.index(char)
-    return value
+    return decode_ulid_time(ulid)
 
 
 def is_ulid(text):

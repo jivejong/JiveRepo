@@ -1,11 +1,14 @@
-"""ULIDs for gold.deployment.deployment_id (doc 03 "gold.deployment": deployment_id is a ULID).
-
-Same algorithm as intake/intake_core.new_ulid: a 48-bit millisecond timestamp and 80 random bits as 26 Crockford base32 characters.
-"""
+"""ULIDs for gold.deployment.deployment_id (doc 03 "gold.deployment": deployment_id is a ULID)."""
 import os
+import sys
 import time
+from pathlib import Path
 
-_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+_BRIDGE_DIR = str(Path(__file__).resolve().parents[1] / "ingest" / "bridge")
+if _BRIDGE_DIR not in sys.path:
+    sys.path.insert(0, _BRIDGE_DIR)
+
+from ulid_codec import encode_ulid  # noqa: E402
 
 
 def new_ulid(now_ms, rand):
@@ -14,12 +17,7 @@ def new_ulid(now_ms, rand):
         raise ValueError("rand must be 10 bytes")
     if not 0 <= now_ms < (1 << 48):
         raise ValueError("now_ms must fit in 48 bits")
-    value = (now_ms << 80) | int.from_bytes(rand, "big")
-    chars = []
-    for _ in range(26):
-        chars.append(_CROCKFORD[value & 31])
-        value >>= 5
-    return "".join(reversed(chars))
+    return encode_ulid(now_ms, int.from_bytes(rand, "big"))
 
 
 def ulid_now():
