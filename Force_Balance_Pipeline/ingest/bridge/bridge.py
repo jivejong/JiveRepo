@@ -825,33 +825,12 @@ def make_on_connect_fail(host, port, clock=time.time, interval=CONNECT_FAIL_LOG_
     return on_connect_fail
 
 
-def run(bridge, args, mqtt=None, monitor=None):
-    """Wire the bridge to MQTT. Uploads happen on a worker thread so a slow upload never blocks the
-    MQTT network loop (and its keepalive). An unreachable broker is not an error: the connection is retried in
-    the background with backoff until it comes up (a reboot starts this before Docker has the broker listening).
+def _send_acks(bridge, client):
+    for mid, qos in bridge.acks.pop_ready():
+        client.ack(mid, qos)
 
-    Acknowledgements (manual_ack): on_message registers each message with bridge.acks; the uploader completes it once
-    the batch has landed or been dead-lettered; THIS thread (the only one besides paho's loop thread that touches the
-    client) sends the released PUBACKs in arrival order. On shutdown the buffer is drained and uploaded while the
-    connection is still up, the last acknowledgements are sent, and only then is DISCONNECT queued behind them."""
-    if mqtt is None:
-        try:
-            import paho.mqtt.client as mqtt
-        except ImportError:
-            raise SystemExit("paho-mqtt is not installed: pip install -r edge/requirements.txt (in the edge venv)")
-    work = queue.Queue()
-    stop = threading.Event()
-    wake = threading.Event()        # an acknowledgement was released, or the bridge must stop
-    fatal = []                      # an exit code, when the bridge cannot continue safely
-    last_message = [time.time()]
-    bridge.acks.on_ready = wake.set
 
-    def fail(code, message):
-        print(f"bridge: FATAL: {message}", flush=True)
-        fatal.append(code)
-        stop.set()
-        wake.set()
-
+def _start_uploader(bridge, work, stop, fail, exit_after_files):
     def worker():
         while True:
             batch = work.get()
@@ -862,20 +841,30 @@ def run(bridge, args, mqtt=None, monitor=None):
             except DeadLetterFailure as e:
                 fail(EXIT_DEAD_LETTER_FAILED, f"{e}; its events stay unacknowledged and the broker keeps them")
                 continue
-            if args.exit_after_files and bridge.stats["files_uploaded"] >= args.exit_after_files:
+            if exit_after_files and bridge.stats["files_uploaded"] >= exit_after_files:
                 stop.set()
 
-    uploader_thread = threading.Thread(target=worker, name="uploader", daemon=True)
-    uploader_thread.start()
+    thread = threading.Thread(target=worker, name="uploader", daemon=True)
+    thread.start()
+    return thread
 
-    # Installed before the connect, so a Ctrl+C or Ctrl+Break during a long wait for the broker stops the bridge
-    # cleanly instead of killing it with 0xC000013A.
+
+def _install_stop_signals(stop, wake):
+    """Install before connect so Ctrl+C / Ctrl+Break during broker wait stops cleanly instead of 0xC000013A."""
     previous_handlers = {}
     for name in ("SIGINT", "SIGBREAK"):
         number = getattr(signal, name, None)
         if number is not None:
             previous_handlers[number] = signal.signal(number, lambda *_: (stop.set(), wake.set()))
+    return previous_handlers
 
+
+def _restore_signals(previous_handlers):
+    for number, handler in previous_handlers.items():
+        signal.signal(number, handler)
+
+
+def _configure_mqtt_client(mqtt, bridge, args, work, last_message, fail):
     client = build_client(mqtt, args)
     apply_mqtt_credentials(client)
 
@@ -893,52 +882,82 @@ def run(bridge, args, mqtt=None, monitor=None):
         for batch in batches:
             work.put(batch)
 
-    def send_acks():
-        for mid, qos in bridge.acks.pop_ready():
-            client.ack(mid, qos)
-
     client.on_connect = make_on_connect(args.topic, bridge.clock, on_session=bridge.new_connection)
     client.on_disconnect = make_on_disconnect(bridge.clock)
     client.on_connect_fail = make_on_connect_fail(args.mqtt_host, args.mqtt_port, bridge.clock)
     client.on_subscribe, client.on_message = on_subscribe, on_message
     client.reconnect_delay_set(RECONNECT_MIN_S, RECONNECT_MAX_S)
+    return client
+
+
+def _run_event_loop(bridge, client, work, stop, wake, last_message, args, monitor):
+    next_stats = time.time() + args.stats_interval
+    while not stop.is_set():
+        wake.wait(0.25)
+        wake.clear()
+        for batch in bridge.tick():
+            work.put(batch)
+        _send_acks(bridge, client)
+        if monitor is not None:
+            monitor.tick(client.is_connected())
+        if args.idle_exit and time.time() - last_message[0] > args.idle_exit:
+            print(f"bridge: idle for {args.idle_exit:g}s, exiting", flush=True)
+            break
+        if time.time() >= next_stats:
+            print("bridge: " + bridge.summary(), flush=True)
+            next_stats = time.time() + args.stats_interval
+
+
+def _shutdown_bridge(bridge, client, work, uploader_thread, monitor):
+    # Messages arriving from here on are registered but never completed, so the broker redelivers them.
+    for batch in bridge.drain():
+        work.put(batch)
+    work.put(None)
+    uploader_thread.join(timeout=120)
+    _send_acks(bridge, client)  # connection is still up: send final PUBACKs before DISCONNECT
+    client.disconnect()         # queued behind the final PUBACKs
+    client.loop_stop()          # paho's loop thread writes its queue empty before exiting
+    if monitor is not None:
+        monitor.close()
+
+
+def run(bridge, args, mqtt=None, monitor=None):
+    """Wire the bridge to MQTT. Uploads happen on a worker thread so a slow upload never blocks the
+    MQTT network loop (and its keepalive). An unreachable broker is not an error: the connection is retried in
+    the background with backoff until it comes up (a reboot starts this before Docker has the broker listening).
+
+    Acknowledgements (manual_ack): on_message registers each message with bridge.acks; the uploader completes it once
+    the batch has landed or been dead-lettered; THIS thread sends released PUBACKs in arrival order. On shutdown the
+    buffer is drained and uploaded while the connection is still up, the last acknowledgements are sent, and only
+    then is DISCONNECT queued behind them."""
+    if mqtt is None:
+        try:
+            import paho.mqtt.client as mqtt
+        except ImportError:
+            raise SystemExit("paho-mqtt is not installed: pip install -r edge/requirements.txt (in the edge venv)")
+    work, stop, wake = queue.Queue(), threading.Event(), threading.Event()
+    fatal, last_message = [], [time.time()]
+    bridge.acks.on_ready = wake.set
+
+    def fail(code, message):
+        print(f"bridge: FATAL: {message}", flush=True)
+        fatal.append(code)
+        stop.set()
+        wake.set()
+
+    uploader_thread = _start_uploader(bridge, work, stop, fail, args.exit_after_files)
+    previous_handlers = _install_stop_signals(stop, wake)
+    client = _configure_mqtt_client(mqtt, bridge, args, work, last_message, fail)
     try:
-        # connect_async + loop_start: paho's loop thread makes the FIRST connection attempt too, and retries it with
-        # backoff if it fails (paho 2.1.0, client.py: _thread_main -> loop_forever(retry_first_connection=True)).
-        # A blocking connect() would raise on an unreachable broker.
+        # connect_async + loop_start retries the first connect with backoff instead of blocking/raising.
         client.connect_async(args.mqtt_host, args.mqtt_port, keepalive=60)
         client.loop_start()
-        next_stats = time.time() + args.stats_interval
         try:
-            while not stop.is_set():
-                wake.wait(0.25)
-                wake.clear()
-                for batch in bridge.tick():
-                    work.put(batch)
-                send_acks()
-                if monitor is not None:
-                    monitor.tick(client.is_connected())
-                if args.idle_exit and time.time() - last_message[0] > args.idle_exit:
-                    print(f"bridge: idle for {args.idle_exit:g}s, exiting", flush=True)
-                    break
-                if time.time() >= next_stats:
-                    print("bridge: " + bridge.summary(), flush=True)
-                    next_stats = time.time() + args.stats_interval
+            _run_event_loop(bridge, client, work, stop, wake, last_message, args, monitor)
         finally:
-            # A message that arrives from here on is registered but never completed, so it is never acknowledged and the
-            # broker redelivers it after the next connect.
-            for batch in bridge.drain():
-                work.put(batch)
-            work.put(None)
-            uploader_thread.join(timeout=120)
-            send_acks()                 # the connection is still up: the last PUBACKs go out ...
-            client.disconnect()         # ... and DISCONNECT is queued behind them
-            client.loop_stop()          # paho's loop thread writes its queue empty before it exits (client.py:2302-2306)
-            if monitor is not None:
-                monitor.close()
+            _shutdown_bridge(bridge, client, work, uploader_thread, monitor)
     finally:
-        for number, handler in previous_handlers.items():
-            signal.signal(number, handler)
+        _restore_signals(previous_handlers)
     print("bridge: final " + bridge.summary(), flush=True)
     return fatal[0] if fatal else 0
 
