@@ -71,7 +71,7 @@ Open <http://127.0.0.1:8000>.
 
 ```powershell
 cd Agentic_AI\Agentic_MIDI_Band
-pip install fastapi uvicorn google-genai python-dotenv
+pip install -r requirements.txt
 # Optional, for AI cycles: create a .env file containing GEMINI_API_KEY=your-key
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```

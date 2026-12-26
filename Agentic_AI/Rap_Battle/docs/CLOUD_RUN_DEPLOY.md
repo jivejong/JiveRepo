@@ -16,7 +16,7 @@ Stateless container deployment on Google Cloud Run (Free Tier, no database, no a
      --allow-unauthenticated \
      --port 8080 \
      --timeout 300 \
-     --set-env-vars GEMINI_API_KEY=YOUR_GEMINI_KEY,ELEVENLABS_API_KEY=YOUR_ELEVENLABS_KEY
+     --set-env-vars GEMINI_API_KEY=YOUR_GEMINI_KEY
    ```
 
 3. Verify the deployed service URL serves `GET /` (200 OK) and streams SSE battles cleanly.

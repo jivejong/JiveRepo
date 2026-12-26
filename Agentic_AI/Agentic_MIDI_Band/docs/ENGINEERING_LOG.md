@@ -522,3 +522,15 @@ Basis: ACTUAL
 Evidence: User report on 2026-12-10, exact BPM not stated. This is an observation, not a measurement: no call times or fallback rate were logged, and 160 BPM specifically is not confirmed.
 Traces: L-040, SP-002, D-007
 Status: active
+
+## L-042 Add requirements.txt and exclude rickroll.mid from the license
+
+Date: 2026-12-25
+Stage: build
+Type: CHANGE
+What: Added `requirements.txt` with pinned versions, and an exception in `license` for `static/rickroll.mid`.
+Why: The project had no dependency manifest, and the MIT text read as covering a third-party song.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-25; `pytest tests` with these versions: 27 passed.
+Traces: L-032
+Status: active

@@ -353,3 +353,15 @@ Basis: ACTUAL
 Evidence: Live `gemini-3.8-flash-lite-tts` check returned `Autonoe OK`; `python -m pytest tests/ -v` (38 passed).
 Traces: D-003, R-007, L-028
 Status: active
+
+## L-030 Delete stale pre-kickoff docs and the ElevenLabs key
+
+Date: 2026-12-25
+Stage: build
+Type: CHANGE
+What: Deleted `docs/architecture.md`, `docs/tasks.md` and `docs/handoff.md`, and removed `ELEVENLABS_API_KEY` from `docs/CLOUD_RUN_DEPLOY.md`.
+Why: The three docs described a stack that was never built, and voices now use Gemini TTS.
+Basis: ACTUAL
+Evidence: User instruction on 2026-12-25; no other file depends on them (`git grep`; CLOSE-OUT.md and TRIM-REPORT.md mention them as history).
+Traces: R-012
+Status: active

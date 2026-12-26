@@ -1,65 +1,123 @@
 # Agentic MIDI Band
 
-## Purpose
+A single-page web app where four LLM-backed musicians (Drums, Bass, Keys, and Guitar) share a 4-bar musical blackboard and write the next phrase while the current one plays. A four-piece band that never argues about the set list.
 
-Agentic MIDI Band is a single-page web application where four LLM-backed musician agents (Drums, Bass, Keys, and Guitar) collaborate over a shared 4-bar musical blackboard ahead of real-time playback. A FastAPI backend runs a two-stage `google-genai` pipeline (Keys and Drums in parallel, followed by Bass and Guitar in parallel) and streams updates over Server-Sent Events (SSE), while a vanilla JavaScript frontend synthesizes audio via the Web Audio API, swaps phrases atomically on Bar 1 Step 0, displays a 16-step hardware-tracker readout with live Stage Chatter, and optionally routes synchronized notes over the Web MIDI API.
+What it shows: agents coordinating through shared state, streaming their results into real-time audio, and staying musical when one of them fails.
 
-## Prerequisites
+## Design and architecture
 
-- Python 3.10+
-- Python packages: `fastapi`, `uvicorn`, `google-genai`, `python-dotenv` (`pydantic` is installed with FastAPI)
-- A Gemini API key for AI phrase generation (optional if running only the built-in starter groove)
-- A modern desktop browser (Chromium-based browser required for optional external Web MIDI output)
+- A FastAPI backend runs a two-stage `google-genai` pipeline: Keys and Drums in parallel, then Bass and Guitar in parallel. Updates stream over Server-Sent Events (SSE).
+- A vanilla JavaScript front end synthesizes audio with the Web Audio API, swaps phrases atomically on Bar 1 Step 0, and shows a 16-step tracker readout with live Stage Chatter. It can also send notes out over the Web MIDI API.
+- The Guitar agent writes each note as a compact string such as `"4:C5:2:80"` (step, pitch, duration in steps, velocity) instead of a JSON object. That cuts its output to about a third of the tokens, which keeps its call as fast as Bass's (about 2 s) so it fits the per-stage time limit. The server expands the strings into normal note events and drops malformed ones.
+- If an agent fails, its previous line is held, and the browser moves that line onto the new key and chords.
 
-## Setup
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /` | The tracker UI (`static/index.html`) |
+| `GET /api/config` | Returns `{"auto_jam_cap": <int>}` without exposing secrets |
+| `POST /api/cycle` | Takes the 4-bar blackboard as JSON and streams `agent_update`, `cycle_ready`, and `cycle_error` frames |
 
-From `Agentic_AI/Agentic_MIDI_Band/`:
+## Quick start
 
-1. Install Python dependencies:
+From this folder:
 
-   ```bash
-   pip install fastapi uvicorn google-genai python-dotenv
-   ```
-
-2. Create a local `.env` file in `Agentic_AI/Agentic_MIDI_Band/` (never committed):
-
-   ```env
-   GEMINI_API_KEY=your_api_key_here
-   ```
-
-## Usage
-
-Start the local server from `Agentic_AI/Agentic_MIDI_Band/`:
-
-```bash
+```powershell
+pip install -r requirements.txt
+# Optional, for AI cycles: create a .env file containing GEMINI_API_KEY=your-key
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000` in your browser:
+Open <http://127.0.0.1:8000> and click **PLAY**.
 
-- Click **PLAY** to start the built-in 4-bar starter groove (112 BPM, A minor: `Am7`, `Fmaj7`, `Dm7`, `E7`) with zero LLM calls.
-- Click **EVOLVE** to trigger one background 4-bar generation cycle and swap in the next phrase on Bar 1 Step 0.
-- Enter a bandleader request (1–200 trimmed characters, e.g., `switch to C minor, drop keys on bar 4`) and click **SEND**. Requests submitted during Bar 3–4 (or while a cycle is already in-flight/staged) queue for the next Bar 1 Step 0.
-- Toggle **AUTO-JAM** to trigger consecutive 4-bar cycles automatically until the session cap reaches 0.
-- Edit **BPM** (70–160) and **KEY** (24 major/minor keys) directly in the readout. Changing the key loads that key's default 4-chord progression (major: `I maj7 – vi7 – IV maj7 – V7`; minor: `i7 – VI maj7 – iv7 – V7`). Each bar's chord is a dropdown of the chords that belong to the current key (diatonic triads and sevenths, plus I7 in major and V / V7 in minor). When a chord changes, that bar's Bass, Keys, and Guitar notes move onto the new chord. Edits made during playback apply immediately and discard any cycle that was composed from the old state; edits made while stopped apply to the next PLAY. STOP returns to the starter groove.
-- Each instrument has its own mixer strip: a volume slider, a mute button, and a sound choice (Drums: 808 or acoustic kit; Bass: synth or electric; Keys: synth, piano, or organ; Guitar: clean or distorted, both played by a plucked-string model). **MASTER VOL** (`0%`–`100%`) scales everything. None of this stops playback.
-- Easter eggs in the bandleader prompt: `more cowbell` adds a cowbell; `rick roll`, `rickroll`, or `rick astley` stops the band and plays `static/rickroll.mid`.
-- On browsers supporting `navigator.requestMIDIAccess`, select a port and toggle **MIDI OUT** to transmit Keys on Ch 1, Bass on Ch 2, Guitar on Ch 3, and Drums on Ch 10 (`kick=36`, `snare=38`, `hat=42`, `perc=39`, cowbell `56`). A General MIDI Program Change is sent per channel when MIDI out is enabled or a sound is changed (Drums on Ch 10: 808 kit 25, acoustic kit 0; Keys: piano 0, organ 16, synth 80; Bass: electric 33, synth 38; Guitar: clean 27, distorted 30). Stopping playback or disabling MIDI sends active Note-Off plus CC 123 (All Notes Off) and CC 120 (All Sound Off).
+## Requirements
 
-The Guitar agent writes each note as a compact string such as `"4:C5:2:80"` (step, pitch, duration in steps, velocity) instead of a JSON object. That cuts its output to about a third of the tokens, which keeps its call as fast as Bass's (about 2 s) so it fits the per-stage time limit. The server expands the strings into the normal note events and drops malformed ones. If an agent fails and its previous line is held, the browser moves that line onto the new key and chords.
-
-HTTP endpoints served by `app/main.py`:
-
-- `GET /`: serves the single-page tracker UI (`static/index.html`).
-- `GET /api/config`: returns `{"auto_jam_cap": <int>}` without exposing secrets.
-- `POST /api/cycle`: accepts the 4-bar blackboard JSON payload and streams `agent_update`, `cycle_ready`, and `cycle_error` SSE frames.
+- Python 3.10 or later
+- A modern desktop browser; Web MIDI output needs a Chromium-based one
+- Optional: a Gemini API key. Without it, the built-in starter groove still plays.
 
 ## Configuration
 
-Server-side environment variables loaded from `.env` (never exposed to the browser):
+Server-side environment variables, loaded from `.env` and never sent to the browser. Never commit that file.
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `GEMINI_API_KEY` | For AI cycles | none | API key used by `POST /api/cycle` via `google-genai`. |
-| `GEMINI_MODEL` | No | `gemini-3.1-flash-lite` | Gemini model ID used for Drums, Bass, Keys, and Guitar structured JSON calls. |
-| `AUTO_JAM_CAP` | No | `8` | Integer `>= 1` setting the per-session Auto-Jam cycle cap returned by `GET /api/config`. |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | none | Required for AI cycles. |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Model used by all four musicians. |
+| `AUTO_JAM_CAP` | `8` | Auto-Jam cycles allowed per session; an integer of 1 or more. |
+
+There is no authentication.
+
+## Usage
+
+### Playing and prompting
+
+- **PLAY** starts the starter groove (112 BPM, A minor: `Am7`, `Fmaj7`, `Dm7`, `E7`) with no model calls. **STOP** returns to it.
+- **EVOLVE** generates the next 4 bars in the background and swaps them in on Bar 1.
+- Type a bandleader request (1 to 200 characters, such as `switch to C minor, drop keys on bar 4`) and click **SEND**. A request sent during bars 3 or 4, or while a cycle is in flight, waits for the next Bar 1.
+- **AUTO-JAM** runs cycles back to back until the session cap reaches 0.
+
+### Editing
+
+- Set **BPM** (70 to 160) and **KEY** (24 major and minor keys). A new key loads its default progression (major: `I maj7 – vi7 – IV maj7 – V7`; minor: `i7 – VI maj7 – iv7 – V7`).
+- Each bar's chord is a dropdown of chords in the key (diatonic triads and sevenths, plus I7 in major and V / V7 in minor). That bar's Bass, Keys, and Guitar notes move to the new chord.
+- Edits during playback apply immediately and discard any cycle composed from the old state.
+
+### Mixer
+
+Each instrument has a volume slider, a mute button, and a sound choice. **MASTER VOL** scales everything. None of this stops playback.
+
+| Instrument | Sounds |
+| --- | --- |
+| Drums | 808 or acoustic kit |
+| Bass | Synth or electric |
+| Keys | Synth, piano, or organ |
+| Guitar | Clean or distorted, both plucked-string models |
+
+### MIDI output
+
+Where the browser supports it, pick a port and toggle **MIDI OUT**.
+
+| Part | Channel | General MIDI programs |
+| --- | --- | --- |
+| Keys | 1 | Piano 0, organ 16, synth 80 |
+| Bass | 2 | Electric 33, synth 38 |
+| Guitar | 3 | Clean 27, distorted 30 |
+| Drums | 10 | 808 kit 25, acoustic kit 0 |
+
+Drum notes are `kick=36`, `snare=38`, `hat=42`, `perc=39`, and cowbell `56`. Stopping or disabling MIDI sends Note-Off, All Notes Off (CC 123), and All Sound Off (CC 120).
+
+### Easter eggs
+
+Try `more cowbell` in the prompt. `rick roll`, `rickroll`, or `rick astley` stops the band and plays `static/rickroll.mid`.
+
+## Tests
+
+```powershell
+python -m pytest tests -q
+node --test "tests/*.mjs"
+```
+
+The second command needs Node.js.
+
+## Layout
+
+```text
+app/                server, orchestrator, and input sanitizer
+static/             tracker UI, synth, scheduler, and MIDI code
+tests/              Python and JavaScript tests
+requirements.txt    pinned Python dependencies
+SPEC.md             requirements
+docs/               design, plan, engineering log, close-out, trim reports
+```
+
+## Skills and technologies demonstrated
+
+- Blackboard multi-agent coordination with parallel and dependent stages
+- Server-Sent Events feeding real-time Web Audio scheduling
+- Compact output formats to cut latency and tokens
+- Graceful degradation: held lines and an offline starter groove
+- Web MIDI integration with external instruments
+
+## Attribution
+
+Released under the MIT License; see [license](license). `static/rickroll.mid` is a third-party musical work and is excluded from that license.
