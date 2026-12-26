@@ -328,9 +328,9 @@
     "channels_present": 3,
     "detected_at": "2026-10-14T12:00:00.000Z",
     "disturbance_id": "fixture-report_with_injection_attempt",
-    "evidence_kind": "report",
+    "evidence_kind": "probe_with_report",
     "imbalance_score": 6.4,
-    "is_report_sourced": true,
+    "is_report_sourced": false,
     "open_deployments": 0,
     "recent_history": {
       "deployments_last_7d": 0,
@@ -351,7 +351,7 @@
     "severity": 12.57805600881622,
     "signature": "dark_adept",
     "signature_specialty": "combat",
-    "sustained_scans": 1,
+    "sustained_scans": 3,
     "z_scores": {
       "dark": 4.0,
       "kyber": 0.3,

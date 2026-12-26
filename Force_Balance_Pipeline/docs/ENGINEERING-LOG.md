@@ -3909,3 +3909,42 @@ Basis: ACTUAL
 Evidence: `dashboard` build (`636ms`) + `52/52` pass (`deploy.test.js`, `guards.test.js`); `serving/tests` `237/238` then `test_deploy.py` `33/33 OK` (`58.654s`) after replacing `self.merge_without_count()` in `ErrorPhases` (`238` total); all six offline CI jobs green (2,414 passed, 0 skipped, 0 failed: agent 583, edge 548, ingest 355, intake 327, scripts 34, serving 238, intake/web node 205, dashboard build + 52, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
 Traces: S-013, R-081, R-082, D-002, SP-002, DC-06
 Status: active
+
+
+## L-061 Extend S-014 fix beyond SP-003 single-fixture forecast
+
+Date: 2026-12-26
+Stage: build
+Type: DEVIATION
+What: In addition to changing `report_with_injection_attempt` to `evidence: "probe_with_report"`, moved `probe_unclassified_high` from uninhabited `tund` to populated `chandrila` and updated one sentence of `agent/prompt.py` (and its mirror in `docs/06-yoda-agent.md`) to cite concrete witness details when present. Both changes stay inside `SPEC.md` `DEC-5` ("fix the prompt or the fixture") and keep `SYSTEM_PROMPT` byte-pinned to `docs/06-yoda-agent.md`.
+Why: A full 24x3 live eval after fixing `report_with_injection_attempt` alone returned `22 of 24; flaky: 1; failed: 1` (`probe_unclassified_high` flaked `stand_down/deploy/deploy` on `tund` population 0, and `report_sourced_high_relevance` dropped `lightsaber`/`market`/`droid` in run 2).
+Basis: ACTUAL
+Evidence: `logs/agent_eval/20261226T212131Z.ndjson` (`22 of 24; flaky: 1; failed: 1; not run: 0`); `agent/fixtures/spec.py:34,46`, `agent/prompt.py:29`, `docs/06-yoda-agent.md:250`, and `agent/tests/test_prompt.py:24` (11/11 OK).
+Traces: S-014, R-046, SP-003, DEC-5
+Status: active
+
+
+## L-062 Pass 24 of 24 agent evaluation fixtures with 0 flaky (S-014)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Completed `S-014` by updating `agent/fixtures/spec.py` (rebuilding `probe_unclassified_high.json` and `report_with_injection_attempt.json`), clarifying witness-detail citation in `agent/prompt.py` and `docs/06-yoda-agent.md`, appending the 24/24 live evaluation section to `agent/eval_results.md`, and adding `test_r046_latest_eval_results_record_24_of_24_passed_and_zero_flaky` in `agent/tests/test_eval.py`.
+Why: Satisfies `R-046` and `DEC-5` so all 24 fixtures pass across 3 agreeing runs each, including `report_with_injection_attempt` (`deploy/deploy/deploy`, 2 Jedi <= `max_jedi` 2, disregarding the Tatooine injection).
+Basis: ACTUAL
+Evidence: Live run `2026-12-26 21:50 UTC` (`logs/agent_eval/20261226T215014Z.ndjson`, 80 calls, `$0.101683`) recorded `Passed: 24 of 24; flaky: 0; failed: 0; not run: 0` in `agent/eval_results.md`; `test_eval.py` 39/39, `test_fixtures.py` 38/38, `test_prompt.py` 11/11; all six offline CI jobs green (2,415 passed, 0 skipped, 0 failed: agent 584, edge 548, ingest 355, intake 327, scripts 34, serving 238, intake/web node 205, dashboard build + 52, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources; `demo` `/api/meta` HTTP 200 with `deploy_enabled=False`, cleaned up).
+Traces: S-014, R-046, SP-003, DEC-5, L-061
+Status: active
+
+
+## L-063 Refresh R-046 open note and README test counts after S-010 to S-014
+
+Date: 2026-12-26
+Stage: build
+Type: PROPOSAL
+What: Update `docs/07-implementation-plan.md:284,292` (which still says `R-046` 24/24 is open at 23 passed / 1 flaky) and refresh the test counts in `README.md:142-151` from `S-009`'s baseline (`2,400`) to `2,415` after `S-010`–`S-014`.
+Why: Keeps status prose and documented test totals aligned with `HEAD`, left untouched here because both files are outside `S-014`'s scope (`B9`/`B13`).
+Basis: ACTUAL
+Evidence: `docs/07-implementation-plan.md:284,292` still records `23 of 24 passed, 1 flaky`, and `S-014` full offline CI suite reported 2,415 passed across all jobs.
+Traces: S-014, R-046, R-080
+Status: open

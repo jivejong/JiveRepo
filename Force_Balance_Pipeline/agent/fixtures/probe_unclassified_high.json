@@ -2,7 +2,7 @@
   "context": {
     "available_jedi": [
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 6,
         "homeworld_region": "Unknown Regions",
         "jedi_id": "yoda",
         "jedi_name": "Yoda",
@@ -14,7 +14,7 @@
         "secondary_specialty": "investigation"
       },
       {
-        "distance_from_sector": 5,
+        "distance_from_sector": 1,
         "homeworld_region": "Core Worlds",
         "jedi_id": "adi_gallia",
         "jedi_name": "Adi Gallia",
@@ -26,7 +26,7 @@
         "secondary_specialty": "combat"
       },
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 4,
         "homeworld_region": "Mid Rim",
         "jedi_id": "eeth_koth",
         "jedi_name": "Eeth Koth",
@@ -38,7 +38,7 @@
         "secondary_specialty": null
       },
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 4,
         "homeworld_region": "Mid Rim",
         "jedi_id": "ki_adi_mundi",
         "jedi_name": "Ki-Adi-Mundi",
@@ -50,7 +50,7 @@
         "secondary_specialty": "combat"
       },
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 4,
         "homeworld_region": "Mid Rim",
         "jedi_id": "kit_fisto",
         "jedi_name": "Kit Fisto",
@@ -62,7 +62,7 @@
         "secondary_specialty": "investigation"
       },
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 4,
         "homeworld_region": "Mid Rim",
         "jedi_id": "mace_windu",
         "jedi_name": "Mace Windu",
@@ -74,7 +74,7 @@
         "secondary_specialty": "diplomacy"
       },
       {
-        "distance_from_sector": 1,
+        "distance_from_sector": 5,
         "homeworld_region": "Outer Rim",
         "jedi_id": "plo_koon",
         "jedi_name": "Plo Koon",
@@ -86,7 +86,7 @@
         "secondary_specialty": "combat"
       },
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 4,
         "homeworld_region": "Mid Rim",
         "jedi_id": "saesee_tiin",
         "jedi_name": "Saesee Tiin",
@@ -110,7 +110,7 @@
         "secondary_specialty": "combat"
       },
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 4,
         "homeworld_region": "Mid Rim",
         "jedi_id": "yarael_poof",
         "jedi_name": "Yarael Poof",
@@ -122,7 +122,7 @@
         "secondary_specialty": "investigation"
       },
       {
-        "distance_from_sector": 1,
+        "distance_from_sector": 5,
         "homeworld_region": "Outer Rim",
         "jedi_id": "ayla_secura",
         "jedi_name": "Ayla Secura",
@@ -134,7 +134,7 @@
         "secondary_specialty": "combat"
       },
       {
-        "distance_from_sector": 5,
+        "distance_from_sector": 1,
         "homeworld_region": "Core Worlds",
         "jedi_id": "jocasta_nu",
         "jedi_name": "Jocasta Nu",
@@ -146,7 +146,7 @@
         "secondary_specialty": null
       },
       {
-        "distance_from_sector": 1,
+        "distance_from_sector": 5,
         "homeworld_region": "Outer Rim",
         "jedi_id": "luminara_unduli",
         "jedi_name": "Luminara Unduli",
@@ -158,7 +158,7 @@
         "secondary_specialty": "investigation"
       },
       {
-        "distance_from_sector": 1,
+        "distance_from_sector": 5,
         "homeworld_region": "Outer Rim",
         "jedi_id": "obi_wan_kenobi",
         "jedi_name": "Obi-Wan Kenobi",
@@ -170,7 +170,7 @@
         "secondary_specialty": "combat"
       },
       {
-        "distance_from_sector": 2,
+        "distance_from_sector": 6,
         "homeworld_region": "Unknown Regions",
         "jedi_id": "qui_gon_jinn",
         "jedi_name": "Qui-Gon Jinn",
@@ -182,7 +182,7 @@
         "secondary_specialty": "investigation"
       },
       {
-        "distance_from_sector": 1,
+        "distance_from_sector": 5,
         "homeworld_region": "Outer Rim",
         "jedi_id": "anakin_skywalker",
         "jedi_name": "Anakin Skywalker",
@@ -194,7 +194,7 @@
         "secondary_specialty": null
       },
       {
-        "distance_from_sector": 1,
+        "distance_from_sector": 5,
         "homeworld_region": "Outer Rim",
         "jedi_id": "barriss_offee",
         "jedi_name": "Barriss Offee",
@@ -340,15 +340,15 @@
     "report_description": null,
     "report_relevance": null,
     "sector": {
-      "description": "A barren, ash-covered world with an inhospitable climate.",
-      "force_history": "It is known to be associated with ancient, forbidden sorcerous arts and holds a sinister, dark side history that permeates its desolate landscape.",
-      "population": 0.0,
-      "region": "Outer Rim",
-      "sector_id": "tund",
-      "sector_name": "Tund",
-      "system_name": "Tund system"
+      "description": "A lush, temperate world that serves as a pillar of democracy and pacifism. It is the birthplace of Mon Mothma.",
+      "force_history": "Chandrila is known for its strong commitment to justice and peace, which contributes to an unusually light, stable presence in the Force.",
+      "population": 1200000000.0,
+      "region": "Core Worlds",
+      "sector_id": "chandrila",
+      "sector_name": "Chandrila",
+      "system_name": "Chandrila system"
     },
-    "severity": 11.22,
+    "severity": 19.460764870968575,
     "signature": "unclassified",
     "signature_specialty": null,
     "sustained_scans": 4,
