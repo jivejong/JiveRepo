@@ -3883,3 +3883,16 @@ Basis: ACTUAL
 Evidence: `ingest.tests.test_bridge_ack` passed 15/15 (`2.284s`) and `ingest/tests` passed 355/355 (`22.429s`); all six offline CI jobs green (2,403 passed, 0 skipped, 0 failed: agent 579, edge 548, ingest 355, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
 Traces: S-011, R-084, R-016, R-019, DC-08
 Status: active
+
+
+## L-059 Reject --limit < 1 and cap permanent model-error retries at 3 cycles (S-012)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Extended `agent/seen.py` with `load_entries()` and `save_entries()` to store per-incident `permanent_errors` counts while keeping `load()` string-compatible for `serving/server.py`, updated `agent/run.py` to stop retrying an incident after `MAX_PERMANENT_ERROR_CYCLES` (`3`) permanent model-error cycles (filtering before `--limit` slicing and logging cessation without `str(e)`), and validated `--limit >= 1` via `_positive_limit()` in `argparse`. Added `R-083` and `R-085` tests in `agent/tests/test_seen.py` and `agent/tests/test_run.py`.
+Why: Satisfies `R-083` (`D-001`, `SP-001`) without altering `DC-04` or blocking manual deploy (`R-060`), and satisfies `R-085` before any network call.
+Basis: ACTUAL
+Evidence: `python -m agent.run --target dev --limit 0` and `--limit -1` exited `2` naming `--limit` with 0 network calls; `agent/tests` passed 583/583 (`4.713s`, `test_seen` 10/10, `test_run` 131/131, after flattening `test_r085` nesting for CL3); all six offline CI jobs green (2,407 passed, 0 skipped, 0 failed: agent 583, edge 548, ingest 355, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
+Traces: S-012, R-083, R-085, D-001, SP-001
+Status: active

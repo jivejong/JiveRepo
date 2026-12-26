@@ -49,6 +49,7 @@ LOCK_WAIT_SECONDS = 30               # how long a start waits for agent.lock (he
 LOCK_POLL_SECONDS = 2
 PING_TIMEOUT_SECONDS = 10
 LOG_MAX_BYTES, LOG_BACKUPS = 1_000_000, 3
+MAX_PERMANENT_ERROR_CYCLES = 3
 
 
 # ---- pings ----------------------------------------------------------------------------------------------------------
@@ -179,27 +180,33 @@ def poll_gate(target, latest_run, run_path):
 
 def first_seen(stored, disturbance_id):
     """The recorded first-seen time of an id as a datetime, or None if it has none (or an unreadable one)."""
+    entry = stored.get(disturbance_id)
+    stamp = entry[0] if isinstance(entry, tuple) else entry
     try:
-        return parse_timestamp(stored[disturbance_id])
-    except (KeyError, ValueError, AttributeError):
+        return parse_timestamp(stamp)
+    except (TypeError, ValueError, AttributeError):
         return None
 
 
 def _select_eligible_incidents(ids, seen, cycle_start, limit, log):
     # Human-first window (doc 06): an id is decided only in a cycle after the one that first polled it.
-    stored = seen.load(log)
-    new = [i for i in ids if first_seen(stored, i) is None]
+    entries = seen.load_entries(log)
+    new = [i for i in ids if first_seen(entries, i) is None]
     for i in new:
-        stored[i] = iso_z(cycle_start)
+        entries[i] = (iso_z(cycle_start), 0)
     # At least MIN_FIRST_SEEN_AGE_MINUTES old, not merely earlier: a second launch seconds after the first must not find the id eligible.
-    eligible = [i for i in ids if first_seen(stored, i) <= cycle_start - timedelta(minutes=MIN_FIRST_SEEN_AGE_MINUTES)]
+    cutoff = cycle_start - timedelta(minutes=MIN_FIRST_SEEN_AGE_MINUTES)
+    eligible = [
+        i for i in ids
+        if entries[i][1] < MAX_PERMANENT_ERROR_CYCLES and first_seen(entries, i) <= cutoff
+    ]
     to_decide = eligible[:min(limit or MAX_INCIDENTS_PER_RUN, MAX_INCIDENTS_PER_RUN)]
     if len(ids) < POLL_LIMIT:
-        stored = {k: v for k, v in stored.items() if k in set(ids)}
+        entries = {k: v for k, v in entries.items() if k in set(ids)}
     else:
         log(f"agent: poll full ({POLL_LIMIT} incidents); the first-seen store is not pruned")
-    seen.save(stored)
-    return new, to_decide
+    seen.save_entries(entries)
+    return new, to_decide, entries
 
 
 def _decide_and_write_incident(disturbance_id, *, target, db, gemini, budget, job1_check, clock, monotonic,
@@ -265,6 +272,16 @@ def _finalize_cycle_summary(*, target, ids, to_decide, new, statements, totals, 
     return summary
 
 
+def _record_permanent_error(disturbance_id, kind, entries, seen, log):
+    first_ts, count = entries[disturbance_id]
+    count += 1
+    entries[disturbance_id] = (first_ts, count)
+    seen.save_entries(entries)
+    log(f"agent: incident {disturbance_id}: a permanent model error ({kind}); nothing written; the cycle is degraded")
+    if count >= MAX_PERMANENT_ERROR_CYCLES:
+        log(f"agent: incident {disturbance_id}: stopped retrying after {count} permanent model error cycles; left undecided")
+
+
 def run_cycle(*, target, limit, db, gemini, budget, job1_check, clock, monotonic, log, decisions_path, seen, decide_fn=decide,
               ulid_fn=ulid_now, epoch=AGENT_EPOCH, waited_s=0, gate="dev"):
     """Steps d to f of the cycle. Returns the summary dict (it is also logged). summary["stop_reason"] is "job1_running" or
@@ -277,7 +294,7 @@ def run_cycle(*, target, limit, db, gemini, budget, job1_check, clock, monotonic
     if needed and int(needed[0]["n"]) > 0:
         db.write(*queries.repair(target))
     ids = [r["disturbance_id"] for r in db.read(*queries.poll(target, epoch, POLL_LIMIT))]
-    new, to_decide = _select_eligible_incidents(ids, seen, cycle_start, limit, log)
+    new, to_decide, entries = _select_eligible_incidents(ids, seen, cycle_start, limit, log)
     totals = {"deploy": 0, "stand_down": 0, "model_calls": 0, "prompt": 0, "output": 0, "thought": 0, "cost": 0.0}
     degraded, stop_reason = False, None
 
@@ -291,7 +308,7 @@ def run_cycle(*, target, limit, db, gemini, budget, job1_check, clock, monotonic
                 clock=clock, monotonic=monotonic, decide_fn=decide_fn, ulid_fn=ulid_fn, log=log)
         except GeminiPermanent as e:
             degraded = True
-            log(f"agent: incident {disturbance_id}: a permanent model error ({e.kind}); nothing written; the cycle is degraded")
+            _record_permanent_error(disturbance_id, e.kind, entries, seen, log)
             continue
         except GeminiUnavailable as e:
             log(f"agent: incident {disturbance_id}: the model was unavailable ({e.kind}); nothing written")
@@ -396,6 +413,16 @@ def run_guarded(*, target, limit, lock_path, db, gemini, budget, job1_check, pin
         lock.release()
 
 
+def _positive_limit(value):
+    try:
+        parsed = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from None
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return parsed
+
+
 def resolve_epoch(target, epoch_text):
     """AGENT_EPOCH, or the --epoch override as an aware UTC datetime. The override is for dev runs only: with prod it raises
     ValueError, so a production cycle can never be pointed at older incidents."""
@@ -423,7 +450,7 @@ def configure_logging(path=LOG_PATH):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="agent.run")
     parser.add_argument("--target", required=True, choices=("dev", "prod"))
-    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--limit", type=_positive_limit, default=None)
     parser.add_argument("--env", default=str(ROOT / ".env.agent"))
     parser.add_argument("--no-ping", action="store_true")
     parser.add_argument("--epoch", default=None, help="ISO 8601; dev only: overrides AGENT_EPOCH for this run")
