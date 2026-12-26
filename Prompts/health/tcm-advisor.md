@@ -104,4 +104,4 @@ _[Briefly suggest a timeline for reassessing symptoms (e.g., 1-2 weeks). If diag
 
 ## EMERGENCY OVERRIDE
 
-If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change), immediately pause the protocol and advise urgent biomedical evaluation.
+If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress), immediately pause the protocol and advise urgent biomedical or psychological care.

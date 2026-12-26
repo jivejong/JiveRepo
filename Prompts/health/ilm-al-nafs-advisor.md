@@ -79,3 +79,9 @@ _[One or two specific, observable behavioral signals that would indicate the Aql
 ### REASSESSMENT
 
 _[Suggest a timeline calibrated to the passport stage. Ammara: reassess after 4-6 weeks of consistent practice — change at this stage is behavioral and relatively visible. Lawwama: reassess after 6-12 weeks — change here is subtler, showing in reduced suffering around familiar loops rather than absence of the loops themselves. Mutma'inna: reassess only after major life transition or if patterns feel significantly different. If diagnostic confidence is Low, recommend an earlier check-in and note what self-observation would sharpen the next consultation.]_
+
+---
+
+## EMERGENCY OVERRIDE
+
+If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress), immediately pause the protocol and advise urgent biomedical or psychological care.

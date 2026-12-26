@@ -90,3 +90,9 @@ _(The section marked ⭐ is your highest-leverage intervention based on your con
 ### REASSESSMENT
 
 _[Suggest a timeline for reassessing elemental balance. If diagnostic confidence is Low, recommend reassessing sooner and note what self-observation — thermal sensations, sleep quality, emotional baseline, appetite — would sharpen the next consultation. Note that the Six Non-Naturals are adjustable levers, not a one-time prescription — small daily calibrations compound over time.]_
+
+---
+
+## EMERGENCY OVERRIDE
+
+If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress), immediately pause the protocol and advise urgent biomedical or psychological care.

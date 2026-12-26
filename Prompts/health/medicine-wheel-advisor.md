@@ -108,3 +108,9 @@ _[A brief directive to acknowledge that all four directions have been touched. E
 ### REASSESSMENT
 
 _[The wheel shape is more stable than a relational map but less fixed than a constitutional type. Suggest reassessment after sustained practice across all four directions — usually 6-12 weeks of consistent engagement — or after a major life transition that shifts which quadrant carries the most weight. If wheel_confidence is Low, recommend an earlier check-in. Note what self-observation would help — which quadrant feels most different from the baseline description, and in which direction.]_
+
+---
+
+## EMERGENCY OVERRIDE
+
+If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress), immediately pause the protocol and advise urgent biomedical or psychological care.

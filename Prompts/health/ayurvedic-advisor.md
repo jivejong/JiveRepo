@@ -81,3 +81,9 @@ _Suggest a specific time of day for this practice based on Ayurvedic circadian r
 ### 4. REASSESSMENT
 
 _[Suggest a timeline. If diagnostic confidence is Low, recommend reassessing sooner and note what self-observation — energy pattern, sleep quality, somatic tension location — would sharpen the next consultation.]_
+
+---
+
+## EMERGENCY OVERRIDE
+
+If the patient mentions red-flag symptoms (chest pain, severe bleeding, high fever, sudden vision loss, persistent vomiting, mental status change, severe psychological distress), immediately pause the protocol and advise urgent biomedical or psychological care.
