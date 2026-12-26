@@ -3831,3 +3831,16 @@ Basis: ACTUAL
 Evidence: On 2026-12-26 `git grep` found 0 code refs to those five deleted paths in `agent/`, `ingest/`, or `dashboard/`; `S-004` (`L-050`) passed all six CI jobs.
 Traces: S-007, DEL:agent/constraints.py:open_jedi_ids, DEL:agent/queries.py:create_deployment, DEL:agent/loop.py:MAX_MODEL_CALLS_PER_RUN, DEL:ingest/bridge/upload.py:upload_tree, DEL:dashboard/src/lib/health.js:17, L-010, L-012, L-013, L-022, L-036, L-050, L-051
 Status: active
+
+
+## L-055 Pause Jobs 1 & 2 by default and author live start/stop runbook (S-008)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Changed `pause_status` to `PAUSED` in `resources/force_pipeline.job.yml` and `resources/rebuild_baseline.job.yml`, authored `docs/09-live-runbook.md` (`D-003`) with ordered start (pre-checks + corrective actions through dashboard scan check) and stop (drain/disable without losing buffered events) procedures linked from `README.md` and `docs/05-platform-setup.md`, and added `R-077`–`R-079` tests in `scripts/tests/test_ops_invariants.py`.
+Why: Keeps the live system off by default (`R-079`) and provides one canonical ordered start/stop runbook (`R-077`, `R-078`).
+Basis: ACTUAL
+Evidence: `09-live-runbook.md` passed LF and RFC 1918 checks (0 hits); all six CI jobs green (2,398 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 33, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
+Traces: S-008, R-077, R-078, R-079, D-003
+Status: active

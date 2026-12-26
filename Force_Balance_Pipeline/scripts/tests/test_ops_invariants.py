@@ -112,6 +112,51 @@ class OpsInvariantsTests(unittest.TestCase):
         ):
             self.assertIn(target, targets)
 
+    def test_r079_jobs_are_paused_by_default(self):
+        for filename in ("force_pipeline.job.yml", "rebuild_baseline.job.yml"):
+            with self.subTest(job=filename):
+                text = _uncommented(ROOT / "resources" / filename)
+                self.assertIn("pause_status: PAUSED", text)
+                self.assertNotIn("pause_status: UNPAUSED", text)
+
+    def test_r077_r078_live_runbook_exists_is_linked_and_ordered(self):
+        runbook = (ROOT / "docs" / "09-live-runbook.md").read_text(encoding="utf-8")
+        self.assertIn("docs/09-live-runbook.md", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("09-live-runbook.md", (ROOT / "docs" / "05-platform-setup.md").read_text(encoding="utf-8"))
+        start_body, stop_body = runbook.split("## Stopping the live system", 1)
+        start_section = start_body.split("## Starting the live system", 1)[1]
+        precheck_positions = [
+            start_section.index(key)
+            for key in ("DATABRICKS_TOKEN", "BRIDGE_DATABRICKS_CLIENT_SECRET", "GEMINI_API_KEY")
+        ]
+        start_positions = [
+            start_section.index(cmd)
+            for cmd in (
+                "docker start force-mosquitto",
+                "Start-ScheduledTask",
+                '"pause_status":"UNPAUSED"',
+                "systemctl enable --now force-probe",
+            )
+        ]
+        self.assertLess(max(precheck_positions), min(start_positions))
+        self.assertIn("corrective action", start_section.lower())
+        for token in ("0 3 0/2 * * ?", "0 40 3 * * ?", "Step 9", "127.0.0.1:8081"):
+            self.assertIn(token, start_section)
+        for token in (
+            "buffer.db",
+            "disable --now force-probe",
+            "buffer_depth=0",
+            "Disable-ScheduledTask",
+            "ForceBridge",
+            "ForceAgent",
+            "ForceServe",
+            "force_pipeline",
+            "rebuild_baseline",
+            "PAUSED",
+            "docker stop force-mosquitto",
+        ):
+            self.assertIn(token, stop_body)
+
 
 if __name__ == "__main__":
     unittest.main()

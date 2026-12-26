@@ -629,10 +629,9 @@ deploy — it does **not** leave a hand-set pause state alone. An earlier draft 
 opposite ("deploying or redeploying the bundle does not change an existing job's pause state"); that was never
 actually tested, and is only true for a job whose YAML omits `pause_status` altogether. Because this project's
 YAML sets it explicitly, redeploying with a stale `PAUSED` value in the file **would silently re-pause a job an
-operator had already turned on by hand** — the exact failure mode this warning exists to prevent. **Both files now
-say `UNPAUSED`, matching the live state.** Whoever changes either job going forward must update `pause_status` in
+operator had already turned on by hand** — the exact failure mode this warning exists to prevent. **Both files now default to `PAUSED` (`R-079`, live system off by default).** Whoever changes either job going forward must update `pause_status` in
 the YAML to match whatever the live job's state should be *before* redeploying, not rely on the workspace UI's
-current setting surviving a deploy.
+current setting surviving a deploy. See [doc 09 — Live start and stop runbook](09-live-runbook.md) for the ordered procedure to unpause and pause both jobs during live demonstrations.
 
 **The manual notebook run (`ingest_bronze`'s notebook, run by hand per "Auto Loader ingestion" above) is retired
 now that Job 1 is unpaused** — ingestion, transform, and (once it exists) publish happen on Job 1's own schedule;

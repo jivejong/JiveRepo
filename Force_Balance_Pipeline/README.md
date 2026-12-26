@@ -169,7 +169,7 @@ make demo
 - `make demo-down` stops the database and keeps its data; `make demo-clean` removes the container, volume and local files.
 - `make test` runs the Python and node suites. It expects the project venvs (`edge/.venv`, `serving/.venv`), and the serving suite needs a local Postgres on 127.0.0.1:5433 and a `.env.serving`. `make test-dashboard` builds and tests the dashboard and `make check-dbt` runs the dbt manifest check. CI overrides the interpreters; see [doc 05](docs/05-platform-setup.md), "CI (GitHub Actions)".
 
-Running the full pipeline needs a Databricks Free Edition workspace, a Raspberry Pi and an MQTT broker; see [doc 05](docs/05-platform-setup.md).
+Running the full pipeline needs a Databricks Free Edition workspace, a Raspberry Pi and an MQTT broker; see [doc 05](docs/05-platform-setup.md) for setup and [doc 09](docs/09-live-runbook.md) to start and stop the live system.
 
 ## Repository map
 
@@ -201,6 +201,7 @@ Running the full pipeline needs a Databricks Free Edition workspace, a Raspberry
 | [06](docs/06-yoda-agent.md)                | Yoda agent and deployment decisions                                |
 | [07](docs/07-implementation-plan.md)       | Implementation plan                                                |
 | [08](docs/08-ai-enrichment.md)             | AI enrichment layer                                                |
+| [09](docs/09-live-runbook.md)              | Live start and stop runbook                                        |
 | [Engineering log](docs/ENGINEERING-LOG.md) | What happened, in order, including what broke and how it was found |
 
 ## How this repository is developed

@@ -65,14 +65,9 @@ resources:
       schedule:
         quartz_cron_expression: "0 3 0/2 * * ?"
         timezone_id: UTC
-        # Set back to PAUSED by Jong on 2026-10-01 after the quota exhaustion (docs/ENGINEERING-LOG.md, "Stage
-        # 3d"). Set to UNPAUSED again here, Stage 3d, alongside the task timeouts and Job 2's moved schedule
-        # below -- pause_status and timeout_seconds confirmed deployed, Stage 4a (live `jobs/get` matched this
-        # file's values exactly). Stage 4b's :03/:33 cron was deployed and ran live 2026-10-03 through 2026-10-05
-        # (confirmed via `jobs/runs/list`). The cron above changed again, Stage 4c (30 -> 60 min). Stage 4c cron
-        # confirmed deployed: live `jobs get` on 2026-10-10 matched this file (cron, timezone, pause_status,
-        # task timeouts, transform command).
-        pause_status: UNPAUSED
+        # Defaults to PAUSED (R-079; live system is off by default). Unpause only during live operation per
+        # docs/09-live-runbook.md; running `databricks bundle deploy` reconciles this value and re-pauses the job.
+        pause_status: PAUSED
       tasks:
         - task_key: ingest_bronze
           notebook_task:
