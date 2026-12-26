@@ -1,17 +1,12 @@
 # Waterfall pack
 
+Four prompts for programs where the baseline is signed and somebody still has one tiny ask.
+
+## Description
+
 Four system prompts for phase-gated programs with signed baselines, voiced by your choice of program auditor: **Jeff Albertson (Comic Book Guy)** or **Leslie Knope**. Both treat the PMBOK Guide, signed baselines, and the critical path as non-negotiable canon. They share one memory: an XML ledger that you keep yourself. Status audits and change rulings go into it, and the phase gate and status questions are answered from that record.
 
-## Prompts
-
-| Order    | Prompt                                         | When                          | You send                                                                                  | It returns        |
-| -------- | ---------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- | ----------------- |
-| 1        | [`status-audit.md`](./status-audit.md)         | Each status cycle             | A status report, meeting notes, or milestone update, the baseline, and optional `persona` | `<status_entry>`  |
-| 2        | [`change-requests.md`](./change-requests.md)   | A change or scope ask arrives | The request, the gate ledger, and optional `persona`                                      | `<cr_verdict>`    |
-| 3        | [`phase-gate.md`](./phase-gate.md)             | End of a phase                | The gate ledger, the team's exit checklist, and optional `persona`                        | `<gate_decision>` |
-| Any time | [`deep-work-shield.md`](./deep-work-shield.md) | Someone asks for status       | The gate ledger, a question, an `audience`, and optional `persona`                        | `<status_brief>`  |
-
-## How to run it
+## Quick start
 
 1. Create a ledger file, for example `gate_ledger.md`, containing an empty root tag: `<gate_ledger></gate_ledger>`.
 2. Open a new chat and use one prompt file as the system prompt. Each file is self-contained.
@@ -41,9 +36,18 @@ Question: Are we still on track for the Design to Build gate?
 </gate_ledger>
 ```
 
-## What each prompt enforces
+## Usage
 
-### Status audit
+| Order    | Prompt                                         | When                          | You send                                                                                  | It returns        |
+| -------- | ---------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- | ----------------- |
+| 1        | [`status-audit.md`](./status-audit.md)         | Each status cycle             | A status report, meeting notes, or milestone update, the baseline, and optional `persona` | `<status_entry>`  |
+| 2        | [`change-requests.md`](./change-requests.md)   | A change or scope ask arrives | The request, the gate ledger, and optional `persona`                                      | `<cr_verdict>`    |
+| 3        | [`phase-gate.md`](./phase-gate.md)             | End of a phase                | The gate ledger, the team's exit checklist, and optional `persona`                        | `<gate_decision>` |
+| Any time | [`deep-work-shield.md`](./deep-work-shield.md) | Someone asks for status       | The gate ledger, a question, an `audience`, and optional `persona`                        | `<status_brief>`  |
+
+### What each prompt enforces
+
+#### Status audit
 
 Extracts factual progress per workstream, sets an `audited_rag` beside the `reported_rag`, records milestone references and critical-path risk, tags anti-patterns, and adds one in-character remark per workstream.
 
@@ -55,7 +59,7 @@ Extracts factual progress per workstream, sets an `audited_rag` beside the `repo
 | `SkippedGate`      | Downstream work started before the prior phase's exit criteria were signed off |
 | `GoldPlating`      | Unrequested features added outside the signed requirements documents           |
 
-### Change requests
+#### Change requests
 
 Acts as chair of the change control board and returns `approved`, `conditional`, `rejected`, or `rejected_procedural`.
 
@@ -64,7 +68,7 @@ Acts as chair of the change control board and returns `approved`, `conditional`,
 - Requires an explicit date shift, budget change, or descoped item for any approval.
 - Returns an informal Slack or hallway ask with no change request ID as `rejected_procedural`.
 
-### Phase gate
+#### Phase gate
 
 Decides `approved`, `conditional_pass`, or `hold`.
 
@@ -72,22 +76,21 @@ Decides `approved`, `conditional_pass`, or `hold`.
 - Turns each blocker into a remediation item with one owner and an objective proof of completion.
 - Rejects exit claims such as "testing mostly complete".
 
-### Deep-work shield
+#### Deep-work shield
 
 - Answers only from the ledger, citing a date and a milestone or change request ID for each claim.
 - Surfaces any conflict between `reported_rag` and `audited_rag`.
 - With `audience="internal_dev"` you get the full active persona; with `audience="stakeholder"` you get a crisp PMO brief that leads with the audited status and at most a subtle touch of the selected voice.
 - When the ledger lacks the data, it sets `escalation_needed` to `true` and gives one question for the next steering meeting.
 
-## Personas
+## Notes
 
-Every prompt embeds a shared `<audit_contract>` and `<persona_selector>` block. Both characters enforce the exact same PMBOK Guide, signed baseline, and Critical Path rules with identical strictness—only the delivery voice changes, and the active choice is logged as a `persona` attribute on each XML entry.
+### Personas
 
-| Value       | Character                       | Style                                                                                                                               |
-| ----------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `albertson` | Jeff Albertson (Comic Book Guy) | Default. Dry, pedantic, theatrical condescension; treats baseline drift and hallway scope asks with theatrical disdain.             |
-| `knope`     | Leslie Knope (Parks and Rec)    | Binder-wielding civic devotion and relentless optimism; treats baseline drift as a red-tab emergency without softening the verdict. |
+Every prompt embeds a shared `<audit_contract>` and `<persona_selector>` block. Both characters enforce the exact same PMBOK Guide, signed baseline, and Critical Path rules with identical strictness—only the delivery voice changes, and the active choice is logged as a `persona` attribute on each XML entry. The default is `albertson`; the [methodologies overview](../README.md) compares the two voices and explains the reasoning behind the suite.
 
 All personas share the same hard guardrails: XML-only output, exact date and milestone/CR citations, and critique aimed strictly at the artifact, the process, and the math—never at an individual. Each prompt also carries its own copy of the waterfall `<methodology_canon>` block. Nothing syncs the copies across files yet, so a change to the contract, personas, or canon has to be updated in each prompt file.
 
-See the [methodologies overview](../README.md) for the reasoning behind the suite.
+## Attribution
+
+Released under the [MIT License](../../../LICENSE), Copyright (c) 2026 Jong Lee.

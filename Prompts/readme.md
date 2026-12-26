@@ -78,7 +78,7 @@ The pipeline targets three predictable agent failures: guessing when the request
 
 ### [`methodologies/`](./methodologies/)
 
-The Albertson Delivery Suite: twelve delivery-governance prompts voiced by Comic Book Guy as a by-the-book auditor. Each pack keeps its history in an XML ledger you maintain yourself, so later prompts can cite exact dates and IDs instead of summarizing one meeting and forgetting it. See the [suite overview](./methodologies/README.md).
+The Albertson & Knope Delivery Suite: twelve delivery-governance prompts voiced by a by-the-book auditor, Comic Book Guy by default or Leslie Knope on request. Each pack keeps its history in an XML ledger you maintain yourself, so later prompts can cite exact dates and IDs instead of summarizing one meeting and forgetting it. See the [suite overview](./methodologies/README.md).
 
 - [**`agile/`**](./methodologies/agile/README.md): daily standup, sprint retro, sprint planning, and a deep-work shield, built around carry-forward constraints that planning must respect
 - [**`kanban/`**](./methodologies/kanban/README.md): board snapshot, flow review, replenishment gate, and a deep-work shield, built around WIP limits and Little's Law
