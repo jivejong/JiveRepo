@@ -340,6 +340,38 @@ class RunTests(unittest.TestCase):
         self.assertEqual(bridge.EXIT_DEAD_LETTER_FAILED, 4)
         self.assertEqual([e for e in mqtt.client.events if e[0] == "ack"], [], "the unsafe message was acknowledged")
 
+    def test_r084_deeply_nested_message_is_dead_lettered_acked_and_next_message_lands(self):
+        depth = sys.getrecursionlimit() + 50
+        cases = (
+            ("nested_array", b"[" * depth + b"0" + b"]" * depth),
+            ("nested_object", b'{"a":' * depth + b"0" + b"}" * depth),
+        )
+        for label, bad_payload in cases:
+            with self.subTest(case=label):
+                self.dir = Path(tempfile.mkdtemp())
+                valid_scan = S.scan_messages(0)
+                msgs = [(1, bad_payload)] + [(i + 2, p) for i, p in enumerate(valid_scan)]
+                rc, client, b = self.run_bridge(
+                    {"messages": msgs}, "--exit-after-files", "1", "--idle-exit", "2"
+                )
+                self.assertEqual(rc, 0)
+                dead = [
+                    json.loads(l)
+                    for l in (self.dir / "dead.ndjson").read_text(encoding="utf-8").splitlines()
+                ]
+                self.assertEqual(len(dead), 1)
+                self.assertEqual(set(dead[0]), {"reason", "received_utc", "raw"})
+                self.assertEqual(dead[0]["raw"], bad_payload.decode("utf-8"))
+                self.assertEqual(b.stats["dead_lettered"], 1)
+                landed = list((self.dir / "landing").rglob("*.ndjson"))
+                self.assertEqual(len(landed), 1)
+                self.assertEqual(
+                    [json.loads(l)["event_id"] for l in landed[0].read_text(encoding="utf-8").splitlines()],
+                    event_ids(valid_scan),
+                )
+                acks = [e[1] for e in client.events if e[0] == "ack"]
+                self.assertEqual(acks, list(range(1, 62)))
+
 
 if __name__ == "__main__":
     unittest.main()

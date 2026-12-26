@@ -289,7 +289,7 @@ class Bridge:
             self.stats["redelivered"] += int(bool(dup))
             try:
                 obj = json.loads(payload)
-            except ValueError:
+            except (ValueError, RecursionError):
                 self._dead_letter(payload, "not JSON", now)
                 self.acks.complete(token)
                 return []

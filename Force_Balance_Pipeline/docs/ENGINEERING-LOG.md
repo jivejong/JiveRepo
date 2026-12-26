@@ -3870,3 +3870,16 @@ Basis: ACTUAL
 Evidence: `git ls-files sensitive-strings.txt` empty, `git check-ignore -v sensitive-strings.txt` matched `.gitignore:10`, file remains on disk, and `edge.tests.test_no_sensitive_addresses` passed 15/15 (0 skipped); all six CI jobs green (2,402 passed, 0 skipped, 0 failed: agent 579, edge 548, ingest 354, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up); local commit authorized by user on 2026-12-26.
 Traces: S-010, R-068, DEC-2
 Status: active
+
+
+## L-058 Dead-letter deeply nested bridge messages and keep running (S-011)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Updated `Bridge.handle_message()` in `ingest/bridge/bridge.py` to catch `(ValueError, RecursionError)` on `json.loads(payload)` so unparseably deep JSON is written to the dead-letter file before acknowledgement, and added `test_r084_deeply_nested_message_is_dead_lettered_acked_and_next_message_lands` in `ingest/tests/test_bridge_ack.py`.
+Why: Satisfies `R-084` (`DEC-16`) while matching the codebase's existing `(ValueError, RecursionError)` parsing pattern and preserving `R-016`, `R-019`, and `DC-08`.
+Basis: ACTUAL
+Evidence: `ingest.tests.test_bridge_ack` passed 15/15 (`2.284s`) and `ingest/tests` passed 355/355 (`22.429s`); all six offline CI jobs green (2,403 passed, 0 skipped, 0 failed: agent 579, edge 548, ingest 355, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
+Traces: S-011, R-084, R-016, R-019, DC-08
+Status: active
