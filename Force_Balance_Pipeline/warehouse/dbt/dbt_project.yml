@@ -15,7 +15,6 @@ clean-targets: ["target", "dbt_packages"]
 # the change here (doc 03, "Thresholds": "Changing these requires updating edge/forcesim constants in the same
 # commit; test_doc_parity.py enforces it" -- this file is now part of that same rule).
 vars:
-  anomaly_threshold: 4.0             # doc 03:239, "Anomaly above 4.0" (provisional)
   emergency_threshold: 5.75          # doc 03:239, "emergency above 5.75"
   sustained_scans: 2                 # doc 03:310, "Sustained across at least 2 consecutive scans"
   cooldown_hours: 2                  # doc 03:311, "Cooldown: no new incident ... within 2 hours"
