@@ -3123,3 +3123,48 @@ Removing the Phase 0 models also changes the 12-model count that CI checks.
 - **A byte-count difference can be arithmetic, not a data problem.** A field's fixed string value being a few
   characters longer (`"DISCONNECTED"` vs. `"CONNECTED"`) explains a file-size delta exactly; check the encoding
   before reaching for new instrumentation.
+
+---
+
+# Engineering log: Force_Balance_Pipeline
+
+Opened: 2026-12-26
+SPEC version: 1.0
+Lock: tier T2; situation existing; style idiomatic_pragmatist
+Standard: engineering-log-standard 2
+
+## L-001 Local state store for permanent-error cycle counter
+
+Date: 2026-12-26
+Stage: design
+Type: DECISION
+What: Persist per-incident permanent-error cycle counts in `agent/run.py`'s existing local seen store, leaving `force.gold.deployment` untouched.
+Why: Satisfies `R-083` without mutating `DC-04` or spending Databricks Free Edition quota, while keeping exhausted incidents undecided for `R-060` manual deploy.
+Basis: ACTUAL
+Evidence: `SPEC.md` R-083, R-040, R-060, DC-04, environment constraints; user approval of `D-001` Option A on 2026-12-26.
+Traces: R-083, R-040, R-060, DC-04, D-001
+Status: active
+
+## L-002 Structured service-error contract on POST /api/deploy
+
+Date: 2026-12-26
+Stage: design
+Type: DECISION
+What: Return distinct structured `5xx` error codes/phases from `POST /api/deploy` separating pre-write failures ("nothing was written") from post-write / `merge_result_unknown` failures ("outcome unknown"), rendered as service errors in `dashboard/src`.
+Why: Satisfies `R-081` and `R-082` cleanly at the `DC-06` HTTP boundary while preserving `R-060` constraint rejections and `R-061` deploy-disabled responses.
+Basis: ACTUAL
+Evidence: `SPEC.md` R-081, R-082, R-060, R-061, DC-06; user approval of `D-002` Option A on 2026-12-26.
+Traces: R-081, R-082, R-060, R-061, DC-06, D-002
+Status: active
+
+## L-003 Dedicated live start/stop runbook document
+
+Date: 2026-12-26
+Stage: design
+Type: DECISION
+What: Place the ordered live start (`R-077`) and stop (`R-078`) procedures in a dedicated `docs/09-live-runbook.md` linked from `README.md` and `docs/05-platform-setup.md`.
+Why: Provides one canonical ordered procedure without expanding the long setup doc or duplicating steps across docs (`R-080`).
+Basis: ACTUAL
+Evidence: `SPEC.md` R-077, R-078, R-079, R-080, live-off-by-default constraint; user approval of `D-003` Option A on 2026-12-26.
+Traces: R-077, R-078, R-079, R-080, D-003
+Status: active
