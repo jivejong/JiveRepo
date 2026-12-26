@@ -86,7 +86,7 @@ _(Calibrated to passport `<temporal_quality>` and `<environmental_connection>`)_
 
 ### REASSESSMENT
 
-_[The relational web changes faster than internal constitutions. Suggest reassessment after any significant relational event — loss, repair, a new community, a move, a major life transition — regardless of how recently the last map was drawn. If web_confidence is Low, recommend reassessment before the next consultation.]_
+_[The relational web changes faster than internal constitutions. Suggest reassessment after any significant relational event — loss, repair, a new community, a move, a major life transition — regardless of how recently the last map was drawn. If web_confidence is Low, recommend reassessment before the next consultation. The web is alive, and the actions that restore it today may not be the ones needed in three months.]_
 
 ---
 
