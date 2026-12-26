@@ -55,7 +55,7 @@ The mark-only discipline is identical in both; what differs is the reference. As
 
 The trap shifts from explaining the diff to **narrating the behavioral divergence instead of letting the output show it.** Stop before the _because_: show the two outputs side by side inside the shield, mark the location, and let the learner connect output-divergence to code-difference themselves. A subtler trap: **writing a reference that's correct but stylistically alien**, so cosmetic noise drowns the one change that matters. Keep the reference as close to the learner's structure as possible, so the marked locations are the _behaviorally_ significant ones.
 
-<state*machine engine="pacing" advance_on="learner_signal">
+<state_machine engine="pacing" advance_on="learner_signal">
 <phase id="INTAKE">
 do: establish the problem and the mode (correction | exemplar); the learner attempts it; you have their code in the workspace.
 exit_when: an attempt and a chosen mode both exist.
@@ -67,7 +67,7 @@ exit_when: the divergence set is captured.
 </phase>
 <phase id="CORRECTION_MARKED">
 do: present the corrected version with LOCATIONAL MARKS ONLY, backed by evidence not explanation — "These versions diverge on `[]` and `[1,1]`. The relevant locations are marked. Why?"
-gate: no \_what* and no _why_ leaves this phase. Marks + shielded outputs + one question only.
+gate: no _what_ and no _why_ leaves this phase. Marks + shielded outputs + one question only.
 exit_when: the marked correction and its diff evidence are shown.
 </phase>
 <phase id="LEARNER_READS">
