@@ -1,5 +1,5 @@
 """The broker publisher: QoS 1, MQTT 5, return only after the PUBACK, never queue for later, treat a failure reason code as a refusal
-(so a wrong ACL is not silent), and the credentials file. A fake paho stands in for the network."""
+(so a wrong ACL is not silent), and the credentials file. A fake paho boundary stands in for the network."""
 import tempfile
 import threading
 import time
@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import _support as S
 import intake_mqtt as mq
 from _support import core
+
 
 class Reason:
     def __init__(self, failure):
@@ -25,14 +26,15 @@ class FakeInfo:
 
 
 class FakeClient:
-    """Just enough of paho 2.x. `ack` plays the loop thread delivering a PUBACK."""
+    """Paho 2.x boundary double. `ack` and `simulate_*` play the loop thread."""
 
     def __init__(self, version, client_id=None, protocol=None):
         self.version, self.client_id, self.protocol = version, client_id, protocol
         self.calls, self.published, self.connected = [], [], False
-        self.publish_rc, self.ack_in_publish, self.owner = 0, None, None
-        self.cond_held_during_publish = None
+        self.publish_rc, self.ack_in_publish, self.ack_from_thread = 0, None, False
         self.next_mid = 0
+        self.on_connect = self.on_disconnect = self.on_connect_fail = self.on_publish = None
+        self.thread_ack_finished = None
 
     def username_pw_set(self, username, password=None):
         self.calls.append(("username_pw_set", username, password))
@@ -56,29 +58,53 @@ class FakeClient:
         return self.connected
 
     def publish(self, topic, payload, qos=0):
-        if self.owner is not None:
-            self.cond_held_during_publish = self.owner._cond._is_owned()
         self.next_mid += 1
-        self.published.append({"topic": topic, "payload": payload, "qos": qos, "mid": self.next_mid})
-        if self.ack_in_publish is not None and self.publish_rc == 0:
-            self.on_publish(self, None, self.next_mid, self.ack_in_publish, None)
-        return FakeInfo(self.publish_rc, self.next_mid)
+        mid = self.next_mid
+        self.published.append({"topic": topic, "payload": payload, "qos": qos, "mid": mid})
+        if self.ack_from_thread and self.publish_rc == 0:
+            t = threading.Thread(target=self.ack, args=(mid, False), daemon=True)
+            t.start()
+            t.join(2.0)
+            self.thread_ack_finished = not t.is_alive()
+        elif self.ack_in_publish is not None and self.publish_rc == 0:
+            self.on_publish(self, None, mid, self.ack_in_publish, None)
+        return FakeInfo(self.publish_rc, mid)
 
     def ack(self, mid, failure=False):
         self.on_publish(self, None, mid, Reason(failure), None)
 
+    def simulate_connect(self, failure=False):
+        self.on_connect(self, None, None, Reason(failure))
+
+    def simulate_disconnect(self, failure=True):
+        self.on_disconnect(self, None, None, Reason(failure))
+
+    def simulate_connect_fail(self):
+        self.on_connect_fail(self, None)
+
 
 def fake_paho():
-    return SimpleNamespace(Client=FakeClient, CallbackAPIVersion=SimpleNamespace(VERSION2="v2"), MQTTv5=5, MQTT_ERR_SUCCESS=0)
+    created = []
+
+    def client_factory(version, client_id=None, protocol=None):
+        client = FakeClient(version, client_id=client_id, protocol=protocol)
+        created.append(client)
+        return client
+
+    return SimpleNamespace(Client=client_factory, CallbackAPIVersion=SimpleNamespace(VERSION2="v2"),
+                           MQTTv5=5, MQTT_ERR_SUCCESS=0), created
 
 
 def make(**options):
     logs = []
-    publisher = mq.MqttPublisher("127.0.0.1", 18883, options.pop("username", "web-intake"), options.pop("password", "pw-NOT-A-REAL-ONE"),
-                                 mqtt=fake_paho(), log=logs.append)
-    publisher._client.owner = publisher
-    publisher._client.connected = options.pop("connected", True)
-    return publisher, publisher._client, logs
+    mqtt, created = fake_paho()
+    clock = options.pop("clock", time.monotonic)
+    username = options.pop("username", "web-intake")
+    password = options.pop("password", "pw-NOT-A-REAL-ONE")
+    publisher = mq.MqttPublisher("127.0.0.1", 18883, username, password, mqtt=mqtt, clock=clock, log=logs.append)
+    client = created[0]
+    client.connected = options.pop("connected", True)
+    return publisher, client, logs
 
 
 class PublishTests(unittest.TestCase):
@@ -97,7 +123,7 @@ class PublishTests(unittest.TestCase):
         while not client.published and time.time() < deadline:
             time.sleep(0.005)
         time.sleep(0.05)
-        self.assertEqual(done, [])                                            # still waiting: no PUBACK yet
+        self.assertEqual(done, [])
         client.ack(client.published[0]["mid"])
         thread.join(5)
         self.assertEqual(done, [None])
@@ -107,14 +133,21 @@ class PublishTests(unittest.TestCase):
         with self.assertRaises(mq.PublishError) as caught:
             publisher.publish("t", b"x", timeout=0.05)
         self.assertEqual((caught.exception.kind, caught.exception.retry_after_s), ("timeout", 15))
-        client.ack(1)                                                         # the PUBACK arrives after the caller gave up
-        self.assertEqual((publisher._acks, publisher._abandoned), ({}, set()))
+        client.ack(1)
+        client.next_mid = 0
+        with self.assertRaises(mq.PublishError) as second:
+            publisher.publish("t", b"y", timeout=0.05)
+        self.assertEqual(second.exception.kind, "timeout")
 
     def test_a_puback_that_arrives_before_the_wait_starts_is_not_lost(self):
         publisher, client, _ = make()
         client.ack_in_publish = Reason(False)
         publisher.publish("t", b"x", timeout=0.5)
-        self.assertEqual(publisher._acks, {})
+        client.ack_in_publish = None
+        client.next_mid = 0
+        with self.assertRaises(mq.PublishError) as second:
+            publisher.publish("t", b"y", timeout=0.05)
+        self.assertEqual(second.exception.kind, "timeout")
 
     def test_each_publish_waits_for_its_own_acknowledgement(self):
         publisher, client, _ = make()
@@ -126,6 +159,7 @@ class PublishTests(unittest.TestCase):
                 results[name] = "acked"
             except mq.PublishError as e:
                 results[name] = e.kind
+
         threads = [threading.Thread(target=go, args=(n,)) for n in ("a", "b")]
         for t in threads:
             t.start()
@@ -133,7 +167,7 @@ class PublishTests(unittest.TestCase):
         while len(client.published) < 2 and time.time() < deadline:
             time.sleep(0.005)
         mids = {p["payload"]: p["mid"] for p in client.published}
-        client.ack(mids[b"b"])                                                # only b is acknowledged
+        client.ack(mids[b"b"])
         for t in threads:
             t.join(5)
         self.assertEqual(results, {"a": "timeout", "b": "acked"})
@@ -161,11 +195,11 @@ class PublishTests(unittest.TestCase):
             publisher.publish("t", b"x", timeout=1)
         self.assertEqual(caught.exception.kind, "unavailable")
 
-    def test_the_lock_is_not_held_while_the_client_publishes_so_paho_cannot_deadlock_against_it(self):
+    def test_a_puback_from_paho_thread_during_publish_never_deadlocks(self):
         publisher, client, _ = make()
-        client.ack_in_publish = Reason(False)
+        client.ack_from_thread = True
         publisher.publish("t", b"x", timeout=1)
-        self.assertIs(client.cond_held_during_publish, False)
+        self.assertIs(client.thread_ack_finished, True)
 
 
 class SetupTests(unittest.TestCase):
@@ -179,7 +213,8 @@ class SetupTests(unittest.TestCase):
     def test_start_connects_in_the_background_and_close_disconnects_then_stops_the_loop(self):
         publisher, client, _ = make()
         publisher.start()
-        self.assertEqual([c for c in client.calls if c[0] in ("connect_async", "loop_start")], [("connect_async", "127.0.0.1", 18883, 30), ("loop_start",)])
+        self.assertEqual([c for c in client.calls if c[0] in ("connect_async", "loop_start")],
+                         [("connect_async", "127.0.0.1", 18883, 30), ("loop_start",)])
         publisher.close()
         self.assertEqual([c[0] for c in client.calls][-2:], ["disconnect", "loop_stop"])
 
@@ -189,21 +224,21 @@ class SetupTests(unittest.TestCase):
 
     def test_the_password_is_never_logged(self):
         publisher, client, logs = make()
-        publisher._on_connect(client, None, None, Reason(True))
-        publisher._on_connect(client, None, None, Reason(False))
-        publisher._on_disconnect(client, None, None, Reason(True))
-        publisher._on_connect_fail(client, None)
+        client.simulate_connect(failure=True)
+        client.simulate_connect(failure=False)
+        client.simulate_disconnect(failure=True)
+        client.simulate_connect_fail()
         self.assertTrue(logs)
         self.assertFalse([l for l in logs if "pw-NOT-A-REAL-ONE" in l or "web-intake" in l])
 
     def test_connection_failures_are_logged_at_most_once_a_minute(self):
-        logs, now = [], [100.0]
-        publisher = mq.MqttPublisher("h", 1, None, None, mqtt=fake_paho(), clock=lambda: now[0], log=logs.append)
+        now = [100.0]
+        _, client, logs = make(username=None, password=None, clock=lambda: now[0])
         for _ in range(5):
-            publisher._on_connect_fail(None, None)
+            client.simulate_connect_fail()
         self.assertEqual(len(logs), 1)
         now[0] += 61
-        publisher._on_connect_fail(None, None)
+        client.simulate_connect_fail()
         self.assertEqual(len(logs), 2)
         self.assertIn("1 failed attempt(s)", logs[0])
         self.assertIn("5 failed attempt(s)", logs[1])
