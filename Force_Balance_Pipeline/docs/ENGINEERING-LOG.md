@@ -2980,6 +2980,31 @@ Unclassified candidates: 0. The two commits the Round 14 email pattern reported 
 
 The close commit ("Close Phase 8: summary, checkpoint, review and Round 14 log") follows.
 
+## Requirements reconciliation (2026-12-26)
+
+A read-only audit (`docs/KICKOFF/SPEC.audit.md`) and 17 decisions produced `SPEC.md`. The project is now defined as a
+finished showcase that runs live only on demand. No code changed in this session.
+
+**Code cleanup, deferred to a separate session (DEC-10, DEC-14).** All of these are approved for deletion, with the tests
+that cover only them. The evidence is from the audit; confirm each item is still unused before deleting it.
+
+| Item | Location | Evidence |
+| --- | --- | --- |
+| Fleet availability sets (also open_starship_ids) | `agent/constraints.py:open_jedi_ids` | Always empty in production; the availability queries already exclude busy units |
+| dbt local target branches | `warehouse/dbt/macros/epoch_seconds.sql:12` | Both macros raise a compiler error on any non-Databricks target |
+| Buffer depth display | `dashboard/src/lib/health.js:17` | Constant "n/a"; the column is always null |
+| enable_streaming_check flag and phase0 models, seed and streaming check | `warehouse/dbt/dbt_project.yml:23` | Grep: used only by phase0 and scripts/check_platform.py; the two phase0 models are still in CI's 12-model count |
+| Phase 0 platform probe | `scripts/check_platform.py` | Grep: no caller; exempted by name in scripts/tests/test_http_path.py:21 |
+| Parity check between enrichment gate and SQL analyses | `scripts/check_gate_parity.py` | Grep: named only in comments; run by no test, Make target or CI job |
+| seed target (also inject at Makefile:92) | `Makefile:21` | Both print "not implemented" and exit 1 |
+| DDL builder | `agent/queries.py:create_deployment` | Grep: called only by tests; agent/ddl.py:create_deployment_table is the live path |
+| Serial tree upload | `ingest/bridge/upload.py:upload_tree` | Grep: called only by ingest/tests/test_backfill_upload.py; the backfill uses upload_tree_parallel |
+| Per-run call limit constant | `agent/loop.py:MAX_MODEL_CALLS_PER_RUN` | Grep: asserted by a test; agent/run.py:429 uses the literal 20 |
+| anomaly_threshold var | `warehouse/dbt/dbt_project.yml:24` | Grep: read by no model or macro, only by a parity test |
+| One-off model probe | `scripts/gemini_probe.py` | Grep: referenced only by its own usage text and one comment |
+
+Removing the Phase 0 models also changes the 12-model count that CI checks.
+
 ## Open items
 
 | Item                                                                                                                      | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -3073,6 +3098,7 @@ The close commit ("Close Phase 8: summary, checkpoint, review and Round 14 log")
 | Two tests would still pass if their code were broken | **Open (nit).** `WriteLock.test_while_one_connection_holds_the_lock_a_second_cannot_take_it` tests Postgres, not the writers (the other lock tests catch their removal); `scripts/tests/test_http_path.py` flags only the name `urlopen`, not `build_opener`, `HTTPSConnection` or `requests`. Phase 8 review finding 15. |
 | `publish.py` builds the client outside the `try` | **Open (nit).** A raising client factory would skip the `publish_log` row; the default factory only builds an object. Phase 8 review finding 16. |
 | `scripts/demo.py` `stop_backend` does not check that the recorded PID owns port 8082 | **Open (nit).** A stale PID file, a reused PID and another listener on 8082 together could kill an unrelated process tree. Phase 8 review finding 17. |
+| Speculative and dead code approved for deletion | **Open, separate session.** Listed under "Requirements reconciliation (2026-12-26)" and in `SPEC.md` `to_delete`. |
 
 ## Lessons (beyond this project)
 
