@@ -99,6 +99,59 @@ def default_log(line):
         f.write(line + "\n")
 
 
+def _check_deploy_preconditions(clean, bad, now, pg_conn, lock_path, sleep, jobs):
+    if bad:
+        return None, bad
+    if now.astimezone(timezone.utc).hour == QUOTA_WINDOW_HOUR_UTC:
+        return None, "quota_hour"
+    status = pg_conn.execute("SELECT status FROM serving.v_incidents WHERE disturbance_id = %s", (clean["disturbance_id"],)).fetchone()
+    pg_conn.rollback()
+    if status is None:
+        return None, "unknown_incident"
+    if status[0] != "open":
+        return None, "not_open"
+    lock = take_agent_lock(lock_path, sleep)
+    if lock is None:
+        return None, "agent_cycle_in_progress"
+    active, reason = jobs()
+    if active:
+        return lock, reason
+    return lock, None
+
+
+def _evaluate_deploy_constraints(clean, client):
+    context_rows = client.read(*queries.context(TARGET, clean["disturbance_id"]))
+    jedi_rows = client.read(*queries.available_jedi(TARGET))
+    ship_rows = client.read(*queries.available_starships(TARGET))
+    if not context_rows:
+        return None, None, None, None, ["unknown_incident"]
+    context = build_context(context_rows[0], jedi_rows, ship_rows)
+    incident, jedi_by_id, ships_by_id, state = constraint_inputs(context)
+    forced = forced_stand_down(incident)
+    if forced is not None:
+        return None, None, None, None, [forced]
+    reasons = check_deploy(incident, clean["jedi_ids"], clean["starship_id"], jedi_by_id, ships_by_id, state)
+    if reasons:
+        return None, None, None, None, list(reasons)
+    return context, incident, jedi_by_id, ships_by_id, None
+
+
+def _mark_and_refresh_local(clean, client, serving_client, pg_conn):
+    warnings = []
+    try:
+        client.write(*queries.mark(TARGET, clean["disturbance_id"]))
+    except Exception:
+        warnings.append("mark_failed")                         # the agent's next repair marks it
+    try:
+        pull.refresh_source(serving_client, pg_conn, "deployment")
+        pg_conn.execute("UPDATE serving.disturbance SET agent_processed = true WHERE disturbance_id = %s", (clean["disturbance_id"],))
+        pg_conn.commit()
+    except Exception:
+        pg_conn.rollback()
+        warnings.append("refresh_failed")                      # the next ForceServe pull replaces the table
+    return warnings
+
+
 def deploy(request, *, env, now, client, jobs, pg_conn, lock_path=AGENT_LOCK, sleep=time.sleep, log=default_log, serving_client=None,
            ulid_fn=ulid_now):
     """Deploy the user's party to an open incident through the agent's code path. `client` is the agent's StatementClient, `jobs` a callable
@@ -112,80 +165,32 @@ def deploy(request, *, env, now, client, jobs, pg_conn, lock_path=AGENT_LOCK, sl
     chars = len(request.get("rationale", "")) if isinstance(request, dict) and isinstance(request.get("rationale"), str) else 0
     lock = None
     try:
-        if bad:
-            result["reasons"] = [bad]
+        lock, refusal = _check_deploy_preconditions(clean, bad, now, pg_conn, lock_path, sleep, jobs)
+        if refusal is not None:
+            result["reasons"] = [refusal]
             return result
-        if now.astimezone(timezone.utc).hour == QUOTA_WINDOW_HOUR_UTC:
-            result["reasons"] = ["quota_hour"]
+        context, incident, jedi_by_id, ships_by_id, reasons = _evaluate_deploy_constraints(clean, client)
+        if reasons is not None:
+            result["reasons"] = reasons
             return result
-        status = pg_conn.execute("SELECT status FROM serving.v_incidents WHERE disturbance_id = %s", (clean["disturbance_id"],)).fetchone()
-        pg_conn.rollback()
-        if status is None:
-            result["reasons"] = ["unknown_incident"]
-            return result
-        if status[0] != "open":
-            result["reasons"] = ["not_open"]
-            return result
-        lock = take_agent_lock(lock_path, sleep)
-        if lock is None:
-            result["reasons"] = ["agent_cycle_in_progress"]
-            return result
-        active, reason = jobs()
-        if active:
-            result["reasons"] = [reason]
-            return result
-
-        context_rows = client.read(*queries.context(TARGET, clean["disturbance_id"]))
-        jedi_rows = client.read(*queries.available_jedi(TARGET))
-        ship_rows = client.read(*queries.available_starships(TARGET))
-        if not context_rows:
-            result["reasons"] = ["unknown_incident"]
-            return result
-        context = build_context(context_rows[0], jedi_rows, ship_rows)
-        incident, jedi_by_id, ships_by_id, state = constraint_inputs(context)
-        forced = forced_stand_down(incident)
-        if forced is not None:
-            result["reasons"] = [forced]
-            return result
-        reasons = check_deploy(incident, clean["jedi_ids"], clean["starship_id"], jedi_by_id, ships_by_id, state)
-        if reasons:
-            result["reasons"] = list(reasons)
-            return result
-
         active, reason = jobs()                                   # the agent's re-check before its write
         if active:
             result["reasons"] = [reason]
             return result
-
         eta = party_eta_hours([jedi_by_id[j].homeworld_region for j in clean["jedi_ids"]], incident.region,
                               ships_by_id[clean["starship_id"]].hyperdrive_rating)
         decision = Decision("deploy", jedi_ids=clean["jedi_ids"], starship_id=clean["starship_id"], eta_hours=eta,
                             rationale=clean["rationale"], guardrail_overrides=[], model=None, decision_latency_ms=None)
         row = build_row(context, decision, now, ulid_fn(), decided_by="user")
-        merged = client.write(*queries.write_decision(TARGET, row))
-        inserted = merge_inserted(merged)
+        inserted = merge_inserted(client.write(*queries.write_decision(TARGET, row)))
         if inserted is None:
-            # The write may or may not have landed, and success cannot be claimed without the count. Nothing is marked or refreshed: if a
-            # row exists, the agent's next repair marks the incident and the next pull brings the row.
             result["reasons"] = ["merge_result_unknown"]
             return result
         if inserted == 0:
             result["reasons"] = ["already_decided"]
             return result
         result["ok"], result["deployment_id"] = True, row["deployment_id"]
-
-        warnings = []
-        try:
-            client.write(*queries.mark(TARGET, clean["disturbance_id"]))
-        except Exception:
-            warnings.append("mark_failed")                         # the agent's next repair marks it
-        try:
-            pull.refresh_source(serving_client, pg_conn, "deployment")
-            pg_conn.execute("UPDATE serving.disturbance SET agent_processed = true WHERE disturbance_id = %s", (clean["disturbance_id"],))
-            pg_conn.commit()
-        except Exception:
-            pg_conn.rollback()
-            warnings.append("refresh_failed")                      # the next ForceServe pull replaces the table
+        warnings = _mark_and_refresh_local(clean, client, serving_client, pg_conn)
         if warnings:
             result["warnings"] = warnings
         return result

@@ -225,150 +225,173 @@ def build_allow_list(dist):
     return allowed
 
 
+class DashboardHandler(BaseHTTPRequestHandler):
+    server_version = "ForceDashboard/0.1"
+    sys_version = ""
+    timeout = 30
+    _env = _database = _allowed = _connect = _service = None
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def _send(self, status, body, content_type="application/json", cache="no-store", extra=None):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", cache)
+        for name, value in (extra or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, status, payload):
+        self._send(status, json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8"), "application/json; charset=utf-8")
+
+    def _error(self, status, code, extra=None):
+        body = json.dumps({"error": code}).encode("utf-8")
+        self._send(status, body, "application/json; charset=utf-8", extra=extra)
+
+    def _host_ok(self):
+        port = self.server.server_port
+        return (self.headers.get("Host") or "").lower() in {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    def _dispatch(self):
+        if not self._host_ok():
+            return self._error(403, "bad_host")
+        path, _, query = self.path.partition("?")
+        if self.command == "POST" and path == "/api/deploy":
+            return self._deploy_post()
+        if self.command not in ("GET", "HEAD"):
+            return self._error(405, "method_not_allowed", {"Allow": "GET, HEAD"})
+        if path == "/api" or path.startswith("/api/"):
+            return self._api(path, query)
+        return self._static(path)
+
+    def _resolve_api_data(self, conn, path, planet, params):
+        if path == "/api/deploy/options":
+            only(params, ("disturbance_id",))
+            wanted = params.get("disturbance_id", [""])[0]
+            if not deploy.DISTURBANCE_ID.fullmatch(wanted):
+                raise ApiError(400, "bad_disturbance_id")
+            return self._service.options(conn, wanted)
+        if planet is not None:
+            return ep_planet(conn, planet)
+        data = ROUTES[path](conn, self._database, params)
+        if path == "/api/meta":
+            why = self._service.disabled_why(conn)
+            data["deploy_enabled"], data["deploy_disabled_why"] = why is None, why
+        return data
+
+    def _api(self, path, query):
+        conn = None
+        try:
+            params = urllib.parse.parse_qs(query, keep_blank_values=True, max_num_fields=10)
+            planet = path[len("/api/planet/"):] if path.startswith("/api/planet/") else None
+            if path == "/api/deploy/token":
+                only(params, ())
+                return self._json(200, {"token": self._service.token})
+            if planet is None and path not in ROUTES and path != "/api/deploy/options":
+                raise ApiError(404, "not_found")
+            if planet is not None:
+                only(params, ())
+                if not SECTOR_RE.fullmatch(planet):
+                    raise ApiError(400, "bad_sector")
+            conn = open_session(self._env, self._database, self._connect)
+            data = self._resolve_api_data(conn, path, planet, params)
+            self._json(200, {"data": clean(data)})
+        except ApiError as e:
+            self._error(e.status, e.code)
+        except Exception as e:
+            LOGGER.error("%s %s: %s", self.command, path, scrub(f"{type(e).__name__}: {e}"))
+            self._error(500, "internal")
+        finally:
+            if conn is not None:
+                conn.close()
+
+    def _check_deploy_headers(self):
+        port = self.server.server_port
+        if self.headers.get("Origin") not in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}:
+            return (403, "bad_origin")
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            return (415, "unsupported_media_type")
+        token = (self.headers.get("X-Deploy-Token") or "").encode("utf-8")
+        if not hmac.compare_digest(token, self._service.token.encode("utf-8")):
+            return (403, "bad_token")
+        return None
+
+    def _read_deploy_request(self):
+        length = self.headers.get("Content-Length") or ""
+        if not length.isascii() or not length.isdigit():
+            return None, (400, "bad_body")
+        if int(length) > MAX_DEPLOY_BODY:
+            return None, (413, "body_too_large")
+        raw = self.rfile.read(int(length))
+        try:
+            request = json.loads(raw.decode("utf-8"))
+        except ValueError:
+            return None, (400, "bad_body")
+        if not isinstance(request, dict) or set(request) != DEPLOY_KEYS:
+            return None, (400, "bad_body")
+        return request, None
+
+    def _deploy_post(self):
+        """POST /api/deploy (doc 06 "Manual deployment path"): Origin, Content-Type, token, enabled, size, body, one at a time."""
+        self.close_connection = True                 # an early refusal leaves the body unread, so the connection must not be reused
+        header_error = self._check_deploy_headers()
+        if header_error is not None:
+            return self._error(*header_error)
+        try:
+            why = self._service.current_why()
+        except Exception as e:
+            LOGGER.error("POST /api/deploy: %s", scrub(f"{type(e).__name__}: {e}"))
+            return self._error(500, "internal")
+        if why:
+            return self._json(503, {"error": "deploy_disabled", "why": why})
+        request, body_error = self._read_deploy_request()
+        if body_error is not None:
+            return self._error(*body_error)
+        if not self._service.busy.acquire(blocking=False):
+            return self._error(409, "deploy_in_progress")
+        try:
+            self._json(200, clean(self._service.run(request)))
+        except Exception as e:
+            LOGGER.error("POST /api/deploy: %s", scrub(f"{type(e).__name__}: {e}"))
+            self._error(500, "internal")
+        finally:
+            self._service.busy.release()
+
+    def _static(self, path):
+        if path == "/":
+            path = "/index.html"
+            if "index.html" not in self._allowed:
+                return self._send(503, b"dashboard not built", "text/plain; charset=utf-8")
+        if ".." in path or "\\" in path or "%" in path:
+            return self._error(400, "bad_path")
+        entry = self._allowed.get(path[1:])
+        if entry is None:
+            return self._error(404, "not_found")
+        file, mime = entry
+        try:
+            body = file.read_bytes()
+        except OSError:
+            return self._error(404, "not_found")
+        cache = "public, max-age=31536000, immutable" if path.startswith("/assets/") else "no-store"
+        self._send(200, body, mime, cache)
+
+    do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _dispatch
+
+
 def make_handler(env, database, allowed, connect, service):
-    class Handler(BaseHTTPRequestHandler):
-        server_version = "ForceDashboard/0.1"
-        sys_version = ""
-        timeout = 30
-
-        def log_message(self, fmt, *args):
-            pass
-
-        def _send(self, status, body, content_type="application/json", cache="no-store", extra=None):
-            self.send_response(status)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Content-Security-Policy", CSP)
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "no-referrer")
-            self.send_header("Cache-Control", cache)
-            for name, value in (extra or {}).items():
-                self.send_header(name, value)
-            self.end_headers()
-            if self.command != "HEAD":
-                self.wfile.write(body)
-
-        def _json(self, status, payload):
-            self._send(status, json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8"), "application/json; charset=utf-8")
-
-        def _error(self, status, code, extra=None):
-            body = json.dumps({"error": code}).encode("utf-8")
-            self._send(status, body, "application/json; charset=utf-8", extra=extra)
-
-        def _host_ok(self):
-            port = self.server.server_port
-            return (self.headers.get("Host") or "").lower() in {f"127.0.0.1:{port}", f"localhost:{port}"}
-
-        def _dispatch(self):
-            if not self._host_ok():
-                return self._error(403, "bad_host")
-            path, _, query = self.path.partition("?")
-            if self.command == "POST" and path == "/api/deploy":
-                return self._deploy_post()
-            if self.command not in ("GET", "HEAD"):
-                return self._error(405, "method_not_allowed", {"Allow": "GET, HEAD"})
-            if path == "/api" or path.startswith("/api/"):
-                return self._api(path, query)
-            return self._static(path)
-
-        def _api(self, path, query):
-            conn = None
-            try:
-                params = urllib.parse.parse_qs(query, keep_blank_values=True, max_num_fields=10)
-                planet = path[len("/api/planet/"):] if path.startswith("/api/planet/") else None
-                if path == "/api/deploy/token":
-                    only(params, ())
-                    return self._json(200, {"token": service.token})
-                if planet is None and path not in ROUTES and path != "/api/deploy/options":
-                    raise ApiError(404, "not_found")
-                if planet is not None:
-                    only(params, ())
-                    if not SECTOR_RE.fullmatch(planet):
-                        raise ApiError(400, "bad_sector")
-                conn = open_session(env, database, connect)
-                if path == "/api/deploy/options":
-                    only(params, ("disturbance_id",))
-                    wanted = params.get("disturbance_id", [""])[0]
-                    if not deploy.DISTURBANCE_ID.fullmatch(wanted):
-                        raise ApiError(400, "bad_disturbance_id")
-                    data = service.options(conn, wanted)
-                elif planet is not None:
-                    data = ep_planet(conn, planet)
-                else:
-                    data = ROUTES[path](conn, database, params)
-                    if path == "/api/meta":
-                        why = service.disabled_why(conn)
-                        data["deploy_enabled"], data["deploy_disabled_why"] = why is None, why
-                self._json(200, {"data": clean(data)})
-            except ApiError as e:
-                self._error(e.status, e.code)
-            except Exception as e:
-                LOGGER.error("%s %s: %s", self.command, path, scrub(f"{type(e).__name__}: {e}"))
-                self._error(500, "internal")
-            finally:
-                if conn is not None:
-                    conn.close()
-
-        def _deploy_post(self):
-            """POST /api/deploy (doc 06 "Manual deployment path"): Origin, Content-Type, token, enabled, size, body, one at a time."""
-            self.close_connection = True                 # an early refusal leaves the body unread, so the connection must not be reused
-            port = self.server.server_port
-            if self.headers.get("Origin") not in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}:
-                return self._error(403, "bad_origin")
-            if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
-                return self._error(415, "unsupported_media_type")
-            token = (self.headers.get("X-Deploy-Token") or "").encode("utf-8")
-            if not hmac.compare_digest(token, service.token.encode("utf-8")):
-                return self._error(403, "bad_token")
-            try:
-                why = service.current_why()
-            except Exception as e:
-                LOGGER.error("POST /api/deploy: %s", scrub(f"{type(e).__name__}: {e}"))
-                return self._error(500, "internal")
-            if why:
-                return self._json(503, {"error": "deploy_disabled", "why": why})
-            length = self.headers.get("Content-Length") or ""
-            if not length.isascii() or not length.isdigit():
-                return self._error(400, "bad_body")
-            if int(length) > MAX_DEPLOY_BODY:
-                return self._error(413, "body_too_large")
-            raw = self.rfile.read(int(length))
-            try:
-                request = json.loads(raw.decode("utf-8"))
-            except ValueError:
-                return self._error(400, "bad_body")
-            if not isinstance(request, dict) or set(request) != DEPLOY_KEYS:
-                return self._error(400, "bad_body")
-            if not service.busy.acquire(blocking=False):
-                return self._error(409, "deploy_in_progress")
-            try:
-                result = service.run(request)
-                self._json(200, clean(result))
-            except Exception as e:
-                LOGGER.error("POST /api/deploy: %s", scrub(f"{type(e).__name__}: {e}"))
-                self._error(500, "internal")
-            finally:
-                service.busy.release()
-
-        def _static(self, path):
-            if path == "/":
-                path = "/index.html"
-                if "index.html" not in allowed:
-                    return self._send(503, b"dashboard not built", "text/plain; charset=utf-8")
-            if ".." in path or "\\" in path or "%" in path:
-                return self._error(400, "bad_path")
-            entry = allowed.get(path[1:])
-            if entry is None:
-                return self._error(404, "not_found")
-            file, mime = entry
-            try:
-                body = file.read_bytes()
-            except OSError:
-                return self._error(404, "not_found")
-            cache = "public, max-age=31536000, immutable" if path.startswith("/assets/") else "no-store"
-            self._send(200, body, mime, cache)
-
-        do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _dispatch
+    class Handler(DashboardHandler):
+        _env = env
+        _database = database
+        _allowed = allowed
+        _connect = staticmethod(connect)
+        _service = service
 
     return Handler
 
