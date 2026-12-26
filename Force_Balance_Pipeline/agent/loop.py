@@ -7,7 +7,7 @@ It raises GeminiUnavailable or BudgetExhausted, in which case the caller leaves 
 """
 from dataclasses import dataclass, field
 
-from agent.budget import BudgetExhausted, CallBudget  # noqa: F401  (re-exported)
+from agent.budget import BudgetExhausted
 from agent.constraints import check_deploy, forced_stand_down
 from agent.context import constraint_inputs
 from agent.distance import party_eta_hours
