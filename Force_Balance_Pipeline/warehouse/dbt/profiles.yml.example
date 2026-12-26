@@ -19,12 +19,3 @@ force_balance:
       http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
       token: "{{ env_var('DATABRICKS_TOKEN') }}"
       threads: 4
-    local:
-      type: postgres
-      host: localhost
-      port: 5432
-      user: force
-      password: "{{ env_var('POSTGRES_PASSWORD') }}"
-      dbname: force
-      schema: gold
-      threads: 4

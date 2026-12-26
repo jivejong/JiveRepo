@@ -1,20 +1,18 @@
-# Postgres types remain unverified until the local stack phase (requires dbt-postgres adapter); verify with --target dev (Databricks)
-
 seeds:
   - name: dim_sector
     description: "60 SWAPI planets enriched with static Force parameters, system, region, and narrative context."
     config:
       column_types:
-        midi_baseline: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        midi_sigma: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        kyber_baseline: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        kyber_sigma: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        dark_baseline: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        dark_sigma: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        dark_spike_probability: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        canon_confidence: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        diameter_km: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        population: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
+        midi_baseline: double
+        midi_sigma: double
+        kyber_baseline: double
+        kyber_sigma: double
+        dark_baseline: double
+        dark_sigma: double
+        dark_spike_probability: double
+        canon_confidence: double
+        diameter_km: double
+        population: double
         is_unknown: boolean
     columns:
       - name: sector_id
@@ -93,8 +91,8 @@ seeds:
     description: "17 prequel-era Jedi Order members from SWAPI, enriched with Force specialties and attributes."
     config:
       column_types:
-        power_rating: "{{ 'int' if target.type == 'databricks' else 'integer' }}"
-        canon_confidence: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
+        power_rating: int
+        canon_confidence: double
     columns:
       - name: jedi_id
         description: "Primary key. Slug of SWAPI name."
@@ -164,10 +162,10 @@ seeds:
         starship_name: string
         model: string
         starship_class: string
-        hyperdrive_rating: "{{ 'double' if target.type == 'databricks' else 'double precision' }}"
-        mglt: "{{ 'int' if target.type == 'databricks' else 'integer' }}"
-        crew: "{{ 'int' if target.type == 'databricks' else 'integer' }}"
-        passengers: "{{ 'int' if target.type == 'databricks' else 'integer' }}"
+        hyperdrive_rating: double
+        mglt: int
+        crew: int
+        passengers: int
     columns:
       - name: starship_id
         description: "Primary key. Lowercase slug of the SWAPI name."
