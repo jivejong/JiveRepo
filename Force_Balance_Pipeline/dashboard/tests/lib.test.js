@@ -101,10 +101,10 @@ describe("health", () => {
     assert.deepEqual(strip.map((s) => s.scan_id), ["a", "b"]);
     assert.deepEqual(strip[1], { scan_id: "b", t: "2026-10-19T00:15:00Z", complete: false, disconnected: true });
   });
-  it("the summary always says n/a for the buffer depth", () => {
+  it("the summary extracts the first source's fields and handles empty input", () => {
     const s = summary({ sources: [{ current_mode: "CONNECTED", last_seen_at: "x", last_scan_complete: true }] });
-    assert.deepEqual(s, { mode: "CONNECTED", lastSeen: "x", lastScanComplete: true, bufferDepth: "n/a" });
-    assert.equal(summary(null).bufferDepth, "n/a");
+    assert.deepEqual(s, { mode: "CONNECTED", lastSeen: "x", lastScanComplete: true });
+    assert.deepEqual(summary(null), { mode: null, lastSeen: null, lastScanComplete: null });
     assert.equal(summary({ sources: [] }).mode, null);
   });
 });

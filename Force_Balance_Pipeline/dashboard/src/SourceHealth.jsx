@@ -1,9 +1,7 @@
-// Panel 4 (doc 07 Phase 7): the probe's mode, last seen, last scan complete, buffer depth (always n/a) and a strip of the last 96 scans.
+// Panel 4 (doc 07 Phase 7): the probe's mode, last seen, last scan complete and a strip of the last 96 scans.
 import { formatAgo, formatUtc } from "./lib/format.js";
 import { completenessStrip, summary } from "./lib/health.js";
 import { usePoll } from "./usePoll.js";
-
-const BUFFER_NOTE = "not reported by the probe (silver_source_health.buffer_depth is always NULL)";
 
 export default function SourceHealth() {
   const { data, error } = usePoll("/api/source-health");
@@ -17,7 +15,6 @@ export default function SourceHealth() {
         <dt>Mode</dt><dd>{s.mode || "-"}</dd>
         <dt>Last seen</dt><dd>{formatAgo(Date.now(), s.lastSeen)}</dd>
         <dt>Last scan complete</dt><dd>{s.lastScanComplete === null ? "-" : s.lastScanComplete ? "yes" : "no"}</dd>
-        <dt>Buffer depth</dt><dd title={BUFFER_NOTE}>{s.bufferDepth}</dd>
       </dl>
       <p className="strip-title">Last {strip.length} scans</p>
       <ul className="strip" aria-label="Scan completeness, oldest first">
