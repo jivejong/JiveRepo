@@ -3727,3 +3727,16 @@ Basis: ACTUAL
 Evidence: Inspected `agent/gemini.py:27-132`, `agent/loop.py:121-180`, `agent/run.py:194-298,464`, `agent/seen.py:19-61`, `serving/server.py:48,203`, and `logs/agent_seen_prod.json`; `docs/KICKOFF/DESIGN.md` `SP-001` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
 Traces: R-083, R-040, D-001, SP-001, S-001
 Status: active
+
+
+## L-047 Spike SP-002: POST /api/deploy error payloads and write boundary
+
+Date: 2026-12-26
+Stage: build
+Type: SPIKE
+What: Recorded `SP-002` in `docs/KICKOFF/DESIGN.md`: `POST /api/deploy` returns HTTP `200` for every `deploy()` outcome (including `internal_error` and `merge_result_unknown`), `client.write(*queries.write_decision(...))` at `serving/deploy.py:188` sits in the same `except Exception` block as pre-write steps (labeling post-write failures "before writing anything"), and `DeployForm.jsx:175-179` omits `merge_result_unknown` from `SERVICE_CODES` (rendering it as a constraint rejection).
+Why: Answers `SP-002` (`S-002`) so `S-013` can implement `D-002` for `R-081` and `R-082` without breaking `R-060`, `R-061`, or `dashboard/tests/deploy.test.js` code scraping.
+Basis: ACTUAL
+Evidence: Inspected `serving/server.py:263,322-371`, `serving/deploy.py:160-200`, `dashboard/src/api.js:24-43`, `dashboard/src/DeployForm.jsx:114-183`, `dashboard/src/lib/deploy.js:76-89`, and `dashboard/tests/deploy.test.js:44-67`; `docs/KICKOFF/DESIGN.md` `SP-002` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
+Traces: R-081, R-082, R-060, R-061, DC-06, D-002, SP-002, S-002
+Status: active
