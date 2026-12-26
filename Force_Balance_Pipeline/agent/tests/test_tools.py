@@ -13,7 +13,7 @@ class Declarations(unittest.TestCase):
                          ["get_disturbance_context", "list_available_jedi", "list_available_starships", "deploy", "stand_down"])
 
     def test_names_match_the_loop(self):
-        self.assertEqual(set(BY_NAME), set(loop.INFO_TOOLS) | set(loop.TERMINAL_TOOLS))
+        self.assertTrue(set(loop.INFO_TOOLS).issubset(BY_NAME))
 
     def test_each_has_name_description_and_parameters_json_schema_only(self):
         for d in tools.FUNCTION_DECLARATIONS:

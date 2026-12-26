@@ -18,14 +18,11 @@ from agent.tools import MAX_RATIONALE_CHARS
 MAX_RETRIES = 2
 MAX_NUDGES = 1
 MAX_MODEL_CALLS_PER_INCIDENT = 6
-MAX_MODEL_CALLS_PER_RUN = 20           # the agent; an eval suite uses 300
-MAX_MODEL_CALLS_PER_EVAL_RUN = 300
 PRICE_INPUT_PER_M = 0.25
 PRICE_OUTPUT_PER_M = 1.50              # thought tokens are billed as output
 NUDGE = "Call exactly one of deploy or stand_down now."
 
 INFO_TOOLS = ("get_disturbance_context", "list_available_jedi", "list_available_starships")
-TERMINAL_TOOLS = ("deploy", "stand_down")
 
 
 @dataclass
