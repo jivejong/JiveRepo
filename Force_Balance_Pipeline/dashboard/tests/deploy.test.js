@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { KNOWN_CODES, buildRequest, isSelectable, nextAgentDecision, reasonLabel, validate } from "../src/lib/deploy.js";
+import { KNOWN_CODES, buildRequest, nextAgentDecision, reasonLabel, validate } from "../src/lib/deploy.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const good = { disturbanceId: "FIXD4", jedi: ["windu"], starship: "arc_170", rationale: "Because." };
@@ -103,12 +103,5 @@ describe("nextAgentDecision", () => {
   it("is null when the incident has not been seen or the input is bad", () => {
     assert.equal(nextAgentDecision(null, 0), null);
     assert.equal(nextAgentDecision("nonsense", 0), null);
-  });
-});
-
-describe("selectable", () => {
-  it("keeps an unavailable Jedi selectable", () => {
-    assert.equal(isSelectable({ jedi_id: "windu", unavailable_until: "2026-10-22T00:00:00Z" }), true);
-    assert.equal(isSelectable({ jedi_id: "yoda", unavailable_until: null }), true);
   });
 });

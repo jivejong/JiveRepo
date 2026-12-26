@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { postJson } from "./api.js";
-import { MAX_PARTY, MAX_RATIONALE, buildRequest, clockUtc, isSelectable, nextAgentDecision, reasonLabel, validate } from "./lib/deploy.js";
+import { MAX_PARTY, MAX_RATIONALE, buildRequest, clockUtc, nextAgentDecision, reasonLabel, validate } from "./lib/deploy.js";
 import { formatUtc } from "./lib/format.js";
 import { refreshAll, usePoll } from "./usePoll.js";
 
@@ -77,7 +77,7 @@ export default function DeployForm({ disturbanceId, onClose }) {
             <legend>Jedi (choose 1 to {MAX_PARTY})</legend>
             {data.jedi.map((j) => (
               <label key={j.jedi_id} className="choice">
-                <input type="checkbox" disabled={!isSelectable(j)} checked={jedi.includes(j.jedi_id)} onChange={() => toggle(j.jedi_id)} />{" "}
+                <input type="checkbox" checked={jedi.includes(j.jedi_id)} onChange={() => toggle(j.jedi_id)} />{" "}
                 {j.jedi_name} ({j.rank}, {j.primary_specialty}
                 {j.secondary_specialty ? `/${j.secondary_specialty}` : ""}){until(j)}
               </label>
@@ -87,7 +87,7 @@ export default function DeployForm({ disturbanceId, onClose }) {
             <legend>Starship</legend>
             {data.starships.map((s) => (
               <label key={s.starship_id} className="choice">
-                <input type="radio" name="starship" disabled={!isSelectable(s)} checked={starship === s.starship_id} onChange={() => setStarship(s.starship_id)} />{" "}
+                <input type="radio" name="starship" checked={starship === s.starship_id} onChange={() => setStarship(s.starship_id)} />{" "}
                 {s.starship_name} (crew {s.crew}, passengers {s.passengers}, hyperdrive {s.hyperdrive_rating}){until(s)}
               </label>
             ))}

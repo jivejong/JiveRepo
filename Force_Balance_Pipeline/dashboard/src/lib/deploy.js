@@ -80,12 +80,6 @@ const LABELS = {
   internal: "The dashboard backend failed.",
 };
 
-/** Whether a Jedi or starship can be ticked: always. A deployed one stays selectable, labelled with its release time, because the list is a hint
- *  and the constraint layer decides at submit. */
-export function isSelectable(item) {
-  return Boolean(item);
-}
-
 /** The label for a reason or warning code; an unknown code shows itself. */
 export function reasonLabel(code) {
   return Object.prototype.hasOwnProperty.call(LABELS, code) ? LABELS[code] : String(code);
