@@ -46,7 +46,6 @@ probe-desktop-state/
 .DS_Store
 Thumbs.db
 
-logs/
 handoffs/
 
 # Phase 8: the repo-root .gitignore has an unanchored `data/` rule that hid this project's data/ (the SWAPI
