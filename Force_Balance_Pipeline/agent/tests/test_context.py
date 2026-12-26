@@ -136,8 +136,8 @@ class ConstraintInputs(unittest.TestCase):
     def test_incident(self):
         self.assertEqual(self.incident, c.Incident("01K4SIGFB41DED3N5O5F1AM", 16.8, "sith_presence", "Outer Rim"))
 
-    def test_fleet_state_has_the_open_count_and_empty_open_sets(self):
-        self.assertEqual(self.state, c.FleetState(frozenset(), frozenset(), 2))
+    def test_fleet_state_has_the_open_count(self):
+        self.assertEqual(self.state, c.FleetState(2))
 
     def test_only_available_rows_are_known(self):
         self.assertEqual(set(self.jedi_by_id), {"zed", "amy", "bob", "cat"})
