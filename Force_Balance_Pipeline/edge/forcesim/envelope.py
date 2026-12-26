@@ -112,13 +112,50 @@ def to_ndjson_line(envelope):
     return json.dumps(envelope, separators=(",", ":")) + "\n"
 
 
+def _check_housekeeping_probe(obj):
+    problems = []
+    if obj["payload"]["kind"] not in HOUSEKEEPING_KINDS:
+        problems.append(f"payload.kind {obj['payload']['kind']!r} is not one of {HOUSEKEEPING_KINDS}")
+    if obj["scan_id"] is not None:
+        problems.append("a housekeeping event has no scan_id")
+    if obj["sector_id"] != obj["source_id"]:
+        problems.append("a housekeeping event's sector_id is the source_id")
+    return problems
+
+
+def _check_reading_probe(obj):
+    problems = []
+    if obj["mode"] not in MODES:
+        problems.append(f"mode {obj['mode']!r} is not one of {MODES}")
+    if not isinstance(obj["scan_id"], str) or not _ULID_RE.match(obj["scan_id"]):
+        problems.append("scan_id is not a ULID")
+    p = obj["payload"] if isinstance(obj["payload"], dict) else {}
+    stealth = obj["mode"] == "STEALTH"
+    for name, lo, hi in (("midichlorian_ppm", 0, 30000), ("kyber_resonance", 0, 100),
+                         ("dark_side_activity", 0, 100), ("sensor_temp_c", -50, 120)):
+        v = p.get(name)
+        if stealth and name in ("midichlorian_ppm", "kyber_resonance"):
+            if name not in p or v is not None:
+                problems.append(f"payload.{name} must be null in STEALTH")
+            continue
+        if stealth and name == "sensor_temp_c":
+            if name in p:
+                problems.append("payload.sensor_temp_c is omitted in STEALTH")
+            continue
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
+            problems.append(f"payload.{name} = {v!r} is missing or outside {lo}-{hi}")
+    b = p.get("battery_pct")
+    if isinstance(b, bool) or not isinstance(b, int) or not 0 <= b <= 100:
+        problems.append(f"payload.battery_pct = {b!r} is not an integer in 0-100")
+    return problems
+
+
 def check_envelope(obj):
     """Problems with an envelope against doc 02; an empty list means it is well-formed. Checks the
     outer structure, and for a probe the payload's fields and valid ranges."""
-    problems = []
     if list(obj.keys()) != list(ENVELOPE_KEYS):
-        problems.append(f"keys are {list(obj.keys())}, expected {list(ENVELOPE_KEYS)}")
-        return problems
+        return [f"keys are {list(obj.keys())}, expected {list(ENVELOPE_KEYS)}"]
+    problems = []
     if not isinstance(obj["event_id"], str) or not _ULID_RE.match(obj["event_id"]):
         problems.append("event_id is not a ULID")
     if obj["source_type"] not in ("probe", "report"):
@@ -138,35 +175,10 @@ def check_envelope(obj):
         problems.append("sector_id is missing")
     if not isinstance(obj["payload"], dict):
         problems.append("payload must be an object")
-    if obj["source_type"] == "probe" and isinstance(obj["payload"], dict) and "kind" in obj["payload"]:
-        # a housekeeping event (doc 02): about the probe, not a planet reading
-        if obj["payload"]["kind"] not in HOUSEKEEPING_KINDS:
-            problems.append(f"payload.kind {obj['payload']['kind']!r} is not one of {HOUSEKEEPING_KINDS}")
-        if obj["scan_id"] is not None:
-            problems.append("a housekeeping event has no scan_id")
-        if obj["sector_id"] != obj["source_id"]:
-            problems.append("a housekeeping event's sector_id is the source_id")
-    elif obj["source_type"] == "probe":
-        if obj["mode"] not in MODES:
-            problems.append(f"mode {obj['mode']!r} is not one of {MODES}")
-        if not isinstance(obj["scan_id"], str) or not _ULID_RE.match(obj["scan_id"]):
-            problems.append("scan_id is not a ULID")
-        p = obj["payload"] if isinstance(obj["payload"], dict) else {}
-        stealth = obj["mode"] == "STEALTH"
-        for name, lo, hi in (("midichlorian_ppm", 0, 30000), ("kyber_resonance", 0, 100),
-                             ("dark_side_activity", 0, 100), ("sensor_temp_c", -50, 120)):
-            v = p.get(name)
-            if stealth and name in ("midichlorian_ppm", "kyber_resonance"):
-                if name not in p or v is not None:
-                    problems.append(f"payload.{name} must be null in STEALTH")
-                continue
-            if stealth and name == "sensor_temp_c":
-                if name in p:
-                    problems.append("payload.sensor_temp_c is omitted in STEALTH")
-                continue
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
-                problems.append(f"payload.{name} = {v!r} is missing or outside {lo}-{hi}")
-        b = p.get("battery_pct")
-        if isinstance(b, bool) or not isinstance(b, int) or not 0 <= b <= 100:
-            problems.append(f"payload.battery_pct = {b!r} is not an integer in 0-100")
+    if obj["source_type"] != "probe":
+        return problems
+    if isinstance(obj["payload"], dict) and "kind" in obj["payload"]:
+        problems.extend(_check_housekeeping_probe(obj))
+    else:
+        problems.extend(_check_reading_probe(obj))
     return problems
