@@ -2,6 +2,8 @@
 
 Fourteen independent applications that demonstrate distinct agentic-AI patterns. The themes are playful; the implementations focus on explicit orchestration, controlled model calls, structured outputs, retrieval, multimodal interaction, and visible runtime behavior.
 
+Reviewing the portfolio? The table shows the pattern behind each project, and [Skills and technologies demonstrated](#skills-and-technologies-demonstrated) collects the techniques in one place.
+
 ## Projects
 
 | Project | Interface | Pattern | Summary |
