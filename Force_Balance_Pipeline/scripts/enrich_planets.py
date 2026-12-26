@@ -748,21 +748,8 @@ def load_meta(raw_path):
     return meta
 
 
-def promote(args, to_enrich, sid_map, unknown_planet, corrections):
-    """--from-response --write: turn reviewed saved response(s) into dim_sector.csv and its sidecar.
-
-    Provenance (model, thinking level, prompt hash, output-token cap, timestamp) comes from each
-    response's .meta.json, not from this run's flags. Refuses if the responses are not one complete
-    run, if the saved prompt hash or planet data differs from what would be sent today (the
-    response must come from the prompt being committed), or if the gate fails or the seed exists.
-    """
-    out_csv = args.out_dir / f"{SEED}.csv"
-    if out_csv.exists() and not args.force:
-        raise SystemExit(f"{out_csv} exists. Regeneration is a migration event (doc 08); use --force.")
-    files = list(args.from_response)
-    metas = [load_meta(f) for f in files]
+def _validate_promote_metas(args, files, metas, to_enrich, sid_map):
     first = metas[0]
-
     for key in ("model", "thinking_level", "max_output_tokens", "prompt_version", "prompt_hash",
                 "requested_utc", "calls"):
         if len({m[key] for m in metas}) != 1:
@@ -774,7 +761,6 @@ def promote(args, to_enrich, sid_map, unknown_planet, corrections):
         raise SystemExit(f"--thinking-level {args.thinking_level} conflicts with the saved response "
                          f"({first['thinking_level']}); provenance comes from the saved response")
 
-    # The response must come from the prompt being committed.
     base_version, _, variant = first["prompt_version"].partition("+")
     if base_version != PROMPT_VERSION or variant not in ("", "full-range"):
         raise SystemExit(f"the saved prompt version {first['prompt_version']!r} is not this script's "
@@ -801,8 +787,10 @@ def promote(args, to_enrich, sid_map, unknown_planet, corrections):
     if not data_checked:
         print("WARNING: an older meta has no planet-data hash, so the planet data the model saw was not "
               "verified against the snapshot. planets.json's SHA-256 is recorded in the sidecar.")
+    return first, data_checked
 
-    all_ids = [sid_map[ec.url_id(p["url"])] for p in to_enrich]
+
+def _load_promote_responses(files, all_ids):
     results, usages = {}, []
     for f in files:
         rows_by_id, usage = load_saved_response(f, all_ids)
@@ -814,6 +802,24 @@ def promote(args, to_enrich, sid_map, unknown_planet, corrections):
     if set(results) != set(all_ids) or len(results) != len(all_ids):
         raise SystemExit(f"the saved responses cover {len(results)} of {len(all_ids)} planets; a seed needs "
                          "all of them")
+    return results, usages
+
+
+def promote(args, to_enrich, sid_map, unknown_planet, corrections):
+    """--from-response --write: turn reviewed saved response(s) into dim_sector.csv and its sidecar.
+
+    Provenance comes from each response's .meta.json, not from this run's flags. Refuses if the
+    responses are not one complete run, if the saved prompt hash or planet data differs from what
+    would be sent today, or if the gate fails or the seed exists.
+    """
+    out_csv = args.out_dir / f"{SEED}.csv"
+    if out_csv.exists() and not args.force:
+        raise SystemExit(f"{out_csv} exists. Regeneration is a migration event (doc 08); use --force.")
+    files = list(args.from_response)
+    metas = [load_meta(f) for f in files]
+    first, data_checked = _validate_promote_metas(args, files, metas, to_enrich, sid_map)
+    all_ids = [sid_map[ec.url_id(p["url"])] for p in to_enrich]
+    results, usages = _load_promote_responses(files, all_ids)
 
     ev = evaluate(results, to_enrich, sid_map, args.strict_sigma, corrections)
     print(f"promoting {len(files)} saved response file(s): prompt hash {first['prompt_hash']} matches the "
@@ -841,7 +847,7 @@ def promote(args, to_enrich, sid_map, unknown_planet, corrections):
                   "response_run_was_trial": bool(first.get("trial"))}})
 
 
-def main():
+def _parse_args():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ec.add_common_args(parser, SEED)
     parser.add_argument("--batch-size", type=int, default=0,
@@ -870,7 +876,6 @@ def main():
                         help="with --from-response: for each failing anchor, print the value that just "
                              "reaches its threshold and the channel's p90 (p10 for a low anchor)")
     args = parser.parse_args()
-
     if args.write and not args.from_response:
         raise SystemExit("--write needs --from-response: seeds are written from a reviewed saved "
                          "response (doc 08), never from a fresh call")
@@ -880,52 +885,25 @@ def main():
         raise SystemExit("--suggest-corrections needs --from-response (it reads a saved response)")
     if args.suggest_corrections and args.write:
         raise SystemExit("--suggest-corrections is for review; run it before --write")
-    if args.recompute_unknown:  # no model call, so no thinking level is needed
-        return recompute_unknown(args)
-    if not args.from_response:
-        ec.require_thinking_level(args)
+    return args
 
-    planets = ec.read_snapshot("planets", args.snapshot_dir)
-    sid_map = ec.sector_ids(planets)
-    names = {sid_map[ec.url_id(p["url"])]: p["name"] for p in planets}
-    unknown_planet = next(p for p in planets if ec.url_id(p["url"]) == ec.UNKNOWN_PLANET_ID)
-    to_enrich = sorted((p for p in planets if ec.url_id(p["url"]) != ec.UNKNOWN_PLANET_ID),
-                       key=lambda p: ec.url_id(p["url"]))
-    all_ids = [sid_map[ec.url_id(p["url"])] for p in to_enrich]
-    # dim_jedi rows in the corrections file belong to enrich_jedi.py, which refuses them itself.
-    corrections = planet_corrections(ec.read_corrections_file(args.corrections), set(all_ids))  # validated before any API call
 
-    if args.from_response and args.write:
-        return promote(args, to_enrich, sid_map, unknown_planet, corrections)
+def _run_from_response(args, to_enrich, sid_map, names, all_ids, corrections):
+    results = {}
+    for path in args.from_response:
+        rows_by_id, _usage = load_saved_response(path, all_ids)
+        clash = sorted(set(results) & set(rows_by_id))
+        if clash:
+            raise SystemExit(f"{path}: planets already present in an earlier file: {clash}")
+        results.update(rows_by_id)
+    ev = evaluate(results, to_enrich, sid_map, args.strict_sigma, corrections)
+    print(f"from {len(args.from_response)} saved response file(s): {len(ev['rows'])} of {len(all_ids)} "
+          f"planets (no API call, nothing written)")
+    print_evaluation(ev, names, args.suggest_corrections)
+    return 0
 
-    if args.from_response:
-        results = {}
-        for path in args.from_response:
-            rows_by_id, _usage = load_saved_response(path, all_ids)
-            clash = sorted(set(results) & set(rows_by_id))
-            if clash:
-                raise SystemExit(f"{path}: planets already present in an earlier file: {clash}")
-            results.update(rows_by_id)
-        ev = evaluate(results, to_enrich, sid_map, args.strict_sigma, corrections)
-        print(f"from {len(args.from_response)} saved response file(s): {len(ev['rows'])} of {len(all_ids)} "
-              f"planets (no API call, nothing written)")
-        print_evaluation(ev, names, args.suggest_corrections)
-        return 0
 
-    args.batch_size = args.batch_size or len(to_enrich)
-    args.max_output_tokens = args.max_output_tokens or MAX_OUTPUT_TOKENS
-    batches = [to_enrich[i:i + args.batch_size] for i in range(0, len(to_enrich), args.batch_size)]
-
-    ec.assert_no_anchors(**{"system prompt": SYSTEM_PROMPT, "user preamble": USER_PREAMBLE,
-                            "full-range hint": FULL_RANGE_HINT})
-    version = PROMPT_VERSION + ("+full-range" if args.full_range_hint else "")
-    hash_ = current_prompt_hash(args.full_range_hint)
-
-    if args.print_prompts:
-        first_ids = [sid_map[ec.url_id(p["url"])] for p in batches[0]]
-        print_prompts(args, batches, sid_map, batch_schema(first_ids), hash_)
-        return 0
-
+def _run_live_calls(args, to_enrich, sid_map, names, corrections, batches, version, hash_):
     api_key = ec.get_api_key()
     responses_dir = ec.resolve_responses_dir(args.responses_dir)
     stamp = ec.utc_stamp()
@@ -979,6 +957,42 @@ def main():
     if args.trial:
         print("(--trial sent only the first call, so this response is partial and cannot be promoted)")
     return 0
+
+
+def main():
+    args = _parse_args()
+    if args.recompute_unknown:  # no model call, so no thinking level is needed
+        return recompute_unknown(args)
+    if not args.from_response:
+        ec.require_thinking_level(args)
+
+    planets = ec.read_snapshot("planets", args.snapshot_dir)
+    sid_map = ec.sector_ids(planets)
+    names = {sid_map[ec.url_id(p["url"])]: p["name"] for p in planets}
+    unknown_planet = next(p for p in planets if ec.url_id(p["url"]) == ec.UNKNOWN_PLANET_ID)
+    to_enrich = sorted((p for p in planets if ec.url_id(p["url"]) != ec.UNKNOWN_PLANET_ID),
+                       key=lambda p: ec.url_id(p["url"]))
+    all_ids = [sid_map[ec.url_id(p["url"])] for p in to_enrich]
+    # dim_jedi rows in the corrections file belong to enrich_jedi.py, which refuses them itself.
+    corrections = planet_corrections(ec.read_corrections_file(args.corrections), set(all_ids))  # validated before any API call
+
+    if args.from_response and args.write:
+        return promote(args, to_enrich, sid_map, unknown_planet, corrections)
+    if args.from_response:
+        return _run_from_response(args, to_enrich, sid_map, names, all_ids, corrections)
+
+    args.batch_size = args.batch_size or len(to_enrich)
+    args.max_output_tokens = args.max_output_tokens or MAX_OUTPUT_TOKENS
+    batches = [to_enrich[i:i + args.batch_size] for i in range(0, len(to_enrich), args.batch_size)]
+    ec.assert_no_anchors(**{"system prompt": SYSTEM_PROMPT, "user preamble": USER_PREAMBLE,
+                            "full-range hint": FULL_RANGE_HINT})
+    version = PROMPT_VERSION + ("+full-range" if args.full_range_hint else "")
+    hash_ = current_prompt_hash(args.full_range_hint)
+    if args.print_prompts:
+        first_ids = [sid_map[ec.url_id(p["url"])] for p in batches[0]]
+        print_prompts(args, batches, sid_map, batch_schema(first_ids), hash_)
+        return 0
+    return _run_live_calls(args, to_enrich, sid_map, names, corrections, batches, version, hash_)
 
 
 if __name__ == "__main__":
