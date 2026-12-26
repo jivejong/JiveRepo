@@ -9,9 +9,10 @@ from pathlib import Path
 from unittest import mock
 
 import pg_support
+from agent import jobs
 from agent.dbsql import ResultTooLarge
 from agent.lock import AlreadyRunning, InstanceLock
-from serving import fixtures, jobs, publish, pull, statements
+from serving import fixtures, publish, pull, statements
 from test_pull import FakeClient, disturbance, probe, reading
 
 NOON = datetime(2026, 10, 19, 12, 17, tzinfo=timezone.utc)

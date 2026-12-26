@@ -19,10 +19,10 @@ from pathlib import Path
 from psycopg.types.json import Jsonb
 
 from agent.config import JOB1_ID
+from agent.jobs import JobsApiError, latest_successful_run
 from agent.lock import AlreadyRunning, InstanceLock
 from agent.run import debounced, make_pinger, valid_ping_url, write_start_stamp
 from serving import config, gate, logrotate, pull
-from serving.jobs import JobsApiError, latest_successful_run
 from serving.statements import ServingStatementClient, StatementCap
 
 import files_api  # noqa: E402  (agent.run puts ingest/bridge on sys.path)

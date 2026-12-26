@@ -1,9 +1,9 @@
-"""Tests for serving/jobs.py (doc 05 "Serving (Phase 7)": the gate's Jobs API lookup), against a fake transport. No network."""
+"""Tests for agent/jobs.py's publish gate lookup (doc 05 "Serving (Phase 7)"), against a fake transport. No network."""
 import unittest
 from datetime import datetime, timezone
 
 from fake_http import FakeOpener
-from serving import jobs
+from agent import jobs
 
 ENV = {"DATABRICKS_HOST": "example.invalid", "DATABRICKS_TOKEN": "t"}
 
