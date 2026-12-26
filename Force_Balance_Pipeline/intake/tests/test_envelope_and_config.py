@@ -86,8 +86,8 @@ class EndToEndTests(unittest.TestCase):
     def make(self, raw, script, now=S.NOW):
         clock = FakeClock()
         http = ScriptedHttp(script, clock=clock)
-        envelope_ = core.make_report_envelope(raw, sectors=SECTORS, api_key=KEY, model=MODEL, now=now, http=http,
-                                              clock=clock.now, sleep=http.sleep)
+        envelope_, _ = core.assess_report(raw, sectors=SECTORS, api_key=KEY, model=MODEL, now=now, http=http,
+                                          clock=clock.now, sleep=http.sleep)
         self.assertIsInstance(envelope_, dict)                                 # the envelope, not (envelope, values)
         return envelope_, http
 
@@ -113,7 +113,7 @@ class EndToEndTests(unittest.TestCase):
             with self.subTest(raw=raw[:50]):
                 http = ScriptedHttp([(200, model_answer())])
                 with self.assertRaises(core.RequestError):
-                    core.make_report_envelope(raw, sectors=SECTORS, api_key=KEY, model=MODEL, now=S.NOW, http=http)
+                    core.assess_report(raw, sectors=SECTORS, api_key=KEY, model=MODEL, now=S.NOW, http=http)
                 self.assertEqual(http.calls, [])
 
     def test_a_failed_inference_produces_no_envelope(self):
@@ -122,14 +122,14 @@ class EndToEndTests(unittest.TestCase):
             with self.subTest(script=script[0][0]):
                 http = ScriptedHttp(script)
                 with self.assertRaises(core.InferenceError):
-                    core.make_report_envelope(body(), sectors=SECTORS, api_key=KEY, model=MODEL, now=S.NOW, http=http,
-                                              sleep=lambda _: None)
+                    core.assess_report(body(), sectors=SECTORS, api_key=KEY, model=MODEL, now=S.NOW, http=http,
+                                       sleep=lambda _: None)
 
     def test_a_report_the_model_refuses_is_a_422_and_stores_nothing(self):
         refusal = json.dumps({"promptFeedback": {"blockReason": "SAFETY"}}).encode()
         http = ScriptedHttp([(200, refusal), (200, model_answer())])
         with self.assertRaises(core.RequestError) as caught:
-            core.make_report_envelope(body(), sectors=SECTORS, api_key=KEY, model=MODEL, now=S.NOW, http=http, sleep=lambda _: None)
+            core.assess_report(body(), sectors=SECTORS, api_key=KEY, model=MODEL, now=S.NOW, http=http, sleep=lambda _: None)
         self.assertEqual((caught.exception.status, caught.exception.code, caught.exception.retryable), (422, "blocked_by_model", False))
         self.assertEqual(len(http.calls), 1)
 

@@ -487,11 +487,6 @@ def assess_report(body, *, sectors, api_key, model, now, thinking_level=DEFAULT_
     return build_envelope(request, values, model, event_time), values
 
 
-def make_report_envelope(body, **options):
-    """body (bytes) -> envelope; see assess_report."""
-    return assess_report(body, **options)[0]
-
-
 # ---- configuration (.env.intake) ----------------------------------------------------------------------------
 def read_env_file(path):
     """KEY=VALUE lines of .env.intake, # comments, optional quotes. Only GEMINI_API_KEY and INFERENCE_MODEL are allowed; in
