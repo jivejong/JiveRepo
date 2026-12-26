@@ -1,75 +1,94 @@
 # WorstPlanEver (Go)
 
-## Purpose
+The learning half of the experiment: the same tool again, in a language that makes you handle
+every error to its face.
 
-WorstPlanEver is a command-line Terraform static analysis orchestrator that runs local `tflint` and `trivy` scanners against a target directory, normalizes and deduplicates their SARIF findings with surrounding HCL source snippets, optionally generates a Jeff Albertson (Comic Book Guy) audit report via the Gemini API, and exits with a severity-gated status code.
+## Description
 
-## Prerequisites
+The Go implementation of [WorstPlanEver](../README.md). The project README covers what the
+tool does, its options, exit codes, configuration and warnings.
 
-- Go 1.27+ (matching `go.mod`)
-- At least one of `tflint` or `trivy` installed and available on `PATH` (if one is absent, the tool warns on stderr and continues with the other; if neither is found, it exits with code `2`)
-- A Gemini API key in `GEMINI_API_KEY` when running without `--dry-run` against directories that produce findings
+## Design/Architecture
 
-## Setup
+`cmd/worstplanever` wires things together and `internal/app` runs the
+[shared pipeline](../README.md#designarchitecture):
 
-Build the standalone binary from `WorstPlanEver/go/`:
+- **`internal/scanner`** runs the scanners with `os/exec` and `errgroup`.
+- **`internal/normalizer`** reads SARIF, deduplicates, extracts snippets and caps the AI
+  payload.
+- **`internal/ai`** calls Gemini through the `google.golang.org/genai` SDK behind a small
+  `Auditor` interface, then parses the XML reply.
+- **`internal/render`** prints the result.
+
+Prompts are embedded with `embed.FS` from `internal/prompts/assets/`, a copy of `../prompts/`,
+so the binary runs from any directory.
+
+## Quick start
+
+Run from `WorstPlanEver/go/`.
+
+macOS or Linux:
 
 ```bash
 go build -o WorstPlanEver ./cmd/worstplanever
+./WorstPlanEver analyze ../examples/bad-security-nightmare --dry-run
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 go build -o WorstPlanEver.exe ./cmd/worstplanever
+.\WorstPlanEver.exe analyze ..\examples\bad-security-nightmare --dry-run
 ```
 
-Prompt assets (`internal/prompts/assets/persona-core.md` and `internal/prompts/assets/terraform-auditor.xml`) are embedded into the binary via `embed.FS`. If the shared prompt files under `../prompts/` change, re-sync them before building:
+## Requirements
+
+Go 1.27+ (matching `go.mod`), plus the [shared requirements](../README.md#requirements).
+
+## Usage
+
+Full developer audit:
+
+```bash
+GEMINI_API_KEY=your-api-key ./WorstPlanEver analyze ../examples/bad-lint-slop
+```
+
+Concise pull-request comment in Markdown:
+
+```bash
+GEMINI_API_KEY=your-api-key ./WorstPlanEver analyze ../examples/bad-security-nightmare --mode ci --format markdown
+```
+
+See the [option table](../README.md#usage) for the rest.
+
+If you change the shared prompts under `../prompts/`, sync them before building:
 
 ```bash
 go generate ./internal/prompts/...
 ```
 
-## Usage
+## Tests
 
 ```bash
-WorstPlanEver analyze [path] [flags]
+go test ./...
 ```
 
-`[path]` defaults to `.` and must be an existing directory.
+The tests run offline with mock SARIF, a mock scanner runner and a mock auditor.
 
-### Flags
+## Layout
 
-| Flag | Values | Default | Description |
-| --- | --- | --- | --- |
-| `--mode` | `dev`, `ci` | `dev` | Commentary tone (`dev` full persona snark; `ci` concise pull-request brief) |
-| `--format` | `console`, `markdown`, `xml` | `console` | Output format (`xml` emits `<terraform_audit>` for live/zero-finding runs and `<normalized_findings>` for `--dry-run`) |
-| `--fail-on` | `critical`, `high`, `medium`, `low`, `none` | `high` | Minimum finding severity that triggers exit code `1` |
-| `--dry-run` | boolean | `false` | Output normalized findings without calling Gemini or requiring `GEMINI_API_KEY` |
-| `--model` | string | `gemini-3.1-flash-lite` | Gemini model ID |
-
-### Exit codes
-
-- `0`: Pass (no findings, or no finding meets `--fail-on`, or `--fail-on none`)
-- `1`: At least one normalized finding meets or exceeds `--fail-on`
-- `2`: Missing scanners, invalid path/flags, fatal scanner failure, missing `GEMINI_API_KEY`, or AI/XML error
-
-### Examples
-
-Dry-run against a Terraform directory without calling the Gemini API:
-
-```bash
-WorstPlanEver analyze ./path/to/terraform --dry-run --format console
+```text
+go/
+├── cmd/worstplanever/    entry point
+├── internal/
+│   ├── cli/              cobra command and flag checks
+│   ├── app/              pipeline and exit codes
+│   ├── scanner/          scanner execution
+│   ├── normalizer/       SARIF, dedup, snippets, cap
+│   ├── ai/               Gemini client and XML parsing
+│   ├── render/           output
+│   └── prompts/          embedded prompts and sync tool
+├── docs/                 design, plan, trim report, close-out, engineering log
+├── SPEC.md               requirements
+└── AGENTS.md             working rules
 ```
-
-Generate a Markdown PR audit report in CI mode:
-
-```bash
-GEMINI_API_KEY=your-key WorstPlanEver analyze ./path/to/terraform --mode ci --format markdown --fail-on high
-```
-
-## Configuration
-
-| Environment Variable | Required | Description |
-| --- | --- | --- |
-| `GEMINI_API_KEY` | Only when `--dry-run` is `false` and findings > 0 | API key passed to the Google GenAI Go SDK (`google.golang.org/genai`) |
