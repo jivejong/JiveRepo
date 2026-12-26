@@ -99,6 +99,8 @@ Stage 5 also runs on its own, on any repository: the review derives requirements
 
 Stage 6 is optional and runs after `docs/CLOSE-OUT.md` exists. It addresses only the `## Open items` section of `docs/CLOSE-OUT.md` (open proposals, promotion candidates, doc drift, and unanswered questions); trim findings stay in Stage 5.
 
+`readme-tighten.md` is a separate, optional prompt, not one of the stages. It reviews a folder's README files and proposes changes before making them.
+
 Use `1a` for a blank slate or `1b` when starting from existing notes; both emit the same `HANDOFF.md` packet for `2a`.
 
 2a is the default requirements path. 2b and 2c are optional and apply only to existing code. If there is no `SPEC.md`, you can create one with 2a, or with 2b and 2c.
