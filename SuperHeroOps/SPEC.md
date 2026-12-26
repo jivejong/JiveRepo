@@ -72,7 +72,7 @@
       <verification>
         <criterion>Given any non-empty, empty, whitespace, or null narrative string, when HeroReportDisclaimer.AppendTo runs, then the returned text ends verbatim with HeroReportDisclaimer.Text.</criterion>
       </verification>
-      <evidence kind="doc" ref="README.md#tech-stack"/>
+      <evidence kind="doc" ref="README.md#designarchitecture"/>
       <evidence kind="code" ref="src/SuperHeroOps.Core/Reports/HeroReportDisclaimer.cs:AppendTo"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:GenerateAsync"/>
       <evidence kind="test" ref="src/SuperHeroOps.Core.Tests/HeroReportDisclaimerTests.cs:AppendTo_R006_EndsEveryNarrativeWithDisclaimer"/>
@@ -108,7 +108,7 @@
         <criterion>Given .env.example in the project root, when inspected, then SUPERHERO_API_TOKEN, GEMINI_API_KEY, GEMINI_MODEL, SOCRATA_APP_TOKEN, and SUPERHEROOPS_DB_CONNECTION are all documented.</criterion>
         <criterion>Given an entry point launched from a working directory outside the repo root, when EnvFileLoader.LoadFromRepoRootIfPresent runs, then it resolves .env upward from AppContext.BaseDirectory via SuperHeroOps.slnx rather than the current working directory.</criterion>
       </verification>
-      <evidence kind="doc" ref="README.md#local-setup"/>
+      <evidence kind="doc" ref="README.md#configuration"/>
       <evidence kind="code" ref="src/SuperHeroOps.Data/Configuration/EnvFileLoader.cs:LoadFromRepoRootIfPresent"/>
       <evidence kind="code" ref="src/SuperHeroOps.Ingestion.Heroes/Program.cs:LoadEnvFileIfPresent"/>
       <evidence kind="code" ref=".env.example"/>
@@ -120,7 +120,7 @@
         <criterion>Given an empty PostgreSQL database, when SuperHeroOps.Web starts twice in succession, then migrations apply cleanly and the heroes table contains exactly 566 rows after both startups.</criterion>
         <criterion>Given an empty PostgreSQL database and a working directory outside the repo root, when HeroSeedLoader.LoadIfEmptyAsync runs, then it locates seed-data/heroes.json upward from AppContext.BaseDirectory and seeds all 566 heroes.</criterion>
       </verification>
-      <evidence kind="doc" ref="README.md#local-setup"/>
+      <evidence kind="doc" ref="README.md#quick-start"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Program.cs"/>
       <evidence kind="code" ref="src/SuperHeroOps.Data/HeroSeedLoader.cs:LoadIfEmptyAsync"/>
     </requirement>
@@ -130,7 +130,7 @@
       <verification>
         <criterion>Given seeded community areas and crime incidents, when a user loads / and clicks each column header, then all 77 rows render (including zero-incident areas at 0.0%) and re-sort ascending/descending by Name, Total Incidents, Arrests, and Arrest Rate.</criterion>
       </verification>
-      <evidence kind="doc" ref="README.md#concept"/>
+      <evidence kind="doc" ref="README.md#description"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/Home.razor"/>
     </requirement>
     <requirement id="R-012" priority="must" source="FR-012" status="active" origin="code">
@@ -139,7 +139,7 @@
       <verification>
         <criterion>Given a valid community area ID and an invalid ID (e.g., 999), when a user visits /neighborhoods/{Id}, then the valid area shows all raw primary types summing to the area total with a link to /heroes/{Id}, and the invalid ID displays the not-found message.</criterion>
       </verification>
-      <evidence kind="doc" ref="README.md#concept"/>
+      <evidence kind="doc" ref="README.md#description"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/NeighborhoodDetail.razor"/>
     </requirement>
     <requirement id="R-013" priority="must" source="FR-013" status="active" origin="code">
@@ -176,7 +176,7 @@
         <criterion>Given a fresh navigation to /deploy/{AreaId}/compare?heroIds=70&amp;heroIds=1, when the page loads, then the synthetic banner and exact roster-normalized percentages render, InterventionScore rows are written once without prerender duplication, and the database rejects duplicate (community_area_id, hero_id, crime_category) rows.</criterion>
         <criterion>Given a community area whose 90-day incidents fall only in unmapped crime types (or zero incidents), when /deploy/{AreaId}/compare?heroIds=... loads, then the synthetic banner and "No scoreable crime categories" notice render with no comparison table and zero InterventionScore rows persisted.</criterion>
       </verification>
-      <evidence kind="doc" ref="README.md#concept"/>
+      <evidence kind="doc" ref="README.md#description"/>
       <evidence kind="doc" ref="docs/EngineeringLog.md"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployCompare.razor"/>
       <evidence kind="code" ref="src/SuperHeroOps.Data/SuperHeroOpsDbContext.cs:OnModelCreating"/>
@@ -190,7 +190,7 @@
         <criterion>Given a live browser walkthrough navigating from Step 2 to Step 3, when uncached selected heroes finish auto-generating, then each card displays its report (or per-hero error) across equal fractional columns and the status banner transitions from generating to completed.</criterion>
         <criterion>Given a valid area and one or more selected heroes on /deploy/{AreaId}/reports, when rendered, then a "Start New Analysis" link pointing to / is displayed.</criterion>
       </verification>
-      <evidence kind="doc" ref="README.md#concept"/>
+      <evidence kind="doc" ref="README.md#description"/>
       <evidence kind="doc" ref="docs/EngineeringLog.md"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Components/Pages/DeployReports.razor"/>
       <evidence kind="code" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:GeminiHeroReportService"/>
@@ -367,7 +367,7 @@
     <component class="dead" requirement="none" ref="src/SuperHeroOps.Web/Components/Layout/MainLayout.razor.css:TopRowAuth">Unused Blazor template .top-row.auth CSS rule marked for deletion per DEC-8.<evidence>No authentication or "auth" class exists in MainLayout.razor.</evidence></component>
     <component class="required" requirement="R-007" ref="src/SuperHeroOps.Ingestion.Heroes/Program.cs:SUPERHERO_API_TOKEN">SUPERHERO_API_TOKEN environment variable authenticating SuperheroAPI requests.<evidence>Read at Ingestion.Heroes/Program.cs:29; listed in .env.example:9.</evidence></component>
     <component class="required" requirement="R-017, R-018" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:GEMINI_API_KEY">GEMINI_API_KEY environment variable authenticating Gemini requests and gating Step 3 UI.<evidence>Read at GeminiHeroReportService.cs:29 and DeployReports.razor:115,134; listed in .env.example:12.</evidence></component>
-    <component class="required" requirement="R-017, R-009" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:GEMINI_MODEL">GEMINI_MODEL optional environment variable overriding default model gemini-3.1-flash-lite.<evidence>Read at GeminiHeroReportService.cs:35; documented at README.md:111.</evidence></component>
+    <component class="required" requirement="R-017, R-009" ref="src/SuperHeroOps.Web/Services/GeminiHeroReportService.cs:GEMINI_MODEL">GEMINI_MODEL optional environment variable overriding default model gemini-3.1-flash-lite.<evidence>Read at GeminiHeroReportService.cs:35; documented at README.md#configuration.</evidence></component>
     <component class="required" requirement="R-008" ref="src/SuperHeroOps.Ingestion.Crime/Program.cs:SOCRATA_APP_TOKEN">SOCRATA_APP_TOKEN optional environment variable adding X-App-Token header on Socrata pulls.<evidence>Read at Ingestion.Crime/Program.cs:24,33; listed in .env.example:16.</evidence></component>
     <component class="required" requirement="R-008, R-010" ref="src/SuperHeroOps.Data/SuperHeroOpsDbContextOptionsFactory.cs:ConnectionStringEnvVar">SUPERHEROOPS_DB_CONNECTION optional environment variable overriding local PostgreSQL connection string.<evidence>Read at SuperHeroOpsDbContextOptionsFactory.cs:16; listed in .env.example:21.</evidence></component>
     <component class="required" requirement="R-008, R-010" ref="docker-compose.yml">Local PostgreSQL 16 Docker service definition on host port 5434.<evidence>Matches default connection string in SuperHeroOpsDbContextOptionsFactory.cs:12-13.</evidence></component>
