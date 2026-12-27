@@ -97,7 +97,7 @@ def password_for(user, environ, prompt):
     return prompt(f"password for MQTT user {user}: ") if prompt else None
 
 
-def delivered(mqtt, host, port, timeout, listener, topic, sender, payload, wait):
+def delivered(listener, topic, sender, payload, wait):
     """Did `payload`, published by `sender` (a connected Session) to `topic`, reach `listener` (a connected Session)?"""
     listener.received.clear()
     sender.publish(topic, payload)
@@ -150,15 +150,15 @@ def run(host, port, only=None, mqtt=None, environ=None, prompt=None, wait=2.0, o
         operator.subscribe(CONTROL)
         probe.subscribe(CONTROL)
         msg = lambda label: f"check-{label}-{tag}".encode()      # noqa: E731
-        report.result(delivered(mqtt, host, port, timeout, bridge_s, TELEMETRY, probe, msg("t1"), wait),
+        report.result(delivered(bridge_s, TELEMETRY, probe, msg("t1"), wait),
                       "probe-01's telemetry reaches force-bridge")
-        report.result(delivered(mqtt, host, port, timeout, probe, CONTROL, operator, msg("c1"), wait),
+        report.result(delivered(probe, CONTROL, operator, msg("c1"), wait),
                       "operator's control message reaches probe-01")
-        report.result(not delivered(mqtt, host, port, timeout, operator, CONTROL, probe, msg("c2"), wait),
+        report.result(not delivered(operator, CONTROL, probe, msg("c2"), wait),
                       "probe-01 publishing to the control topic does NOT reach operator")
-        report.result(not delivered(mqtt, host, port, timeout, probe, CONTROL, bridge_s, msg("c3"), wait),
+        report.result(not delivered(probe, CONTROL, bridge_s, msg("c3"), wait),
                       "force-bridge publishing to the control topic does NOT reach probe-01")
-        report.result(not delivered(mqtt, host, port, timeout, bridge_s, TELEMETRY, operator, msg("t2"), wait),
+        report.result(not delivered(bridge_s, TELEMETRY, operator, msg("t2"), wait),
                       "operator publishing telemetry does NOT reach force-bridge")
     finally:
         for s in sessions:
