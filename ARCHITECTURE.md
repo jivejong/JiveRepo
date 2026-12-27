@@ -38,11 +38,12 @@ their experience while retaining explicit limits, session controls, or a human d
 | Databricks notebook suite                | Routing (`Issue → House` lookup table), composite scoring, dimensional pivoting                                                                                                 | Sentiment, summarization, persona-driven writing, qualitative synthesis                                                                                                                                        |
 | `Force_Balance_Pipeline`                   | Rolling 90-day baselines, composite scoring, and disturbance-signature classification (all dbt SQL); the code-enforced deployment constraint layer (`agent/constraints.py`) shared by the agent and human operators | Build-time reference enrichment, frozen and human-reviewed before use; clamped, baseline-excluded web report inference and a tool-calling Yoda agent that proposes deployments only through the shared constraint layer |
 | `Chord_Chart_Manager`                    | Sync ordering and same-song conflict resolution (server wins)                                                                                                                   | None in the running application; the primary trade-off is offline availability versus concurrent-edit consistency                                                                                              |
-| `Agentic_AI`                             | Access-code quota checks, call budgets, Approval's escalation state, Data Maker's local schema check and adaptive sampling, Rap Battle's `asyncio` state machine and Heat Index mic-cut breaker, and Sunday Service's closed-catalog tool validation, substance-gated Heat math, and `quenched`/`shout` breakers, plus Code Matrix's batch shape and balance validation, single retry, offline fallback, and per-session batch limit | Deliberately interactive classification, debate, retrieval-grounded negotiation, synthetic row generation/judging/single repair, live Gemini TTS (`gemini-3.8-flash-lite-tts`), multimodal generation, and Code Matrix's snippets with their answer key and explanations, which code checks for shape but not for correctness |
+| `Agentic_AI` | Access-code quotas, call budgets, state machines, GI Joe Poker's dealer engine, and schema checks with bounded retries | Dialogue, debate, classification, synthetic rows, music, speech and images. Code Matrix's answer key is model-written and checked for shape, not correctness |
 | `WWE_Hallmark` (under `Agentic_AI`) | Domain-validated `wwe.com` scraping, cached roster lookup with fuzzy matching, the six-hop cap with automatic function calling disabled, and per-hop token, latency, and cost accounting | Which roster and profile tools to call, the Hallmark pitch text, and the poster image; a failed profile fetch is reported rather than invented |
 | `TNG_Subspace_Ledger` | Strict per-language validation, optimistic-lock version checks, idempotency-key replay, same-transaction audit rows, lock-consistent watermarks, and the SQL `MERGE` that computes `canonical_severity` and `unified_timestamp` | `/simulate/*` payload synthesis only, through a strict response schema and a 512-token ceiling; escalations are existence- and version-checked before any call, and a failed or malformed response writes nothing |
 | `ChuckNorrisVsTheWorld` | Exact-name and cosine-threshold matching, schema and forbidden-word validation (Chuck never loses), atomic challenge-count increments, SQL aggregations, and the lore-rebuild preservation check | Embeddings, enrichment or generation of a missing defeat record, and the lore rewrite; a record that fails validation is rejected, never repaired or retried |
 | `WorstPlanEver` | Scanner execution, SARIF normalization and deduplication, and the severity-gated exit code (`0`, `1`, `2`) | The optional audit report prose, bound to an XML output contract and an artifact-only critique guardrail; it is written from the already-normalized findings and does not decide the gate |
+| `Clean-Code-Harness` | Per-stage write boundaries, log lint, the test-ratio check, the test suite and human pause points, all run by hooks | The code, tests and documents the agent writes inside those boundaries |
 | `Websites/vintage_bbs`                   | Client-side interaction state, keyboard/mouse mode, and local navigation                                                                                                        | No model calls; the deliberately dependency-free implementation is itself the architectural choice                                                                                                             |
 
 The pattern generalizes: **wherever a value authorizes a consequential action or is presented as a
@@ -56,7 +57,7 @@ unauthorized transition, deployment, or security measurement was accepted."
 
 The tempting alternative, letting the model reason over raw state and decide, collapses the moment the
 decision needs to be reproduced, audited, or trusted under adversarial input. Two concrete failures
-this architecture prevents, both encountered directly during development:
+this architecture prevents, one hit during development and one designed against from the start:
 
 - **Prompted, unconstrained scoring drifts.** `SpringfieldTalentPipeline`'s AI fit-score prompt, before
   explicit scoring bands were imposed, returned the same candidate anywhere from 20 to 70 across
@@ -234,18 +235,18 @@ for whenever a machine needs to consume it:
 
 - `SpringfieldTalentPipeline` parses LLM output against a JSON schema rather than scraping it from
   prose.
-- `SuperHeroOps` requests structured JSON from Groq with **one retry on a malformed response**, and
+- `SuperHeroOps` requests structured JSON from Gemini with **one retry on a malformed response**, and
   injects the safety disclaimer **by code, into every report, after generation**: the model is never
   trusted to include its own disclaimer, because a disclaimer that the model can omit is not a
   disclaimer.
-- `Batcave_IDS`'s triage service moved from Groq's plain JSON mode to Gemini's schema-constrained
-  structured output specifically to eliminate a measured 27.8% parse-failure rate. The trade this
-  surfaced is instructive and is reported rather than hidden: the more reliable, schema-constrained
-  model also never answered "unknown": 0 of 36 sessions, at a flat ~0.84 confidence including on wrong
-  answers, while the less reliable model calibrated its uncertainty correctly 8 of 36 times. **Neither
-  property is free.** A system that always produces valid output and a system that knows what it
-  doesn't know are two different reliability properties, and this portfolio's evaluation harness is
-  built to measure both instead of assuming schema conformance implies correctness.
+- `Batcave_IDS`'s triage ran first on Groq's plain JSON mode and now runs on Gemini's schema-constrained
+  structured output. Groq was dropped because it would not work with the maintainer's VPN, not for quality,
+  but the change surfaced an instructive trade, reported rather than hidden: parse failures fell from 27.8%
+  to 0.0%, while neither Gemini version ever answered "unknown" (0 of 36 sessions, at a flat mean confidence
+  of 0.82 to 0.84 that includes wrong answers). The earlier model did so on 8 of 36. **Neither property is
+  free.** A system that always produces valid output and a system that knows what it doesn't know are two
+  different reliability properties, and this portfolio's evaluation harness is built to measure both instead
+  of assuming schema conformance implies correctness.
 - The Databricks suite locks every enrichment call to `responseMimeType: application/json` so
   downstream parsing is a contract the pipeline can rely on, not a best-effort string match.
 - `Agentic_AI/No_Cap` uses a constrained verdict vocabulary for a small classifier; `Data_Maker` runs deterministic local schema validation on every generated batch before sampled judging and a single repair attempt; and `Rap_Battle` and `Sunday_Service` enforce strict server-side tool-call and structured-turn validation (closed organ/body-language catalogs, clamped Heat scores, bounded sentence/word rules) alongside free-form spoken verses, sermons, and debates. `Code_Matrix` validates each snippet batch with Pydantic (10 snippets of 3 to 5 lines, 4 to 6 of them valid, and an in-range bug line and allowed defect category for each defective one). The contract follows the consumer, not a blanket preference for JSON.
@@ -259,7 +260,7 @@ A model's output is a claim; the portfolio applies a deterministic baseline wher
 empirical capability claim, rather than pretending that every creative or interactive demo has a
 meaningful regex alternative. `Batcave_IDS` states this as an explicit design rule: **if the LLM does not beat a regex on
 high-observability techniques, the README says so.** In the measured results, the rule-based baseline
-does in fact outperform both evaluated models on pattern-matchable evidence. This is not a
+does in fact outperform every model run on high-observability techniques, including a later re-measurement. This is not a
 failure the project hides; it is the finding the architecture was built to surface. A generative
 system used for detection or classification cannot be shown to be worth its cost without a comparable
 floor. This is both evidence-based AI engineering and a FinOps discipline: an expensive probabilistic
@@ -290,7 +291,7 @@ constraint layer (`agent/constraints.py`: specialty matching, rank floor for sev
 limits); `decided_by` is the only difference between the two paths, and overrides and the context snapshot
 are recorded for audit. All layers are implemented and verified end to end: the Raspberry Pi probe with
 its SQLite store-and-forward buffer, the desktop bridge to Unity Catalog via the Files API, Auto Loader and
-dbt bronze/silver/gold transforms (121 dbt tests plus 81 unit tests), the hourly Yoda agent, the local
+dbt bronze/silver/gold transforms (115 dbt tests plus 81 unit tests), the hourly Yoda agent, the local
 Postgres serving copy and React dashboard with manual deploy through the same constraints, five external
 dead-man's-switch checks, CI with no secrets, GitHub Pages dbt docs, and `make demo`. Verified against
 real Databricks infrastructure—surviving a 13-day Free Edition stop with 96 scans and 5,760 events per
@@ -313,20 +314,16 @@ where real Chicago crime data ends and a fictional scoring model begins with a v
 a code comment, because the boundary between real data and synthetic modeling is a claim the user
 needs to see, not an implementation detail.
 
-### `Agentic_AI` suite: Ten independent agents with cost-aware controls
+### `Agentic_AI` suite: Fourteen independent agents with cost-aware controls
 
-**Trade-off: Expressiveness vs. operational control.** Ten independent applications—all defaulting to
-`gemini-3.1-flash-lite`—isolate distinct orchestration patterns rather than hiding them behind a shared
-framework. Five Streamlit apps share local Streamlit Secrets, user-triggered inference, per-session quotas,
-access gates, saved results, and (where relevant) OpenTelemetry tracing and call budgets: adversarial RAG,
-an explicit Approval escalation state machine, a multimodal collaborative pipeline, structured slang
-classification, and a debate with independent judges. Three `.env`-configured apps extend beyond Streamlit:
-`Data_Maker` runs a generate, schema-check, adaptively sampled judge, and single-repair pipeline via CLI or
-localhost web page with token accounting; `Rap_Battle` pairs a FastAPI/SSE `asyncio` state machine and Web
-Audio API beats/lighting tools with live Gemini TTS (plus Mock TTS) and a parallel Heat Index mic-cut
-breaker; and `Sunday_Service` drives a closed-loop affective sermon with vanilla Web Audio
-organ stabs and auto-ducking, dual-voice Congregation TTS, closed-catalog body-language/callout tools,
-substance-gated `quenched`/`shout` Heat thresholds, and a post-service backstory reveal. A sixth Streamlit app, `WWE_Hallmark`, has no access gate and instead exposes an explicit multi-hop tool-calling loop: automatic function calling is disabled (up to six hops) so per-hop token, latency, and cost telemetry is inspectable, WWE.com access is restricted to validated `wwe.com` hosts, and the generated pitch grounds a poster rendered by a second model call. A seventh Streamlit app, `Code_Matrix`, is a code review arcade game that generates snippets in batches: a batch that fails validation is requested once more and then replaced from an offline bank, and a per-session batch limit and optional access code bound spending. Validation checks a batch's shape and balance, not whether the model labelled each snippet correctly.
+**Trade-off: Expressiveness vs. operational control.** Fourteen applications, all defaulting to
+`gemini-3.1-flash-lite`, isolate distinct orchestration patterns instead of hiding them behind a shared
+framework. Nine are Streamlit apps, five of them behind an access gate with quotas; the other five are four
+FastAPI backends and Data Maker's command line and local web page. The controls fit the risk in each:
+WWE Hallmark disables automatic function calling so every hop's tokens, latency and cost are visible, GI Joe
+Poker lets personas choose only among moves its dealer engine allows, and Code Matrix falls back to an offline
+bank when a generated batch fails validation twice. The [Agentic_AI README](./Agentic_AI/README.md) covers
+each app.
 
 ### `TNG_Subspace_Ledger`: One contract, six languages, and a bounded AI edge
 
@@ -384,6 +381,20 @@ Web Audio, and same-origin arcade frames. There is no bundler, router, server, o
 hosting is sufficient, and the contact screen intentionally delegates to the visitor's mail client or
 public contact channel instead of creating an unneeded credentials-and-abuse boundary.
 
+### `Clean-Code-Harness`: Agent discipline enforced by hooks
+
+**Trade-off: Agent autonomy vs. enforced discipline.** Over a long run, a prompt's self-checks drift, so
+these harnesses for Claude Code and Antigravity move the build, trim and follow-up rules into hooks the agent
+cannot skip: write boundaries before an edit, then log lint, the test-ratio check and the test suite at the end
+of a turn and again before a commit. The cost is interruption: the harness pauses for a human at set points and
+after repeated failures. It is governance as code applied to the tool that writes the code.
+
+### `Sanford_Data_Center`: A home platform, mostly planned
+
+**Trade-off: Hands-on platform control vs. managed convenience.** The plan is a home mini cloud on reused
+hardware, with no recurring cloud bill, for hosting these projects and tracking cost per app. It is planned,
+not built: only the first of ten slices has code, and that is not yet verified on the hardware.
+
 ### `SQL_Fun` and `Shell_Scripts`: Small tools with explicit operating boundaries
 
 **Trade-off: Generality vs. safe, inspectable scope.** The SQL experiments keep their state inside
@@ -405,7 +416,7 @@ a person's own judgment rather than a state machine's transition table.
 ### The failure mode this repository is built to resist
 
 Every prompt across `healthy-ai/`, `thinking/`, `code-dojo/`, `dev-workflow/`, `clean-code/`, `training/`,
-`writing/`, `job-search/`, `geeky/`, `health/`, and `methodologies/`—eleven independently designed families, 144 prompts, and
+`writing/`, `job-search/`, `geeky/`, `health/`, and `methodologies/`—eleven independently designed families, 145 prompts, and
 23 fidelity checklists—fights one named failure mode: **the AI
 quietly doing the cognitive work the human was supposed to do.** The instruction-tuned gravity of a
 modern LLM pulls toward resolving, converging, and answering. Left unconstrained, that gravity is not
@@ -491,8 +502,9 @@ only holds on the model it was written against is not a constraint; it is a luck
 
 The collection's own status is stated the same way as everything else here: the prompts are drafted
 material, several with fidelity checklists that mean "designed for verification," not "verified," and
-human-in-the-loop testing against real transcripts is the next phase. Section 1 states the systems-architecture law: a model never decides anything code, money, or access
-depends on; it only produces language, bounded by a schema. The `Prompts/` collection states the
+human-in-the-loop testing against real transcripts is the next phase.
+Section 1 states the systems-architecture law: a model may interpret or propose, but code authorizes anything
+that changes state, money, access or safety. The `Prompts/` collection states the
 human-interaction corollary: a model never does the _thinking_ a person is in the session to develop;
 it only widens the aperture, bounded by a refusal to converge. Both rules exist for the same reason.
 An unbounded generative process optimizes for a plausible-sounding output in the moment; a bounded one
