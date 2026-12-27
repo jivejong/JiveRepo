@@ -328,6 +328,7 @@ class StaticSite:
 # ---- the HTTP layer -----------------------------------------------------------------------------------------
 class IntakeHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 16             # the default, 5, refuses reports that arrive together while the server is busy
     allow_reuse_address = False         # on Windows SO_REUSEADDR would let a second process share the port
 
 

@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.1" project="Force_Balance_Pipeline">
+<requirements_spec source="reconciled_truth" version="1.2" project="Force_Balance_Pipeline">
   <goal>
     <idea>A Star Wars-themed streaming ETL portfolio project: simulated Force telemetry for 60 planets flows from a Raspberry Pi through MQTT and Databricks to detected incidents, agent or user deployments, and a dashboard (README.md:7).</idea>
     <problem>A public portfolio project that shows an end-to-end data pipeline which includes an edge device. It is a finished showcase; the owner runs it live only on demand.</problem>
@@ -519,10 +519,12 @@
       <statement>The intake MUST report success only after the broker confirms the publish.</statement>
       <verification>
         <criterion>Given an assessed report, the intake answers 200 only after the broker confirms the publish, and 502 when the broker refuses it.</criterion>
+        <criterion>Given 8 valid reports from 8 reporters sent at the same moment, when the intake handles them, then each one is answered 200 and published once.</criterion>
       </verification>
       <evidence kind="code" ref="intake/intake_server.py:_assess_and_publish"/>
       <evidence kind="doc" ref="docs/04-edge-simulators.md:426"/>
       <evidence kind="test" ref="intake/tests/test_server_service.py:ErrorMappingTests"/>
+      <evidence kind="test" ref="intake/tests/test_server_http.py:RobustnessTests"/>
     </requirement>
     <requirement id="R-051" priority="must" source="FR-051" origin="code" status="active">
       <title>Repeated reports</title>
@@ -989,6 +991,7 @@
   <change_log>
     <entry version="1.0" date="2026-12-26" r_ids="R-001 to R-069, R-077 to R-085">First reconciled spec, from the codebase audit and 17 user decisions. There was no chat spec.</entry>
     <entry version="1.1" date="2026-12-26" r_ids="R-067, R-086 to R-089">Stage 6 follow-up, FU-004 to FU-010: restated the Gemini error question, amended R-067, added R-086 to R-089 and one constraint.</entry>
+    <entry version="1.2" date="2026-12-26" r_ids="R-050">Stage 6 follow-up, FU-017: added the criterion for 8 reports sent at the same moment.</entry>
   </change_log>
   <components>
     <component class="required" requirement="R-001" ref="edge/probe/runtime.py">Probe runtime, with buffer, clock, modes, faults, control and publisher modules<evidence>Pi unit runs probe_sim.py --live (infra/pi/force-probe.service:34); 11 probe test files</evidence></component>

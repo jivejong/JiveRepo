@@ -3583,7 +3583,7 @@ Why: Both pass reliably when retried or run standalone, so they are test-load fl
 Basis: ACTUAL
 Evidence: `intake/tests/test_server_http.py:270` flaked during `TC-001` (`task-763`) and passed standalone (327/327); `serving/tests/test_deploy_api.py:152` aborted once during `TC-008` (`task-828`) and passed on retry (234/234).
 Traces: R-050, R-060
-Status: open
+Status: accepted
 
 
 ## L-036 Delete unused serial upload_tree (T-006, TT-001)
@@ -4181,4 +4181,43 @@ Why: The line numbers no longer match the document, so the evidence cannot be fo
 Basis: ACTUAL
 Evidence: `docs/05-platform-setup.md` lines 69, 122, 556 and 1144, cited by `R-067`, `R-025`, `R-027` and `R-066`, were blank at `3d4e0921`.
 Traces: R-025, R-027, R-066, R-067
+Status: open
+
+
+## L-082 Bump SPEC to 1.2 for the simultaneous-reports criterion (FU-017)
+
+Date: 2026-12-26
+Stage: design
+Type: PLAN_CHANGE
+What: `SPEC.md` 1.1 became 1.2: `R-050` gained the criterion that 8 reports sent at the same moment are each answered 200 and published once.
+Why: A behavior fix needs its requirement first, and 1.1 was already committed.
+Basis: ACTUAL
+Evidence: commit `followup: FU-017 queue reports that arrive while the intake is busy`; `SPEC.md` `change_log` entry 1.2; user instructions 2026-12-26 ("fix the intake flake if it reproduces", then "fix it").
+Traces: R-050, L-035
+Status: active
+
+
+## L-083 Lengthen the intake server's listen queue to 16 (FU-017)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Set `IntakeHTTPServer.request_queue_size = 16` and added `test_r050_reports_sent_while_the_server_is_busy_are_all_filed`; 1 source line and 19 test lines added.
+Why: The default queue of 5 refuses connections while the server is busy; the flake did not recur in 7,988 unforced runs, but a forced 3 s stall gave the same failure form and passed with a longer queue.
+Basis: ACTUAL
+Evidence: commit `followup: FU-017 queue reports that arrive while the intake is busy`; the new test raised `ConnectionRefusedError` before the change and passes after it; full suite green (2,416 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: R-050, L-035, L-082
+Status: active
+
+
+## L-084 Check the dashboard server's listen queue
+
+Date: 2026-12-26
+Stage: build
+Type: PROPOSAL
+What: Consider the same longer listen queue for `DashboardServer`.
+Why: It inherits the default queue of 5, and the page starts nine independent polls; no failed request has been observed.
+Basis: SPECULATIVE
+Evidence: `serving/server.py:457-459` sets no `request_queue_size`; `dashboard/src` has nine `usePoll` calls.
+Traces: R-059, L-083
 Status: open
