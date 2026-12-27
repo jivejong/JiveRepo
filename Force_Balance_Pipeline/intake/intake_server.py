@@ -242,11 +242,11 @@ class IntakeService:
                 self.log(f"intake: cap reached ({refusal.body['error']}) for {request.source_id}")
                 return refusal
             try:
-                return self._assess_and_publish(body, request, now, day)
+                return self._assess_and_publish(body, request, now)
             finally:
                 self._release(day, request.source_id)
 
-    def _assess_and_publish(self, body, request, now, day):
+    def _assess_and_publish(self, body, request, now):
         if not self.publisher.ready():
             self.log("intake: refused a report: the broker is not connected (no model call made)")
             return error_response(503, "broker_unavailable", BROKER_MESSAGE, intake_mqtt.RETRY_AFTER_S["unavailable"])
