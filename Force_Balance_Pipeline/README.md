@@ -141,14 +141,14 @@ Free Edition runs serverless compute only, with one 2X-Small SQL warehouse, so t
 
 | Suite                         | Tests                                                   |
 | ----------------------------- | ------------------------------------------------------- |
-| agent                         | 579                                                     |
-| edge                          | 546 (1 skipped)                                         |
-| ingest                        | 354                                                     |
+| agent                         | 584                                                     |
+| edge                          | 548                                                     |
+| ingest                        | 355                                                     |
 | intake                        | 327                                                     |
-| serving                       | 235                                                     |
+| serving                       | 238                                                     |
 | scripts                       | 34                                                      |
 | intake page (node)            | 205                                                     |
-| dashboard (node)              | 48                                                      |
+| dashboard (node)              | 52                                                      |
 | Pester (desktop task scripts) | 72                                                      |
 | dbt                           | 10 models, 4 seeds, 115 tests, 81 unit tests, 2 sources |
 

@@ -4104,3 +4104,16 @@ Basis: ACTUAL
 Evidence: `docs/trim/TRIM-REPORT.md` Section 4; `docs/05-platform-setup.md:379-394,776,789`, `Makefile:61`, `agent/jobs.py:2`, `agent/budget.py:3` (open proposals `L-033` and `L-063` already cover `docs/05-platform-setup.md:185`, `docs/07-implementation-plan.md:284,292`, and `README.md:144-151`).
 Traces: T-027, R-080, L-013, L-021, L-023
 Status: open
+
+
+## L-076 Close out SPEC v1.0 trim and build pass
+
+Date: 2026-12-26
+Stage: close
+Type: CLOSE
+What: Closed out `SPEC.md` v1.0 (T2) with 66 of 73 trim findings applied across `TRIM-REPORT-7a271c8.md` and `TRIM-REPORT.md` (33/33 code, 19/24 test, 14/16 clarity; 7 deferred) and all 14 PLAN slices (`S-001`–`S-014`) complete, updating `README.md` test counts to match HEAD.
+Why: All 78 active requirements are verified at T2 depth with the full offline suite green, and the user instructed close-out on 2026-12-26.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; full offline suite green at HEAD `8cbdeefe` (2,415 passed, 0 failed, 0 skipped across 9 suites plus `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources; 345.51 s sequential wall-clock).
+Traces: L-075
+Status: active
