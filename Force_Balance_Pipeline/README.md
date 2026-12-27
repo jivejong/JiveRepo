@@ -143,8 +143,8 @@ Free Edition runs serverless compute only, with one 2X-Small SQL warehouse, so t
 | ----------------------------- | ------------------------------------------------------- |
 | agent                         | 584                                                     |
 | edge                          | 548                                                     |
-| ingest                        | 355                                                     |
-| intake                        | 327                                                     |
+| ingest                        | 356                                                     |
+| intake                        | 328                                                     |
 | serving                       | 238                                                     |
 | scripts                       | 34                                                      |
 | intake page (node)            | 205                                                     |

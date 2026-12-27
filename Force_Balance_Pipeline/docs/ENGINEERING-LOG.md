@@ -4116,7 +4116,7 @@ Why: All 78 active requirements are verified at T2 depth with the full offline s
 Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`; full offline suite green at HEAD `8cbdeefe` (2,415 passed, 0 failed, 0 skipped across 9 suites plus `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources; 345.51 s sequential wall-clock).
 Traces: L-075
-Status: active
+Status: superseded by L-086
 
 
 ## L-077 Bump SPEC to 1.1 for the approved promotions (FU-004 to FU-010)
@@ -4221,3 +4221,29 @@ Basis: SPECULATIVE
 Evidence: `serving/server.py:457-459` sets no `request_queue_size`; `dashboard/src` has nine `usePoll` calls.
 Traces: R-059, L-083
 Status: open
+
+
+## L-085 Test that workspace_check exits 1 when a check fails (R-087)
+
+Date: 2026-12-26
+Stage: close
+Type: CHANGE
+What: Added `test_r087_the_command_exits_1_when_a_check_fails_and_0_when_all_pass` to `ingest/tests/test_workspace_check.py`; no source change.
+Why: `R-087` requires a non-zero exit, and no test checked the command's exit code.
+Basis: ACTUAL
+Evidence: With `return 0` forced in `ingest/workspace_check.py` the test failed with `0 != 1`; it passes on the real code; user instruction 2026-12-26 ("add the test").
+Traces: R-087, L-077
+Status: active
+
+
+## L-086 Close out the Stage 6 follow-up
+
+Date: 2026-12-26
+Stage: close
+Type: CLOSE
+What: Stage 6 follow-up closed out (17 applied, 0 rejected, 0 routed to 2a, 0 deferred of 17 in `FOLLOWUP-PLAN.md`) at `SPEC.md` version 1.2.
+Why: Every approved item is applied and verified, and the user instructed close-out on 2026-12-26.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; `docs/followup/FOLLOWUP-PLAN.md`; full offline suite green (2,417 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: L-076, L-085
+Status: active

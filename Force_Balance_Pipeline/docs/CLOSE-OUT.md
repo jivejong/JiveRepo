@@ -1,27 +1,28 @@
 # Close-out: Force_Balance_Pipeline
 
 Date: 2026-12-26
-SPEC version: 1.0
+SPEC version: 1.2
 Tier: T2
+Follow-up: 2026-12-26 — updated by Stage 6 (see Follow-up results)
 
 ## Baseline vs final
 
-Measured using the identical `docs/trim/BASELINE.md` rule (`git ls-files .` inside `Force_Balance_Pipeline/`, excluding `docs/`, counting `.py`, `.js`, `.jsx`, `.sql`, `.ps1`, `.sh`, and `warehouse/dbt/models/**` `*unit_tests*.yml`, with the same test-path classification). Baseline HEAD: `7fd9ec55` (`docs/trim/BASELINE.md`). Final code HEAD: `8cbdeefe` (before adding `docs/CLOSE-OUT.md`).
+Measured using the identical `docs/trim/BASELINE.md` rule (`git ls-files .` inside `Force_Balance_Pipeline/`, excluding `docs/`, counting `.py`, `.js`, `.jsx`, `.sql`, `.ps1`, `.sh`, and `warehouse/dbt/models/**` `*unit_tests*.yml`, with the same test-path classification). Baseline HEAD: `7fd9ec55` (`docs/trim/BASELINE.md`). Final code HEAD: `ec8a2e9c` plus the `R-087` test added at Stage 6 close-out (Stage 5 final was `8cbdeefe`).
 
 | Measure | Baseline (`7fd9ec55`) | Final (`8cbdeefe`) | Delta |
 | --- | ---: | ---: | ---: |
-| Tests passed | 2,505 | 2,415 | -90 |
+| Tests passed | 2,505 | 2,417 | -88 |
 | Tests failed | 0 | 0 | 0 |
 | Tests skipped | 1 | 0 | -1 |
 | `check-dbt` manifest check | pass (`12 models, 5 seeds, 121 tests, 81 unit_tests, 2 sources`) | pass (`10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources`) | -2 models, -1 seed, -6 tests (Phase 0 deleted) |
-| Suite runtime (sequential wall-clock sum) | 349.53 s | 345.51 s | -4.02 s |
+| Suite runtime (sequential wall-clock sum) | 349.53 s | 335.52 s | -14.01 s |
 | Coverage | Not measured (`coverage.py` / JS coverage not installed) | Not measured (`coverage.py` / JS coverage not installed) | unchanged |
-| Source lines | 21,775 | 19,461 | -2,314 (-10.6%) |
+| Source lines | 21,775 | 19,462 | -2,313 (-10.6%) |
 | Source files | 163 | 153 | -10 |
-| Test lines | 30,137 | 29,807 | -330 (-1.1%) |
+| Test lines | 30,137 | 29,847 | -290 (-1.0%) |
 | Test files | 140 | 137 | -3 |
-| Test-to-implementation ratio | 138.4% (`30,137 / 21,775`) | 153.2% (`29,807 / 19,461`) | +14.8 pp |
-| Tracked files (`Force_Balance_Pipeline/`) | 424 (`163` source, `140` test, `121` other) | 411 (`153` source, `137` test, `121` other; `412` with `docs/CLOSE-OUT.md`) | -13 (-12 with close-out) |
+| Test-to-implementation ratio | 138.4% (`30,137 / 21,775`) | 153.4% (`29,847 / 19,462`) | +15.0 pp |
+| Tracked files (`Force_Balance_Pipeline/`) | 424 (`163` source, `140` test, `121` other) | 413 (`153` source, `137` test, `123` other) | -11 |
 | Direct dependencies | 9 (`7` runtime, `2` dev) | 9 (`7` runtime, `2` dev) | 0 |
 | Deepest inheritance chain (production Python) | depth 3 | depth 3 | 0 |
 | Deepest intra-module call chain (production Python) | depth 6 | depth 6 | 0 |
@@ -30,28 +31,28 @@ Measured using the identical `docs/trim/BASELINE.md` rule (`git ls-files .` insi
 
 | Suite | Baseline (pass / fail / skip, wall s) | Final (pass / fail / skip, wall s) |
 | --- | --- | --- |
-| `test-agent` | 585 / 0 / 0 (`1.99 s`) | 584 / 0 / 0 (`2.87 s`, unittest `2.52 s`) |
-| `test-edge` | 552 / 0 / 1 (`212.72 s`) | 548 / 0 / 0 (`204.48 s`, unittest `203.98 s`) |
-| `test-ingest` | 401 / 0 / 0 (`21.90 s`) | 355 / 0 / 0 (`20.67 s`, unittest `20.26 s`) |
-| `test-intake` | 384 / 0 / 0 (`7.18 s`) | 327 / 0 / 0 (`7.50 s`, unittest `7.13 s`) |
-| `test-scripts` | 23 / 0 / 0 (`1.68 s`) | 34 / 0 / 0 (`4.27 s`, unittest `3.94 s`) |
-| `test-serving` | 234 / 0 / 0 (`77.25 s`) | 238 / 0 / 0 (`93.20 s`, unittest `92.72 s`) |
-| `test-node` | 205 / 0 / 0 (`0.25 s`) | 205 / 0 / 0 (`0.31 s`, node `0.23 s`) |
-| `test-dashboard` | 49 / 0 / 0 (`1.34 s` combined JS) | 52 / 0 / 0 (`2.15 s` build + test, node `0.18 s`) |
-| `pester` | 72 / 0 / 0 (`4.67 s`) | 72 / 0 / 0 (`3.93 s`) |
-| `check-dbt` | pass (`18.61 s`) | pass (`6.13 s`) |
+| `test-agent` | 585 / 0 / 0 (`1.99 s`) | 584 / 0 / 0 (`2.98 s`, unittest `2.36 s`) |
+| `test-edge` | 552 / 0 / 1 (`212.72 s`) | 548 / 0 / 0 (`198.13 s`, unittest `197.56 s`) |
+| `test-ingest` | 401 / 0 / 0 (`21.90 s`) | 356 / 0 / 0 (`21.73 s`, unittest `21.23 s`) |
+| `test-intake` | 384 / 0 / 0 (`7.18 s`) | 328 / 0 / 0 (`7.67 s`, unittest `7.17 s`) |
+| `test-scripts` | 23 / 0 / 0 (`1.68 s`) | 34 / 0 / 0 (`3.93 s`, unittest `3.60 s`) |
+| `test-serving` | 234 / 0 / 0 (`77.25 s`) | 238 / 0 / 0 (`90.08 s`, unittest `89.57 s`) |
+| `test-node` | 205 / 0 / 0 (`0.25 s`) | 205 / 0 / 0 (`0.35 s`) |
+| `test-dashboard` | 49 / 0 / 0 (`1.34 s` combined JS) | 52 / 0 / 0 (`2.11 s` build + test) |
+| `pester` | 72 / 0 / 0 (`4.67 s`) | 72 / 0 / 0 (`2.45 s`) |
+| `check-dbt` | pass (`18.61 s`) | pass (`6.09 s`) |
 
 Notes on baseline-vs-final deltas:
 
-- Passed tests dropped by 90 because orphan suites for deleted Phase 0/2/4/5 scripts and dead helpers were removed (`T-001`–`T-025`), partially offset by new `R-xxx` tests added in `S-004`–`S-014`.
+- Passed tests dropped by 88 (Stage 6 added 2 tests) because orphan suites for deleted Phase 0/2/4/5 scripts and dead helpers were removed (`T-001`–`T-025`), partially offset by new `R-xxx` tests added in `S-004`–`S-014`.
 - Skipped tests dropped from 1 to 0 when `S-010` (`R-068`) untracked `sensitive-strings.txt` and pointed `MachineIdGuardTests` at the local untracked file.
-- Test-to-implementation ratio rose from 138.4% to 153.2% (above the 35% B12 cap) because trim removed 2,314 net source lines while `S-004`–`S-014` added `R-xxx` acceptance tests. Per B12, `ACCEPTANCE` tests are not deleted on ratio alone; test depth matches T2.
+- Test-to-implementation ratio rose from 138.4% to 153.4% (above the 35% B12 cap) because trim removed 2,313 net source lines while `S-004`–`S-014` added `R-xxx` acceptance tests. Per B12, `ACCEPTANCE` tests are not deleted on ratio alone; test depth matches T2.
 - Final production Python depth-3 inheritance chains: `agent/dbsql.py` (`StatementFailed`/`TransientHTTPError`/`StatementTimeout`/`ResultTooLarge -> StatementError -> Exception`), `agent/gemini.py` (`GeminiTransient`/`GeminiPermanent -> GeminiUnavailable -> Exception`), `serving/statements.py` (`StatementCap`/`SchemaMismatch`/`NotReadOnly -> StatementError -> Exception`), `intake/intake_server.py` (`Handler -> IntakeHandler -> BaseHTTPRequestHandler`), `serving/server.py` (`Handler -> DashboardHandler -> BaseHTTPRequestHandler`).
 - Final production Python depth-6 intra-module call chains: `ingest/bridge/bridge.py` (`main -> run -> _configure_mqtt_client -> apply_mqtt_credentials -> mqtt_credentials -> read_mqtt_env_file`), `scripts/enrich_planets.py` (`main -> _run_from_response -> evaluate -> enforce_sigma_rows -> passthrough -> numeric_or_blank`), `serving/pull.py` (`run_pulls -> _read_source -> _read_over_the_cap -> _read_retention_pages -> build_select -> _select`).
 
 ## Requirement coverage
 
-All 78 active `SPEC.md` v1.0 requirements (`71` must, `7` should; `R-070`–`R-076` are unused because those audit entries are in `non_goals`). For `R-028`–`R-037`, dbt unit/singular tests execute against Databricks when live and are parsed and manifest-pinned offline by `check-dbt` (`10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources`), paired with offline Python parity/lineage suites where noted.
+All 82 active `SPEC.md` v1.2 requirements (`73` must, `9` should; `R-070`–`R-076` are unused because those audit entries are in `non_goals`). For `R-028`–`R-037`, dbt unit/singular tests execute against Databricks when live and are parsed and manifest-pinned offline by `check-dbt` (`10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources`), paired with offline Python parity/lineage suites where noted.
 
 | R-ID | Priority | Verification | Result |
 | --- | --- | --- | --- |
@@ -104,7 +105,7 @@ All 78 active `SPEC.md` v1.0 requirements (`71` must, `7` should; `R-070`–`R-0
 | R-047 | should | `agent/tests/test_run.py:Pings` | pass |
 | R-048 | must | `intake/tests/test_server_http.py:BrowserSafetyTests` | pass |
 | R-049 | must | `intake/tests/test_inference.py:ClampTests` | pass |
-| R-050 | must | `intake/tests/test_server_service.py:ErrorMappingTests` | pass |
+| R-050 | must | `intake/tests/test_server_service.py:ErrorMappingTests`, `intake/tests/test_server_http.py:test_r050_reports_sent_while_the_server_is_busy_are_all_filed` | pass |
 | R-051 | must | `intake/tests/test_server_service.py:IdempotencyTests` | pass |
 | R-052 | must | `intake/tests/test_server_service.py:CapTests` | pass |
 | R-053 | should | `intake/web/tests/queue.test.js` (retry/24h window tests) | pass |
@@ -121,7 +122,7 @@ All 78 active `SPEC.md` v1.0 requirements (`71` must, `7` should; `R-070`–`R-0
 | R-064 | must | `scripts/tests/test_demo.py:Isolation`, `scripts/tests/test_demo_backend.py` | pass |
 | R-065 | must | `scripts/tests/test_enrich_cli.py:EnrichCliR065Tests` | pass |
 | R-066 | must | `infra/desktop/register-{agent,bridge,serve}-task.Tests.ps1` | pass |
-| R-067 | must | `ingest/tests/test_files_api.py:UserAgentTests`, `scripts/tests/test_http_path.py` | pass |
+| R-067 | must | `ingest/tests/test_files_api.py:UserAgentTests`, `SslContextTests`, `scripts/tests/test_http_path.py:HttpPath` | pass |
 | R-068 | must | `edge/tests/test_no_sensitive_addresses.py:MachineIdGuardTests`, `R068GuardTests` | pass |
 | R-069 | must | `scripts/tests/test_ops_invariants.py:test_r069_ci_and_docs_workflows_cover_offline_jobs_and_pages` | pass |
 | R-077 | must | `scripts/tests/test_ops_invariants.py:test_r077_r078_live_runbook_exists_is_linked_and_ordered` | pass |
@@ -133,6 +134,10 @@ All 78 active `SPEC.md` v1.0 requirements (`71` must, `7` should; `R-070`–`R-0
 | R-083 | must | `agent/tests/test_run.py:test_r083_stops_retrying_after_three_permanent_error_cycles`, `test_r083_transient_errors_do_not_count_and_exhausted_incidents_do_not_starve_limit`, `agent/tests/test_seen.py:test_r083_permanent_error_entries_round_trip_and_keep_load_string_compatible` | pass |
 | R-084 | must | `ingest/tests/test_bridge_ack.py:test_r084_deeply_nested_message_is_dead_lettered_acked_and_next_message_lands` | pass |
 | R-085 | must | `agent/tests/test_run.py:test_r085_cli_rejects_limit_below_one_before_any_network_call` | pass |
+| R-086 | must | `ingest/tests/test_phase{3,4}_checkpoint.py` and `test_phase8_outage_check.py` (`StructureTests`, `ClaimTests`) | pass |
+| R-087 | must | `ingest/tests/test_workspace_check.py` (incl. `test_r087_the_command_exits_1_when_a_check_fails_and_0_when_all_pass`), `edge/tests/test_probe_tools.py:MqttCheckTests`, `intake/tests/test_acl_check.py:AclCheckTests` | pass |
+| R-088 | should | `intake/tests/test_runner.py:MainTests` | pass |
+| R-089 | should | `edge/tests/test_thresholds.py:AnalysisTests`, `CommandLineTests` | pass |
 
 ## Trim results
 
@@ -214,6 +219,30 @@ All 78 active `SPEC.md` v1.0 requirements (`71` must, `7` should; `R-070`–`R-0
 | TC-015 | `TRIM-REPORT.md` | deferred | Medium risk production agent cycle guard; not approved before close-out |
 | TC-016 | `TRIM-REPORT.md` | applied | `5eed6723` (`L-074`) |
 
+## Follow-up results
+
+Stage 6, from `docs/followup/FOLLOWUP-PLAN.md`: 17 applied, 0 rejected, 0 routed to 2a, 0 blocked, 0 deferred.
+
+| Item | Result | Commit / Note |
+| --- | --- | --- |
+| FU-001 | applied | `a29c6394`; `L-045` accepted |
+| FU-002 | applied | `a29c6394`; `L-034` left unedited |
+| FU-003 | applied | `a29c6394`; status recorded, rotation still outstanding |
+| FU-004 | applied | `a29c6394`; `SPEC.md` 1.1 |
+| FU-005 | applied | `a29c6394`; `R-086` |
+| FU-006 | applied | `a29c6394`; `R-067` amended |
+| FU-007 | applied | `a29c6394`; `R-087`, exit-code test added at close-out |
+| FU-008 | applied | `a29c6394`; `R-088` |
+| FU-009 | applied | `a29c6394`; `R-089` |
+| FU-010 | applied | `a29c6394`; new constraint |
+| FU-011 | applied | `a29c6394`; `L-033` accepted |
+| FU-012 | applied | `a29c6394`; `L-063` accepted |
+| FU-013 | applied | `a29c6394`; `L-075` accepted |
+| FU-014 | applied | `a29c6394` |
+| FU-015 | applied | `a29c6394` |
+| FU-016 | applied | `a29c6394` |
+| FU-017 | applied | `ec8a2e9c`; `SPEC.md` 1.2, `L-035` accepted |
+
 ## Not touched, and why
 
 ### Unapplied findings
@@ -247,46 +276,31 @@ None remaining. All five original `UNKNOWN` groups (`U-001`–`U-005` in `TRIM-R
 
 ### Open PROPOSAL entries in `docs/ENGINEERING-LOG.md`
 
-- **`L-033` (`Status: open`):** Clean up stale comments/docs referencing deleted files. Largely resolved by `S-009` (`L-056`), except `docs/05-platform-setup.md:185` still naming `ingest/verify_landing.py`.
-- **`L-035` (`Status: open`):** Investigate transient loopback socket flakes under parallel load. The serving early-POST reset half was fixed in `L-049`; the intake parallel-load half remains open.
-- **`L-045` (`Status: accepted`):** Closed 2026-12-26 (`FU-001`); the change was applied in `T-029`/`TT-019` (`L-066`).
-- **`L-063` (`Status: open`):** Refresh `R-046` open note in `docs/07-implementation-plan.md:284,292` and `README.md` test counts. `README.md` test counts were updated during close-out; `docs/07-implementation-plan.md:284,292` remains open.
-- **`L-075` (`Status: open`):** Align residual non-README docs and code comments (`docs/05-platform-setup.md:379-394,776,789`, `Makefile:61`, `agent/jobs.py:2`, `agent/budget.py:3`).
-- *(Log hygiene note on `L-034`, closed 2026-12-26 (`FU-002`): `L-034`'s own `Evidence` omits the dated user instruction, but `L-036` and `L-037` trace to it and record `user-approved Option A (2026-12-26)`. `L-034` stays unedited under log rule `L1`.)*
+- **`L-081` (`Status: open`):** Refresh the `docs/05-platform-setup.md` line references in `SPEC.md`, or cite section headings instead.
+- **`L-084` (`Status: open`):** Consider a longer listen queue for `DashboardServer`. No failed request has been observed.
 
-### Promotion candidates (`TRIM-REPORT.md` Section 3)
+### Promotion candidates
 
-1. README-linked outage proof SQL (`ingest/phase3_checkpoint.sql`, `ingest/phase4_checkpoint.sql`, `ingest/phase8_outage_check.sql`).
-2. Single outbound HTTP/TLS path guard (`scripts/tests/test_http_path.py`) into `R-067`.
-3. Live-start operator verification tools (`edge/mqtt_check.py`, `ingest/workspace_check.py`, `intake/acl_check.py`) under `R-077`.
-4. Intake prompt fixture runner (`intake/run_fixtures.py`) alongside `R-046`/`R-049`.
-5. Threshold-tuning provenance (`edge/analyze_thresholds.py`, `edge/forcesim/thresholds.py`).
-6. Historical checkpoint and quota-watch SQL (`ingest/phase{2,5,6,7}_checkpoint.sql`, `ingest/job1_quota_watch.sql`).
+None.
 
 ### Remaining doc drift
 
-`README.md:144-151` test counts were updated in close-out. Five non-README items from `TRIM-REPORT.md` Section 4 remain tracked under `L-033`, `L-063`, and `L-075`:
+None tracked.
 
-1. `docs/05-platform-setup.md:379-394`: still shows the deleted `local` (`type: postgres`) dbt target in `profiles.yml`.
-2. `docs/05-platform-setup.md:185`: still cites deleted `ingest/verify_landing.py`.
-3. `docs/07-implementation-plan.md:284,292`: still states `R-046` is open at `23 of 24 passed, 1 flaky` (now `24 of 24 passed, 0 flaky` in `agent/eval_results.md`).
-4. `Makefile:61` and `docs/05-platform-setup.md:776,789`: `Makefile:61` comment says `47` dashboard tests (now `52`); doc 05 still mentions `POSTGRES_PASSWORD` / `fbp-docs-dummy-password`.
-5. Stale code comments: `agent/jobs.py:2` (`serving.jobs`) and `agent/budget.py:3` (`MAX_MODEL_CALLS_PER_RUN`).
-
-### Unanswered questions (`SPEC.md`)
+### Operator actions before the next live start (`SPEC.md` `open_questions`)
 
 - Has the Databricks token been rotated, and is the bridge's OAuth secret still valid? (Resolve at next live start per `R-077` / `docs/09-live-runbook.md`.) Status 2026-12-26 (`FU-003`): the token still gets HTTP 403 from the Jobs API (`logs/serve.log`, 2026-12-27T00:12:02Z). `.env.bridge` is unchanged since 2026-10-11 and the secret's documented expiry (2026-12-25 13:59Z) has passed, so it has probably lapsed. Rotate both at the next live start.
-- Confirm Gemini key rotation in `.env.agent` (and `.env.intake`) at next live start (`SP-003` / `L-048` identified an invalid API key as the cause of the 2026-12-22/23 `http_400` errors). Status 2026-12-26 (`FU-004`): the cause is recorded in `SPEC.md` `open_questions`; the rotation is still outstanding.
+- Replace the Gemini API key in `.env.agent` and `.env.intake` (`SP-003` / `L-048`: an invalid key caused the 2026-12-22/23 `http_400` errors).
 
 ## Gate report
 
 <gate_report stage="close_out" date="2026-12-26">
-  <check n="1" result="pass">Full offline suite green at HEAD (2,415 passed, 0 failed, 0 skipped across 9 test suites plus check-dbt manifest pass in 345.51s sequential wall-clock).</check>
-  <check n="2" result="pass">All 78 active SPEC R-IDs (71 must, 7 should) have verified tests at T2 depth (78/78 passing offline; R-028..R-037 dbt unit/singular tests parsed and manifest-pinned by check-dbt alongside Python parity/lineage suites).</check>
-  <check n="3" result="pass">Baseline and final sizes, file counts, dependencies, and call/inheritance chains were measured with the identical BASELINE.md git ls-files and classification rules.</check>
-  <check n="4" result="pass">All 73 findings across TRIM-REPORT-7a271c8.md and TRIM-REPORT.md have a recorded result (66 applied, 7 deferred, 0 blocked), and all 66 applied findings trace to active CHANGE entries (L-004..L-032, L-036..L-044, L-064..L-074).</check>
-  <check n="5" result="pass">Zero unapplied code findings remain; all 7 unapplied test/clarity findings (TT-014, TT-021..TT-024, TC-014, TC-015) and EVIDENCED/incidental code appear under Not touched, and why.</check>
-  <check n="6" result="pass">Git history of docs/ENGINEERING-LOG.md confirms zero past structured entries were edited or deleted except Status updates in e2238376 and 9b3746e9.</check>
-  <check n="7" result="fixed">Updated README.md test-count table to match verified HEAD (2,415 passed, 0 skipped) while preserving all human-authored sections; verified zero SPEC non_goals or later items are documented.</check>
-  <summary>Closed out Force_Balance_Pipeline SPEC v1.0 (T2) on trim/2026-12-26. Applied 66 of 73 trim findings across both review passes (33/33 code findings including all 12 SPEC to_delete items, 19/24 test findings, 14/16 clarity findings) alongside all 14 PLAN slices (S-001..S-014). Source shrunk by 2,314 net lines (21,775 to 19,461 across 153 files) and tests by 330 net lines (30,137 to 29,807 across 137 files), with 2,415/2,415 tests passing, 0 skipped, and check-dbt green. Open items remain: 7 deferred findings (TT-014, TT-021..TT-024, TC-014, TC-015), 5 open proposals (L-033, L-035, L-045, L-063, L-075), 6 EVIDENCED promotion candidates, 5 residual doc/comment drift items outside README.md, and 2 live-start credential questions.</summary>
+  <check n="1" result="pass">Full offline suite green: 2,417 passed, 0 failed, 0 skipped, plus check-dbt (10 models, 4 seeds), 335.52 s sequential wall-clock.</check>
+  <check n="2" result="fixed">All 82 active R-IDs are verified at T2 depth after adding the missing R-087 exit-code test for workspace_check.py.</check>
+  <check n="3" result="pass">Final sizes and counts were re-measured with the BASELINE.md rule; the baseline column is unchanged.</check>
+  <check n="4" result="pass">FU-001 to FU-017 each have a result, and the applied changes are logged in L-077 to L-083.</check>
+  <check n="5" result="pass">Open items hold two proposals (L-081, L-084) and two operator actions.</check>
+  <check n="6" result="pass">Against 3d4e0921, the only changed lines in past log entries are Status lines.</check>
+  <check n="7" result="fixed">README.md ingest and intake test counts updated (356, 328); no non_goals or later items added.</check>
+  <summary>Stage 6 applied all 17 follow-ups: SPEC 1.2 (R-086 to R-089 added, R-050 and R-067 amended, one constraint), documentation and comment drift removed, and the intake server now queues simultaneous reports. Remaining: L-081, L-084, the 7 deferred trim findings, and rotating the Databricks token, bridge secret and Gemini key before the next live start.</summary>
 </gate_report>
