@@ -75,7 +75,7 @@ class Runtime:
 
     # ---- the loop body --------------------------------------------------------------------------------
     def tick(self, now):
-        self._process_acks(now)
+        self._process_acks()
         self._settle_drain_batch(now)
         if self._first_tick is None:
             self._first_tick = now
@@ -109,7 +109,7 @@ class Runtime:
                               else boundary_at_or_after(now, interval))
 
     # ---- acknowledgements and the link ------------------------------------------------------------------
-    def _process_acks(self, now):
+    def _process_acks(self):
         acked = [k for k in self.publisher.acked()]
         if acked:
             self.buffer.delete(acked)
