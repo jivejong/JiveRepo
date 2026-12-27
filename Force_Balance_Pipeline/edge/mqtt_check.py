@@ -106,6 +106,30 @@ def delivered(listener, topic, sender, payload, wait):
     return payload in listener.received
 
 
+def _check_acl_delivery(session, probe, environ, prompt, tag, wait, report, out):
+    out("3. the ACL, by delivery")
+    bridge_s = session("force-bridge", password_for("force-bridge", environ, prompt), "bridge")
+    operator = session("operator", password_for("operator", environ, prompt), "operator")
+    for s, user in ((bridge_s, "force-bridge"), (operator, "operator")):
+        report.result(s.connect() == "connected", f"{user} connects")
+    if report.failures:
+        return
+    bridge_s.subscribe("force/telemetry/#")
+    operator.subscribe(CONTROL)
+    probe.subscribe(CONTROL)
+    msg = lambda label: f"check-{label}-{tag}".encode()      # noqa: E731
+    report.result(delivered(bridge_s, TELEMETRY, probe, msg("t1"), wait),
+                  "probe-01's telemetry reaches force-bridge")
+    report.result(delivered(probe, CONTROL, operator, msg("c1"), wait),
+                  "operator's control message reaches probe-01")
+    report.result(not delivered(operator, CONTROL, probe, msg("c2"), wait),
+                  "probe-01 publishing to the control topic does NOT reach operator")
+    report.result(not delivered(probe, CONTROL, bridge_s, msg("c3"), wait),
+                  "force-bridge publishing to the control topic does NOT reach probe-01")
+    report.result(not delivered(bridge_s, TELEMETRY, operator, msg("t2"), wait),
+                  "operator publishing telemetry does NOT reach force-bridge")
+
+
 def run(host, port, only=None, mqtt=None, environ=None, prompt=None, wait=2.0, out=print, timeout=5.0):
     if mqtt is None:
         import paho.mqtt.client as mqtt
@@ -139,27 +163,7 @@ def run(host, port, only=None, mqtt=None, environ=None, prompt=None, wait=2.0, o
         if only == "probe-01":
             out("(only probe-01 was checked: the ACL delivery checks need the other two passwords, run them on the desktop)")
             return report.failures
-        out("3. the ACL, by delivery")
-        bridge_s = session("force-bridge", password_for("force-bridge", environ, prompt), "bridge")
-        operator = session("operator", password_for("operator", environ, prompt), "operator")
-        for s, user in ((bridge_s, "force-bridge"), (operator, "operator")):
-            report.result(s.connect() == "connected", f"{user} connects")
-        if report.failures:
-            return report.failures
-        bridge_s.subscribe("force/telemetry/#")
-        operator.subscribe(CONTROL)
-        probe.subscribe(CONTROL)
-        msg = lambda label: f"check-{label}-{tag}".encode()      # noqa: E731
-        report.result(delivered(bridge_s, TELEMETRY, probe, msg("t1"), wait),
-                      "probe-01's telemetry reaches force-bridge")
-        report.result(delivered(probe, CONTROL, operator, msg("c1"), wait),
-                      "operator's control message reaches probe-01")
-        report.result(not delivered(operator, CONTROL, probe, msg("c2"), wait),
-                      "probe-01 publishing to the control topic does NOT reach operator")
-        report.result(not delivered(probe, CONTROL, bridge_s, msg("c3"), wait),
-                      "force-bridge publishing to the control topic does NOT reach probe-01")
-        report.result(not delivered(bridge_s, TELEMETRY, operator, msg("t2"), wait),
-                      "operator publishing telemetry does NOT reach force-bridge")
+        _check_acl_delivery(session, probe, environ, prompt, tag, wait, report, out)
     finally:
         for s in sessions:
             s.close()

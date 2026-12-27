@@ -286,49 +286,23 @@ def parse_args(argv):
     return p.parse_args(argv)
 
 
-def main(argv=None, *, http=files_api.http_request, environ=None, now=None, sleep=time.sleep, out=None,
-         fixtures_dir=FIXTURES_DIR):
-    out = out if out is not None else sys.stdout
-    environ = os.environ if environ is None else environ
-    now = now or (lambda: datetime.now(timezone.utc))
-
-    def say(text=""):
-        print(text, file=out, flush=True)
-
-    try:
-        args = parse_args(argv)
-    except SystemExit as e:
-        return EXIT_USAGE if e.code else EXIT_OK
-    if not 1 <= args.iterations <= MAX_ITERATIONS or args.pause < 0:
-        say(f"--iterations must be 1..{MAX_ITERATIONS} and --pause not negative")
-        return EXIT_USAGE
+def _load_selected_fixtures(args, fixtures_dir, say):
     try:
         sectors = core.load_sectors()
         fixtures = load_fixtures(fixtures_dir, sectors)
     except (core.ConfigError, FixtureError) as e:
         say(str(e))
-        return EXIT_USAGE
+        return None, None
     if args.only:
         unknown = sorted(set(args.only) - {fx["name"] for fx in fixtures})
         if unknown:
             say("unknown fixture(s): " + ", ".join(unknown))
-            return EXIT_USAGE
+            return None, None
         fixtures = [fx for fx in fixtures if fx["name"] in args.only]
-    if args.list:
-        for fx in fixtures:
-            say(f"{fx['name']:<34} {fx['sector_id']:<10} expects {fx['expect']['outcome']}")
-        return EXIT_OK
-    planned = args.iterations * sum(1 for fx in fixtures if fx["expect"]["outcome"] != "rejected")
-    if not args.live:
-        say(f"Nothing called. This run would make up to {planned} model call(s) ({len(fixtures)} fixture(s) x {args.iterations}); "
-            "add --live to do it.")
-        return EXIT_USAGE
-    try:
-        api_key, model = core.intake_settings(environ, args.env_file)
-    except core.ConfigError as e:
-        say(str(e))
-        return EXIT_USAGE
+    return sectors, fixtures
 
+
+def _run_live_fixtures(args, fixtures, sectors, api_key, model, planned, *, http, now, sleep, say):
     started = now()
     say(f"model {model}, thinking {args.thinking_level}, {len(fixtures)} fixture(s) x {args.iterations}, up to {planned} model call(s)")
     results, made = {}, 0
@@ -349,6 +323,42 @@ def main(argv=None, *, http=files_api.http_request, environ=None, now=None, slee
     say(f"{made} model call(s). " + ("ALL PASS" if not failing else f"{len(failing)} fixture(s) with failures: " + ", ".join(failing)))
     say(f"record appended to {args.results}")
     return EXIT_FAILED if failing else EXIT_OK
+
+
+def main(argv=None, *, http=files_api.http_request, environ=None, now=None, sleep=time.sleep, out=None,
+         fixtures_dir=FIXTURES_DIR):
+    out = out if out is not None else sys.stdout
+    environ = os.environ if environ is None else environ
+    now = now or (lambda: datetime.now(timezone.utc))
+
+    def say(text=""):
+        print(text, file=out, flush=True)
+
+    try:
+        args = parse_args(argv)
+    except SystemExit as e:
+        return EXIT_USAGE if e.code else EXIT_OK
+    if not 1 <= args.iterations <= MAX_ITERATIONS or args.pause < 0:
+        say(f"--iterations must be 1..{MAX_ITERATIONS} and --pause not negative")
+        return EXIT_USAGE
+    sectors, fixtures = _load_selected_fixtures(args, fixtures_dir, say)
+    if fixtures is None:
+        return EXIT_USAGE
+    if args.list:
+        for fx in fixtures:
+            say(f"{fx['name']:<34} {fx['sector_id']:<10} expects {fx['expect']['outcome']}")
+        return EXIT_OK
+    planned = args.iterations * sum(1 for fx in fixtures if fx["expect"]["outcome"] != "rejected")
+    if not args.live:
+        say(f"Nothing called. This run would make up to {planned} model call(s) ({len(fixtures)} fixture(s) x {args.iterations}); "
+            "add --live to do it.")
+        return EXIT_USAGE
+    try:
+        api_key, model = core.intake_settings(environ, args.env_file)
+    except core.ConfigError as e:
+        say(str(e))
+        return EXIT_USAGE
+    return _run_live_fixtures(args, fixtures, sectors, api_key, model, planned, http=http, now=now, sleep=sleep, say=say)
 
 
 if __name__ == "__main__":

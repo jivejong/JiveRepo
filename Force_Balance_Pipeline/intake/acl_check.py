@@ -27,14 +27,37 @@ DENIED_TOPICS = ("force/acl-check/denied", "force/telemetry/acl-check")
 MARKER = b"acl-check: not an event, please ignore"
 
 
-def main(argv=None, *, publisher_factory=intake_mqtt.MqttPublisher, environ=None, out=None, sleep=time.sleep, clock=time.monotonic):
+def _parse_args(argv):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--mqtt-host", default="127.0.0.1")
     p.add_argument("--mqtt-port", type=int, default=1883)
     p.add_argument("--mqtt-env-file", type=Path, default=intake_mqtt.MQTT_ENV_FILE_DEFAULT)
     p.add_argument("--positive", action="store_true", help="also publish one non-JSON line to the allowed topic")
     p.add_argument("--connect-timeout", type=float, default=15.0)
-    args = p.parse_args(argv)
+    return p.parse_args(argv)
+
+
+def _check_topic_permissions(publisher, positive, check, say):
+    for topic in DENIED_TOPICS:
+        try:
+            publisher.publish(topic, MARKER, timeout=10)
+        except intake_mqtt.PublishError as e:
+            check(e.kind == "refused", f"a publish to {topic} is refused by the broker ({e.kind})")
+        else:
+            check(False, f"a publish to {topic} was ACCEPTED: the web-intake ACL is wider than one topic")
+    if not positive:
+        say("(positive check skipped; add --positive to publish one non-JSON line to the allowed topic)")
+        return
+    try:
+        publisher.publish(core.TOPIC, MARKER, timeout=10)
+    except intake_mqtt.PublishError as e:
+        check(False, f"a publish to {core.TOPIC} failed ({e.kind}): the ACL does not allow the one topic it must")
+    else:
+        check(True, f"a publish to {core.TOPIC} is acknowledged; the bridge should now dead-letter one 'not JSON' line")
+
+
+def main(argv=None, *, publisher_factory=intake_mqtt.MqttPublisher, environ=None, out=None, sleep=time.sleep, clock=time.monotonic):
+    args = _parse_args(argv)
     out = out if out is not None else sys.stdout
     environ = os.environ if environ is None else environ
 
@@ -64,22 +87,7 @@ def main(argv=None, *, publisher_factory=intake_mqtt.MqttPublisher, environ=None
             sleep(0.1)
         check(publisher.ready(), f"web-intake logs in to the broker at {args.mqtt_host}:{args.mqtt_port} (a wrong password or an unreachable broker fails here)")
         if publisher.ready():
-            for topic in DENIED_TOPICS:
-                try:
-                    publisher.publish(topic, MARKER, timeout=10)
-                except intake_mqtt.PublishError as e:
-                    check(e.kind == "refused", f"a publish to {topic} is refused by the broker ({e.kind})")
-                else:
-                    check(False, f"a publish to {topic} was ACCEPTED: the web-intake ACL is wider than one topic")
-            if args.positive:
-                try:
-                    publisher.publish(core.TOPIC, MARKER, timeout=10)
-                except intake_mqtt.PublishError as e:
-                    check(False, f"a publish to {core.TOPIC} failed ({e.kind}): the ACL does not allow the one topic it must")
-                else:
-                    check(True, f"a publish to {core.TOPIC} is acknowledged; the bridge should now dead-letter one 'not JSON' line")
-            else:
-                say("(positive check skipped; add --positive to publish one non-JSON line to the allowed topic)")
+            _check_topic_permissions(publisher, args.positive, check, say)
     finally:
         publisher.close()
     say("ALL CHECKS PASSED" if not failures else f"{len(failures)} CHECK(S) FAILED")
