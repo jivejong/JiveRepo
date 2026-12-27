@@ -12,36 +12,20 @@ The response is checked for finishReason STOP. A reply cut off by maxOutputToken
 thinking tokens) is an error, never a partial result.
 """
 import json
-import time
-import urllib.error
-import urllib.request
+import sys
 from pathlib import Path
 
-# Same string as scripts/check_platform.py and scripts/fetch_swapi.py (doc 04).
-UA = "Force_Balance_Pipeline/0.1 (+https://github.com/jivejong/JiveRepo/tree/main/Force_Balance_Pipeline)"
-API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
-RETRY_STATUS = {429, 500, 502, 503, 504}
+_BRIDGE_DIR = str(Path(__file__).resolve().parents[1] / "ingest" / "bridge")
+if _BRIDGE_DIR not in sys.path:
+    sys.path.insert(0, _BRIDGE_DIR)
+
+from gemini_http import RETRY_STATUS, post_with_retry  # noqa: E402
+
 MAX_ATTEMPTS = 3
 
 
 class GeminiError(RuntimeError):
     """A Gemini call failed; the message says why and never contains the API key."""
-
-
-def http_request(method, url, *, headers=None, data=None, timeout=180):
-    """The only outbound HTTP path in this module. Always sends the explicit User-Agent."""
-    hdrs = {"User-Agent": UA}
-    hdrs.update(headers or {})
-    req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, resp.read()
-    except urllib.error.HTTPError as e:
-        body = e.read()
-        if e.code == 403 and b"1010" in body:
-            raise GeminiError("403 'error code: 1010' is a Cloudflare client-fingerprint block, "
-                              "not blocked egress")
-        return e.code, body
 
 
 def build_request(system_prompt, user_prompt, schema, thinking_level, max_output_tokens=None):
@@ -51,7 +35,7 @@ def build_request(system_prompt, user_prompt, schema, thinking_level, max_output
     for thinking (scripts/enrich_common.py and the enrich scripts set it).
 
     Structured output is generationConfig.responseMimeType + generationConfig.responseJsonSchema.
-    Evidence from scripts/gemini_probe.py against gemini-3.1-flash-lite (2026-09-24): that pair was
+    Evidence from a Phase 1 probe against gemini-3.1-flash-lite (2026-09-24): that pair was
     accepted (step 6), while generationConfig.responseFormat.text.{mimeType, schema}, the shape
     shown on some Google docs pages, was rejected (step 7) with exactly:
         Invalid value at 'generation_config.response_format.text.mime_type'
@@ -113,22 +97,17 @@ def generate_json(api_key, model, body, raw_path=None):
     With raw_path, the exact response body is written there before it is parsed, so a response that
     later fails parsing or validation can still be inspected and re-analysed without another call.
     """
-    url = f"{API_ROOT}/models/{model}:generateContent"
-    headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
     payload = json.dumps(body).encode("utf-8")
-    status, raw = None, b""
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        try:
-            status, raw = http_request("POST", url, headers=headers, data=payload)
-        except urllib.error.URLError as e:
-            status, raw = None, str(e.reason).encode()
-        if status == 200:
-            if raw_path is not None:
-                Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
-                Path(raw_path).write_bytes(raw)
-            return parse_response(raw)
-        if status is not None and status not in RETRY_STATUS:
-            break
-        if attempt < MAX_ATTEMPTS:
-            time.sleep(5 * attempt)
-    raise GeminiError(f"HTTP {status}: {raw[:600].decode('utf-8', 'replace')}")
+    kind, status, data = post_with_retry(
+        model, api_key, payload, max_attempts=MAX_ATTEMPTS, timeout_fn=lambda: 180,
+        retry_delay_fn=lambda attempt: 5 * attempt, retry_status=RETRY_STATUS)
+    if kind == "http" and status == 200:
+        if raw_path is not None:
+            Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(raw_path).write_bytes(data)
+        return parse_response(data)
+    if kind == "http" and status == 403 and b"1010" in data:
+        raise GeminiError("403 'error code: 1010' is a Cloudflare client-fingerprint block, "
+                          "not blocked egress")
+    detail = data[:600].decode("utf-8", "replace") if kind == "http" else (data or "network error")
+    raise GeminiError(f"HTTP {status}: {detail}")

@@ -65,8 +65,6 @@ class Incident:
 
 @dataclass(frozen=True)
 class FleetState:
-    open_jedi_ids: frozenset
-    open_starship_ids: frozenset
     open_deployment_count: int
 
 
@@ -99,10 +97,10 @@ def check_deploy(incident, jedi_ids, starship_id, jedi_by_id, ships_by_id, state
         reasons.append("duplicate_jedi")
     if len(distinct) > MAX_PARTY:
         reasons.append("party_too_large")
-    party_unavailable = any(j not in jedi_by_id or j in state.open_jedi_ids for j in distinct)
+    party_unavailable = any(j not in jedi_by_id for j in distinct)
     if party_unavailable:
         reasons.append("jedi_unavailable")
-    if starship_id not in ships_by_id or starship_id in state.open_starship_ids:
+    if starship_id not in ships_by_id:
         reasons.append("starship_unavailable")
     if state.open_deployment_count >= MAX_CONCURRENT_DEPLOYMENTS:
         reasons.append("deployment_capacity_reached")

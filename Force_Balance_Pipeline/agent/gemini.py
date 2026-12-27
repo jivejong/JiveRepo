@@ -16,10 +16,8 @@ from agent.prompt import SYSTEM_PROMPT
 sys.path.insert(0, str(ROOT / "ingest" / "bridge"))      # files_api: the one outbound HTTP path
 
 import files_api  # noqa: E402
+from gemini_http import BLOCKED_FINISH_REASONS, THINKING_LEVELS, post_generate_content  # noqa: E402
 
-API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
-BLOCKED_FINISH_REASONS = ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII")
-THINKING_LEVELS = ("minimal", "low", "medium", "high")
 TRANSPORT_RETRY_SECONDS = 10
 REQUEST_TIMEOUT_SECONDS = 60
 _MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -81,11 +79,9 @@ class GeminiClient:
         """(status, body) for one request, or None for a transport error. Charges the budget first: one unit per attempt."""
         if self._budget is not None:
             self._budget.charge()
-        url = f"{API_ROOT}/models/{self.model}:generateContent"
-        headers = {"x-goog-api-key": self._api_key, "Content-Type": "application/json"}
         try:
-            return files_api.http_request("POST", url, headers=headers, data=payload, timeout=REQUEST_TIMEOUT_SECONDS,
-                                          opener=self._opener)
+            return post_generate_content(self.model, self._api_key, payload,
+                                         timeout=REQUEST_TIMEOUT_SECONDS, opener=self._opener)
         except files_api.TransportError:
             return None
 

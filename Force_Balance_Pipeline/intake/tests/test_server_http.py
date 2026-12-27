@@ -270,6 +270,25 @@ class RobustnessTests(ServerCase):
         self.assertEqual(results, [200] * 8)
         self.assertEqual((self.model.calls, len(self.publisher.attempts)), (8, 8))
 
+    def test_r050_reports_sent_while_the_server_is_busy_are_all_filed(self):
+        server = srv.make_server(self.service, 0, self.logger)     # listening but not yet accepting, as when the machine is busy
+        self.addCleanup(server.server_close)
+        port = server.server_port
+        clients = [socket.create_connection(("127.0.0.1", port), timeout=5) for _ in range(8)]
+        for client in clients:
+            self.addCleanup(client.close)
+        threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        statuses = []
+        for n, client in enumerate(clients, 1):
+            body = report_body(n, reporter=f"rep{n:02d}")
+            head = (f"POST /api/report HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\n"
+                    f"Content-Length: {len(body)}\r\n\r\n")
+            client.sendall(head.encode("latin-1") + body)
+            statuses.append(int(client.recv(65536).split()[1]))
+        self.assertEqual(statuses, [200] * 8)
+        self.assertEqual(len(self.publisher.attempts), 8)
+
     def test_the_log_never_holds_a_description_a_body_or_the_key(self):
         post_report(self.port, report_body(1, description="Saw a figure in black robes, SECRET-TEXT"))
         post_report(self.port, report_body(1, description="Saw a figure in black robes, SECRET-TEXT"))

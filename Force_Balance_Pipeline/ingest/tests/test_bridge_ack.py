@@ -122,6 +122,29 @@ class AckAfterSafeTests(unittest.TestCase):
         rig.bridge.upload(batch_a)
         self.assertEqual(rig.acked(), list(range(1, 121)))
 
+    def test_r020_lasting_upload_failure_dead_letters_and_acknowledges(self):
+        cases = (
+            ("retries_exhausted", [503, 503], "gave up after 2 attempts"),
+            ("non_retryable_403", [403], "HTTP 403"),
+        )
+        for label, responses, expected_reason in cases:
+            with self.subTest(case=label):
+                rig = Rig(self, uploader=S.ScriptedUploader(responses), max_attempts=2, backoff=(0, 0))
+                dead_at_ready = []
+                rig.bridge.acks.on_ready = lambda: dead_at_ready.append(len(rig.dead_records()))
+                msgs = S.scan_messages(0)
+                (batch,) = rig.feed(msgs)
+                self.assertFalse(rig.bridge.upload(batch))
+                self.assertTrue(dead_at_ready)
+                self.assertEqual(dead_at_ready[0], 60)
+                records = rig.dead_records()
+                self.assertEqual(len(records), 60)
+                for record in records:
+                    self.assertEqual(set(record), {"reason", "received_utc", "raw"})
+                    self.assertIn(expected_reason, record["reason"])
+                self.assertEqual([r["raw"] for r in records], [m.decode("utf-8") for m in msgs])
+                self.assertEqual(rig.acked(), list(range(1, 61)))
+
 
 class ConnectionTests(unittest.TestCase):
     def test_acknowledgements_for_an_earlier_connection_are_never_sent(self):
@@ -316,6 +339,38 @@ class RunTests(unittest.TestCase):
         self.assertEqual(rc, bridge.EXIT_DEAD_LETTER_FAILED)
         self.assertEqual(bridge.EXIT_DEAD_LETTER_FAILED, 4)
         self.assertEqual([e for e in mqtt.client.events if e[0] == "ack"], [], "the unsafe message was acknowledged")
+
+    def test_r084_deeply_nested_message_is_dead_lettered_acked_and_next_message_lands(self):
+        depth = sys.getrecursionlimit() + 50
+        cases = (
+            ("nested_array", b"[" * depth + b"0" + b"]" * depth),
+            ("nested_object", b'{"a":' * depth + b"0" + b"}" * depth),
+        )
+        for label, bad_payload in cases:
+            with self.subTest(case=label):
+                self.dir = Path(tempfile.mkdtemp())
+                valid_scan = S.scan_messages(0)
+                msgs = [(1, bad_payload)] + [(i + 2, p) for i, p in enumerate(valid_scan)]
+                rc, client, b = self.run_bridge(
+                    {"messages": msgs}, "--exit-after-files", "1", "--idle-exit", "2"
+                )
+                self.assertEqual(rc, 0)
+                dead = [
+                    json.loads(l)
+                    for l in (self.dir / "dead.ndjson").read_text(encoding="utf-8").splitlines()
+                ]
+                self.assertEqual(len(dead), 1)
+                self.assertEqual(set(dead[0]), {"reason", "received_utc", "raw"})
+                self.assertEqual(dead[0]["raw"], bad_payload.decode("utf-8"))
+                self.assertEqual(b.stats["dead_lettered"], 1)
+                landed = list((self.dir / "landing").rglob("*.ndjson"))
+                self.assertEqual(len(landed), 1)
+                self.assertEqual(
+                    [json.loads(l)["event_id"] for l in landed[0].read_text(encoding="utf-8").splitlines()],
+                    event_ids(valid_scan),
+                )
+                acks = [e[1] for e in client.events if e[0] == "ack"]
+                self.assertEqual(acks, list(range(1, 62)))
 
 
 if __name__ == "__main__":

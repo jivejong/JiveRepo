@@ -54,7 +54,7 @@ class ParallelUploadTests(unittest.TestCase):
 
     def test_it_gives_the_same_result_as_the_sequential_upload(self):
         sequential, parallel = MemoryVolume(), MemoryVolume()
-        a = up.upload_tree(sequential, items(40), **NO_WAIT)
+        a = up.upload_tree_parallel(sequential, items(40), workers=1, **NO_WAIT)
         b = up.upload_tree_parallel(parallel, items(40), workers=4, **NO_WAIT)
         self.assertEqual((a.uploaded, a.already_landed, a.failed), (b.uploaded, b.already_landed, b.failed))
         self.assertEqual(sequential.files, parallel.files)

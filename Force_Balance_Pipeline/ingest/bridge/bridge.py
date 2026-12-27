@@ -8,8 +8,8 @@ Responsibilities implemented here (Phase 2):
     dead-letter file
   * accumulate and flush NDJSON to dt=YYYY-MM-DD/hh=HH/{source_id}-{ulid}.ndjson, either into a local
     directory (--local-dir) or, in workspace mode, a UC volume through the Files API
-  * console counters (buffer depth, flush count, last flush); the HTTP health endpoint is Phase 7
-Not implemented yet: POST /api/report (Phase 5).
+  * periodic counters written to logs/bridge.log plus S1/S3 heartbeats (monitor.py); no HTTP health endpoint exists
+Report intake runs in a separate process (intake/intake_server.py), not in the bridge.
 
 What it must never do (doc 04): overwrite event_time, reorder events, or deduplicate. Lines are the
 bytes that were published; the only exception is a payload that contains a raw newline, which is
@@ -40,7 +40,8 @@ source_id, so a flush containing several sources produces one file per source, e
 
 Configuration is command-line flags plus environment variables (docs 04, 05). Workspace mode needs
 DATABRICKS_HOST, BRIDGE_DATABRICKS_CLIENT_ID and BRIDGE_DATABRICKS_CLIENT_SECRET, read from the process
-environment or from a gitignored .env.bridge that holds ONLY those three keys (the environment wins). The
+environment or from a gitignored .env.bridge that holds up to five keys: those three required keys plus
+optional BRIDGE_PING_S1_URL and BRIDGE_PING_S3_URL (the environment wins). The
 bridge never uses DATABRICKS_TOKEN, and refuses an env file that contains it.
 
 Usage:
@@ -65,8 +66,10 @@ from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from envfile import parse_env_file
 from files_api import CONFLICT, DEFAULT_SCOPE, FilesApiUploader, TokenProvider, normalise_scope
 from monitor import build_monitor
+from ulid_codec import encode_ulid
 from upload import ALREADY_LANDED, UPLOADED, upload_file
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -96,19 +99,11 @@ DEFAULT_VOLUME_PATH = "/Volumes/force/raw/telemetry"
 ENVELOPE_KEYS = ("event_id", "source_id", "source_type", "schema_version", "event_time", "mode",
                  "scan_id", "sector_id", "is_synthetic", "synthetic_ingest_ts", "payload")
 _SOURCE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
-_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-
-
 def new_ulid(timestamp_ms, randomness=None):
     """A ULID (48-bit ms timestamp + 80 random bits, 26 Crockford base32 characters)."""
     if randomness is None:
         randomness = int.from_bytes(secrets.token_bytes(10), "big")
-    value = (timestamp_ms << 80) | randomness
-    chars = []
-    for _ in range(26):
-        chars.append(_CROCKFORD[value & 31])
-        value >>= 5
-    return "".join(reversed(chars))
+    return encode_ulid(timestamp_ms, randomness)
 
 
 def _parse_iso(text):
@@ -294,7 +289,7 @@ class Bridge:
             self.stats["redelivered"] += int(bool(dup))
             try:
                 obj = json.loads(payload)
-            except ValueError:
+            except (ValueError, RecursionError):
                 self._dead_letter(payload, "not JSON", now)
                 self.acks.complete(token)
                 return []
@@ -446,28 +441,10 @@ def read_env_file(path):
     """The bridge's env file: KEY=VALUE lines, # comments, optional quotes. It may hold ONLY the three
     bridge keys and the two optional monitoring URLs. DATABRICKS_TOKEN (the dbt personal access token) is refused
     outright. Error messages name the file and line, never a value."""
-    path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise SystemExit(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key == "DATABRICKS_TOKEN":
-            raise SystemExit(f"{path.name} line {number}: DATABRICKS_TOKEN is your dbt personal access token and "
-                             "never belongs in the bridge's env file (doc 05). Remove it.")
-        if key not in ALLOWED_ENV_KEYS:
-            raise SystemExit(f"{path.name} line {number}: {key} is not allowed; this file holds only "
-                             + ", ".join(ALLOWED_ENV_KEYS))
-        if key in values:
-            raise SystemExit(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
-    return values
+    return parse_env_file(
+        path, ALLOWED_ENV_KEYS, error_cls=SystemExit,
+        forbidden={"DATABRICKS_TOKEN": "DATABRICKS_TOKEN is your dbt personal access token and "
+                   "never belongs in the bridge's env file (doc 05). Remove it."})
 
 
 def build_uploader(args, environ=os.environ, default_env_file=ENV_FILE_DEFAULT):
@@ -526,27 +503,10 @@ def read_mqtt_env_file(path):
     """The bridge's MQTT credentials file (.env.mqtt, gitignored): KEY=VALUE lines, # comments, optional quotes, and ONLY the two
     bridge keys. The operator password is never stored in a file (edge/probe_ctl.py prompts for it) and the Databricks keys belong in
     .env.bridge, so any other key is refused. Messages name the file and line, never a value."""
-    path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise SystemExit(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key == "OPERATOR_MQTT_PASSWORD":
-            raise SystemExit(f"{path.name} line {number}: the operator password is never stored in a file; "
-                             "probe_ctl.py asks for it at a prompt. Remove it.")
-        if key not in MQTT_ENV_KEYS:
-            raise SystemExit(f"{path.name} line {number}: {key} is not allowed; this file holds only " + ", ".join(MQTT_ENV_KEYS))
-        if key in values:
-            raise SystemExit(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
-    return values
+    return parse_env_file(
+        path, MQTT_ENV_KEYS, error_cls=SystemExit,
+        forbidden={"OPERATOR_MQTT_PASSWORD": "the operator password is never stored in a file; "
+                   "probe_ctl.py asks for it at a prompt. Remove it."})
 
 
 def mqtt_credentials(environ=os.environ, env_file=MQTT_ENV_FILE_DEFAULT):
@@ -859,33 +819,12 @@ def make_on_connect_fail(host, port, clock=time.time, interval=CONNECT_FAIL_LOG_
     return on_connect_fail
 
 
-def run(bridge, args, mqtt=None, monitor=None):
-    """Wire the bridge to MQTT. Uploads happen on a worker thread so a slow upload never blocks the
-    MQTT network loop (and its keepalive). An unreachable broker is not an error: the connection is retried in
-    the background with backoff until it comes up (a reboot starts this before Docker has the broker listening).
+def _send_acks(bridge, client):
+    for mid, qos in bridge.acks.pop_ready():
+        client.ack(mid, qos)
 
-    Acknowledgements (manual_ack): on_message registers each message with bridge.acks; the uploader completes it once
-    the batch has landed or been dead-lettered; THIS thread (the only one besides paho's loop thread that touches the
-    client) sends the released PUBACKs in arrival order. On shutdown the buffer is drained and uploaded while the
-    connection is still up, the last acknowledgements are sent, and only then is DISCONNECT queued behind them."""
-    if mqtt is None:
-        try:
-            import paho.mqtt.client as mqtt
-        except ImportError:
-            raise SystemExit("paho-mqtt is not installed: pip install -r edge/requirements.txt (in the edge venv)")
-    work = queue.Queue()
-    stop = threading.Event()
-    wake = threading.Event()        # an acknowledgement was released, or the bridge must stop
-    fatal = []                      # an exit code, when the bridge cannot continue safely
-    last_message = [time.time()]
-    bridge.acks.on_ready = wake.set
 
-    def fail(code, message):
-        print(f"bridge: FATAL: {message}", flush=True)
-        fatal.append(code)
-        stop.set()
-        wake.set()
-
+def _start_uploader(bridge, work, stop, fail, exit_after_files):
     def worker():
         while True:
             batch = work.get()
@@ -896,20 +835,30 @@ def run(bridge, args, mqtt=None, monitor=None):
             except DeadLetterFailure as e:
                 fail(EXIT_DEAD_LETTER_FAILED, f"{e}; its events stay unacknowledged and the broker keeps them")
                 continue
-            if args.exit_after_files and bridge.stats["files_uploaded"] >= args.exit_after_files:
+            if exit_after_files and bridge.stats["files_uploaded"] >= exit_after_files:
                 stop.set()
 
-    uploader_thread = threading.Thread(target=worker, name="uploader", daemon=True)
-    uploader_thread.start()
+    thread = threading.Thread(target=worker, name="uploader", daemon=True)
+    thread.start()
+    return thread
 
-    # Installed before the connect, so a Ctrl+C or Ctrl+Break during a long wait for the broker stops the bridge
-    # cleanly instead of killing it with 0xC000013A.
+
+def _install_stop_signals(stop, wake):
+    """Install before connect so Ctrl+C / Ctrl+Break during broker wait stops cleanly instead of 0xC000013A."""
     previous_handlers = {}
     for name in ("SIGINT", "SIGBREAK"):
         number = getattr(signal, name, None)
         if number is not None:
             previous_handlers[number] = signal.signal(number, lambda *_: (stop.set(), wake.set()))
+    return previous_handlers
 
+
+def _restore_signals(previous_handlers):
+    for number, handler in previous_handlers.items():
+        signal.signal(number, handler)
+
+
+def _configure_mqtt_client(mqtt, bridge, args, work, last_message, fail):
     client = build_client(mqtt, args)
     apply_mqtt_credentials(client)
 
@@ -927,52 +876,82 @@ def run(bridge, args, mqtt=None, monitor=None):
         for batch in batches:
             work.put(batch)
 
-    def send_acks():
-        for mid, qos in bridge.acks.pop_ready():
-            client.ack(mid, qos)
-
     client.on_connect = make_on_connect(args.topic, bridge.clock, on_session=bridge.new_connection)
     client.on_disconnect = make_on_disconnect(bridge.clock)
     client.on_connect_fail = make_on_connect_fail(args.mqtt_host, args.mqtt_port, bridge.clock)
     client.on_subscribe, client.on_message = on_subscribe, on_message
     client.reconnect_delay_set(RECONNECT_MIN_S, RECONNECT_MAX_S)
+    return client
+
+
+def _run_event_loop(bridge, client, work, stop, wake, last_message, args, monitor):
+    next_stats = time.time() + args.stats_interval
+    while not stop.is_set():
+        wake.wait(0.25)
+        wake.clear()
+        for batch in bridge.tick():
+            work.put(batch)
+        _send_acks(bridge, client)
+        if monitor is not None:
+            monitor.tick(client.is_connected())
+        if args.idle_exit and time.time() - last_message[0] > args.idle_exit:
+            print(f"bridge: idle for {args.idle_exit:g}s, exiting", flush=True)
+            break
+        if time.time() >= next_stats:
+            print("bridge: " + bridge.summary(), flush=True)
+            next_stats = time.time() + args.stats_interval
+
+
+def _shutdown_bridge(bridge, client, work, uploader_thread, monitor):
+    # Messages arriving from here on are registered but never completed, so the broker redelivers them.
+    for batch in bridge.drain():
+        work.put(batch)
+    work.put(None)
+    uploader_thread.join(timeout=120)
+    _send_acks(bridge, client)  # connection is still up: send final PUBACKs before DISCONNECT
+    client.disconnect()         # queued behind the final PUBACKs
+    client.loop_stop()          # paho's loop thread writes its queue empty before exiting
+    if monitor is not None:
+        monitor.close()
+
+
+def run(bridge, args, mqtt=None, monitor=None):
+    """Wire the bridge to MQTT. Uploads happen on a worker thread so a slow upload never blocks the
+    MQTT network loop (and its keepalive). An unreachable broker is not an error: the connection is retried in
+    the background with backoff until it comes up (a reboot starts this before Docker has the broker listening).
+
+    Acknowledgements (manual_ack): on_message registers each message with bridge.acks; the uploader completes it once
+    the batch has landed or been dead-lettered; THIS thread sends released PUBACKs in arrival order. On shutdown the
+    buffer is drained and uploaded while the connection is still up, the last acknowledgements are sent, and only
+    then is DISCONNECT queued behind them."""
+    if mqtt is None:
+        try:
+            import paho.mqtt.client as mqtt
+        except ImportError:
+            raise SystemExit("paho-mqtt is not installed: pip install -r edge/requirements.txt (in the edge venv)")
+    work, stop, wake = queue.Queue(), threading.Event(), threading.Event()
+    fatal, last_message = [], [time.time()]
+    bridge.acks.on_ready = wake.set
+
+    def fail(code, message):
+        print(f"bridge: FATAL: {message}", flush=True)
+        fatal.append(code)
+        stop.set()
+        wake.set()
+
+    uploader_thread = _start_uploader(bridge, work, stop, fail, args.exit_after_files)
+    previous_handlers = _install_stop_signals(stop, wake)
+    client = _configure_mqtt_client(mqtt, bridge, args, work, last_message, fail)
     try:
-        # connect_async + loop_start: paho's loop thread makes the FIRST connection attempt too, and retries it with
-        # backoff if it fails (paho 2.1.0, client.py: _thread_main -> loop_forever(retry_first_connection=True)).
-        # A blocking connect() would raise on an unreachable broker.
+        # connect_async + loop_start retries the first connect with backoff instead of blocking/raising.
         client.connect_async(args.mqtt_host, args.mqtt_port, keepalive=60)
         client.loop_start()
-        next_stats = time.time() + args.stats_interval
         try:
-            while not stop.is_set():
-                wake.wait(0.25)
-                wake.clear()
-                for batch in bridge.tick():
-                    work.put(batch)
-                send_acks()
-                if monitor is not None:
-                    monitor.tick(client.is_connected())
-                if args.idle_exit and time.time() - last_message[0] > args.idle_exit:
-                    print(f"bridge: idle for {args.idle_exit:g}s, exiting", flush=True)
-                    break
-                if time.time() >= next_stats:
-                    print("bridge: " + bridge.summary(), flush=True)
-                    next_stats = time.time() + args.stats_interval
+            _run_event_loop(bridge, client, work, stop, wake, last_message, args, monitor)
         finally:
-            # A message that arrives from here on is registered but never completed, so it is never acknowledged and the
-            # broker redelivers it after the next connect.
-            for batch in bridge.drain():
-                work.put(batch)
-            work.put(None)
-            uploader_thread.join(timeout=120)
-            send_acks()                 # the connection is still up: the last PUBACKs go out ...
-            client.disconnect()         # ... and DISCONNECT is queued behind them
-            client.loop_stop()          # paho's loop thread writes its queue empty before it exits (client.py:2302-2306)
-            if monitor is not None:
-                monitor.close()
+            _shutdown_bridge(bridge, client, work, uploader_thread, monitor)
     finally:
-        for number, handler in previous_handlers.items():
-            signal.signal(number, handler)
+        _restore_signals(previous_handlers)
     print("bridge: final " + bridge.summary(), flush=True)
     return fatal[0] if fatal else 0
 

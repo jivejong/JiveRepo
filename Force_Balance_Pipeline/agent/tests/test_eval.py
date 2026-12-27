@@ -284,6 +284,27 @@ class Repository(unittest.TestCase):
     def test_the_eval_env_needs_only_the_two_keys(self):
         self.assertEqual(ev.EVAL_ENV_KEYS, ("GEMINI_API_KEY", "INFERENCE_MODEL"))
 
+    def test_r046_latest_eval_results_record_24_of_24_passed_and_zero_flaky(self):
+        from agent.fixtures.spec import FIXTURES
+        text = ev.RESULTS_FILE.read_text(encoding="utf-8")
+        sections = text.split("\n## Run ")
+        self.assertGreaterEqual(len(sections), 2)
+        latest = sections[-1]
+        self.assertIn("3 runs per fixture", latest)
+        self.assertIn("- Passed: 24 of 24; flaky: 0; failed: 0; not run: 0", latest)
+        rows = {}
+        for line in latest.splitlines():
+            if not line.startswith("| ") or line.startswith("| Fixture "):
+                continue
+            name, _, decisions, result = [cell.strip() for cell in line.strip("|").split("|")]
+            rows[name] = (decisions.split("/"), result)
+        self.assertEqual(list(rows), [s["name"] for s in FIXTURES])
+        for name, (decisions, result) in rows.items():
+            self.assertEqual(result, "PASS", name)
+            self.assertEqual(len(decisions), 3, name)
+            self.assertEqual(len(set(decisions)), 1, name)
+            self.assertIn(decisions[0], ("deploy", "stand_down"), name)
+
 
 if __name__ == "__main__":
     unittest.main()

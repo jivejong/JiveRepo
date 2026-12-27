@@ -428,6 +428,51 @@ class ModelErrors(unittest.TestCase):
         self.assertIn("degraded=false", self.summary_line(h))
         self.assertEqual(h.pings, ["success"])
 
+    def test_r083_stops_retrying_after_three_permanent_error_cycles(self):
+        calls = []
+
+        def failing(context, gemini, budget, *, monotonic):
+            calls.append(context["disturbance_id"])
+            raise GeminiPermanent("HTTP 400: secret-body", kind="http_400")
+
+        h = harness(ids=["inc-1"], decide_fn=failing)
+        first = h.seen.load()["inc-1"]
+        for expected in (1, 2):
+            self.assertEqual(h.go(), 0)
+            self.assertEqual(len(calls), expected)
+            self.assertNotIn("write", h.db.kinds)
+            self.assertNotIn("mark", h.db.kinds)
+            self.assertEqual(h.pings[-1], "fail")
+            self.assertFalse(any("stopped retrying" in line for line in h.logs))
+            self.assertEqual(h.seen.load_entries()["inc-1"], (first, expected))
+            self.assertEqual(h.seen.load()["inc-1"], first)
+        self.assertEqual(h.go(), 0)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(h.pings[-1], "fail")
+        self.assertTrue(any("inc-1" in line and "stopped retrying" in line for line in h.logs))
+        self.assertNotIn("secret-body", "\n".join(h.logs))
+        self.assertEqual(h.seen.load_entries()["inc-1"], (first, 3))
+        kinds_before = len(h.db.kinds)
+        self.assertEqual(h.go(), 0)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(h.db.kinds[kinds_before:], ["repair_needed", "poll"])
+        self.assertEqual(h.pings[-1], "success")
+        self.assertEqual(h.seen.load()["inc-1"], first)
+
+    def test_r083_transient_errors_do_not_count_and_exhausted_incidents_do_not_starve_limit(self):
+        h = harness(ids=["inc-1"], decide_fn=self.raising(GeminiTransient("down", kind="transient")))
+        for _ in range(3):
+            self.assertEqual(h.go(), 0)
+        self.assertEqual(h.seen.load_entries()["inc-1"][1], 0)
+        self.assertEqual(h.db.kinds.count("context"), 3)
+        h2 = harness(ids=["inc-1", "inc-2"], limit=1)
+        old = iso_z(NOW - timedelta(hours=1))
+        h2.seen.save_entries({"inc-1": (old, 3), "inc-2": (old, 0)})
+        self.assertEqual(h2.go(), 0)
+        self.assertEqual([c["disturbance_id"] for c in h2.decide_calls], ["inc-2"])
+        self.assertEqual([p["disturbance_id"][0] for p in h2.db.params("mark")], ["inc-2"])
+        self.assertEqual(h2.seen.load_entries()["inc-1"], (old, 3))
+
 
 class JobRecheck(unittest.TestCase):
     def test_job_1_starting_mid_cycle_stops_before_the_write_and_pings_success(self):
@@ -479,7 +524,7 @@ class MainHandler(unittest.TestCase):
         patches = [mock.patch.object(run, "configure_logging", return_value=fake_logger),
                    mock.patch.object(run, "START_PATH", Path(start_dir) / "agent_last_start.txt")]
         if opener is not None:
-            patches.append(mock.patch.object(run.urllib.request, "urlopen", opener))
+            patches.append(mock.patch("urllib.request.urlopen", opener))
         for p in patches:
             p.start()
         try:
@@ -550,6 +595,33 @@ class Limit(unittest.TestCase):
         h = harness()
         h.go()
         self.assertEqual(h.db.params("poll")[0]["epoch"], (datetime(2026, 10, 12, tzinfo=timezone.utc), "TIMESTAMP"))
+
+    def _run_limit_cli(self, value):
+        import contextlib
+        import io
+        logger = logging.getLogger("agent-test-limit")
+        stderr = io.StringIO()
+        with mock.patch("urllib.request.urlopen", side_effect=AssertionError("unexpected network call")), \
+                mock.patch.object(run, "configure_logging", return_value=logger), \
+                contextlib.redirect_stderr(stderr):
+            try:
+                return False, run.main(["--target", "dev", "--limit", value, "--env", "does-not-exist.env"]), stderr.getvalue()
+            except SystemExit as exc:
+                return True, exc.code, stderr.getvalue()
+
+    def test_r085_cli_rejects_limit_below_one_before_any_network_call(self):
+        for bad in ("0", "-1", "-5"):
+            with self.subTest(limit=bad):
+                exited, code, err = self._run_limit_cli(bad)
+                self.assertTrue(exited)
+                self.assertEqual(code, 2)
+                self.assertIn("--limit", err)
+        for good in ("1", "100"):
+            with self.subTest(limit=good):
+                exited, code, err = self._run_limit_cli(good)
+                self.assertFalse(exited)
+                self.assertEqual(code, 2)
+                self.assertNotIn("--limit", err)
 
 
 class Job1Wait(unittest.TestCase):

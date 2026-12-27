@@ -242,11 +242,11 @@ class IntakeService:
                 self.log(f"intake: cap reached ({refusal.body['error']}) for {request.source_id}")
                 return refusal
             try:
-                return self._assess_and_publish(body, request, now, day)
+                return self._assess_and_publish(body, request, now)
             finally:
                 self._release(day, request.source_id)
 
-    def _assess_and_publish(self, body, request, now, day):
+    def _assess_and_publish(self, body, request, now):
         if not self.publisher.ready():
             self.log("intake: refused a report: the broker is not connected (no model call made)")
             return error_response(503, "broker_unavailable", BROKER_MESSAGE, intake_mqtt.RETRY_AFTER_S["unavailable"])
@@ -328,118 +328,140 @@ class StaticSite:
 # ---- the HTTP layer -----------------------------------------------------------------------------------------
 class IntakeHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 16             # the default, 5, refuses reports that arrive together while the server is busy
     allow_reuse_address = False         # on Windows SO_REUSEADDR would let a second process share the port
+
+
+class IntakeHandler(BaseHTTPRequestHandler):
+    server_version = "ForceIntake/0.1"
+    sys_version = ""
+    timeout = REQUEST_TIMEOUT_S
+    _service = _logger = _site = _routes = None
+
+    # -- plumbing
+    def _origins(self):
+        port = self.server.server_port
+        return {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+
+    def _send(self, response, content_type="application/json; charset=utf-8", raw=None, extra=None):
+        data = raw if raw is not None else json.dumps(response.body, ensure_ascii=False).encode("utf-8")
+        self.send_response(response.status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        for name, value in {**response.headers, **(extra or {})}.items():
+            self.send_header(name, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def _error(self, status, code, message, **headers):
+        self._send(Response(status, {"error": code, "message": message}, headers))
+
+    def log_request(self, code="-", size="-"):
+        self._logger.info("%s %s -> %s", self.command, self.path.split("?", 1)[0], code)
+
+    def log_error(self, fmt, *args):
+        self._logger.warning("http: " + fmt, *args)
+
+    def _host_ok(self):
+        host = (self.headers.get("Host") or "").lower()
+        return host in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
+
+    # -- routing
+    def _route(self):
+        return self.path.split("?", 1)[0]
+
+    def _dispatch(self, method):
+        path = self._route()
+        if not self._host_ok():
+            return self._error(403, "bad_host", "This service answers only on its own address.")
+        if path not in self._routes:
+            return self._error(404, "not_found", "No such page.")
+        if method not in self._routes[path]:
+            return self._error(405, "method_not_allowed", "That method is not allowed here.", Allow=", ".join(self._routes[path]))
+        if path in self._site.pages:
+            content_type, data = self._site.pages[path]
+            return self._send(Response(200, None), content_type, data,
+                              {"Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer"})
+        if path == "/api/sectors":
+            return self._send(Response(200, self._service.sectors_listing()))
+        if path == "/api/reports":
+            return self._get_reports()
+        return self._post_report()
+
+    def _get_reports(self):
+        try:
+            params = urllib.parse.parse_qs(self.path.partition("?")[2], keep_blank_values=True, max_num_fields=5)
+        except ValueError:
+            params = {}
+        if set(params) != {"sector_id"} or len(params["sector_id"]) != 1:
+            return self._error(400, "bad_query", "Ask for one planet: /api/reports?sector_id=ID.")
+        self._send(self._service.recent_reports(params["sector_id"][0]))
+
+    def _read_report_body(self):
+        origin = self.headers.get("Origin")
+        if origin is not None and origin not in self._origins():
+            self._error(403, "bad_origin", "Reports are accepted only from this service's own page.")
+            return None
+        content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if content_type != "application/json":
+            self._error(415, "unsupported_media_type", "Send the report as application/json.")
+            return None
+        if self.headers.get("Transfer-Encoding"):
+            self._error(411, "length_required", "Send a Content-Length; chunked bodies are not accepted.")
+            return None
+        length = self.headers.get("Content-Length")
+        if length is None:
+            self._error(411, "length_required", "Send a Content-Length.")
+            return None
+        if not (length.isascii() and length.isdigit()):
+            self._error(400, "bad_length", "The Content-Length is not a number.")
+            return None
+        length = int(length)
+        if length > core.MAX_BODY_BYTES:
+            self.close_connection = True
+            self._error(413, "body_too_large", f"The request body is over {core.MAX_BODY_BYTES} bytes.")
+            return None
+        body = self.rfile.read(length)
+        if len(body) != length:
+            self._error(400, "short_body", "The request body ended early.")
+            return None
+        return body
+
+    def _post_report(self):
+        body = self._read_report_body()
+        if body is None:
+            return
+        try:
+            response = self._service.handle_report(body)
+        except Exception:
+            self._logger.error("unexpected error handling a report:\n%s", traceback.format_exc())
+            response = error_response(500, "internal_error", INTERNAL_MESSAGE)
+        self._send(response)
+
+    def do_GET(self):
+        self._dispatch("GET")
+
+    def do_POST(self):
+        self._dispatch("POST")
+
+    def _other(self):
+        self._dispatch(self.command)
+
+    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _other
 
 
 def make_handler(service, logger, site=None):
     site = site or StaticSite(WEB_DIR)
     routes = {"/api/sectors": ("GET",), "/api/reports": ("GET",), "/api/report": ("POST",), **{path: ("GET",) for path in site.pages}}
 
-    class Handler(BaseHTTPRequestHandler):
-        server_version = "ForceIntake/0.1"
-        sys_version = ""
-        timeout = REQUEST_TIMEOUT_S
-
-        # -- plumbing
-        def _origins(self):
-            port = self.server.server_port
-            return {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
-
-        def _send(self, response, content_type="application/json; charset=utf-8", raw=None, extra=None):
-            data = raw if raw is not None else json.dumps(response.body, ensure_ascii=False).encode("utf-8")
-            self.send_response(response.status)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            for name, value in {**response.headers, **(extra or {})}.items():
-                self.send_header(name, value)
-            self.end_headers()
-            if self.command != "HEAD":
-                self.wfile.write(data)
-
-        def _error(self, status, code, message, **headers):
-            self._send(Response(status, {"error": code, "message": message}, headers))
-
-        def log_request(self, code="-", size="-"):
-            logger.info("%s %s -> %s", self.command, self.path.split("?", 1)[0], code)
-
-        def log_error(self, fmt, *args):
-            logger.warning("http: " + fmt, *args)
-
-        def _host_ok(self):
-            host = (self.headers.get("Host") or "").lower()
-            return host in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
-
-        # -- routing
-        def _route(self):
-            return self.path.split("?", 1)[0]
-
-        def _dispatch(self, method):
-            path = self._route()
-            if not self._host_ok():
-                return self._error(403, "bad_host", "This service answers only on its own address.")
-            if path not in routes:
-                return self._error(404, "not_found", "No such page.")
-            if method not in routes[path]:
-                return self._error(405, "method_not_allowed", "That method is not allowed here.", Allow=", ".join(routes[path]))
-            if path in site.pages:
-                content_type, data = site.pages[path]
-                return self._send(Response(200, None), content_type, data,
-                                  {"Content-Security-Policy": PAGE_CSP, "Referrer-Policy": "no-referrer"})
-            if path == "/api/sectors":
-                return self._send(Response(200, service.sectors_listing()))
-            if path == "/api/reports":
-                return self._get_reports()
-            return self._post_report()
-
-        def _get_reports(self):
-            try:
-                params = urllib.parse.parse_qs(self.path.partition("?")[2], keep_blank_values=True, max_num_fields=5)
-            except ValueError:
-                params = {}
-            if set(params) != {"sector_id"} or len(params["sector_id"]) != 1:
-                return self._error(400, "bad_query", "Ask for one planet: /api/reports?sector_id=ID.")
-            self._send(service.recent_reports(params["sector_id"][0]))
-
-        def _post_report(self):
-            origin = self.headers.get("Origin")
-            if origin is not None and origin not in self._origins():
-                return self._error(403, "bad_origin", "Reports are accepted only from this service's own page.")
-            content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-            if content_type != "application/json":
-                return self._error(415, "unsupported_media_type", "Send the report as application/json.")
-            if self.headers.get("Transfer-Encoding"):
-                return self._error(411, "length_required", "Send a Content-Length; chunked bodies are not accepted.")
-            length = self.headers.get("Content-Length")
-            if length is None:
-                return self._error(411, "length_required", "Send a Content-Length.")
-            if not (length.isascii() and length.isdigit()):
-                return self._error(400, "bad_length", "The Content-Length is not a number.")
-            length = int(length)
-            if length > core.MAX_BODY_BYTES:
-                self.close_connection = True
-                return self._error(413, "body_too_large", f"The request body is over {core.MAX_BODY_BYTES} bytes.")
-            body = self.rfile.read(length)
-            if len(body) != length:
-                return self._error(400, "short_body", "The request body ended early.")
-            try:
-                response = service.handle_report(body)
-            except Exception:
-                logger.error("unexpected error handling a report:\n%s", traceback.format_exc())
-                response = error_response(500, "internal_error", INTERNAL_MESSAGE)
-            self._send(response)
-
-        def do_GET(self):
-            self._dispatch("GET")
-
-        def do_POST(self):
-            self._dispatch("POST")
-
-        def _other(self):
-            self._dispatch(self.command)
-
-        do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _other
+    class Handler(IntakeHandler):
+        _service = service
+        _logger = logger
+        _site = site
+        _routes = routes
 
     return Handler
 

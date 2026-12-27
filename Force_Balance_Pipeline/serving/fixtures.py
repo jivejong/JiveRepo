@@ -81,32 +81,7 @@ def series_value(sector_id, i, rng):
     return None, None
 
 
-def build(now):
-    """Every table's rows for one --now, as dicts of lists of tuples. Pure: no database."""
-    rng = random.Random(7)
-    sectors = read_seed("dim_sector", floats=SECTOR_FLOATS, bools=("is_unknown",))
-    jedi = read_seed("dim_jedi", floats=("canon_confidence",), ints=("power_rating",))
-    ships = read_seed("dim_starship", floats=("hyperdrive_rating",), ints=("mglt", "crew", "passengers"))
-    require(sectors, "sector_id", ("geonosis", "naboo", "bespin", "kamino", "coruscant", "tatooine"), "sector")
-    require(jedi, "jedi_id", ("kit_fisto", "anakin_skywalker", "mace_windu", "obi_wan_kenobi"), "Jedi")
-    require(ships, "starship_id", ("arc_170", "jedi_interceptor", "naboo_fighter"), "starship")
-    by_sector = {s["sector_id"]: s for s in sectors}
-    ago = lambda **kw: now - timedelta(**kw)  # noqa: E731
-
-    out = {}
-    out["dim_sector"] = [tuple(s[c] for c in ("sector_id", "sector_name", "climate", "terrain", "population", "diameter_km",
-                                              "system_name", "region", "midi_baseline", "midi_sigma", "kyber_baseline",
-                                              "kyber_sigma", "dark_baseline", "dark_sigma", "dark_spike_probability",
-                                              "description", "force_history", "canon_confidence", "is_unknown")) for s in sectors]
-    out["dim_jedi"] = [tuple(j[c] for c in ("jedi_id", "jedi_name", "species_id", "homeworld_sector_id", "rank", "primary_specialty",
-                                            "secondary_specialty", "power_rating", "lightsaber_form", "notable_for",
-                                            "canon_confidence")) for j in jedi]
-    out["dim_starship"] = [tuple(s[c] for c in ("starship_id", "starship_name", "model", "starship_class", "hyperdrive_rating",
-                                                "mglt", "crew", "passengers")) for s in ships]
-    computed = ago(hours=6)
-    out["sector_baseline"] = [(s["sector_id"], ch, s[f"{p}_baseline"], s[f"{p}_sigma"], 8640, computed)
-                              for s in sectors for ch, p in (("midichlorian", "midi"), ("kyber", "kyber"), ("dark_side", "dark"))]
-
+def _build_readings(now, sectors, rng):
     # readings: i = scans before now (0 = the newest), k = scan index (0 = the oldest)
     outage = {120: ("DISCONNECTED", 3600), 119: ("DISCONNECTED", 2700), 118: ("DISCONNECTED", 1800), 117: ("DISCONNECTED", 900)}
     negative_scan, short_scan = 50, 40
@@ -141,8 +116,10 @@ def build(now):
             row_lag = -1 if (i == negative_scan and n < 5) else lag
             probes.append((event_id, SOURCE_ID, sid, scan_id, when, when + timedelta(seconds=row_lag), mode, False, row_lag,
                            replayed, mode == "DISCONNECTED", False, 3))
-    out["sector_reading"], out["probe_reading"] = readings, probes
+    return readings, probes, zlookup
 
+
+def _build_disturbances(now, zlookup):
     # incidents: (id, sector, delta, signature, severity, report?, processed, sustained)
     specs = [("FIXD1", "geonosis", timedelta(hours=6), "sith_presence", 16.8, False, True, 3),
              ("FIXD2", "kamino", timedelta(hours=30), "force_drain", 9.4, False, True, 2),
@@ -159,53 +136,83 @@ def build(now):
     old = datetime(2026, 10, 1, 12, 0, tzinfo=timezone.utc)
     dist.append(("FIXD5", "tatooine", old, "FIXOLD", round(8.1 / 1.4, 2), None, None, None, "nexus_awakening", 8.1, False, None,
                  None, 2, False, False))
-    out["disturbance"] = dist
+    return dist
+
+
+def _build_deployments(now, by_sector, jedi, ships):
+    home = {j["jedi_id"]: by_sector.get(j["homeworld_sector_id"], {}).get("region") for j in jedi}
+    rating = {s["starship_id"]: s["hyperdrive_rating"] for s in ships}
 
     def eta(jedi_ids, sector_id, ship_id):
-        region = by_sector[sector_id]["region"]
-        home = {j["jedi_id"]: by_sector.get(j["homeworld_sector_id"], {}).get("region") for j in jedi}
-        rating = {s["starship_id"]: s["hyperdrive_rating"] for s in ships}[ship_id]
-        return party_eta_hours([home[j] for j in jedi_ids], region, rating)
+        return party_eta_hours([home[j] for j in jedi_ids], by_sector[sector_id]["region"], rating[ship_id])
 
-    deps = []
-    t1 = ago(hours=5.5)
+    t1, t2 = now - timedelta(hours=5.5), now - timedelta(hours=29.5)
+    t3, t4 = now - timedelta(hours=19), now - timedelta(hours=40)
     e1 = eta(["kit_fisto", "anakin_skywalker"], "geonosis", "arc_170")
-    deps.append(("FIXDEP1", "FIXD1", "yoda_agent", "deploy", Jsonb(["kit_fisto", "anakin_skywalker"]), "arc_170", e1,
-                 released_at(t1, e1), "Geonosis shows a sith presence; two combat Jedi on a fast starfighter.",
-                 Jsonb({"severity": 11.9, "signature": "sith_presence"}), "sith_presence", "gemini-3.1-flash-lite", 1900,
-                 Jsonb([]), t1))
-    t2 = ago(hours=29.5)
-    deps.append(("FIXDEP2", "FIXD2", "yoda_agent", "stand_down", Jsonb([]), None, None, None,
-                 "No capacity: the fleet cap is full, so no deployment is possible.",
-                 Jsonb({"severity": 9.4, "signature": "force_drain"}), "force_drain", "gemini-3.1-flash-lite", 1500,
-                 Jsonb([{"proposal": {"jedi_ids": ["obi_wan_kenobi"], "starship_id": "naboo_fighter",
-                                      "rationale": "Send the Negotiator."}, "reasons": ["deployment_capacity_reached"]}]), t2))
-    t3 = ago(hours=19)
     e3 = eta(["mace_windu"], "coruscant", "jedi_interceptor")
-    deps.append(("FIXDEP3", "FIXD3", "user", "deploy", Jsonb(["mace_windu"]), "jedi_interceptor", e3, released_at(t3, e3),
-                 "Council asked me to act. <b>not bold</b>", Jsonb({"severity": 29.3, "signature": "dark_adept"}), "dark_adept",
-                 None, None, Jsonb([]), t3))
-    t4 = ago(hours=40)
-    deps.append(("FIXDEPO", "FIXORPHAN", "yoda_agent", "stand_down", Jsonb([]), None, None, None,
-                 "The incident was below the floor when decided.", Jsonb({"severity": 4.2, "signature": "unclassified"}),
-                 "unclassified", "gemini-3.1-flash-lite", 1200, Jsonb([{"reason": "severity_below_threshold"}]), t4))
-    out["deployment"] = deps
+    return [
+        ("FIXDEP1", "FIXD1", "yoda_agent", "deploy", Jsonb(["kit_fisto", "anakin_skywalker"]), "arc_170", e1,
+         released_at(t1, e1), "Geonosis shows a sith presence; two combat Jedi on a fast starfighter.",
+         Jsonb({"severity": 11.9, "signature": "sith_presence"}), "sith_presence", "gemini-3.1-flash-lite", 1900,
+         Jsonb([]), t1),
+        ("FIXDEP2", "FIXD2", "yoda_agent", "stand_down", Jsonb([]), None, None, None,
+         "No capacity: the fleet cap is full, so no deployment is possible.",
+         Jsonb({"severity": 9.4, "signature": "force_drain"}), "force_drain", "gemini-3.1-flash-lite", 1500,
+         Jsonb([{"proposal": {"jedi_ids": ["obi_wan_kenobi"], "starship_id": "naboo_fighter",
+                              "rationale": "Send the Negotiator."}, "reasons": ["deployment_capacity_reached"]}]), t2),
+        ("FIXDEP3", "FIXD3", "user", "deploy", Jsonb(["mace_windu"]), "jedi_interceptor", e3, released_at(t3, e3),
+         "Council asked me to act. <b>not bold</b>", Jsonb({"severity": 29.3, "signature": "dark_adept"}), "dark_adept",
+         None, None, Jsonb([]), t3),
+        ("FIXDEPO", "FIXORPHAN", "yoda_agent", "stand_down", Jsonb([]), None, None, None,
+         "The incident was below the floor when decided.", Jsonb({"severity": 4.2, "signature": "unclassified"}),
+         "unclassified", "gemini-3.1-flash-lite", 1200, Jsonb([{"reason": "severity_below_threshold"}]), t4),
+    ]
 
+
+def _build_rejects(now, sectors, rng):
     rejects = []
-    spike_start = ago(hours=12)
+    spike_start = now - timedelta(hours=12)
     for n in range(20):                                        # the spike: 20 in the hour from 12 h ago
         when = spike_start + timedelta(minutes=3 * n)
         rejects.append((f"FIXREJ{n:03d}", SOURCE_ID, sectors[n % 60]["sector_id"], None, when, when + timedelta(seconds=3),
                         "CONNECTED", REJECT_REASONS[n % 4]))
     for n in range(20, 40):                                    # the rest, outside that hour
         while True:
-            when = ago(seconds=rng.randrange(0, 72 * 3600))
+            when = now - timedelta(seconds=rng.randrange(0, 72 * 3600))
             if not spike_start <= when < spike_start + timedelta(hours=1):
                 break
         rejects.append((f"FIXREJ{n:03d}", SOURCE_ID, sectors[n % 60]["sector_id"], None, when, when + timedelta(seconds=3),
                         "CONNECTED", rng.choice(REJECT_REASONS)))
-    out["rejects"] = rejects
+    return rejects
 
+
+def build(now):
+    """Every table's rows for one --now, as dicts of lists of tuples. Pure: no database."""
+    rng = random.Random(7)
+    sectors = read_seed("dim_sector", floats=SECTOR_FLOATS, bools=("is_unknown",))
+    jedi = read_seed("dim_jedi", floats=("canon_confidence",), ints=("power_rating",))
+    ships = read_seed("dim_starship", floats=("hyperdrive_rating",), ints=("mglt", "crew", "passengers"))
+    require(sectors, "sector_id", ("geonosis", "naboo", "bespin", "kamino", "coruscant", "tatooine"), "sector")
+    require(jedi, "jedi_id", ("kit_fisto", "anakin_skywalker", "mace_windu", "obi_wan_kenobi"), "Jedi")
+    require(ships, "starship_id", ("arc_170", "jedi_interceptor", "naboo_fighter"), "starship")
+    by_sector = {s["sector_id"]: s for s in sectors}
+    out = {}
+    out["dim_sector"] = [tuple(s[c] for c in ("sector_id", "sector_name", "climate", "terrain", "population", "diameter_km",
+                                              "system_name", "region", "midi_baseline", "midi_sigma", "kyber_baseline",
+                                              "kyber_sigma", "dark_baseline", "dark_sigma", "dark_spike_probability",
+                                              "description", "force_history", "canon_confidence", "is_unknown")) for s in sectors]
+    out["dim_jedi"] = [tuple(j[c] for c in ("jedi_id", "jedi_name", "species_id", "homeworld_sector_id", "rank", "primary_specialty",
+                                            "secondary_specialty", "power_rating", "lightsaber_form", "notable_for",
+                                            "canon_confidence")) for j in jedi]
+    out["dim_starship"] = [tuple(s[c] for c in ("starship_id", "starship_name", "model", "starship_class", "hyperdrive_rating",
+                                                "mglt", "crew", "passengers")) for s in ships]
+    computed = now - timedelta(hours=6)
+    out["sector_baseline"] = [(s["sector_id"], ch, s[f"{p}_baseline"], s[f"{p}_sigma"], 8640, computed)
+                              for s in sectors for ch, p in (("midichlorian", "midi"), ("kyber", "kyber"), ("dark_side", "dark"))]
+    out["sector_reading"], out["probe_reading"], zlookup = _build_readings(now, sectors, rng)
+    out["disturbance"] = _build_disturbances(now, zlookup)
+    out["deployment"] = _build_deployments(now, by_sector, jedi, ships)
+    out["rejects"] = _build_rejects(now, sectors, rng)
     out["source_health_snapshot"] = [(now - timedelta(hours=h), SOURCE_ID, "CONNECTED", now - timedelta(hours=h), None, True)
                                     for h in (2, 1, 0)]
     out["source_health_snapshot"] = [(p, s, m, ls, f"FIX{SCANS - 1 - h * PER_HOUR:04d}", c)

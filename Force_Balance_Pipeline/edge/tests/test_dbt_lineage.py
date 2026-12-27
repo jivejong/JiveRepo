@@ -157,5 +157,36 @@ class RecursionLimitTests(unittest.TestCase):
             self.assertGreater(int(found[0]), 100, walk)
 
 
+class SourceHealthContractTests(unittest.TestCase):
+    def test_r038_source_health_reports_latest_probe_mode_completeness_and_null_buffer_depth(self):
+        raw_sql = model_sql()["silver_source_health"]
+        sql = flat(raw_sql)
+        self.assertEqual(refs(raw_sql), {"stg_bronze_events"})
+        self.assertEqual(sources(raw_sql), set())
+        self.assertIn("materialized='table'", sql)
+        self.assertIn("source_type = 'probe'", sql)
+        self.assertNotIn("'report'", raw_sql)
+        self.assertIn(
+            "qualify row_number() over (partition by source_id order by event_time desc, arrival_ts desc) = 1",
+            sql,
+        )
+        self.assertIn("count(*) as sector_count", sql)
+        self.assertIn("group by source_id, scan_id", sql)
+        for projection in (
+            "e.source_id",
+            "e.mode as current_mode",
+            "e.event_time as last_seen_at",
+            "e.scan_id as last_scan_id",
+            "s.sector_count = 60 as scan_completeness",
+            "cast(null as int) as buffer_depth",
+        ):
+            self.assertIn(projection, sql)
+        models_yml = (MODELS / "silver" / "_silver__models.yml").read_text(encoding="utf-8")
+        section = models_yml.split("- name: silver_source_health", 1)[1].split("\n  - name:", 1)[0]
+        source_id_block = section.split("name: source_id", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("not_null", source_id_block)
+        self.assertIn("unique", source_id_block)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_dbt_manifest as cdm  # noqa: E402
 
 
-def manifest(models=12, seeds=5, tests=121, unit_tests=81, sources=2):
+def manifest(models=10, seeds=4, tests=115, unit_tests=81, sources=2):
     nodes = {}
     for kind, n in (("model", models), ("seed", seeds), ("test", tests), ("analysis", 3)):
         for i in range(n):
@@ -39,12 +39,12 @@ class CheckDbtManifest(unittest.TestCase):
         code, out, err = run(manifest())
         self.assertEqual(code, 0)
         self.assertEqual(err, "")
-        self.assertIn("models: 12 (expected 12)", out)
+        self.assertIn("models: 10 (expected 10)", out)
 
     def test_eleven_models_fails_and_names_models(self):
-        code, _, err = run(manifest(models=11))
+        code, _, err = run(manifest(models=9))
         self.assertEqual(code, 1)
-        self.assertIn("models is 11, expected 12", err)
+        self.assertIn("models is 9, expected 10", err)
         self.assertNotIn("seeds", err)
 
     def test_unit_tests_counted_from_unit_tests_section(self):

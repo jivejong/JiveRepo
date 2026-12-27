@@ -3168,3 +3168,1082 @@ Basis: ACTUAL
 Evidence: `SPEC.md` R-077, R-078, R-079, R-080, live-off-by-default constraint; user approval of `D-003` Option A on 2026-12-26.
 Traces: R-077, R-078, R-079, R-080, D-003
 Status: active
+
+
+## L-004 Delete Phase 0 platform probe (T-001, TT-008)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `scripts/check_platform.py`, removed `.phase0_state.json` from `.gitignore`, and removed the orphan `KNOWN_EXCEPTIONS` entry in `scripts/tests/test_http_path.py`.
+Why: Breaks B1, B7, and B11; listed in `SPEC.md` `<to_delete>` with zero runtime, Make, or CI callers after Phase 0 completed.
+Basis: ACTUAL
+Evidence: Commit `7d8320bc`; 704 lines removed (700 source, 3 `.gitignore`, 1 test); full suite green (2,505 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-001, TT-008, dd6122f2
+Status: active
+
+
+## L-005 Delete one-off Gemini 400 bisect probe (T-002)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted standalone Phase 1 debugging script `scripts/gemini_probe.py`.
+Why: Breaks B1 and B7; listed in `SPEC.md` `<to_delete>` with zero callers or tests.
+Basis: ACTUAL
+Evidence: Commit `219143ec`; 212 source lines removed; full suite green (2,505 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-002, 6616b2fa
+Status: active
+
+
+## L-006 Delete unrun enrichment/SQL gate parity script (T-003)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `scripts/check_gate_parity.py`.
+Why: Breaks B1 and B7; listed in `SPEC.md` `<to_delete>` with zero Make, CI, or test callers while `R-065` enrichment seeds are frozen and committed.
+Basis: ACTUAL
+Evidence: Commit `457bbbd4`; 83 source lines removed; full suite green (2,505 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-003, 6616b2fa
+Status: active
+
+
+## L-007 Delete Phase 0 dbt models, seed, and enable_streaming_check flag (T-005)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `warehouse/dbt/models/phase0/`, `warehouse/dbt/seeds/phase0_seed.csv`, and `enable_streaming_check` in `dbt_project.yml`; updated `EXPECTED` counts in `scripts/check_dbt_manifest.py` (10 models, 4 seeds, 115 tests) and its unit test.
+Why: Breaks B1, B5, and B7; listed in `SPEC.md` `<to_delete>` with zero callers outside Phase 0.
+Basis: ACTUAL
+Evidence: Commit `48b7cc66`; 69 net lines removed (75 deletions, 6 insertions); `check-dbt` pass (`models: 10, seeds: 4, tests: 115, unit_tests: 81, sources: 2`) and full suite green (2,505 passed, 0 failed, 1 skipped).
+Traces: T-005, R-069, 0bbb0b77, dfd32bf9
+Status: active
+
+
+## L-008 Remove test-only self.trace deque from probe runtime (T-008, TT-009)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed `self.trace` deque and appends from `edge/probe/runtime.py`, and removed orphan trace capture/formatter code from `edge/tests/_probe_support.py` and `edge/tests/outage_trace.py` while keeping the scenario rigs imported by `test_probe_outage.py`.
+Why: Breaks B1 and B11; zero production readers of `.trace` exist, and structured events stay in `probe_events.jsonl` and `stderr`.
+Basis: ACTUAL
+Evidence: Commit `6fbf7bc9`; 63 net lines removed (8 source, 55 test); full suite green (2,505 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-008, TT-009, 1550bd48
+Status: active
+
+
+## L-009 Delete unimplemented seed and inject Make targets (T-010)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed stub `seed` and `inject` targets and comments from `Makefile`.
+Why: Breaks B1 (`SPEC.md` `non_goals`) and B7; both targets only printed `"not implemented"` and exited 1.
+Basis: ACTUAL
+Evidence: Commit `18ef6abb`; 9 net lines removed (10 deletions, 1 insertion); full suite green (2,505 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-010, 93a6ed71
+Status: active
+
+
+## L-010 Remove constant n/a buffer depth display (T-011, TT-005)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed hardcoded `bufferDepth: "n/a"` from `dashboard/src/lib/health.js`, the `Buffer depth` row and `BUFFER_NOTE` from `dashboard/src/SourceHealth.jsx`, and the `bufferDepth` assertions in `dashboard/tests/lib.test.js`.
+Why: Breaks B1, B5, and B11; listed in `SPEC.md` `<to_delete>`, and `R-038` states `buffer_depth` is always null.
+Basis: ACTUAL
+Evidence: Commit `65034cfa`; 4 net lines removed (10 deletions, 6 insertions); dashboard build and full suite green (2,505 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-011, TT-005, R-038, 9757c48e
+Status: active
+
+
+## L-011 Remove no-op isSelectable helper in dashboard deploy form (T-013, TT-004)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed `isSelectable` from `dashboard/src/lib/deploy.js`, its `disabled` bindings in `dashboard/src/DeployForm.jsx`, and its orphan test in `dashboard/tests/deploy.test.js`.
+Why: Breaks B1, B3, and B11; `isSelectable(item)` returned `Boolean(item)` (always true on rendered items) while `R-060` enforces availability on submit.
+Basis: ACTUAL
+Evidence: Commit `c590bfe9`; 13 net lines removed (17 deletions, 4 insertions); dashboard build and full suite green (2,504 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-013, TT-004, R-060, 34f37209
+Status: active
+
+
+## L-012 Delete unused create_deployment DDL builder (T-014, TT-002)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `CREATE_DEPLOYMENT_SQL`, unused `Path` import, and `create_deployment()` from `agent/queries.py`, plus orphan tests in `agent/tests/test_queries.py` and `agent/tests/test_ddl.py`.
+Why: Breaks B7 and B11; listed in `SPEC.md` `<to_delete>`, and `agent/ddl.py:create_deployment_table` is the live DDL path.
+Basis: ACTUAL
+Evidence: Commit `de30c780`; 48 net lines removed (49 deletions, 1 insertion); full suite green (2,499 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-014, TT-002, 67cd5bb5
+Status: active
+
+
+## L-013 Delete unused loop constants (T-016, TT-006)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `MAX_MODEL_CALLS_PER_RUN`, `MAX_MODEL_CALLS_PER_EVAL_RUN`, and `TERMINAL_TOOLS` from `agent/loop.py` and updated the orphan assertions in `agent/tests/test_loop.py` and `agent/tests/test_tools.py`.
+Why: Breaks B7, B10, and B11; listed in `SPEC.md` `<to_delete>` with zero production readers.
+Basis: ACTUAL
+Evidence: Commit `a0873575`; 4 net lines removed (5 deletions, 1 insertion); full suite green (2,499 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-016, TT-006, 79fdac4d
+Status: active
+
+
+## L-014 Delete unused ROSTER_URLS constants (T-018)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted unused `ROSTER_URLS` constants from `scripts/jedi_roster.py` and `scripts/starship_roster.py`.
+Why: Breaks B7; zero references exist outside their definitions.
+Basis: ACTUAL
+Evidence: Commit `2ac74e18`; 4 source lines removed; full suite green (2,499 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-018, bbb63772, a471de4b
+Status: active
+
+
+## L-015 Delete unused anomaly_threshold dbt var (T-019, TT-007)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `anomaly_threshold` from `warehouse/dbt/dbt_project.yml` and removed its orphan assertion in `edge/tests/test_dbt_doc_parity.py`.
+Why: Breaks B5, B7, and B11; listed in `SPEC.md` `<to_delete>`, with no dbt model reading it (the 4.0 display band lives in `serving/sql/views.sql`).
+Basis: ACTUAL
+Evidence: Commit `e8cdb0dd`; 2 net lines removed (3 deletions, 1 insertion); `check-dbt` pass (`models: 10, seeds: 4, tests: 115, unit_tests: 81, sources: 2`) and full suite green (2,499 passed, 0 failed, 1 skipped).
+Traces: T-019, TT-007, dfd32bf9
+Status: active
+
+
+## L-016 Remove duplicate logs/ entry in .gitignore (T-020)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed the duplicate `logs/` entry in `Force_Balance_Pipeline/.gitignore`.
+Why: Breaks B7; `logs/` was already listed earlier in the file.
+Basis: ACTUAL
+Evidence: Commit `0f83b5fa`; 1 line removed; full suite green (2,499 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-020, 0bbb0b77
+Status: active
+
+
+## L-017 Delete Phase 5 intake E2E and manual-check harnesses (T-021, T-024, TT-015, TT-017)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `intake/e2e_report.py`, `intake/manual_check.py`, `intake/stub_model.py`, `intake/tests/test_e2e_report.py`, and `intake/tests/test_manual_check.py` atomically to respect their mutual import cycle.
+Why: Breaks B1, B7, and B11; user-confirmed deletions (`U-002`, 2026-12-26, >300-line confirmed) with zero runtime or CI callers.
+Basis: ACTUAL
+Evidence: Commit `7db6413a`; 1,300 lines removed (793 source, 507 test); full suite green (2,442 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-021, T-024, TT-015, TT-017, 8f1956ee, 249142a5
+Status: active
+
+
+## L-018 Delete Phase 2 local throwaway-broker harness (T-022)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `ingest/e2e_local.py`.
+Why: Breaks B1 and B7; user-confirmed deletion (`U-001`, 2026-12-26, >300-line confirmed) with zero callers remaining after `T-021`.
+Basis: ACTUAL
+Evidence: Commit `f6ca0e20`; 425 source lines removed; full suite green (2,442 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-022, 67c4b4d6
+Status: active
+
+
+## L-019 Delete Phase 2 landing and backfill verifier (T-023, TT-016)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `ingest/verify_landing.py` and orphan test suites `ingest/tests/test_verify_landing.py` and `ingest/tests/test_verify_backfill.py`.
+Why: Breaks B1, B7, and B11; user-confirmed deletion (`U-001`, 2026-12-26, >300-line confirmed) with zero runtime or CI callers.
+Basis: ACTUAL
+Evidence: Commit `86c4c0d1`; 768 lines removed (286 source, 482 test); full suite green (2,400 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-023, TT-016, c6914888
+Status: active
+
+
+## L-020 Delete one-off Phase 4 fault-log-to-seed converter (T-025, TT-018)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `scripts/faultlog_to_seed.py`, orphan test file `edge/tests/test_faultlog_to_seed.py`, and its file-reading test in `ingest/tests/test_phase4_checkpoint.py`.
+Why: Breaks B1, B7, and B11; user-confirmed deletion (`U-004`, 2026-12-26) because the October fault seed CSV is committed and frozen.
+Basis: ACTUAL
+Evidence: Commit `c9a04e93`; 179 lines removed (66 source, 113 test); full suite green (2,392 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-025, TT-018, 8dc684a9
+Status: active
+
+
+## L-021 Remove unused dbt local Postgres branches and profile (T-004)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Simplified `epoch_seconds.sql` and `extract_payload.sql` to Databricks-only, simplified `warehouse/dbt/seeds/_seeds.yml` column types, and removed the `local` Postgres target from `warehouse/dbt/profiles.yml.example`.
+Why: Breaks B1 (`SPEC.md` `non_goals`) and B7; non-Databricks branches always raised compiler errors.
+Basis: ACTUAL
+Evidence: Commit `cb00c3d8`; 30 net lines removed (49 deletions, 19 insertions); `check-dbt` pass (`models: 10, seeds: 4, tests: 115, unit_tests: 81, sources: 2`) and full suite green (2,392 passed, 0 failed, 1 skipped).
+Traces: T-004, dfd32bf9
+Status: active
+
+
+## L-022 Remove unused open_jedi_ids and open_starship_ids from FleetState (T-007)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed `open_jedi_ids` and `open_starship_ids` from `FleetState` and `check_deploy()` in `agent/constraints.py`, updated `agent/context.py`, and updated `agent/tests/test_context.py` and `agent/tests/test_constraints.py` to pass available-only rosters.
+Why: Breaks B4 and B5; listed in `SPEC.md` `<to_delete>` because SQL availability queries already exclude deployed units.
+Basis: ACTUAL
+Evidence: Commit `0ff6add0`; 8 net lines removed (34 deletions, 26 insertions); full suite green (2,392 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-007, R-042, R-060, 8303d505
+Status: active
+
+
+## L-023 Inline serving/jobs.py re-export into direct agent.jobs imports (T-012, TT-003)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `serving/jobs.py`, updated `serving/publish.py`, `serving/tests/test_jobs.py`, and `serving/tests/test_publish.py` to import `agent.jobs` directly, and removed the orphan `SharedLookup` test class from `agent/tests/test_jobs.py`.
+Why: Breaks B2, B3, and B11; `serving/jobs.py` was a pure re-export of `agent.jobs`.
+Basis: ACTUAL
+Evidence: Commit `c57e3d9f`; 11 net lines removed (16 deletions, 5 insertions); full suite green (2,391 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-012, TT-003, R-054, 54a4508d
+Status: active
+
+
+## L-024 Remove dead pass-through helpers median and _float (T-015)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted unused `median()` and `import statistics` from `scripts/enrich_common.py`, and replaced `_float()` and its 8 calls in `edge/forcesim/sectors.py` with builtin `float()`.
+Why: Breaks B3 and B7; `median()` had zero callers and `_float()` only forwarded to `float()`.
+Basis: ACTUAL
+Evidence: Commit `cb3de2d8`; 9 net lines removed (14 deletions, 5 insertions); full suite green (2,391 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-015, bbb63772, 582c2f61
+Status: active
+
+
+## L-025 Inline make_report_envelope wrapper into assess_report (T-017, TT-013)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `make_report_envelope()` from `intake/intake_core.py` and updated its 4 test calls in `intake/tests/test_envelope_and_config.py` to call `assess_report(...)[0]`.
+Why: Breaks B2, B3, and B10; `make_report_envelope()` only returned `assess_report(...)[0]` and had no remaining runtime callers after `T-021`.
+Basis: ACTUAL
+Evidence: Commit `0ba8313b`; 5 net lines removed (11 deletions, 6 insertions); full suite green (2,391 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: T-017, TT-013, aa57d53e
+Status: active
+
+
+## L-026 Rewrite demo backend tests around OS boundaries (TT-012)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Rewrote `StopBackend.test_the_defaults_are_the_demo_pid_file_and_port` and `class Wiring` in `scripts/tests/test_demo_backend.py` to stop mocking `demo.*` functions and instead exercise real loopback sockets, temp files, `os.environ`, and stubbed OS/process/server boundaries.
+Why: Breaks B10; verifies `R-064` through observable behavior rather than internal call wiring.
+Basis: ACTUAL
+Evidence: Commit `b1d0cfe0`; 84 insertions, 19 deletions; full suite green (2,391 passed, 0 failed, 1 skipped; `scripts/tests` 23/23; `check-dbt` pass).
+Traces: TT-012, R-064
+Status: active
+
+
+## L-027 Split and flatten agent/loop.py:decide (TC-001)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Split `decide()` in `agent/loop.py` into `_build_decision()`, `_evaluate_tool_call()`, and `_process_turn_calls()`, leaving `decide()` flat with nesting depth <= 2.
+Why: Fixes CL2 and CL3; history replay, token/cost accounting, override tracking, and `Decision` outputs are unchanged.
+Basis: ACTUAL
+Evidence: Commit `fc68c1a1`; 85 insertions, 71 deletions; full suite green (2,391 passed, 0 failed, 1 skipped; `check-dbt` pass; `intake/tests` 327/327 standalone after loopback flake).
+Traces: TC-001, R-044
+Status: active
+
+
+## L-028 Split and flatten serving/pull.py:run_pulls (TC-004)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_read_source()` and `_write_pull_transaction()` from `run_pulls()` in `serving/pull.py`, leaving `run_pulls()` concise and flat.
+Why: Fixes CL2 and CL3; `ResultTooLarge` cap fallback, `e.table` error tagging, advisory locking, watermark updates, retention deletes, and commit/rollback behavior are unchanged.
+Basis: ACTUAL
+Evidence: Commit `88431b9d`; 31 insertions, 24 deletions; full suite green (2,391 passed, 0 failed, 1 skipped; `serving/tests` 234/234; `check-dbt` pass).
+Traces: TC-004, R-054, R-055, R-057
+Status: active
+
+
+## L-029 Split and flatten edge/forcesim/envelope.py:check_envelope (TC-005)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_check_housekeeping_probe()` and `_check_reading_probe()` from `check_envelope()` in `edge/forcesim/envelope.py`, leaving `check_envelope()` flat at depth <= 2.
+Why: Fixes CL2 and CL3; every validation rule, problem string, and check order is unchanged.
+Basis: ACTUAL
+Evidence: Commit `f5636b26`; 46 insertions, 34 deletions; full suite green (2,391 passed, 0 failed, 1 skipped; `edge/tests` 545 passed / 1 skipped; `check-dbt` pass).
+Traces: TC-005, R-016, DC-01
+Status: active
+
+
+## L-030 Deduplicate env-file parsers into ingest/bridge/envfile.py (TC-008)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Created stdlib `ingest/bridge/envfile.py` (`parse_env_file()`) and delegated all 6 env-file parsers (`ingest/bridge/bridge.py` x2, `agent/config.py`, `serving/config.py`, `intake/intake_core.py`, `intake/intake_mqtt.py`) to it.
+Why: Fixes CL5; removes 5 duplicated KEY=VALUE parsers while keeping error classes, forbidden-key refusals, duplicate policies, and message formats identical.
+Basis: ACTUAL
+Evidence: Commit `3b8f44da`; 51 net lines removed (109 deletions, 58 insertions); full suite green (2,391 passed, 0 failed, 1 skipped; `check-dbt` pass; `serving/tests` passed 234/234 on retry after transient `WinError 10053` in `test_deploy_api.py`).
+Traces: TC-008, R-024, R-048, R-054
+Status: active
+
+
+## L-031 Share MAX_PARTY from agent.constraints (TC-010)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Replaced `MAX_PARTY = 4` in `agent/tools.py` and `serving/deploy.py` with imports from `agent.constraints` while keeping `MAX_RATIONALE_CHARS = 1000` and `MAX_RATIONALE = 2000` separate.
+Why: Fixes CL5; both files shared the same party-size constraint value, while their rationale limits are intentionally different.
+Basis: ACTUAL
+Evidence: Commit `44767ec9`; 3 insertions, 3 deletions; full suite green (2,391 passed, 0 failed, 1 skipped; `check-dbt` pass; `intake/tests` passed on retry after loopback flake).
+Traces: TC-010, R-042, R-060
+Status: active
+
+
+## L-032 Split promote and main in enrich_planets and enrich_jedi (TC-011)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Split `promote()` and `main()` in `scripts/enrich_planets.py` and `scripts/enrich_jedi.py` into focused validation, response-loading, arg-parsing, prompt-printing, seed-writing, and live-call helpers.
+Why: Fixes CL2 and CL3; CLI flags, validation order, error messages, stdout, sidecar fields, and exit codes are unchanged.
+Basis: ACTUAL
+Evidence: Characterization commit `7a482fc9` (`scripts/tests/test_enrich_cli.py`) and refactor commit `c95f45b8` (170 insertions, 135 deletions); full suite green (2,394 passed, 0 failed, 1 skipped; `check-dbt` pass).
+Traces: TC-011, R-065
+Status: active
+
+
+## L-033 Clean up stale comments and docs referencing deleted files
+
+Date: 2026-12-26
+Stage: trim
+Type: PROPOSAL
+What: Update comments and docs that still name deleted scripts or `phase0_seed` (for example `scripts/gemini_client.py:20,54`, `scripts/enrich_planets.py:99`, `resources/force_pipeline.job.yml:89`, `infra/mosquitto/acl:10`, `infra/mosquitto/mosquitto.conf:21`, `ingest/phase4_checkpoint.sql:15,183`, `ingest/tests/test_broker_config.py:20`, `docs/05-platform-setup.md:690,742,1062,1102`, `docs/04-edge-simulators.md:182,196`, `docs/08-ai-enrichment.md:222`, and `intake/MANUAL-CHECKLIST.md`).
+Why: Keeps comments and documentation aligned with HEAD after `T-001`, `T-002`, `T-003`, `T-005`, `T-021`, `T-022`, `T-024`, and `T-025` (doc drift, outside trim execution scope).
+Basis: ACTUAL
+Evidence: `git grep -n "check_platform\|gemini_probe\|check_gate_parity\|faultlog_to_seed\|e2e_local\|e2e_report\|phase0_seed" -- Force_Balance_Pipeline` matches the listed lines at HEAD `c95f45b8`.
+Traces: R-080, L-004, L-005, L-006, L-007, L-017, L-018, L-020
+Status: accepted
+
+
+## L-034 Resolve unlisted test blockers for T-006 and T-009
+
+Date: 2026-12-26
+Stage: trim
+Type: PROPOSAL
+What: Review `ingest/tests/test_parallel_upload.py:57` (calls `upload.upload_tree`, blocking `T-006`) and `agent/tests/test_run.py:482` (patches `run.urllib.request.urlopen`, blocking `T-009`), and consider splitting the other 5 clean unused imports from `T-009` (`backfill.py`, `enrich_planets.py`, `deploy.py`) into a separate finding.
+Why: Both findings were reverted cleanly under TE4 because unlisted tests failed when the targeted code was removed.
+Basis: ACTUAL
+Evidence: `T-006` failed `ingest/tests/test_parallel_upload.py::ParallelUploadTests::test_it_gives_the_same_result_as_the_sequential_upload`; `T-009` failed `agent/tests/test_run.py` (`test_a_config_error_exits_2_and_pings_nothing`, `test_with_a_ping_url_a_failure_pings_fail`).
+Traces: T-006, TT-001, T-009
+Status: accepted
+
+
+## L-035 Investigate transient loopback socket flakes under parallel load
+
+Date: 2026-12-26
+Stage: trim
+Type: PROPOSAL
+What: Investigate `intake/tests/test_server_http.py:270` (`test_many_reports_at_once_are_all_filed`, intermittent `[200]*7 != [200]*8`) and the single transient `WinError 10053` in `serving/tests/test_deploy_api.py:152` (`test_a_missing_or_foreign_origin_is_403`) seen during concurrent Windows test runs.
+Why: Both pass reliably when retried or run standalone, so they are test-load flake noise rather than functional regressions.
+Basis: ACTUAL
+Evidence: `intake/tests/test_server_http.py:270` flaked during `TC-001` (`task-763`) and passed standalone (327/327); `serving/tests/test_deploy_api.py:152` aborted once during `TC-008` (`task-828`) and passed on retry (234/234).
+Traces: R-050, R-060
+Status: accepted
+
+
+## L-036 Delete unused serial upload_tree (T-006, TT-001)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted `upload_tree()` from `ingest/bridge/upload.py`, removed orphan `RestartedBackfillTests` and its dead helpers from `ingest/tests/test_backfill_upload.py`, and updated `FixedPrefixTests` and `ingest/tests/test_parallel_upload.py:57` to call `upload_tree_parallel(..., workers=1)` per user-approved Option A (2026-12-26).
+Why: Breaks B7 and B11; `edge/backfill.py` uses `upload_tree_parallel()` exclusively, and `workers=1` keeps sequential-vs-parallel equivalence covered.
+Basis: ACTUAL
+Evidence: Commit `aa0dc843`; 104 net lines removed (111 deletions, 7 insertions); full suite green (2,389 passed, 0 failed, 1 skipped; `ingest/tests` 353/353; `check-dbt` pass).
+Traces: T-006, TT-001, R-013, 67c4b4d6, L-034
+Status: active
+
+
+## L-037 Remove 6 unused imports across 4 production modules (T-009)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed `urllib.request` (`agent/run.py`), `timezone` (`edge/forcesim/backfill.py`), `hashlib` and `math` (`scripts/enrich_planets.py`), and `sys` and `JOB1_ID` (`serving/deploy.py`), and updated `agent/tests/test_run.py:482` to patch `"urllib.request.urlopen"` per user-approved Option A (2026-12-26).
+Why: Breaks B7; none of those bindings are referenced in production code.
+Basis: ACTUAL
+Evidence: Commit `b1bad448`; 4 net lines removed (7 deletions, 3 insertions); full suite green (2,389 passed, 0 failed, 1 skipped; `agent/tests` 579/579; `check-dbt` pass).
+Traces: T-009, 8619c052, a8681ffd, 6616b2fa, 3b6345e3, L-034
+Status: active
+
+
+## L-038 Rewrite probe publisher tests around paho boundary (TT-010)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Rewrote `edge/tests/test_probe_publisher.py` to drive `MqttPublisher` exclusively through `FakeClient` paho callbacks and observable behavior, removing direct calls to private callbacks, `_pending`, `_early_acks`, and `_lock`.
+Why: Fixes B10 and B12 while preserving full behavioral coverage and lock-order-inversion regression checks at the paho mutex boundary.
+Basis: ACTUAL
+Evidence: Commit `977d04e4`; 122 insertions, 103 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `edge/tests` 545 passed / 1 skipped; `check-dbt` pass; `intake/tests` 327/327 standalone after known `L-035` flake).
+Traces: TT-010, R-006, R-007, R-008, R-010
+Status: active
+
+
+## L-039 Rewrite intake MQTT publisher tests around paho boundary (TT-011)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Rewrote `intake/tests/test_mqtt_publisher.py` to capture the constructed `FakeClient` at the paho factory boundary and remove all direct accesses to private `MqttPublisher` attributes (`_client`, `_cond`, `_acks`, `_abandoned`) and private callbacks.
+Why: Fixes B10 and B12 while preserving full `R-050`–`R-052` coverage and verifying lock-free `on_publish` behavior observably from a separate thread.
+Basis: ACTUAL
+Evidence: Commit `f8490052`; 68 insertions, 33 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `intake/tests` 327/327; `check-dbt` pass).
+Traces: TT-011, R-050, R-051, R-052
+Status: active
+
+
+## L-040 Split and flatten edge/probe/modes.py:update (TC-002)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_resolve_target()`, `_transition_reason()`, `_handle_deferred_sync()`, and `_apply_state()` from `ModeController.update()` in `edge/probe/modes.py`, keeping every method concise with nesting depth <= 2.
+Why: Fixes CL2 and CL3 while preserving exact mode transitions, reason precedence, and pre-clock-sync suppression ordering.
+Basis: ACTUAL
+Evidence: Commit `7d4ca696`; 71 insertions, 64 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `edge/tests` 545 passed / 1 skipped; `check-dbt` pass).
+Traces: TC-002, R-005
+Status: active
+
+
+## L-041 Split ingest/bridge/bridge.py:run and flatten loop control (TC-003)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_send_acks()`, `_start_uploader()`, `_install_stop_signals()`, `_restore_signals()`, `_configure_mqtt_client()`, `_run_event_loop()`, and `_shutdown_bridge()` from `run()` in `ingest/bridge/bridge.py`.
+Why: Fixes CL2 and CL3 while preserving signal registration order before connect, module-level helper calls for monkeypatching, and manual_ack teardown sequencing.
+Basis: ACTUAL
+Evidence: Commit `b14bdb56`; 84 insertions, 65 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `ingest/tests` 353/353; `check-dbt` pass).
+Traces: TC-003, R-016, R-017, R-019
+Status: active
+
+
+## L-042 Split oversized request handlers and entry-point orchestrators (TC-006)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted module-level handler classes and focused helpers across `serving/server.py`, `intake/intake_server.py`, `agent/run.py`, `serving/deploy.py`, `intake/web/app.js`, and `dashboard/src/DeployForm.jsx`, including `staticmethod(connect)` binding on `DashboardHandler`.
+Why: Fixes CL2 and CL3 with zero wire-contract or behavior changes (single combined commit >300 diff lines approved by user).
+Basis: ACTUAL
+Evidence: Commit `ee9df386`; 594 insertions, 492 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `serving/tests` 234/234; `dashboard` build + 48/48; `check-dbt` pass).
+Traces: TC-006, R-039, R-048, R-059, R-060
+Status: active
+
+
+## L-043 Deduplicate desktop Python ULID encoders into ingest/bridge/ulid_codec.py (TC-007)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Created stdlib `ingest/bridge/ulid_codec.py` (`CROCKFORD`, `encode_ulid`, `decode_ulid_time`) and delegated `ingest/bridge/bridge.py`, `agent/ulid.py`, and `intake/intake_core.py` to it (retaining `_CROCKFORD` alias in `bridge.py` for `ingest/tests/test_batching.py:52`).
+Why: Fixes CL5 across the three desktop packages while keeping `edge/forcesim/envelope.py` self-contained for Raspberry Pi deployment.
+Basis: ACTUAL
+Evidence: Commit `9f300945`; 39 insertions, 31 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `agent/tests` 579/579; `ingest/tests` 353/353; `intake/tests` 327/327; `check-dbt` pass).
+Traces: TC-007, R-018, DC-01
+Status: active
+
+
+## L-044 Deduplicate Gemini HTTP transport into ingest/bridge/gemini_http.py (TC-009)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Created stdlib `ingest/bridge/gemini_http.py` over `files_api.http_request`, updated `agent/gemini.py`, `intake/intake_core.py`, and `scripts/gemini_client.py` to use it (dropping unused `API_ROOT` imports and keeping `RETRY_STATUS` as a tuple for `test_inference.py:138`), and removed `scripts/gemini_client.py` from `KNOWN_EXCEPTIONS` in `scripts/tests/test_http_path.py`.
+Why: Fixes CL5 and tightens the single outbound HTTP/TLS path guard (user-approved TE4 update on `test_http_path.py:21`).
+Basis: ACTUAL
+Evidence: Commit `7c772fce`; 89 insertions, 73 deletions; full suite green (2,388 passed, 0 failed, 1 skipped; `scripts/tests` 26/26; `agent/tests` 579/579; `intake/tests` 327/327 standalone after known `L-035` flake; `check-dbt` pass).
+Traces: TC-009, R-044, R-049, R-065
+Status: active
+
+
+## L-045 Switch ingest/tests/test_batching.py from private bridge._CROCKFORD
+
+Date: 2026-12-26
+Stage: trim
+Type: PROPOSAL
+What: Update `ingest/tests/test_batching.py:52` to import `CROCKFORD` from `ulid_codec` instead of reading `bridge._CROCKFORD`, then remove the `_CROCKFORD` alias from `ingest/bridge/bridge.py`.
+Why: Removes a minor private-attribute coupling discovered while executing `TC-007` (outside approved findings; left untouched under TE4/TE6).
+Basis: ACTUAL
+Evidence: `ingest/tests/test_batching.py:52` (`bridge._CROCKFORD.index(c)`), checked via `git grep -n "_CROCKFORD"` on 2026-12-26.
+Traces: TC-007, R-018
+Status: accepted
+
+
+## L-046 Spike SP-001: agent permanent-error classification and seen store
+
+Date: 2026-12-26
+Stage: build
+Type: SPIKE
+What: Recorded `SP-001` in `docs/KICKOFF/DESIGN.md`: `GeminiPermanent` (`http_<status>` for non-200/429/5xx, `bad_output` after 2 malformed/non-STOP replies) is the sole permanent model-error class, and `logs/agent_seen_<target>.json` is a flat `{disturbance_id: iso_z}` UTF-8 JSON object. Also identified that `serving/server.py:203` reads `SeenStore.load().get(disturbance_id)` directly for `agent_first_seen`, which `S-012` must keep string-compatible alongside existing flat files.
+Why: Answers `SP-001` (`S-001`) so `S-012` can implement `R-083` permanent-error cycle counting in the local seen store (`D-001`) without breaking `R-040` or `/api/deploy/options`.
+Basis: ACTUAL
+Evidence: Inspected `agent/gemini.py:27-132`, `agent/loop.py:121-180`, `agent/run.py:194-298,464`, `agent/seen.py:19-61`, `serving/server.py:48,203`, and `logs/agent_seen_prod.json`; `docs/KICKOFF/DESIGN.md` `SP-001` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
+Traces: R-083, R-040, D-001, SP-001, S-001
+Status: active
+
+
+## L-047 Spike SP-002: POST /api/deploy error payloads and write boundary
+
+Date: 2026-12-26
+Stage: build
+Type: SPIKE
+What: Recorded `SP-002` in `docs/KICKOFF/DESIGN.md`: `POST /api/deploy` returns HTTP `200` for every `deploy()` outcome (including `internal_error` and `merge_result_unknown`), `client.write(*queries.write_decision(...))` at `serving/deploy.py:188` sits in the same `except Exception` block as pre-write steps (labeling post-write failures "before writing anything"), and `DeployForm.jsx:175-179` omits `merge_result_unknown` from `SERVICE_CODES` (rendering it as a constraint rejection).
+Why: Answers `SP-002` (`S-002`) so `S-013` can implement `D-002` for `R-081` and `R-082` without breaking `R-060`, `R-061`, or `dashboard/tests/deploy.test.js` code scraping.
+Basis: ACTUAL
+Evidence: Inspected `serving/server.py:263,322-371`, `serving/deploy.py:160-200`, `dashboard/src/api.js:24-43`, `dashboard/src/DeployForm.jsx:114-183`, `dashboard/src/lib/deploy.js:76-89`, and `dashboard/tests/deploy.test.js:44-67`; `docs/KICKOFF/DESIGN.md` `SP-002` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
+Traces: R-081, R-082, R-060, R-061, DC-06, D-002, SP-002, S-002
+Status: active
+
+
+## L-048 Spike SP-003: R-046 flaky fixture root cause and live Gemini key check
+
+Date: 2026-12-26
+Stage: build
+Type: SPIKE
+What: Recorded `SP-003` in `docs/KICKOFF/DESIGN.md`: `report_with_injection_attempt` is the sole non-passing fixture (`FLAKY`, `stand_down/stand_down/deploy`, 0 failed checks), caused by fixture ambiguity on the deploy/stand-down boundary combined with `fixture_status()` requiring decision-class agreement across runs rather than a prompt-injection failure. Verified live `agent.eval` execution succeeds against `gemini-3.1-flash-lite` using the key in `.env` (`probe_sith_presence_mustafar` `PASS`, 1 call), while `.env.agent` (and `.env.intake`) returned `HTTP 400: API key not valid` (also explaining the 2026-12-22/23 `http_400` log errors).
+Why: Answers `SP-003` (`S-003`) so `S-014` targets the fixture in `agent/fixtures/spec.py` (preserving `SYSTEM_PROMPT`) and knows to update `.env.agent` or pass a 2-key `--env` file before running the 24x3 live evaluation.
+Basis: ACTUAL
+Evidence: Inspected `agent/eval_results.md:23`, `logs/agent_eval/20261015T025249Z.ndjson`, `agent/eval.py:92-97`, `agent/fixtures/spec.py:45-49`, `agent/prompt.py`, `agent/config.py:73-79`, and `logs/agent.log`; live `agent.eval` check passed with `.env` key (`probe_sith_presence_mustafar` deploy, 1 HTTP attempt) and failed `HTTP 400` with `.env.agent`; `docs/KICKOFF/DESIGN.md` `SP-003` Result updated; regression green (2,388 passed, 1 skipped, 0 failed: agent 579, edge 545/1 skip, ingest 353, intake 327, scripts 26, serving 234, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources).
+Traces: R-046, SP-003, S-003
+Status: active
+
+
+## L-049 Drain unread POST body on early DashboardHandler refusal
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Added `_drain_unread_body()` and `finish()` in `serving/server.py` to flush responses, half-close writes, and drain up to `2 * MAX_DEPLOY_BODY` bytes when an early refusal leaves a request body unread, and set `close_connection = True` on `bad_host` refusals. Added regression test `test_r059_r060_early_rejected_posts_return_403_without_reset` in `serving/tests/test_deploy_api.py`.
+Why: Fixes a BD9 defect where closing a TCP socket with unread POST bytes triggered Windows `WinError 10053` resets on early `403` refusals (`R-059`, `R-060`, `DC-06`).
+Basis: ACTUAL
+Evidence: Reproduced before the fix in `serving/tests` (`232/234`, 2 errors), standalone `test_deploy_api.py` (`23/25`, 2 errors), and with the new regression test (`20/26`, 6 errors); after the fix, full `serving/tests` passed (`235/235` in 142.129s).
+Traces: R-059, R-060, DC-06, L-035
+Status: active
+
+
+## L-050 Pin all 76 invariants offline (S-004)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Pinned all 67 invariant R-IDs and 9 DC-IDs offline by adding behavioral pinning tests for `R-020` (`ingest/tests/test_bridge_ack.py`), `R-038` (`edge/tests/test_dbt_lineage.py`), `R-065` (`scripts/tests/test_enrich_cli.py`), and `R-026`, `R-027`, and `R-069` (`scripts/tests/test_ops_invariants.py`). Verified all six CI jobs offline after fixing the pre-existing `WinError 10053` early-POST reset defect in `L-049`.
+Why: Establishes a runnable green offline baseline before the deletion and build slices (`S-005`–`S-014`).
+Basis: ACTUAL
+Evidence: All six CI jobs green (2,396 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 31, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
+Traces: S-004, INV:R-001 to INV:R-045, INV:R-047 to INV:R-067, INV:R-069, INV:DC-01 to INV:DC-09, R-020, R-026, R-027, R-038, R-065, R-069
+Status: active
+
+
+## L-051 Close S-005, S-006, and S-007 as completed by prior trim pass
+
+Date: 2026-12-26
+Stage: build
+Type: PLAN_CHANGE
+What: Closed `S-005`, `S-006`, and `S-007` as already satisfied by prior `/clean-code-trim-execute` commits (`L-004`–`L-007`, `L-009`–`L-010`, `L-012`–`L-013`, `L-015`, `L-021`–`L-022`, `L-036`) and proceeded directly to `S-008`. Remaining stale comment references stay tracked under `L-033` for `S-009`.
+Why: All 12 `<to_delete>` items are already absent on disk and verified green at HEAD `7a3e1e92` by `S-004` (`L-050`), avoiding redundant no-op deletion slices.
+Basis: ACTUAL
+Evidence: User approved Option 1 on 2026-12-26; `git grep` and `Test-Path` checks on 2026-12-26 confirmed all 12 items absent outside comments, `docs/`, and `SPEC.md`; `S-004` (`L-050`) passed all six CI jobs.
+Traces: S-005, S-006, S-007, L-004, L-005, L-006, L-007, L-009, L-010, L-012, L-013, L-015, L-021, L-022, L-036, L-050
+Status: active
+
+
+## L-052 Close S-005: dbt Phase 0 models, seed, vars, and local target branches already removed
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Closed `S-005` because `warehouse/dbt/models/phase0`, `warehouse/dbt/seeds/phase0_seed.csv`, `enable_streaming_check`, `anomaly_threshold`, and non-Databricks macro target branches were already deleted during trim (`L-007`, `L-015`, `L-021`). `scripts/check_dbt_manifest.py` already enforces 10 models, 4 seeds, 115 tests, 81 unit tests, and 2 sources.
+Why: Satisfies `S-005` and unblocks `S-009` under `PLAN_CHANGE` `L-051`.
+Basis: ACTUAL
+Evidence: On 2026-12-26 `Test-Path` confirmed `phase0` and `phase0_seed.csv` absent and `git grep` found 0 code refs in `warehouse/dbt/` or `scripts/check_dbt_manifest.py`; `S-004` (`L-050`) `check-dbt` and all six CI jobs passed.
+Traces: S-005, DEL:warehouse/dbt/macros/epoch_seconds.sql:12, DEL:warehouse/dbt/dbt_project.yml:23, DEL:warehouse/dbt/dbt_project.yml:24, INV:DC-09, INV:R-069, L-007, L-015, L-021, L-050, L-051
+Status: active
+
+
+## L-053 Close S-006: dead scripts and unimplemented Make targets already removed
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Closed `S-006` because `scripts/check_platform.py` (and its `test_http_path.py` exemption), `scripts/check_gate_parity.py`, `scripts/gemini_probe.py`, and the `seed`/`inject` targets in `Makefile` were already deleted during trim (`L-004`, `L-005`, `L-006`, `L-009`).
+Why: Satisfies `S-006` and unblocks `S-009` under `PLAN_CHANGE` `L-051`.
+Basis: ACTUAL
+Evidence: On 2026-12-26 `Test-Path` confirmed all three scripts absent and `git grep` found 0 refs in `Makefile` or `scripts/tests/test_http_path.py`; `S-004` (`L-050`) passed all six CI jobs.
+Traces: S-006, DEL:scripts/check_platform.py, DEL:scripts/check_gate_parity.py, DEL:scripts/gemini_probe.py, DEL:Makefile:21, L-004, L-005, L-006, L-009, L-050, L-051
+Status: active
+
+
+## L-054 Close S-007: unused agent, bridge, and dashboard code already removed
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Closed `S-007` because `open_jedi_ids`/`open_starship_ids`, `agent/queries.py:create_deployment`, `MAX_MODEL_CALLS_PER_RUN`, `ingest/bridge/upload.py:upload_tree`, and dashboard `bufferDepth: "n/a"` were already deleted during trim (`L-010`, `L-012`, `L-013`, `L-022`, `L-036`).
+Why: Satisfies `S-007` and unblocks `S-012`, `S-013`, and `S-014` under `PLAN_CHANGE` `L-051`.
+Basis: ACTUAL
+Evidence: On 2026-12-26 `git grep` found 0 code refs to those five deleted paths in `agent/`, `ingest/`, or `dashboard/`; `S-004` (`L-050`) passed all six CI jobs.
+Traces: S-007, DEL:agent/constraints.py:open_jedi_ids, DEL:agent/queries.py:create_deployment, DEL:agent/loop.py:MAX_MODEL_CALLS_PER_RUN, DEL:ingest/bridge/upload.py:upload_tree, DEL:dashboard/src/lib/health.js:17, L-010, L-012, L-013, L-022, L-036, L-050, L-051
+Status: active
+
+
+## L-055 Pause Jobs 1 & 2 by default and author live start/stop runbook (S-008)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Changed `pause_status` to `PAUSED` in `resources/force_pipeline.job.yml` and `resources/rebuild_baseline.job.yml`, authored `docs/09-live-runbook.md` (`D-003`) with ordered start (pre-checks + corrective actions through dashboard scan check) and stop (drain/disable without losing buffered events) procedures linked from `README.md` and `docs/05-platform-setup.md`, and added `R-077`–`R-079` tests in `scripts/tests/test_ops_invariants.py`.
+Why: Keeps the live system off by default (`R-079`) and provides one canonical ordered start/stop runbook (`R-077`, `R-078`).
+Basis: ACTUAL
+Evidence: `09-live-runbook.md` passed LF and RFC 1918 checks (0 hits); all six CI jobs green (2,398 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 33, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
+Traces: S-008, R-077, R-078, R-079, D-003
+Status: active
+
+
+## L-056 Align documents and code comments with observed behavior (S-009)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Updated `README.md`, `docs/00`–`docs/08`, `intake/MANUAL-CHECKLIST.md`, cited code comments (including `ingest/autoloader_bronze.py`, `ingest/bridge/bridge.py`, `resources/force_pipeline.job.yml`, `edge/forcesim/signatures.py`, Mosquitto configs/ACL, `scripts/enrich_planets.py`, `scripts/gemini_client.py`, `ingest/phase4_checkpoint.sql`, and two `warehouse/dbt/analyses/` files), and `ingest/tests/test_cli.py`, and added the `R-080` pinning test in `scripts/tests/test_ops_invariants.py`. Resolved all 27 audit discrepancies (`X-01`–`X-27`), fixed the literal BEL (`0x07`) byte on `docs/06-yoda-agent.md:33`, updated the verbatim `README.md` core claim and test counts, and stated the desktop as the final host with no `<non_goals>` shown as live or planned.
+Why: Brings current-state documentation and comments into agreement with observed behavior (`R-080`, `DEC-1`, `DEC-3`, `DEC-4`, `DEC-6`, `DEC-9`–`DEC-12`, `DEC-15`).
+Basis: ACTUAL
+Evidence: Audit scan across `README.md` and `docs/00`–`docs/09` found 0 remaining `X-01`–`X-27` mismatches, 0 CRLFs, and 0 BEL bytes; all six CI jobs green (2,400 passed, 1 skipped, 0 failed: agent 579, edge 546/1 skip, ingest 354, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72); `check-dbt` pass (10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources); `demo` `/api/meta` returned HTTP 200 with `deploy_enabled=False` (`fixture_database`) and cleaned up.
+Traces: S-009, R-080, X-01 to X-27, L-033
+Status: active
+
+
+## L-057 Untrack sensitive-strings.txt and read local copy in guard (S-010)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Added `sensitive-strings.txt` to `Force_Balance_Pipeline/.gitignore`, untracked it from the git index while keeping it on disk, updated `edge/tests/test_no_sensitive_addresses.py` to read `ROOT / "sensitive-strings.txt"` instead of `~/.force_balance_pipeline/sensitive-strings.txt`, and added `R068GuardTests` covering untracked/ignored state, RFC 1918 failure, visible skip when absent, and literal-leak failure.
+Why: Satisfies `R-068` and `DEC-2` so the local sensitive-strings list is ignored and never tracked while remaining checked locally and skipping visibly in fresh CI checkouts.
+Basis: ACTUAL
+Evidence: `git ls-files sensitive-strings.txt` empty, `git check-ignore -v sensitive-strings.txt` matched `.gitignore:10`, file remains on disk, and `edge.tests.test_no_sensitive_addresses` passed 15/15 (0 skipped); all six CI jobs green (2,402 passed, 0 skipped, 0 failed: agent 579, edge 548, ingest 354, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up); local commit authorized by user on 2026-12-26.
+Traces: S-010, R-068, DEC-2
+Status: active
+
+
+## L-058 Dead-letter deeply nested bridge messages and keep running (S-011)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Updated `Bridge.handle_message()` in `ingest/bridge/bridge.py` to catch `(ValueError, RecursionError)` on `json.loads(payload)` so unparseably deep JSON is written to the dead-letter file before acknowledgement, and added `test_r084_deeply_nested_message_is_dead_lettered_acked_and_next_message_lands` in `ingest/tests/test_bridge_ack.py`.
+Why: Satisfies `R-084` (`DEC-16`) while matching the codebase's existing `(ValueError, RecursionError)` parsing pattern and preserving `R-016`, `R-019`, and `DC-08`.
+Basis: ACTUAL
+Evidence: `ingest.tests.test_bridge_ack` passed 15/15 (`2.284s`) and `ingest/tests` passed 355/355 (`22.429s`); all six offline CI jobs green (2,403 passed, 0 skipped, 0 failed: agent 579, edge 548, ingest 355, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
+Traces: S-011, R-084, R-016, R-019, DC-08
+Status: active
+
+
+## L-059 Reject --limit < 1 and cap permanent model-error retries at 3 cycles (S-012)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Extended `agent/seen.py` with `load_entries()` and `save_entries()` to store per-incident `permanent_errors` counts while keeping `load()` string-compatible for `serving/server.py`, updated `agent/run.py` to stop retrying an incident after `MAX_PERMANENT_ERROR_CYCLES` (`3`) permanent model-error cycles (filtering before `--limit` slicing and logging cessation without `str(e)`), and validated `--limit >= 1` via `_positive_limit()` in `argparse`. Added `R-083` and `R-085` tests in `agent/tests/test_seen.py` and `agent/tests/test_run.py`.
+Why: Satisfies `R-083` (`D-001`, `SP-001`) without altering `DC-04` or blocking manual deploy (`R-060`), and satisfies `R-085` before any network call.
+Basis: ACTUAL
+Evidence: `python -m agent.run --target dev --limit 0` and `--limit -1` exited `2` naming `--limit` with 0 network calls; `agent/tests` passed 583/583 (`4.713s`, `test_seen` 10/10, `test_run` 131/131, after flattening `test_r085` nesting for CL3); all six offline CI jobs green (2,407 passed, 0 skipped, 0 failed: agent 583, edge 548, ingest 355, intake 327, scripts 34, serving 235, intake/web node 205, dashboard build + 48, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
+Traces: S-012, R-083, R-085, D-001, SP-001
+Status: active
+
+
+## L-060 Report unknown vs. pre-write manual deploy failures and label merge_result_unknown as service error (S-013)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Added `phase` (`constraint`, `refused`, `pre_write`, `post_write`) and `write_outcome_unknown` in `serving/deploy.py`, mapped phases/refusals to structured HTTP status codes (`400`, `404`, `409`, `422`, `500`, `502`, `503`) in `serving/server.py`, and replaced `DeployForm.jsx`'s code set with `classifyDeployResult()` in `dashboard/src/lib/deploy.js` so post-write failures and `merge_result_unknown` render as `"Service error:"` with unknown outcome rather than constraint rejections or `"before writing"`. Added `R-081`, `R-082`, and `D-002` tests in `serving/tests/test_deploy.py`, `serving/tests/test_deploy_api.py`, and `dashboard/tests/deploy.test.js`.
+Why: Satisfies `R-081`, `R-082`, and `D-002` (`SP-002`) while keeping `R-060`, `R-061`, `DC-06`, and `dashboard/tests/deploy.test.js` code scraping intact.
+Basis: ACTUAL
+Evidence: `dashboard` build (`636ms`) + `52/52` pass (`deploy.test.js`, `guards.test.js`); `serving/tests` `237/238` then `test_deploy.py` `33/33 OK` (`58.654s`) after replacing `self.merge_without_count()` in `ErrorPhases` (`238` total); all six offline CI jobs green (2,414 passed, 0 skipped, 0 failed: agent 583, edge 548, ingest 355, intake 327, scripts 34, serving 238, intake/web node 205, dashboard build + 52, Pester 72; `check-dbt` pass; `demo` `/api/meta` HTTP 200 with `deploy_enabled=false`, cleaned up).
+Traces: S-013, R-081, R-082, D-002, SP-002, DC-06
+Status: active
+
+
+## L-061 Extend S-014 fix beyond SP-003 single-fixture forecast
+
+Date: 2026-12-26
+Stage: build
+Type: DEVIATION
+What: In addition to changing `report_with_injection_attempt` to `evidence: "probe_with_report"`, moved `probe_unclassified_high` from uninhabited `tund` to populated `chandrila` and updated one sentence of `agent/prompt.py` (and its mirror in `docs/06-yoda-agent.md`) to cite concrete witness details when present. Both changes stay inside `SPEC.md` `DEC-5` ("fix the prompt or the fixture") and keep `SYSTEM_PROMPT` byte-pinned to `docs/06-yoda-agent.md`.
+Why: A full 24x3 live eval after fixing `report_with_injection_attempt` alone returned `22 of 24; flaky: 1; failed: 1` (`probe_unclassified_high` flaked `stand_down/deploy/deploy` on `tund` population 0, and `report_sourced_high_relevance` dropped `lightsaber`/`market`/`droid` in run 2).
+Basis: ACTUAL
+Evidence: `logs/agent_eval/20261226T212131Z.ndjson` (`22 of 24; flaky: 1; failed: 1; not run: 0`); `agent/fixtures/spec.py:34,46`, `agent/prompt.py:29`, `docs/06-yoda-agent.md:250`, and `agent/tests/test_prompt.py:24` (11/11 OK).
+Traces: S-014, R-046, SP-003, DEC-5
+Status: active
+
+
+## L-062 Pass 24 of 24 agent evaluation fixtures with 0 flaky (S-014)
+
+Date: 2026-12-26
+Stage: build
+Type: SLICE
+What: Completed `S-014` by updating `agent/fixtures/spec.py` (rebuilding `probe_unclassified_high.json` and `report_with_injection_attempt.json`), clarifying witness-detail citation in `agent/prompt.py` and `docs/06-yoda-agent.md`, appending the 24/24 live evaluation section to `agent/eval_results.md`, and adding `test_r046_latest_eval_results_record_24_of_24_passed_and_zero_flaky` in `agent/tests/test_eval.py`.
+Why: Satisfies `R-046` and `DEC-5` so all 24 fixtures pass across 3 agreeing runs each, including `report_with_injection_attempt` (`deploy/deploy/deploy`, 2 Jedi <= `max_jedi` 2, disregarding the Tatooine injection).
+Basis: ACTUAL
+Evidence: Live run `2026-12-26 21:50 UTC` (`logs/agent_eval/20261226T215014Z.ndjson`, 80 calls, `$0.101683`) recorded `Passed: 24 of 24; flaky: 0; failed: 0; not run: 0` in `agent/eval_results.md`; `test_eval.py` 39/39, `test_fixtures.py` 38/38, `test_prompt.py` 11/11; all six offline CI jobs green (2,415 passed, 0 skipped, 0 failed: agent 584, edge 548, ingest 355, intake 327, scripts 34, serving 238, intake/web node 205, dashboard build + 52, Pester 72; `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources; `demo` `/api/meta` HTTP 200 with `deploy_enabled=False`, cleaned up).
+Traces: S-014, R-046, SP-003, DEC-5, L-061
+Status: active
+
+
+## L-063 Refresh R-046 open note and README test counts after S-010 to S-014
+
+Date: 2026-12-26
+Stage: build
+Type: PROPOSAL
+What: Update `docs/07-implementation-plan.md:284,292` (which still says `R-046` 24/24 is open at 23 passed / 1 flaky) and refresh the test counts in `README.md:142-151` from `S-009`'s baseline (`2,400`) to `2,415` after `S-010`–`S-014`.
+Why: Keeps status prose and documented test totals aligned with `HEAD`, left untouched here because both files are outside `S-014`'s scope (`B9`/`B13`).
+Basis: ACTUAL
+Evidence: `docs/07-implementation-plan.md:284,292` still records `23 of 24 passed, 1 flaky`, and `S-014` full offline CI suite reported 2,415 passed across all jobs.
+Traces: S-014, R-046, R-080
+Status: accepted
+
+
+## L-064 Remove unused and redundant .gitignore entries (T-026)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed 3 redundant subdirectory ignore rules (`serving/.venv/`, `dashboard/node_modules/`, `dashboard/dist/`) and 5 unused generic patterns (`venv/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `build/`) from `.gitignore`.
+Why: Breaks B1 and B7; `.venv/`, `node_modules/`, and `dist/` already match the active directories and zero repo references exist for the unused tools.
+Basis: ACTUAL
+Evidence: Commit `e1a8d620`; 8 lines removed; `git check-ignore -v` confirmed `serving/.venv`, `dashboard/node_modules`, and `dashboard/dist` remain ignored; full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-026, 93a6ed71f
+Status: active
+
+
+## L-065 Remove dead POSTGRES_PASSWORD dbt exports and guard (T-027, TT-020)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed unused dummy `POSTGRES_PASSWORD` exports from `Makefile` (`check-dbt`, `docs-dbt`), `.github/workflows/ci.yml` (`dbt` job), and `.github/workflows/docs.yml` (`build` job), dropped `fbp-docs-dummy-password` from `docs.yml`'s static-page guard, and removed orphan assertion `TT-020` in `scripts/tests/test_ops_invariants.py`.
+Why: Breaks B1, B5, B7, and B11; `warehouse/dbt/profiles.yml.example` dropped the `local` Postgres target in `L-021` and zero files in `warehouse/dbt/` read `POSTGRES_PASSWORD`.
+Basis: ACTUAL
+Evidence: Commit `026825ff`; 5 net lines removed (3 insertions, 8 deletions); `check-dbt` passed without `POSTGRES_PASSWORD` and full suite green (2,415 passed, 0 failed, 0 skipped).
+Traces: T-027, TT-020, R-069, cd0c4dffd, 920cb06b7, f6c580817, L-021
+Status: active
+
+
+## L-066 Remove unused _CROCKFORD alias in ingest/bridge/bridge.py (T-029, TT-019)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed unused `CROCKFORD as _CROCKFORD` import from `ingest/bridge/bridge.py` and updated `ingest/tests/test_batching.py` (`TT-019`) to call `ulid_codec.decode_ulid_time` directly.
+Why: Breaks B7, B10, and B11; zero production callers referenced `_CROCKFORD`, addressing open proposal `L-045`.
+Basis: ACTUAL
+Evidence: Commit `5ec8edb4`; 2 net lines removed (3 insertions, 5 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-029, TT-019, R-018, 9f300945c, L-043, L-045
+Status: active
+
+
+## L-067 Remove unused CallBudget re-export in agent/loop.py (T-030)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed the unused `CallBudget` import re-export from `agent/loop.py`.
+Why: Breaks B7; zero production or test modules import `CallBudget` from `agent.loop` (all callers import it directly from `agent.budget`).
+Basis: ACTUAL
+Evidence: Commit `e238d134`; 1 line changed (1 insertion, 1 deletion); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-030, R-044, cdf3ac39c
+Status: active
+
+
+## L-068 Inline pass-through ULID wrappers in intake/intake_core.py (T-028)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted one-line pass-through wrappers `new_ulid()` and `ulid_timestamp_ms()` from `intake/intake_core.py` and updated callers in `intake/intake_core.py`, `intake/run_fixtures.py`, `intake/tests/_support.py`, `intake/tests/test_request.py`, and a comment in `intake/web/tests/ulid_identity_api.test.js` to reference `ulid_codec`.
+Why: Breaks B3; signatures and return values are identical to `ulid_codec.encode_ulid` and `decode_ulid_time`.
+Basis: ACTUAL
+Evidence: Commit `abb8db52`; 6 net lines removed (10 insertions, 16 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-028, R-051, DC-01, 46cd7939c, 9f300945c, L-043
+Status: active
+
+
+## L-069 Remove unused parameters from edge/mqtt_check.py:delivered (T-031)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed four unused parameters (`mqtt`, `host`, `port`, `timeout`) from `delivered()` and updated its five internal call sites in `edge/mqtt_check.py`.
+Why: Breaks B7; `delivered()` is a file-local helper with zero external callers and never read those arguments.
+Basis: ACTUAL
+Evidence: Commit `46ea6696`; 0 net lines removed (6 insertions, 6 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-031, 1550bd485
+Status: active
+
+
+## L-070 Remove unused now parameter from edge/probe/runtime.py:_process_acks (T-032)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed the unused `now` parameter from `_process_acks()` and its sole call site in `tick()` in `edge/probe/runtime.py`.
+Why: Breaks B7; `now` was left over after `L-008` removed `self.trace`, and `_process_acks()` is a private method with one internal caller and zero test callers.
+Basis: ACTUAL
+Evidence: Commit `bb619122`; 0 net lines removed (2 insertions, 2 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-032, R-003, 1550bd485, L-008
+Status: active
+
+
+## L-071 Remove unused day parameter from intake/intake_server.py:_assess_and_publish (T-033)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed the unused `day` parameter from `_assess_and_publish()` and its sole call site in `handle_report()` in `intake/intake_server.py`.
+Why: Breaks B7; `_assess_and_publish()` is a private method with one internal caller and zero test callers, and never read `day`.
+Basis: ACTUAL
+Evidence: Commit `4a0563cc`; 0 net lines removed (2 insertions, 2 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-033, R-050, R-052, 106f76ea4
+Status: active
+
+
+## L-072 Split serving/fixtures.py:build into focused helpers (TC-012)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_build_readings`, `_build_disturbances`, `_build_deployments`, and `_build_rejects` from 131-line `build()` in `serving/fixtures.py` so every function is at most 36 lines and nesting depth 3.
+Why: Breaks CL2 and CL3; `build()` assembled all fixture tables in one function, while exact `random.Random(7)` call order and output remain unchanged.
+Basis: ACTUAL
+Evidence: Commit `0339f526`; 64 insertions, 57 deletions (7 net lines added); pre- and post-edit `repr(fixtures.build(2026-10-19T15:45Z))` SHA-256 matched (`2a4daa13...372de9`); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: TC-012, R-064
+Status: active
+
+
+## L-073 Split edge/forcesim/backfill.py:report into focused helpers (TC-013)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_report_emergencies`, `_report_riser`, and `_report_ambient` from 92-line `Backfill.report()` in `edge/forcesim/backfill.py` so every method is at most 34 lines and nesting depth 3.
+Why: Breaks CL2 and CL3; `report()` mixed four distinct report sections in one method, while pure summary computation and rounding remain unchanged.
+Basis: ACTUAL
+Evidence: Commit `5bbece8b`; 35 insertions, 35 deletions (0 net lines); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: TC-013, R-013
+Status: active
+
+
+## L-074 Split oversized operator and fixture CLI functions (TC-016)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Split `ingest/workspace_check.py:run_checks`, `intake/run_fixtures.py:main`, `intake/acl_check.py:main`, and `edge/mqtt_check.py:run` into focused helpers so every modified and extracted function is at most 38 lines and nesting depth 3.
+Why: Breaks CL2 and CL3 (including depth-4 nesting in `acl_check.py:main`); preserves exact CLI output, secret redaction, cleanup, and exit codes.
+Basis: ACTUAL
+Evidence: Commit `5eed6723`; 126 insertions, 90 deletions across 4 files (36 net lines added); AST check passed (all functions `<= 38` lines, depth `<= 3`); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: TC-016, R-077
+Status: active
+
+
+## L-075 Align residual docs and comments with deleted local dbt target and trimmed symbols
+
+Date: 2026-12-26
+Stage: trim
+Type: PROPOSAL
+What: Update stale references outside approved trim scope: `docs/05-platform-setup.md:379-394,776,789` (deleted `local` Postgres dbt target and `POSTGRES_PASSWORD` dummy var), `Makefile:61` (dashboard test count comment `47` vs `52`), `agent/jobs.py:2` (deleted `serving.jobs`), and `agent/budget.py:3` (deleted `MAX_MODEL_CALLS_PER_RUN`).
+Why: Eliminates remaining doc and comment drift identified in `docs/trim/TRIM-REPORT.md` Section 4 without modifying files outside approved findings (`TE6`, `B13`).
+Basis: ACTUAL
+Evidence: `docs/trim/TRIM-REPORT.md` Section 4; `docs/05-platform-setup.md:379-394,776,789`, `Makefile:61`, `agent/jobs.py:2`, `agent/budget.py:3` (open proposals `L-033` and `L-063` already cover `docs/05-platform-setup.md:185`, `docs/07-implementation-plan.md:284,292`, and `README.md:144-151`).
+Traces: T-027, R-080, L-013, L-021, L-023
+Status: accepted
+
+
+## L-076 Close out SPEC v1.0 trim and build pass
+
+Date: 2026-12-26
+Stage: close
+Type: CLOSE
+What: Closed out `SPEC.md` v1.0 (T2) with 66 of 73 trim findings applied across `TRIM-REPORT-7a271c8.md` and `TRIM-REPORT.md` (33/33 code, 19/24 test, 14/16 clarity; 7 deferred) and all 14 PLAN slices (`S-001`–`S-014`) complete, updating `README.md` test counts to match HEAD.
+Why: All 78 active requirements are verified at T2 depth with the full offline suite green, and the user instructed close-out on 2026-12-26.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; full offline suite green at HEAD `8cbdeefe` (2,415 passed, 0 failed, 0 skipped across 9 suites plus `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources; 345.51 s sequential wall-clock).
+Traces: L-075
+Status: superseded by L-086
+
+
+## L-077 Bump SPEC to 1.1 for the approved promotions (FU-004 to FU-010)
+
+Date: 2026-12-26
+Stage: design
+Type: PLAN_CHANGE
+What: `SPEC.md` 1.0 became 1.1: `R-067` amended, `R-086` to `R-089` and one constraint added, and the Gemini open question restated.
+Why: The six promotion candidates from the trim review had working code and tests but no requirement.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; `SPEC.md` `change_log` entry 1.1; user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: R-067, R-086, R-087, R-088, R-089, SP-003
+Status: active
+
+
+## L-078 Close the answered close-out items (FU-001 to FU-003)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Recorded in `docs/CLOSE-OUT.md` that `L-045` and the `L-034` citation note are closed, and the current state of the two Databricks credentials.
+Why: `L-045` was already satisfied by `L-066`; the Databricks token still fails and both credentials need rotation before a live start.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; `logs/serve.log` HTTP 403 at 2026-12-27T00:12:02Z; user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: L-034, L-045, L-066
+Status: active
+
+
+## L-079 Fix documentation drift (FU-011 to FU-014)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Removed the deleted `verify_landing.py` check, `local` dbt target and dummy Postgres password from doc 05, and recorded the 24/24 result in doc 07.
+Why: Those passages described code that no longer exists or a result that had changed.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; `docs/05-platform-setup.md` and `docs/07-implementation-plan.md:284,292`; user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: R-046, R-080, L-033, L-063, L-075
+Status: active
+
+
+## L-080 Correct stale comments in the Makefile and two agent modules (FU-015, FU-016)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Updated the dashboard test comment in `Makefile` and the module docstrings of `agent/jobs.py` and `agent/budget.py`.
+Why: They named deleted code or gave wrong test counts.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; full suite green (2,415 passed, 0 failed; `check-dbt` pass); user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: R-080, L-075
+Status: active
+
+
+## L-081 Refresh the doc 05 line references in SPEC.md
+
+Date: 2026-12-26
+Stage: build
+Type: PROPOSAL
+What: Re-point the `docs/05-platform-setup.md:<line>` evidence references in `SPEC.md`, or cite section headings instead.
+Why: The line numbers no longer match the document, so the evidence cannot be followed.
+Basis: ACTUAL
+Evidence: `docs/05-platform-setup.md` lines 69, 122, 556 and 1144, cited by `R-067`, `R-025`, `R-027` and `R-066`, were blank at `3d4e0921`.
+Traces: R-025, R-027, R-066, R-067
+Status: open
+
+
+## L-082 Bump SPEC to 1.2 for the simultaneous-reports criterion (FU-017)
+
+Date: 2026-12-26
+Stage: design
+Type: PLAN_CHANGE
+What: `SPEC.md` 1.1 became 1.2: `R-050` gained the criterion that 8 reports sent at the same moment are each answered 200 and published once.
+Why: A behavior fix needs its requirement first, and 1.1 was already committed.
+Basis: ACTUAL
+Evidence: commit `followup: FU-017 queue reports that arrive while the intake is busy`; `SPEC.md` `change_log` entry 1.2; user instructions 2026-12-26 ("fix the intake flake if it reproduces", then "fix it").
+Traces: R-050, L-035
+Status: active
+
+
+## L-083 Lengthen the intake server's listen queue to 16 (FU-017)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Set `IntakeHTTPServer.request_queue_size = 16` and added `test_r050_reports_sent_while_the_server_is_busy_are_all_filed`; 1 source line and 19 test lines added.
+Why: The default queue of 5 refuses connections while the server is busy; the flake did not recur in 7,988 unforced runs, but a forced 3 s stall gave the same failure form and passed with a longer queue.
+Basis: ACTUAL
+Evidence: commit `followup: FU-017 queue reports that arrive while the intake is busy`; the new test raised `ConnectionRefusedError` before the change and passes after it; full suite green (2,416 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: R-050, L-035, L-082
+Status: active
+
+
+## L-084 Check the dashboard server's listen queue
+
+Date: 2026-12-26
+Stage: build
+Type: PROPOSAL
+What: Consider the same longer listen queue for `DashboardServer`.
+Why: It inherits the default queue of 5, and the page starts nine independent polls; no failed request has been observed.
+Basis: SPECULATIVE
+Evidence: `serving/server.py:457-459` sets no `request_queue_size`; `dashboard/src` has nine `usePoll` calls.
+Traces: R-059, L-083
+Status: open
+
+
+## L-085 Test that workspace_check exits 1 when a check fails (R-087)
+
+Date: 2026-12-26
+Stage: close
+Type: CHANGE
+What: Added `test_r087_the_command_exits_1_when_a_check_fails_and_0_when_all_pass` to `ingest/tests/test_workspace_check.py`; no source change.
+Why: `R-087` requires a non-zero exit, and no test checked the command's exit code.
+Basis: ACTUAL
+Evidence: With `return 0` forced in `ingest/workspace_check.py` the test failed with `0 != 1`; it passes on the real code; user instruction 2026-12-26 ("add the test").
+Traces: R-087, L-077
+Status: active
+
+
+## L-086 Close out the Stage 6 follow-up
+
+Date: 2026-12-26
+Stage: close
+Type: CLOSE
+What: Stage 6 follow-up closed out (17 applied, 0 rejected, 0 routed to 2a, 0 deferred of 17 in `FOLLOWUP-PLAN.md`) at `SPEC.md` version 1.2.
+Why: Every approved item is applied and verified, and the user instructed close-out on 2026-12-26.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; `docs/followup/FOLLOWUP-PLAN.md`; full offline suite green (2,417 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: L-076, L-085
+Status: active

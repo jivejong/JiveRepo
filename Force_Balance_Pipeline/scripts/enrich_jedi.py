@@ -268,20 +268,7 @@ def load_meta(raw_path):
     return meta
 
 
-def promote(args, inputs, ids):
-    """--from-response --write: turn a reviewed saved response into dim_jedi.csv and its sidecar.
-
-    Provenance comes from the response's .meta.json. Refuses if the saved prompt hash or roster data
-    differs from what would be sent today, if the gate fails (row count != 17, or a primary_specialty
-    with fewer than 3 Jedi; --accept-failing-gate overrides and is recorded), or if the seed exists.
-    """
-    out_csv = args.out_dir / f"{SEED}.csv"
-    if out_csv.exists() and not args.force:
-        raise SystemExit(f"{out_csv} exists. Regeneration is a migration event (doc 08); use --force.")
-    if len(args.from_response) != 1:
-        raise SystemExit("Jedi enrichment is one call: give exactly one response file")
-    path = args.from_response[0]
-    meta = load_meta(path)
+def _validate_promote_meta(args, meta, inputs):
     if meta["calls"] != 1 or meta["call"] != 1:
         raise SystemExit("this response is not a single-call run")
     if args.thinking_level and args.thinking_level != meta["thinking_level"]:
@@ -295,24 +282,18 @@ def promote(args, inputs, ids):
         raise SystemExit(f"the saved prompt hash {meta['prompt_hash']} does not match the current prompt "
                          f"{expected}: the response came from a different prompt. Regenerate, then promote "
                          "that response.")
-    data_checked = "user_prompt_hash" in meta
-    if data_checked:
-        if ec.prompt_hash(user_prompt(inputs)) != meta["user_prompt_hash"]:
-            raise SystemExit("the roster data the model saw differs from the current snapshot. Regenerate, "
-                             "then promote that response.")
-    else:
+    if "user_prompt_hash" not in meta:
         print("WARNING: the meta has no roster-data hash, so the data the model saw was not verified "
               "against the snapshot. The input files' SHA-256 are recorded in the sidecar.")
-    by_id, warnings, usage = load_saved_response(path, ids)
-    rows = build_rows(inputs, by_id)
-    gate = jedi_gate(rows)
-    overridden = (not gate["pass"]) and args.accept_failing_gate
-    print(f"promoting {Path(path).name}: prompt hash {meta['prompt_hash']} matches the current prompt")
-    if not gate["pass"] and not args.accept_failing_gate:
-        print(gate_report(gate))
-        raise SystemExit("\nThe review gate failed, so nothing was written. Regenerate, or rerun with "
-                         "--accept-failing-gate to write anyway; the override is recorded in the sidecar.")
+        return False
+    if ec.prompt_hash(user_prompt(inputs)) != meta["user_prompt_hash"]:
+        raise SystemExit("the roster data the model saw differs from the current snapshot. Regenerate, "
+                         "then promote that response.")
+    return True
 
+
+def _write_promoted_seed(args, path, meta, rows, gate, warnings, usage, overridden, data_checked):
+    out_csv = args.out_dir / f"{SEED}.csv"
     cycles = ec.regeneration_cycles(args.out_dir, SEED)
     ec.write_csv(out_csv, FIELDS, rows)
     snap = Path(args.snapshot_dir)
@@ -347,7 +328,34 @@ def promote(args, inputs, ids):
     return 0
 
 
-def main():
+def promote(args, inputs, ids):
+    """--from-response --write: turn a reviewed saved response into dim_jedi.csv and its sidecar.
+
+    Provenance comes from the response's .meta.json. Refuses if the saved prompt hash or roster data
+    differs from what would be sent today, if the gate fails (--accept-failing-gate overrides and is
+    recorded), or if the seed exists.
+    """
+    out_csv = args.out_dir / f"{SEED}.csv"
+    if out_csv.exists() and not args.force:
+        raise SystemExit(f"{out_csv} exists. Regeneration is a migration event (doc 08); use --force.")
+    if len(args.from_response) != 1:
+        raise SystemExit("Jedi enrichment is one call: give exactly one response file")
+    path = args.from_response[0]
+    meta = load_meta(path)
+    data_checked = _validate_promote_meta(args, meta, inputs)
+    by_id, warnings, usage = load_saved_response(path, ids)
+    rows = build_rows(inputs, by_id)
+    gate = jedi_gate(rows)
+    overridden = (not gate["pass"]) and args.accept_failing_gate
+    print(f"promoting {Path(path).name}: prompt hash {meta['prompt_hash']} matches the current prompt")
+    if not gate["pass"] and not args.accept_failing_gate:
+        print(gate_report(gate))
+        raise SystemExit("\nThe review gate failed, so nothing was written. Regenerate, or rerun with "
+                         "--accept-failing-gate to write anyway; the override is recorded in the sidecar.")
+    return _write_promoted_seed(args, path, meta, rows, gate, warnings, usage, overridden, data_checked)
+
+
+def _parse_args():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ec.add_common_args(parser, SEED)
     parser.add_argument("--accept-failing-gate", action="store_true",
@@ -363,62 +371,43 @@ def main():
                         help="the recorded-corrections file; dim_jedi corrections are not supported, so "
                              "any row for dim_jedi is refused")
     args = parser.parse_args()
-
     if args.write and not args.from_response:
         raise SystemExit("--write needs --from-response: seeds are written from a reviewed saved "
                          "response (doc 08), never from a fresh call")
     if args.write and args.trial:
         raise SystemExit("--write and --trial cannot be combined")
-    if not args.from_response:
-        ec.require_thinking_level(args)
-    args.max_output_tokens = args.max_output_tokens or MAX_OUTPUT_TOKENS
-    if any(r["seed"] == "dim_jedi" for r in ec.read_corrections_file(args.corrections)):
-        raise SystemExit("corrections to dim_jedi are not supported: the Jedi roster is checked by count "
-                         "and specialty, not corrected by value")
+    return args
 
-    people = ec.read_snapshot("people", args.snapshot_dir)
-    records, problems = jedi_roster.verify(people)
-    if problems:
-        raise SystemExit("roster does not match people.json:\n  " + "\n  ".join(problems))
-    planets = ec.read_snapshot("planets", args.snapshot_dir)
-    species = ec.read_snapshot("species", args.snapshot_dir)
-    sid_map = ec.sector_ids(planets)
-    inputs = build_inputs(records, planets, species, sid_map)
-    ids = [i["jedi_id"] for i in inputs]
 
-    ec.assert_no_anchors(**{"system prompt": SYSTEM_PROMPT, "user preamble": USER_PREAMBLE})
-    schema = batch_schema(ids)
-    hash_ = current_prompt_hash()
+def _print_prompt_bundle(args, inputs, schema, hash_):
+    print("=== SYSTEM PROMPT ===")
+    print(SYSTEM_PROMPT)
+    print("\n=== USER PROMPT ===")
+    print(user_prompt(inputs))
+    print("\n=== RESPONSE SCHEMA ===")
+    print(json.dumps(schema, indent=2))
+    print()
+    ec.print_request_settings(args.model, args.thinking_level, PROMPT_VERSION, hash_,
+                              args.max_output_tokens)
+    print(f"roster:          {len(inputs)} people, one call")
+    return 0
 
-    if args.print_prompts:
-        print("=== SYSTEM PROMPT ===")
-        print(SYSTEM_PROMPT)
-        print("\n=== USER PROMPT ===")
-        print(user_prompt(inputs))
-        print("\n=== RESPONSE SCHEMA ===")
-        print(json.dumps(schema, indent=2))
-        print()
-        ec.print_request_settings(args.model, args.thinking_level, PROMPT_VERSION, hash_,
-                                  args.max_output_tokens)
-        print(f"roster:          {len(inputs)} people, one call")
-        return 0
 
-    if args.from_response and args.write:
-        return promote(args, inputs, ids)
+def _run_from_response(args, inputs, ids):
+    if len(args.from_response) != 1:
+        raise SystemExit("Jedi enrichment is one call: give exactly one response file")
+    by_id, warnings, _usage = load_saved_response(args.from_response[0], ids)
+    rows = build_rows(inputs, by_id)
+    print(f"from {Path(args.from_response[0]).name} (no API call, nothing written)\n")
+    print(rows_table(rows))
+    print()
+    print(gate_report(jedi_gate(rows)))
+    for w in warnings:
+        print(f"  warning: {w}")
+    return 0
 
-    if args.from_response:
-        if len(args.from_response) != 1:
-            raise SystemExit("Jedi enrichment is one call: give exactly one response file")
-        by_id, warnings, _usage = load_saved_response(args.from_response[0], ids)
-        rows = build_rows(inputs, by_id)
-        print(f"from {Path(args.from_response[0]).name} (no API call, nothing written)\n")
-        print(rows_table(rows))
-        print()
-        print(gate_report(jedi_gate(rows)))
-        for w in warnings:
-            print(f"  warning: {w}")
-        return 0
 
+def _run_live_call(args, inputs, ids, schema, hash_):
     api_key = ec.get_api_key()
     responses_dir = ec.resolve_responses_dir(args.responses_dir)
     stamp = ec.utc_stamp()
@@ -458,6 +447,38 @@ def main():
     print(f're-analyse offline:  python scripts/enrich_jedi.py --from-response "{raw_path}"\n'
           f'once reviewed, promote:  python scripts/enrich_jedi.py --from-response "{raw_path}" --write')
     return 0
+
+
+def main():
+    args = _parse_args()
+    if not args.from_response:
+        ec.require_thinking_level(args)
+    args.max_output_tokens = args.max_output_tokens or MAX_OUTPUT_TOKENS
+    if any(r["seed"] == "dim_jedi" for r in ec.read_corrections_file(args.corrections)):
+        raise SystemExit("corrections to dim_jedi are not supported: the Jedi roster is checked by count "
+                         "and specialty, not corrected by value")
+
+    people = ec.read_snapshot("people", args.snapshot_dir)
+    records, problems = jedi_roster.verify(people)
+    if problems:
+        raise SystemExit("roster does not match people.json:\n  " + "\n  ".join(problems))
+    planets = ec.read_snapshot("planets", args.snapshot_dir)
+    species = ec.read_snapshot("species", args.snapshot_dir)
+    sid_map = ec.sector_ids(planets)
+    inputs = build_inputs(records, planets, species, sid_map)
+    ids = [i["jedi_id"] for i in inputs]
+
+    ec.assert_no_anchors(**{"system prompt": SYSTEM_PROMPT, "user preamble": USER_PREAMBLE})
+    schema = batch_schema(ids)
+    hash_ = current_prompt_hash()
+
+    if args.print_prompts:
+        return _print_prompt_bundle(args, inputs, schema, hash_)
+    if args.from_response and args.write:
+        return promote(args, inputs, ids)
+    if args.from_response:
+        return _run_from_response(args, inputs, ids)
+    return _run_live_call(args, inputs, ids, schema, hash_)
 
 
 if __name__ == "__main__":

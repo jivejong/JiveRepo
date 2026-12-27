@@ -65,10 +65,11 @@ const LABELS = {
   jobs_api_error: "Job 1 could not be checked; try again.",
   already_decided: "The incident was already decided.",
   internal_error: "The service failed before writing anything.",
+  write_outcome_unknown: "The service failed after the write may have been sent; the outcome is unknown. Check the deployment log.",
   // serving/deploy.py warnings
   mark_failed: "The incident could not be marked; the agent's next repair marks it.",
   refresh_failed: "The deployment was written but the local copy is not refreshed yet; the next pull will update it.",
-  merge_result_unknown: "The write's result could not be read, so it is not known whether the deployment was recorded; check the deployment log.",
+  merge_result_unknown: "The write's result could not be read, so the outcome is unknown; check the deployment log.",
   // endpoint errors
   deploy_in_progress: "Another deployment is being sent; try again.",
   deploy_disabled: "Deploying is disabled on this dashboard.",
@@ -80,12 +81,6 @@ const LABELS = {
   internal: "The dashboard backend failed.",
 };
 
-/** Whether a Jedi or starship can be ticked: always. A deployed one stays selectable, labelled with its release time, because the list is a hint
- *  and the constraint layer decides at submit. */
-export function isSelectable(item) {
-  return Boolean(item);
-}
-
 /** The label for a reason or warning code; an unknown code shows itself. */
 export function reasonLabel(code) {
   return Object.prototype.hasOwnProperty.call(LABELS, code) ? LABELS[code] : String(code);
@@ -93,6 +88,68 @@ export function reasonLabel(code) {
 
 /** The label table's codes (for the parity test). */
 export const KNOWN_CODES = Object.keys(LABELS);
+
+const SERVICE_ERROR_CODES = new Set([
+  "internal_error",
+  "write_outcome_unknown",
+  "merge_result_unknown",
+  "internal",
+  "jobs_api_error",
+  "network",
+]);
+
+const REFUSAL_CODES = new Set([
+  "invalid_request",
+  "quota_hour",
+  "not_open",
+  "unknown_incident",
+  "agent_cycle_in_progress",
+  "job1_running",
+  "already_decided",
+  "deploy_in_progress",
+  "deploy_disabled",
+  "fixture_database",
+  "fixture_rows",
+  "no_credentials",
+  "bad_origin",
+  "bad_token",
+  "bad_body",
+  "body_too_large",
+  "unsupported_media_type",
+]);
+
+const RESULT_HEADINGS = {
+  service_error: "Service error:",
+  constraint: "Rejected by the constraint layer:",
+  refused: "Refused:",
+};
+
+function errorKind(status, body, codes, hasReasons) {
+  const phase = body && typeof body.phase === "string" ? body.phase : null;
+  if (phase === "pre_write" || phase === "post_write" || codes.some((c) => SERVICE_ERROR_CODES.has(c))) {
+    return "service_error";
+  }
+  if (phase === "constraint") return "constraint";
+  if (phase === "refused" || (body && body.error === "deploy_disabled")) return "refused";
+  if (status >= 500 || status === 0) return "service_error";
+  if (hasReasons && !codes.every((c) => REFUSAL_CODES.has(c))) return "constraint";
+  return "refused";
+}
+
+/** Classify a POST /api/deploy {status, body} into {kind, heading, codes, messages, warnings?}. */
+export function classifyDeployResult(result) {
+  const { status, body } = result;
+  if (status === 200 && body && body.ok) {
+    const warnings = body.warnings || [];
+    return { kind: "ok", heading: `Deployed (${body.deployment_id})`, codes: [], messages: warnings.map(reasonLabel), warnings };
+  }
+  const hasReasons = Boolean(body && Array.isArray(body.reasons) && body.reasons.length > 0);
+  const codes = hasReasons
+    ? body.reasons
+    : [body && body.why ? body.why : body && body.error ? body.error : `http_${status}`];
+  const kind = errorKind(status, body, codes, hasReasons);
+  return { kind, heading: RESULT_HEADINGS[kind], codes, messages: codes.map(reasonLabel) };
+}
 
 /** When the agent decides an incident first seen at `firstSeenIso` (doc 06 "Human-first window"): the agent polls only after a new Job 1 run, so
  *  its cycles that count are the :11 of even UTC hours, and it decides an incident only when it was first seen at least 30 minutes earlier. That is

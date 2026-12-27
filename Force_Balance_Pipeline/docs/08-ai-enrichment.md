@@ -25,12 +25,13 @@ Rules:
 1. Every enrichment call uses `gemini-3.1-flash-lite` at its default temperature of 1.0. Google's
    Gemini 3 guidance warns that temperatures below 1.0 risk looping and degraded output, so the
    layer does not lower it. Reproducibility comes from the reviewed, frozen CSVs, not from the
-   model: **reruns do not reproduce committed values.** Thinking level: OPEN until the first
-   review pass.
+   model: **reruns do not reproduce committed values.** Thinking level: `low` (recorded in each
+   seed's provenance sidecar).
 2. Output CSVs are committed to git and reviewed by a human before use.
 3. The model ID, temperature, thinking level, prompt version or hash, generation date, and number
-   of regeneration cycles are recorded in a header comment in each CSV and in
-   `seeds/ENRICHMENT_PROVENANCE.md`.
+   of regeneration cycles are recorded in each seed's `.provenance.json` sidecar
+   (`dim_sector.provenance.json`, `dim_jedi.provenance.json`) and summarized in
+   `warehouse/dbt/seeds/ENRICHMENT_PROVENANCE.md` (the CSV files themselves carry no header comments).
 4. Regeneration is a **migration event**. It requires regenerating the backfill and truncating
    derived tables. Do not do it casually.
 5. Review anchors are never named in enrichment instruction text (system prompts, preambles,
@@ -50,7 +51,7 @@ CC BY-SA, which carries share-alike implications for derived data, and their ter
 to scraping. For a public portfolio repo that's an avoidable problem, and the model knows this
 material well.
 
-Provenance claim in the seed header: *"LLM-generated from model knowledge, human-reviewed."*
+Provenance claim in `warehouse/dbt/seeds/ENRICHMENT_PROVENANCE.md`: *"LLM-generated from model knowledge, human-reviewed."*
 Accurate, and the more honest claim than implying a sourced dataset.
 
 ---
@@ -219,8 +220,7 @@ explicit instruction to use the full range (`--full-range-hint`).
 
 The same criteria are checked in the warehouse after `dbt seed` by the queries in
 `warehouse/dbt/analyses/` (`phase1_check_1_spread.sql`, `phase1_check_2_anchors.sql`,
-`phase1_check_3_jedi.sql`); `scripts/check_gate_parity.py` verifies that the offline gate and the
-SQL use the same thresholds and anchors. A failing gate refuses to write a seed. For the Jedi the
+`phase1_check_3_jedi.sql`). A failing gate refuses to write a seed. For the Jedi the
 gate is exactly 17 rows and at least 3 Jedi per `primary_specialty`. `--accept-failing-gate`
 overrides a refusal, and its use is recorded in the sidecar.
 

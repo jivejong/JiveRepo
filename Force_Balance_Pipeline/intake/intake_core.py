@@ -35,6 +35,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ingest" / "bridge"))      # files_api: the one outbound HTTP path
 
 import files_api  # noqa: E402
+from envfile import parse_env_file  # noqa: E402
+from gemini_http import (BLOCKED_FINISH_REASONS, RETRY_STATUS, THINKING_LEVELS,  # noqa: E402
+                         post_with_retry)
+from ulid_codec import decode_ulid_time, encode_ulid  # noqa: E402
 
 DEFAULT_SEED = ROOT / "warehouse" / "dbt" / "seeds" / "dim_sector.csv"
 DEFAULT_ENV_FILE = ROOT / ".env.intake"                   # gitignored; template .env.intake.example
@@ -61,22 +65,17 @@ OBSERVED_MAX_AGE = timedelta(days=7)
 OBSERVED_FUTURE_TOLERANCE = timedelta(minutes=10)
 
 # Inference call policy. Gemini 3 guidance: leave temperature at the default, so it is never sent (doc 04, OPEN).
-THINKING_LEVELS = ("minimal", "low", "medium", "high")
 DEFAULT_THINKING_LEVEL = "minimal"
 MAX_OUTPUT_TOKENS = 2048              # counts thinking tokens too
-API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
 PER_ATTEMPT_TIMEOUT_S = 20.0
 TOTAL_BUDGET_S = 35.0
 RETRY_DELAY_S = 1.0
 MAX_ATTEMPTS = 2                      # one retry, only for a transport error, 429 or 5xx
-RETRY_STATUS = (429, 500, 502, 503, 504)
 RETRY_AFTER_TRANSIENT_S, RETRY_AFTER_OTHER_S = 30, 300
 # The model refused to assess the text. That is the reporter's input, not a service fault, so it is a 422 the browser queue
-# must not retry (it retries 5xx). finishReason values that mean the same as promptFeedback.blockReason:
-BLOCKED_FINISH_REASONS = ("SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII")
+# must not retry (it retries 5xx).
 BLOCKED_MESSAGE = "This report could not be assessed. Try describing what you saw in different words."
 
-_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 _ULID_RE = re.compile(r"^[0-7][0-9A-HJKMNP-TV-Z]{25}$")
 _REPORTER_RE = re.compile(r"^[a-z0-9]{4,16}$")
 _MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -134,23 +133,6 @@ class ConfigError(Exception):
 
 
 # ---- ULIDs and the deterministic event_id -------------------------------------------------------------------
-def new_ulid(timestamp_ms, randomness):
-    """A ULID: 48-bit millisecond timestamp + 80 bits, 26 Crockford base32 characters (same encoding as bridge.new_ulid)."""
-    value = (timestamp_ms << 80) | randomness
-    chars = []
-    for _ in range(26):
-        chars.append(_CROCKFORD[value & 31])
-        value >>= 5
-    return "".join(reversed(chars))
-
-
-def ulid_timestamp_ms(ulid):
-    value = 0
-    for char in ulid[:10]:
-        value = value * 32 + _CROCKFORD.index(char)
-    return value
-
-
 def is_ulid(text):
     return isinstance(text, str) and bool(_ULID_RE.fullmatch(text))
 
@@ -161,7 +143,7 @@ def event_id_for(report_id):
     equals a probe's event_id. A retry, an IndexedDB replay or a duplicated QoS 1 publish therefore carries the same
     event_id, and silver_force_report keeps the earliest copy."""
     digest = hashlib.sha256(b"fbp-report-event-id-v1:" + report_id.encode("ascii")).digest()
-    return new_ulid(ulid_timestamp_ms(report_id), int.from_bytes(digest[:10], "big"))
+    return encode_ulid(decode_ulid_time(report_id), int.from_bytes(digest[:10], "big"))
 
 
 # ---- the sector seed ----------------------------------------------------------------------------------------
@@ -406,26 +388,22 @@ def run_inference(sector, description, *, api_key, model, thinking_level=DEFAULT
     if not isinstance(model, str) or not _MODEL_RE.fullmatch(model):
         raise InferenceError("bad_request", "INFERENCE_MODEL is not a plain model name", retryable=False)
     payload = json.dumps(build_inference_request(sector, description, thinking_level)).encode("utf-8")
-    url = f"{API_ROOT}/models/{model}:generateContent"
-    headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}      # the key goes in a header, never the URL
-    started, last = clock(), InferenceError("timeout", "no time left for an attempt", retryable=True)
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    started = clock()
+
+    def timeout_fn():
         remaining = TOTAL_BUDGET_S - (clock() - started)
-        if remaining < 1.0:
-            break
-        try:
-            status, raw = http("POST", url, headers=headers, data=payload, timeout=min(PER_ATTEMPT_TIMEOUT_S, remaining))
-        except files_api.TransportError as e:
-            last = InferenceError("transport", str(e) or "network error", retryable=True)
-        else:
-            if status == 200:
-                return validate_inference(parse_model_response(raw))
-            last = _http_error(status, raw)
-            if not last.retryable:
-                raise last
-        if attempt < MAX_ATTEMPTS:
-            sleep(RETRY_DELAY_S)
-    raise last
+        return min(PER_ATTEMPT_TIMEOUT_S, remaining) if remaining >= 1.0 else None
+
+    kind, status, data = post_with_retry(
+        model, api_key, payload, max_attempts=MAX_ATTEMPTS, timeout_fn=timeout_fn,
+        retry_delay_fn=lambda _: RETRY_DELAY_S, http=http, sleep=sleep, retry_status=RETRY_STATUS)
+    if kind == "timeout":
+        raise InferenceError("timeout", "no time left for an attempt", retryable=True)
+    if kind == "transport":
+        raise InferenceError("transport", data or "network error", retryable=True)
+    if status == 200:
+        return validate_inference(parse_model_response(data))
+    raise _http_error(status, data)
 
 
 # ---- the envelope -------------------------------------------------------------------------------------------
@@ -487,33 +465,11 @@ def assess_report(body, *, sectors, api_key, model, now, thinking_level=DEFAULT_
     return build_envelope(request, values, model, event_time), values
 
 
-def make_report_envelope(body, **options):
-    """body (bytes) -> envelope; see assess_report."""
-    return assess_report(body, **options)[0]
-
-
 # ---- configuration (.env.intake) ----------------------------------------------------------------------------
 def read_env_file(path):
     """KEY=VALUE lines of .env.intake, # comments, optional quotes. Only GEMINI_API_KEY and INFERENCE_MODEL are allowed; in
     particular DATABRICKS_TOKEN (the dbt token that lives in .env) is refused outright. Messages name the file and line."""
-    path = Path(path)
-    values = {}
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise ConfigError(f"{path.name} line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key not in ENV_KEYS:
-            raise ConfigError(f"{path.name} line {number}: {key} is not allowed; this file holds only " + ", ".join(ENV_KEYS))
-        if key in values:
-            raise ConfigError(f"{path.name} line {number}: {key} is set twice")
-        values[key] = value
-    return values
+    return parse_env_file(path, ENV_KEYS, error_cls=ConfigError)
 
 
 def intake_settings(environ, env_file):

@@ -12,13 +12,13 @@ lives elsewhere.
 | Component | Host | Responsibility |
 |---|---|---|
 | Intergalactic probe | Raspberry Pi 3 | Simulates Force readings, four operating modes, store-and-forward buffering |
-| Web intake | Any browser | Human reports; model infers sensor-equivalent values |
-| Collector bridge | Desktop: `ForceBridge` Windows scheduled task, Mosquitto in Docker | MQTT broker, batcher, **and the report inference endpoint**; writes NDJSON to the UC volume |
+| Web intake | Desktop: `intake/intake_server.py` (127.0.0.1:8080) + browser page | Human reports; calls Gemini to infer sensor-equivalent values and publishes to the broker |
+| Collector bridge | Desktop: `ForceBridge` Windows scheduled task, Mosquitto in Docker | MQTT broker, batcher; writes NDJSON to the UC volume |
 | Yoda agent | Desktop: `ForceAgent` Windows scheduled task | Reads incidents, calls Gemini, writes decisions back (doc 06, "Runtime"). |
 | Jedi Council dashboard | Desktop: backend started by hand on 127.0.0.1:8081 | Reads Postgres serving store; manual deployment UI |
 | Postgres serving store | Local Postgres in Docker on the desktop (`force-postgres`, 127.0.0.1:5433) | Gold aggregates, published from Databricks by the local `ForceServe` puller |
 
-Deviation (2026-11-17): the GCP components in the original design were never deployed; Phases 3-7 run them on the development desktop (see the log).
+The Windows desktop is the **final host** for the broker, bridge, intake, agent, puller, Postgres, and dashboard. The GCP components from the original draft were never deployed, and no cloud migration is planned.
 
 ### Inside Databricks
 
@@ -27,7 +27,7 @@ Deviation (2026-11-17): the GCP components in the original design were never dep
 | Unity Catalog volume | Landing zone for NDJSON files |
 | Auto Loader | File discovery, schema inference, exactly-once ingestion into bronze |
 | dbt project | bronze → silver → gold transformation, tests, dimension seeds |
-| Lakeflow Job | Orchestrates ingest → transform → detect → publish |
+| Lakeflow Jobs | Job 1 orchestrates ingest → transform (including classification and detection); Job 2 rebuilds the daily baseline; both default to `PAUSED` (doc 09) |
 | SQL warehouse (2X-Small) | dbt execution target, ad-hoc query, Statement Execution API endpoint |
 
 ---
@@ -45,13 +45,11 @@ These are load-bearing. Every architectural decision below traces back to one of
 | Quota exhaustion shuts down compute for the rest of the day (or month) | **No continuous streaming.** Use `trigger(availableNow=True)` on a schedule |
 | Outbound internet restricted to trusted domains | SWAPI ingestion and any LLM call must happen outside, *or* LinkedIn verification must be completed first |
 | Databricks Apps auto-stop after 24 hours | Don't host the dashboard as a Databricks App |
-| Accounts may be deleted after prolonged inactivity | Keep the scheduled job running; it counts as activity |
+| Accounts may be deleted after prolonged inactivity | The live system is off by default (Jobs 1 and 2 paused, doc 09), so periodic workspace login keeps the account active |
 | No account console or account-level APIs | Terraform is limited to workspace-scoped resources |
 | Non-commercial use only | Fine for a portfolio; do not use for client work |
 
-**Action required before any implementation:** complete LinkedIn verification in the Databricks
-account. It unlocks outbound internet access from serverless compute. Without it, the SWAPI
-dimension refresh job cannot reach the API.
+LinkedIn verification was completed in Phase 0, unlocking outbound internet access from serverless compute. SWAPI reference data is snapshotted once into frozen dbt seeds; no dimension refresh job exists.
 
 ---
 
@@ -60,8 +58,8 @@ dimension refresh job cannot reach the API.
 ### D1 — Batch file ingestion rather than a streaming endpoint
 
 **Decision.** The collector bridge batches events into newline-delimited JSON and writes them to
-a Unity Catalog volume. Auto Loader ingests them with `trigger(availableNow=True)` on a
-five-minute schedule.
+a Unity Catalog volume. Auto Loader ingests them with `trigger(availableNow=True)` every 2 hours
+at :03 UTC (Job 1; paused by default when the live system is off — see doc 09).
 
 **Why.** Free Edition offers no inbound streaming endpoint, and a continuously-running stream
 would exhaust the compute quota.
@@ -81,7 +79,7 @@ rarely worth the latency reduction.
 `dbt seed`. It is never called at pipeline runtime.
 
 **Why.** SWAPI is static reference data — roughly 60 planets, 80 people, 37 species, 36
-starships. It maps to conformed dimensions, not to a stream. Runtime calls would make the
+starships. The pipeline snapshots `dim_sector`, `dim_jedi`, and `dim_starship` as frozen dbt seeds (no `dim_species` seed or model exists). Runtime calls would make the
 pipeline depend on third-party availability for no benefit.
 
 **Source choice.** Use `swapi.info` rather than `swapi.dev`. It is served from static files
@@ -118,8 +116,7 @@ inside a notebook. This keeps the work off the Databricks quota and avoids the e
 **Decision.** Transformation is dbt Core with the `dbt-databricks` adapter, orchestrated by the
 native `dbt` task type in Lakeflow Jobs, with source code pulled from Git.
 
-**Why.** dbt is a stated learning objective. The models stay portable, which is what makes the
-local Postgres demo possible. `dbt test` gives data quality assertions as a first-class,
+**Why.** dbt is a stated learning objective. `dbt test` gives data quality assertions as a first-class,
 version-controlled artifact rather than ad-hoc notebook checks. Pulling from Git makes the
 GitHub repo the source of truth for production code rather than an export of a workspace
 notebook.
@@ -127,18 +124,17 @@ notebook.
 **Trade-off accepted.** Lakeflow's lineage graph is a better screenshot. dbt's `docs generate`
 output is an acceptable substitute and can be published to GitHub Pages.
 
-### D6 — Local-first development
+### D6 — Credential-free local demo
 
-**Decision.** `docker-compose.yml` runs the entire pipeline against Postgres with no cloud
-account required. `make demo` is the single entry point.
+**Decision.** `make demo` (`scripts/demo.py` + `infra/demo/compose.yml`) starts its own Postgres
+container, loads display fixtures, builds the React dashboard, and serves it on `127.0.0.1:8082`
+with deploy disabled and no cloud credentials or dbt calls.
 
 **Why.** A repo that someone can run in one command is a categorically better artifact than one
-requiring them to provision a workspace. It also gives you a fast iteration loop and
-deterministic test data.
+requiring them to provision a workspace.
 
-**Constraint this imposes.** dbt models must avoid Databricks-only SQL where a portable
-equivalent exists. Where a Databricks-specific feature is genuinely needed (`VARIANT`,
-`read_files`), isolate it behind a macro with a Postgres branch.
+**Scope.** Running the full pipeline on local Postgres and a dbt `local` target are out of scope;
+all dbt macros target Databricks only.
 
 ### D7 — AI enrichment is a build-time, frozen artifact
 
@@ -184,8 +180,9 @@ same schema with the same `context_snapshot`, which lets the dashboard show them
 ### D10 — No LLM on the probe
 
 **Decision.** All inference runs in the cloud. The Raspberry Pi 3 probe runs no model; it
-simulates readings and buffers them. Report inference runs on the collector bridge and the Yoda
-agent calls Gemini from the `ForceAgent` task on the desktop (see Component boundaries; doc 06, "Runtime").
+simulates readings and buffers them. Report inference runs in the separate desktop intake process
+(`intake/intake_server.py`) and the Yoda agent calls Gemini from the `ForceAgent` task on the
+desktop (see Component boundaries; doc 06, "Runtime").
 
 **Why.** The Pi 3 has 1 GB of RAM and no accelerator, so it would be slow and memory-bound, and an
 on-device model would couple sensor reliability to the heaviest workload in the system. This is a
@@ -201,21 +198,19 @@ replaces.
    2–3% deliberate fault injection (the deployed probe has run with `--fault-rate 0` since Phase 3, except one period at
    `--fault-rate 1.0` from 2026-10-07T13:29:35Z to 2026-10-10; log, Open items, "Fault injection still at `--fault-rate 0`"). In `DISCONNECTED` it buffers to SQLite instead; in `BURST` it
    drains that buffer; in `STEALTH` it reports the dark side channel only, hourly.
-2. Web intake takes a free-text report plus a planet. The bridge's inference endpoint asks a model
+2. Web intake takes a free-text report plus a planet. The intake server (`intake/intake_server.py`) asks a model
    for three sensor-equivalent values and a relevance score, passing the planet's baseline in for
    scale. Values are clamped in code.
 3. Collector bridge accumulates and flushes an NDJSON file per completed scan, or on a 4 MB / 90
    second fallback.
 4. Every 2 hours, at :03 on even UTC hours (offset 3 minutes behind the scan; Phase 7 Round 14, was every hour (Stage 4c), 30 minutes (Stage 4b), then 15 -- Free Edition
-   quota, see `docs/ENGINEERING-LOG.md`), the Lakeflow Job runs:
+   quota, see `docs/ENGINEERING-LOG.md`; defaults to `PAUSED`, doc 09), Lakeflow Job 1 runs:
    - **Ingest** — Auto Loader reads new files into `bronze.events`, then stops.
    - **Transform** — `dbt build` runs silver and gold plus tests. Signature classification and
      incident detection live inside this DAG.
-   - **Publish** — gold aggregates copied to Postgres. (Phase 7: done by the local `ForceServe` puller after a successful run, not inside the job; D4.)
-5. Daily, `gold.sector_baseline` rebuilds from the trailing 90 days of **probe-only** data.
-6. Every hour the agent task starts at :11 and polls the warehouse only after a new Job 1 run (so every 2 hours; offset 4 minutes behind the pipeline job -- follows Job 1's own cadence, Stage 4c; not yet built,
-   Phase 6), the agent polls `gold.disturbance` for unprocessed incidents. The Yoda agent reasons over context
-   and writes to `gold.deployment`. It runs as the `ForceAgent` Windows scheduled task on the desktop (doc 06, "Runtime").
+   After a new successful Job 1 run, the local `ForceServe` puller copies gold and serving-panel silver rows to Postgres at `:12` (D4).
+5. Daily at 03:40 UTC (Job 2, defaults to `PAUSED`, doc 09), `gold.sector_baseline` rebuilds from the trailing 90 days of **probe-only** data.
+6. Every hour at :11 (skipping the 03:xx UTC hour), the `ForceAgent` Windows scheduled task starts on the desktop and polls the warehouse only after a new successful Job 1 run (every 2 hours on even UTC hours, inside Job 1's warm window), checking `gold.disturbance` for unprocessed incidents. The Yoda agent reasons over context and writes to `gold.deployment` (doc 06, "Runtime").
 7. Dashboard polls Postgres. Users can view by region, system, and planet, and deploy manually
    through the shared constraint layer.
 
@@ -228,8 +223,7 @@ depends on them.
 
 - ~~**Is outbound internet access available?**~~ **RESOLVED.** LinkedIn verification is active
   and egress works. Both `swapi.info` and `api.groq.com` return 200 from serverless compute.
-  Requires an explicit User-Agent header — see doc 05. The `refresh_dimensions` job can run as a
-  real Databricks job; the local-fetch fallback is not needed.
+  Requires an explicit User-Agent header — see doc 05. SWAPI seeds are snapshotted locally and committed frozen; no `refresh_dimensions` job exists.
 - ~~**Does Free Edition support the `dbt` job task type?**~~ **RESOLVED: yes.** A `dbt` job task
   sourced from Git ran a two-model project, with its seed and tests, on serverless compute.
   Evidence: `docs/PHASE0-RESULTS.md`, Q1.

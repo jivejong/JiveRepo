@@ -38,19 +38,18 @@ jobs:
           DATABRICKS_HOST: dummy.example.invalid
           DATABRICKS_HTTP_PATH: /sql/1.0/warehouses/dummy
           DATABRICKS_TOKEN: fbp-docs-dummy-token
-          POSTGRES_PASSWORD: fbp-docs-dummy-password
         run: |
           if [ -f warehouse/dbt/packages.yml ]; then
             dbt deps --project-dir warehouse/dbt --profiles-dir "$RUNNER_TEMP/profiles"
           fi
       - run: make PYTHON=python DBT=dbt DBT_PROFILES_DIR="$RUNNER_TEMP/profiles" docs-dbt
       # Publish the static page only, and fail if it holds any of the dummy values docs-dbt sets in the Makefile
-      # (keep the four strings below in sync with it).
+      # (keep the three strings below in sync with it).
       - name: Stage the static page
         run: |
           mkdir -p "$RUNNER_TEMP/site"
           cp warehouse/dbt/target/static_index.html "$RUNNER_TEMP/site/index.html"
-          for value in dummy.example.invalid /sql/1.0/warehouses/dummy fbp-docs-dummy-token fbp-docs-dummy-password; do
+          for value in dummy.example.invalid /sql/1.0/warehouses/dummy fbp-docs-dummy-token; do
             if grep -qF -e "$value" "$RUNNER_TEMP/site/index.html"; then
               echo "ERROR: the static page contains a dummy credential value" >&2
               exit 1

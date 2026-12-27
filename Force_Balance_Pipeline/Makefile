@@ -1,6 +1,4 @@
-# seed and inject are stubs: each is implemented in the phase noted and fails loudly until then, so nothing mistakes a stub for a passing check.
-
-.PHONY: demo demo-down demo-clean seed inject test test-agent test-edge test-ingest test-intake test-scripts test-serving test-node test-dashboard check-dbt docs-dbt
+.PHONY: demo demo-down demo-clean test test-agent test-edge test-ingest test-intake test-scripts test-serving test-node test-dashboard check-dbt docs-dbt
 
 # make demo: the dashboard on display fixtures in an isolated Postgres (127.0.0.1:5434) and backend (127.0.0.1:8082), doc 07 P8-2.
 # DEMO_PYTHON is separate from PYTHON below, which is the edge venv used by test-intake.
@@ -17,9 +15,6 @@ demo-down:
 
 demo-clean:
 	$(DEMO_PYTHON) scripts/demo.py clean
-
-seed:
-	@echo "make seed: not implemented (Phase 1: SWAPI fetch + dbt seed)"; exit 1
 
 # Test targets (doc 05, "CI (GitHub Actions)"). Every recipe runs from this folder. The interpreters are variables so CI can override
 # them (make PYTHON=python SERVING_PYTHON=python DBT=dbt ...). Recipes are single commands or `cd x && y`, which both sh and cmd run.
@@ -62,8 +57,8 @@ test-serving:
 test-node:
 	$(NODE) --test intake/web/tests/*.test.js
 
-# Needs `npm ci` in dashboard first. Build first: the "built page" tests only exist when dist/ does, so on a fresh checkout
-# testing before building would silently skip 3 of the 47 tests.
+# Needs `npm ci` in dashboard first. Build first: the "built page" and "built bundle" tests only run when dist/ exists, so on a
+# fresh checkout testing before building would silently skip them.
 test-dashboard:
 	cd dashboard && npm run build && npm test
 
@@ -71,7 +66,6 @@ test-dashboard:
 check-dbt: export DATABRICKS_HOST = dummy.example.invalid
 check-dbt: export DATABRICKS_HTTP_PATH = /sql/1.0/warehouses/dummy
 check-dbt: export DATABRICKS_TOKEN = dummy
-check-dbt: export POSTGRES_PASSWORD = dummy
 check-dbt:
 	$(DBT) parse --project-dir warehouse/dbt --profiles-dir $(DBT_PROFILES_DIR)
 	$(PYTHON) scripts/check_dbt_manifest.py
@@ -79,15 +73,10 @@ check-dbt:
 # The static dbt docs page (docs.yml publishes warehouse/dbt/target/static_index.html). dbt parse runs first, with the prod target:
 # `docs generate --no-compile` does not parse into manifest.json itself, it embeds whatever manifest.json is already in target/
 # (a stale dev one would publish the dev schema name). --empty-catalog: no warehouse connection, so no column types.
-# The credential values are distinctive on purpose: docs.yml fails if any of the four appears in the page (keep the two in sync).
+# The credential values are distinctive on purpose: docs.yml fails if any of the three appears in the page (keep the two in sync).
 docs-dbt: export DATABRICKS_HOST = dummy.example.invalid
 docs-dbt: export DATABRICKS_HTTP_PATH = /sql/1.0/warehouses/dummy
 docs-dbt: export DATABRICKS_TOKEN = fbp-docs-dummy-token
-docs-dbt: export POSTGRES_PASSWORD = fbp-docs-dummy-password
 docs-dbt:
 	$(DBT) parse --project-dir warehouse/dbt --profiles-dir $(DBT_PROFILES_DIR) --target prod
 	$(DBT) docs generate --project-dir warehouse/dbt --profiles-dir $(DBT_PROFILES_DIR) --target prod --no-compile --empty-catalog --static
-
-# Usage: make inject SIGNATURE=sith_presence PLANET=coruscant
-inject:
-	@echo "make inject SIGNATURE=$(SIGNATURE) PLANET=$(PLANET): not implemented (Phase 3: control topic)"; exit 1

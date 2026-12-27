@@ -178,10 +178,10 @@ less, is worth writing.
 `fault_injection.jsonl` in the probe's state directory before its event is buffered, one JSON object per line: `event_id`,
 `scan_id`, `fault`, `expected_reject_reason` (a doc 03 reason), `event_time` and `sector_id` as emitted, the channel, the original
 and injected values, and `logged_utc`. The count of rejects must equal the count in this log. The log is pulled off the Pi by hand
-(`scp`) and never travels on the telemetry topic. **Decided, Phase 4:** the pulled `fault_injection.jsonl` is converted to a
-frozen dbt seed (`fault_injection_<period>.csv`, `scripts/faultlog_to_seed.py`, with a test) rather than uploaded to a volume —
-one seed per reconciliation period, committed like the enrichment seeds, and joined against `silver.rejects` on `event_id` in a
-dbt test.
+(`scp`) and never travels on the telemetry topic. **Decided, Phase 4:** the pulled `fault_injection.jsonl` was converted to a
+frozen dbt seed (`warehouse/dbt/seeds/fault_injection_20261007.csv`; the one-off converter script was later removed) rather than uploaded to a volume —
+one seed per reconciliation period, committed like the enrichment seeds, and reconciled against `silver.rejects` on `event_id` in
+`ingest/phase4_checkpoint.sql` (p4-12; there is no separate dbt test).
 
 Fault injection is its own period, run separately from the mode schedule (doc 07's checkpoint used `--fault-rate 0` so the outage
 rows stayed clean). The Pi's unit stayed at `--fault-rate 0` for a few days after the mode schedule (above) went on, so a
@@ -193,7 +193,7 @@ force-probe`, not the deploy itself -- `./deploy.sh` on 2026-10-06 installed the
 showing `--fault-rate 1.0`) but did not restart the already-running process, which stayed on the previous commit's
 `--fault-rate 0` until the restart (`infra/pi/deploy.sh`, fixed to restart and verify this itself -- doc 05, "Pi
 deploy"). `fault_injection.jsonl` was pulled (`scp`) 2026-10-10; the last logged fault in it is at 13:45:03Z. Converted
-to the frozen seed `warehouse/dbt/seeds/fault_injection_20261007.csv` (425 rows, `scripts/faultlog_to_seed.py`, then
+to the frozen seed `warehouse/dbt/seeds/fault_injection_20261007.csv` (425 rows, converted from `fault_injection.jsonl` and loaded with
 `dbt seed --target prod`) for p4-12's reconciliation (`ingest/phase4_checkpoint.sql` -- there is no separate dbt test
 for this; the checkpoint SQL query against the seed is the only check). Injection is off again (`--fault-rate 0`) now
 that the period has ended and the log has been pulled -- re-running it isn't possible or needed once the seed is frozen.
@@ -324,8 +324,7 @@ persistent session and the bridge's acknowledge-after-landing carry it the rest 
 bridge's responsibility 2 (below) are therefore not built in the bridge. The process runs on demand on the desktop, with a
 single-instance lock and a rotating log, and the bridge never sees the Gemini key.
 
-**OPEN:** temperature and thinking level for report inference. Google's Gemini 3 guidance is to
-keep temperature at the default 1.0; decide both in Phase 5, with the intake fixture suite.
+**Decided (Phase 5):** temperature stays at the model default 1.0 (not sent in the request, per Google's Gemini 3 guidance), and thinking level defaults to `minimal` (`intake_core.DEFAULT_THINKING_LEVEL`, configurable via `--thinking-level`).
 
 ```
 POST /api/report
@@ -447,7 +446,7 @@ may deliver again on reconnect: same `event_id`, one row in silver.
 
 ## Collector bridge
 
-Runs on the GCP e2-micro.
+Runs as the `ForceBridge` Windows scheduled task on the desktop (final host).
 
 ### Responsibilities
 
@@ -457,9 +456,9 @@ Runs on the GCP e2-micro.
 3. Validate envelope structure only, never payload contents. Structural failures go to a local
    dead-letter file
 4. Accumulate and flush NDJSON to `/Volumes/force/raw/telemetry/dt=.../hh=.../` via the Files API
-5. Expose health metrics — buffer depth, flush count, last flush — for the dashboard. Phase 2 logs
-   these counters to the console; the HTTP endpoint is built in Phase 7 (doc 07), when the
-   dashboard needs it.
+5. Log health counters — buffer depth, flush count, last flush — to `logs/bridge.log`, and ping
+   the external S1 (liveness) and S3 (data landing) dead-man's-switch checks (doc 05, "Monitoring").
+   No HTTP health endpoint exists.
 
 ### What it must not do
 
@@ -468,20 +467,18 @@ Runs on the GCP e2-micro.
 - Never reorder events
 - Never deduplicate — that is silver's job, and doing it here hides duplicate bugs
 
-**Phase 3 staging.** The Phase 3 broker runs in Docker on the developer's desktop, bound to the desktop's LAN address and
+**Desktop broker.** The live broker runs in Docker on the developer's desktop, bound to the desktop's LAN address and
 `127.0.0.1` (never `0.0.0.0`), with `allow_anonymous false`, a password file kept outside the repository, and per-user topic
 permissions (`infra/mosquitto/acl`): `probe-01` writes `force/telemetry/probe-01` and reads `force/control/probe-01`;
 `force-bridge` reads `force/telemetry/#`; `operator` writes `force/control/probe-01`; `web-intake` (the report intake process, Phase 5)
 writes `force/telemetry/web-intake` and reads nothing. A Windows Firewall rule admits TCP 1883 from
-the Pi's address only. There is no TLS, so the passwords cross the LAN in clear text: accepted for staging.
-
-**OPEN:** TLS, and the e2-micro (broker and bridge, doc 01), move together to a later phase. The local-only config
+the Pi's address only. There is no TLS, so the passwords cross the LAN in clear text: an accepted limit on the home LAN. The desktop is the final host for the broker and bridge; no cloud VM or TLS migration is planned. The local-only config
 (`allow_anonymous true`, `127.0.0.1`) is for single-machine development.
 
 ### Configuration
 
 The bridge takes command-line flags and environment variables. There is no config file, so nothing
-on the e2-micro parses YAML. The defaults below are checked against the code by
+in the bridge parses YAML. The defaults below are checked against the code by
 `ingest/tests/test_cli.py`.
 
 | Flag | Default | Meaning |
@@ -506,8 +503,7 @@ Environment, in workspace mode: `DATABRICKS_HOST`, `BRIDGE_DATABRICKS_CLIENT_ID`
 `BRIDGE_DATABRICKS_CLIENT_SECRET`, the files-scoped service principal of doc 05, exchanged at
 `/oidc/v1/token`. Locally they come from `.env.bridge` (gitignored; template `.env.bridge.example`),
 which holds **five** keys: those three, and the two dead-man's-switch ping URLs `BRIDGE_PING_S1_URL` and `BRIDGE_PING_S3_URL`
-(doc 05, "Monitoring"); values already in the process environment win, and on the
-e2-micro they come from Secret Manager. The bridge never uses `DATABRICKS_TOKEN` and refuses an env
+(doc 05, "Monitoring"); and values already in the process environment win. The bridge never uses `DATABRICKS_TOKEN` and refuses an env
 file that contains it. Every outbound request sends the project User-Agent,
 `"Force_Balance_Pipeline/0.1 (+https://github.com/jivejong/JiveRepo/tree/main/Force_Balance_Pipeline)"`.
 The report intake (Phase 5) is a separate process with its own two credential files, neither of which the bridge reads:
@@ -518,6 +514,6 @@ be put there. Values already in the process environment win. The intake's flags 
 env-file paths, the daily caps and `--thinking-level`; it starts with `python intake/intake_server.py`. Every outbound request of the
 intake, the model call included, sends the project User-Agent.
 
-Against an authenticated broker (Phase 3 staging) the bridge also reads `BRIDGE_MQTT_USERNAME` and `BRIDGE_MQTT_PASSWORD`, from
+Against an authenticated broker (the desktop LAN broker) the bridge also reads `BRIDGE_MQTT_USERNAME` and `BRIDGE_MQTT_PASSWORD`, from
 the process environment or from `.env.mqtt` (gitignored, template `.env.mqtt.example`), never from `.env.bridge`, which keeps
 its five keys.

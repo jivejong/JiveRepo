@@ -3,11 +3,17 @@
 Implements doc 05 "Serving (Phase 7)". .env.serving has its own loader because agent.config.load_env rejects any key outside the
 agent's list. Messages name a key, never a value. The source table names are checked at import with the agent's own pattern.
 """
+import sys
 from pathlib import Path
 
 from agent.config import TABLE_NAME
 
 ROOT = Path(__file__).resolve().parents[1]
+_BRIDGE_DIR = str(ROOT / "ingest" / "bridge")
+if _BRIDGE_DIR not in sys.path:
+    sys.path.insert(0, _BRIDGE_DIR)
+
+from envfile import parse_env_file  # noqa: E402
 DEFAULT_ENV_FILE = ROOT / ".env.serving"                 # gitignored
 
 SERVING_ENV_KEYS = ("DATABRICKS_HOST", "DATABRICKS_TOKEN", "DATABRICKS_WAREHOUSE_ID", "POSTGRES_PASSWORD", "SERVING_PING_S5_URL")
@@ -46,20 +52,8 @@ for _name in SOURCES.values():
 def load_env(path=DEFAULT_ENV_FILE, required=("POSTGRES_PASSWORD",)):
     """KEY=VALUE lines; blank lines and lines starting with # are skipped. An unknown key or a missing required key raises
     ConfigError naming the key only."""
-    values = {}
-    for number, raw in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            raise ConfigError(f"line {number}: expected KEY=VALUE")
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        if key not in SERVING_ENV_KEYS:
-            raise ConfigError(f"line {number}: {key} is not an allowed key")
-        values[key] = value
+    values = parse_env_file(path, SERVING_ENV_KEYS, error_cls=ConfigError, allow_duplicates=True,
+                            include_filename=False, unknown_message="{key} is not an allowed key")
     for key in required:
         if not values.get(key):
             raise ConfigError(f"{key} is missing or empty")

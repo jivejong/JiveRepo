@@ -106,9 +106,9 @@ an hour boundary. See PHASE3-RESULTS.md, "Desktop cadence run (closes the Phase 
 4. Control topic for triggering a named signature on demand.
 5. Deploy to the Pi 3 (64-bit Raspberry Pi OS Lite), systemd with `Restart=always`.
 
-**Staging decision.** In Phase 3 the broker (Mosquitto in Docker) and the bridge (workspace mode) run on the developer's
-desktop, and the Pi publishes to the broker over the LAN with a password and per-user topic permissions. TLS and the e2-micro
-move together to a later phase; neither is part of Phase 3. The mode schedule (DISCONNECTED and STEALTH periods, doc 04) is off
+**Host decision.** The broker (Mosquitto in Docker) and the bridge (workspace mode) run on the developer's
+desktop (final host), and the Pi publishes to the broker over the LAN with a password and per-user topic permissions
+(no TLS; no cloud VM or TLS migration is planned). The mode schedule (DISCONNECTED and STEALTH periods, doc 04) is off
 until the checkpoint below passes, then on.
 
 **Checkpoint:** force `DISCONNECTED` for 45 minutes, then restore. `BURST` drains the buffer, and
@@ -147,7 +147,7 @@ power-loss test".
 5. `gold.sector_reading` — signed z-scores, composite score, signature classification macro.
 6. `gold.disturbance` — firing rules, sustained-scan requirement, 2-hour cooldown.
 7. dbt tests from doc 03.
-8. `docker-compose.yml` and `make demo` against the Postgres target.
+8. ~~`docker-compose.yml` and `make demo` against the Postgres target.~~ Dropped (full local Postgres pipeline out of scope); `make demo` loads display fixtures in Postgres per `P8-2` without dbt.
 9. **Deviation (this round):** build and schedule Job 1 (`force_pipeline`, doc 05 "Job topology"), once the gold
    models (steps 4-6) exist. Ingestion has been a manual notebook run for the rest of this phase (doc 05, "The
    one-time arrival-timestamp backfill"); the checkpoint below needs the ingest → transform → publish cycle
@@ -155,9 +155,7 @@ power-loss test".
    quota, see `docs/ENGINEERING-LOG.md`), not a one-off `dbt build`.
 
 **Checkpoint:**
-- `dbt build` passes all tests on `prod`. **Deviation (Phase 4):** the `local` target and the `extract_payload` Postgres branch
-  move to Phase 8 with the rest of the local stack (07:266-268's own fallback, taken) — `local` raises a compiler error rather
-  than running untested SQL until then.
+- `dbt build` passes all tests on `prod`. **Deviation (Phase 4, final):** the dbt `local` target and Postgres macro branches were dropped (`make demo` loads display fixtures without dbt per `P8-2`).
 - **The baseline test passes:** `gold.sector_baseline` contains zero report-sourced data.
 - Trigger `sith_presence` via the control topic. Within two scans a `gold.disturbance` row
   appears with the correct `signature` and `sustained_scans >= 2`. **Depends on Job 1's own scheduled rebuild
@@ -224,7 +222,7 @@ human to notice and act. Before the next build step:
    (`CONTROL_C_EXIT`) and simply stayed down.
 2. **Done 2026-10-11 (Phase 5 Round 4); S3's negative test passed 2026-10-12.** A landing-freshness alert, as three signals
    reported to an external dead-man's-switch so that alerting shares no failure domain with the desktop or with Databricks
-   quota: S1 bridge liveness, S2 Job 1 liveness, S3 data freshness (doc 05, "Monitoring"). It replaces doc 03's 45-minute bronze freshness test, which would trip between hourly runs and in every
+   quota: S1 bridge liveness, S2 Job 1 liveness, S3 data freshness (doc 05, "Monitoring"). It replaces doc 03's 45-minute bronze freshness test, which would trip between Job 1 runs (hourly in Stage 4c, now every 2 hours at :03 UTC) and in every
    scheduled DISCONNECTED window, and it covers the same class of silent failure (a healthy-looking pipeline not receiving
    new data) in Job 1's own quota exhaustion (an open item in `docs/ENGINEERING-LOG.md`).
 3. **Done 2026-10-11 (Phase 5 Rounds 3 and 3b).** Document and test the broker persistence and queue settings that
@@ -283,15 +281,15 @@ Every round updates the Phase 6 entry in `docs/ENGINEERING-LOG.md`.
 2. **Done 2026-10-14.** `dim_starship` seed from the SWAPI snapshot with a reviewed allowlist (13 ships).
 3. **Done 2026-10-14.** Statement Execution API and Jobs API client, the agent SQL (deployment DDL, repair, poll, context, availability, MERGE, mark), tested with a fake transport.
 4. **Done 2026-10-14.** Gemini function-calling loop with thought-signature replay, tested with a fake transport and a capped live smoke test.
-5. **Done 2026-10-14.** 24 fixtures (doc 06), eval runner `edge\.venv\Scripts\python.exe -m agent.eval --runs 3`, results and token cost in `agent/eval_results.md` (23 of 24 passed, 1 flaky).
-6. **Done 2026-10-15 (ForceAgent registered; first scheduled cycle 05:15Z).** `ForceAgent` Windows scheduled task, hourly at :15, skipping the 03:xx UTC hour, with the S4 check (cycle runner `agent/run.py`, `infra/desktop/register-agent-task.ps1`, the dbt source and tests, `ingest/phase6_checkpoint.sql`). Cloud Run is an optional later cloud stage.
+5. **Done 2026-10-14.** 24 fixtures (doc 06), eval runner `edge\.venv\Scripts\python.exe -m agent.eval --runs 3`, results and token cost in `agent/eval_results.md` (23 of 24 passed, 1 flaky: `report_with_injection_attempt`; on 2026-12-26 the suite passed 24 of 24 with 0 flaky, `R-046`).
+6. **Done 2026-10-15 (ForceAgent registered; first scheduled cycle 05:15Z).** `ForceAgent` Windows scheduled task, hourly at :11 (originally registered at :15 on 2026-10-15, moved to :11 in Phase 7 Round 11a), skipping the 03:xx UTC hour, with the S4 check (cycle runner `agent/run.py`, `infra/desktop/register-agent-task.ps1`, the dbt source and tests, `ingest/phase6_checkpoint.sql`). The desktop is the final host.
 
 **Checkpoint:** fixture suite passes on decision class and constraint compliance across 3 runs
 each. A real disturbance from Phase 4 produces a `gold.deployment` row with populated
 `context_snapshot`, non-null `eta_hours`, a matched specialty, and a rationale referencing the
 actual sector and signature. Run on the geonosis probe incident of 2026-10-14 07:15Z and the coruscant report incident of 2026-10-12 18:23:54Z. For the report incident the rationale must reference the witness description.
 
-**Checkpoint status: passed (2026-10-15).** The first production cycle (2026-10-15 04:24Z) decided both incidents: each has a `deploy` row in `force.gold.deployment` with a populated `context_snapshot`, a non-null `eta_hours`, a Jedi with the signature's specialty (combat), and a rationale that names the sector and the signature (the report incident's also says "report"); both incidents have `agent_processed = true`, and no incident has two decisions or predates the epoch. The queries are in `ingest/phase6_checkpoint.sql` (C1 to C6; C3 was run in an equivalent form, see `docs/ENGINEERING-LOG.md`, Round 6b-2).
+**Checkpoint status: production-cycle deployment check passed (2026-10-15); fixture suite passed 24/24 with 0 flaky (2026-12-26, `R-046`, `agent/eval_results.md`).** The first production cycle (2026-10-15 04:24Z) decided both incidents: each has a `deploy` row in `force.gold.deployment` with a populated `context_snapshot`, a non-null `eta_hours`, a Jedi with the signature's specialty (combat), and a rationale that names the sector and the signature (the report incident's also says "report"); both incidents have `agent_processed = true`, and no incident has two decisions or predates the epoch. The queries are in `ingest/phase6_checkpoint.sql` (C1 to C6; C3 was run in an equivalent form, see `docs/ENGINEERING-LOG.md`, Round 6b-2).
 
 ---
 
@@ -309,7 +307,7 @@ Panels, in priority order:
 | Galaxy view grouped by region, planets colored by `imbalance_score` | The headline visual |
 | Planet detail: three-channel chart with baseline bands, description, force history | Where enrichment pays off |
 | Signature breakdown of active and historical incidents | Makes classification visible |
-| Source health — mode, last scan, buffer depth, scan completeness | The edge story |
+| Source health — mode, last scan, scan completeness | The edge story |
 | **Ingest lag histogram** | Proves late-arriving handling. Do not cut this |
 | Rejection rate over time | Spikes when faults inject |
 | Incident feed with `is_report_sourced` badge | Shows the telemetry/sighting distinction |
@@ -327,7 +325,7 @@ Jong recorded the GIF and confirmed the planet shift from it (2026-10-29), so ev
 
 **Decisions:** doc 01 D4 (amended), doc 05 "Serving (Phase 7)", doc 06 "User-initiated deployment" and "Re-escalation".
 
-**Display rules:** the ETA formula is unchanged and the countdown targets `released_at`; a deployment whose `disturbance_id` no longer matches an incident (identities can shift on a full refresh) shows an "orphaned" badge and is not dropped; buffer depth shows "n/a" (`silver_source_health.buffer_depth` is always NULL); a Yoda voice for rationales is Phase 8.
+**Display rules:** the ETA formula is unchanged and the countdown targets `released_at`; a deployment whose `disturbance_id` no longer matches an incident (identities can shift on a full refresh) shows an "orphaned" badge and is not dropped; buffer depth is omitted (`silver_source_health.buffer_depth` is always NULL); a Yoda voice for rationales is Phase 8.
 
 **Order:** the Postgres stack, the puller and the read-only panels first, against fixture data in Postgres; then the agent changes (human-first window, the shared ETA function, logging the Statement API's error body on a 400); then the manual deploy path; then the live pull, its cost measurement and the checkpoint, which are the only steps that need warehouse compute.
 
@@ -342,7 +340,7 @@ Jong recorded the GIF and confirmed the planet shift from it (2026-10-29), so ev
    `raspberry-pi`, `mqtt`, `llm-agent`, `pyspark`.
 4. README: architecture diagram, dashboard GIF, quickstart.
 5. `dbt docs generate` to GitHub Pages.
-6. GitHub Actions: `dbt build --target local`, `make test-agent`, `make test-intake` on every PR.
+6. GitHub Actions: superseded by `P8-3` below (`dbt parse` + manifest check; no local dbt target).
 7. Clean-clone test of `make demo`.
 
 **Checkpoint:** clone into a fresh directory, run `make demo`, reach a working dashboard without
@@ -358,7 +356,7 @@ Doc 08 is the enrichment spec, not a decision record, so the Phase 8 decisions a
 
 **P8-2 make demo.** `make demo` runs `scripts/demo.py` (Python standard library only), so the same recipe works with make on Windows and on Linux. The demo uses its own Docker Compose project `fbp-demo`, container `fbp-demo-postgres`, volume `fbp-demo-data`, a password generated into `.env.demo` (ignored), Postgres on 127.0.0.1:5434, the display fixtures loaded into database `force_serving_demo`, `npm ci` and `npm run build` in `dashboard`, and the backend on 127.0.0.1:8082. Deploy is off (the fixture rows already disable it). It never reads `.env.agent` or `.env.serving`, never touches `force-postgres` (5433) or the live backend (8081), and makes no warehouse, Gemini or MQTT call. Prerequisites: Docker, Python 3.10 or later, Node 24, make.
 
-**P8-3 CI.** `Force_Balance_Pipeline/.github/workflows/ci.yml` runs only in the mirror (GitHub ignores it in JiveRepo), on push to main, pull_request and workflow_dispatch. Six jobs, as `ci.yml` has them: `python` (ubuntu-latest): the agent, edge, ingest, intake and scripts Python suites; `serving` (ubuntu-latest): the serving suite against a `postgres:17` service container with a `.env.serving` generated in the job from dummy values; `node` (ubuntu-latest): the intake node suite, `npm ci`, and the dashboard build and tests; `dbt` (ubuntu-latest): `dbt parse` with dummy environment values and a check that the manifest has 12 models, 5 seeds, 121 tests, 81 unit tests and 2 sources; `demo` (ubuntu-latest, after `node`): `make demo` started in the background, `/api/meta` must answer 200 with `deploy_enabled` false, then `make demo-clean`; `pester` (windows-latest): the three Pester files. (The original decision text named two jobs, `linux` and `windows`; the file was split into six in Phase 8 Round 4, log, and this paragraph was corrected in Round 14.) CI holds no secrets and reaches no warehouse, Gemini, broker or Pi. `make test-agent`, `make test-intake` and `make test` run the same commands locally. This replaces `dbt build --target local`: the dbt project's Postgres branch stays unbuilt (out of scope for Phase 8).
+**P8-3 CI.** `Force_Balance_Pipeline/.github/workflows/ci.yml` runs only in the mirror (GitHub ignores it in JiveRepo), on push to main, pull_request and workflow_dispatch. Six jobs, as `ci.yml` has them: `python` (ubuntu-latest): the agent, edge, ingest, intake and scripts Python suites; `serving` (ubuntu-latest): the serving suite against a `postgres:17` service container with a `.env.serving` generated in the job from dummy values; `node` (ubuntu-latest): the intake node suite, `npm ci`, and the dashboard build and tests; `dbt` (ubuntu-latest): `dbt parse` with dummy environment values and a check that the manifest has 10 models, 4 seeds, 115 tests, 81 unit tests and 2 sources; `demo` (ubuntu-latest, after `node`): `make demo` started in the background, `/api/meta` must answer 200 with `deploy_enabled` false, then `make demo-clean`; `pester` (windows-latest): the three Pester files. (The original decision text named two jobs, `linux` and `windows`; the file was split into six in Phase 8 Round 4, log, and this paragraph was corrected in Round 14.) CI holds no secrets and reaches no warehouse, Gemini, broker or Pi. `make test-agent`, `make test-intake` and `make test` run the same commands locally. This replaces `dbt build --target local`: the dbt project's Postgres branch stays unbuilt (out of scope for Phase 8).
 
 **P8-4 dbt docs.** `dbt docs generate --no-compile --empty-catalog` with dummy environment values, published from the mirror to GitHub Pages by `actions/deploy-pages` on push to main. The site shows models, lineage, tests and descriptions, not warehouse column types. If generation needs a live connection, the step is dropped and this doc says so.
 

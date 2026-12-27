@@ -32,10 +32,6 @@ class Sector:
         return getattr(self, f"{name}_baseline"), getattr(self, f"{name}_sigma")
 
 
-def _float(text: str) -> float:
-    return float(text)
-
-
 def load_sectors(path=DEFAULT_SEED) -> List[Sector]:
     """The 60 sectors in seed order. Refuses a seed that does not look like dim_sector."""
     with Path(path).open(encoding="utf-8", newline="") as f:
@@ -44,11 +40,11 @@ def load_sectors(path=DEFAULT_SEED) -> List[Sector]:
     for r in rows:
         sectors.append(Sector(
             sector_id=r["sector_id"], sector_name=r["sector_name"],
-            population=_float(r["population"]) if r["population"] not in ("", None) else None,
-            midi_baseline=_float(r["midi_baseline"]), midi_sigma=_float(r["midi_sigma"]),
-            kyber_baseline=_float(r["kyber_baseline"]), kyber_sigma=_float(r["kyber_sigma"]),
-            dark_baseline=_float(r["dark_baseline"]), dark_sigma=_float(r["dark_sigma"]),
-            dark_spike_probability=_float(r["dark_spike_probability"]),
+            population=float(r["population"]) if r["population"] not in ("", None) else None,
+            midi_baseline=float(r["midi_baseline"]), midi_sigma=float(r["midi_sigma"]),
+            kyber_baseline=float(r["kyber_baseline"]), kyber_sigma=float(r["kyber_sigma"]),
+            dark_baseline=float(r["dark_baseline"]), dark_sigma=float(r["dark_sigma"]),
+            dark_spike_probability=float(r["dark_spike_probability"]),
             is_unknown=r["is_unknown"] == "true"))
     ids = [s.sector_id for s in sectors]
     if len(sectors) != EXPECTED_ROWS or len(set(ids)) != len(ids):

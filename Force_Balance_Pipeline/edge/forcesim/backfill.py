@@ -19,7 +19,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from .constants import CHANNELS, SCANS_PER_DAY
@@ -340,23 +340,15 @@ class Backfill:
             composites[s.sector_id] = [imbalance_score(a, b, c) for a, b, c in zip(z["midi"], z["kyber"], z["dark"])]
         return zs, composites
 
-    def report(self):
-        if not self._done:
-            raise BackfillError("the report needs the whole window: exhaust files() first")
-        zs, composites = self.scores()
-        by_id = {s.sector_id: s for s in self.sectors}
-
-        def r(x):
-            return round(x, 3)
-
+    def _report_emergencies(self, zs, composites, by_id):
         emergencies = []
         for spec in self.texture.emergencies:
             z, comp, pop = zs[spec.sector], composites[spec.sector], by_id[spec.sector].population
             hold_scans = []
             for i in range(spec.start_scan + spec.ramp, spec.start_scan + spec.ramp + spec.hold):
-                hold_scans.append({"scan_utc": format_ts(self.plan.times[i]), "z_midi": r(z["midi"][i]),
-                                   "z_kyber": r(z["kyber"][i]), "z_dark": r(z["dark"][i]),
-                                   "composite": r(comp[i]),
+                hold_scans.append({"scan_utc": format_ts(self.plan.times[i]), "z_midi": round(z["midi"][i], 3),
+                                   "z_kyber": round(z["kyber"][i], 3), "z_dark": round(z["dark"][i], 3),
+                                   "composite": round(comp[i], 3),
                                    "classification": classify(z["midi"][i], z["kyber"][i], z["dark"][i], pop)})
             run = best = 0
             for h in hold_scans:
@@ -369,28 +361,30 @@ class Backfill:
                                 "consecutive_scans_at_emergency_level_as_signature": best,
                                 "all_hold_scans_classify_as_signature":
                                     all(h["classification"] == spec.signature for h in hold_scans)})
+        return emergencies
 
+    def _report_riser(self, zs, composites, by_id):
         rs = self.texture.riser.sector
         z, comp = zs[rs], composites[rs]
         last_day = slice(SCANS - SCANS_PER_DAY, SCANS)
         day_z = {ch: math.fsum(z[ch][last_day]) / SCANS_PER_DAY for ch in CHANNELS}
         others = sorted(max(c) for sid, c in composites.items() if sid != rs)
-        riser = {"sector": rs, "channel": "dark", "total_sigma": self.texture.riser.total_sigma,
-                 "spike_probability": by_id[rs].dark_spike_probability,
-                 "last_scan_z_dark": r(z["dark"][-1]), "last_scan_composite": r(comp[-1]),
-                 "last_day_mean_z_dark": r(day_z["dark"]),
-                 "last_day_mean_composite": r(imbalance_score(day_z["midi"], day_z["kyber"], day_z["dark"])),
-                 "trend_below_anomaly": imbalance_score(day_z["midi"], day_z["kyber"], day_z["dark"]) < ANOMALY_THRESHOLD,
-                 "max_composite": r(max(comp)),
-                 "scans_over_anomaly": sum(c > ANOMALY_THRESHOLD for c in comp),
-                 "consecutive_pairs_over_anomaly": _pairs(comp, ANOMALY_THRESHOLD),
-                 "other_planets_max_composite": {"min": r(others[0]), "median": r(others[len(others) // 2]),
-                                                 "max": r(others[-1])}}
+        return {"sector": rs, "channel": "dark", "total_sigma": self.texture.riser.total_sigma,
+                "spike_probability": by_id[rs].dark_spike_probability,
+                "last_scan_z_dark": round(z["dark"][-1], 3), "last_scan_composite": round(comp[-1], 3),
+                "last_day_mean_z_dark": round(day_z["dark"], 3),
+                "last_day_mean_composite": round(imbalance_score(day_z["midi"], day_z["kyber"], day_z["dark"]), 3),
+                "trend_below_anomaly": imbalance_score(day_z["midi"], day_z["kyber"], day_z["dark"]) < ANOMALY_THRESHOLD,
+                "max_composite": round(max(comp), 3),
+                "scans_over_anomaly": sum(c > ANOMALY_THRESHOLD for c in comp),
+                "consecutive_pairs_over_anomaly": _pairs(comp, ANOMALY_THRESHOLD),
+                "other_planets_max_composite": {"min": round(others[0], 3), "median": round(others[len(others) // 2], 3),
+                                                "max": round(others[-1], 3)}}
 
+    def _report_ambient(self, composites, by_id):
         injected = {s: set() for s in by_id}
         ambient_cover = {s: set() for s in by_id}
-        ambient_episodes = []
-        ambient_ranges = []
+        ambient_episodes, ambient_ranges = [], []
         for sid, planet in self.probe.planets.items():
             for e in planet.episodes:
                 (injected if e.injected else ambient_cover)[sid].update(range(e.start, e.end))
@@ -399,7 +393,7 @@ class Backfill:
                     ambient_ranges.append((sid, e.start, min(e.end, SCANS)))
         n_scans = SCANS * len(self.sectors)
         ambient = {"episodes": len(ambient_episodes), "planets_with_episodes": len(set(ambient_episodes)),
-                   "expected_episodes": r(sum(s.dark_spike_probability for s in self.sectors) * SCANS / SCANS_PER_DAY)}
+                   "expected_episodes": round(sum(s.dark_spike_probability for s in self.sectors) * SCANS / SCANS_PER_DAY, 3)}
         for name, threshold in (("anomaly", ANOMALY_THRESHOLD), ("emergency", EMERGENCY_THRESHOLD)):
             allc = sum(sum(c > threshold for c in comp) for comp in composites.values())
             outside_inj = outside_all = pairs = pairs_outside_all = 0
@@ -420,18 +414,24 @@ class Backfill:
                 ambient["sustained_runs_over_emergency_outside_all_episodes"] = runs
                 fired = sum(_fires(composites[sid][a:b], threshold) for sid, a, b in ambient_ranges)
                 ambient["ambient_episodes_firing_sustained_over_emergency"] = {"fired": fired, "of": len(ambient_ranges)}
+        return ambient
 
-        gaps = []
-        for g in self.plan.gaps:
-            gaps.append({"first_scan_utc": format_ts(self.plan.times[g.first]), "scans": g.end - g.first,
-                         "rows": g.events, "recovery_scan_utc": format_ts(self.plan.times[g.end]),
-                         "reconnect_utc": format_ts(g.reconnect), "drain_batches": g.batches,
-                         "drain_end_utc": format_ts(g.drain_end)})
+    def report(self):
+        if not self._done:
+            raise BackfillError("the report needs the whole window: exhaust files() first")
+        zs, composites = self.scores()
+        by_id = {s.sector_id: s for s in self.sectors}
+        gaps = [{"first_scan_utc": format_ts(self.plan.times[g.first]), "scans": g.end - g.first,
+                 "rows": g.events, "recovery_scan_utc": format_ts(self.plan.times[g.end]),
+                 "reconnect_utc": format_ts(g.reconnect), "drain_batches": g.batches,
+                 "drain_end_utc": format_ts(g.drain_end)} for g in self.plan.gaps]
         return {"baseline": "mean and sample SD of the emitted readings over all scans of the window, all rows "
                             "kept, including gap scans",
                 "modes": dict(sorted(self.mode_rows.items())),
-                "rows_with_lag_over_1800_s": self.lag_rows, "max_lag_seconds": r(self.max_lag_seconds),
-                "gaps": gaps, "emergencies": emergencies, "riser": riser, "ambient": ambient}
+                "rows_with_lag_over_1800_s": self.lag_rows, "max_lag_seconds": round(self.max_lag_seconds, 3),
+                "gaps": gaps, "emergencies": self._report_emergencies(zs, composites, by_id),
+                "riser": self._report_riser(zs, composites, by_id),
+                "ambient": self._report_ambient(composites, by_id)}
 
 
 def _pairs(values, threshold):

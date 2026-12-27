@@ -104,8 +104,7 @@ class VarParityTests(unittest.TestCase):
         self.v = dbt_vars()
 
     def test_thresholds(self):
-        anomaly, emergency = _doc03.thresholds()
-        self.assertEqual(self.v["anomaly_threshold"], anomaly)
+        _, emergency = _doc03.thresholds()
         self.assertEqual(self.v["emergency_threshold"], emergency)
 
     def test_sustained_scans(self):

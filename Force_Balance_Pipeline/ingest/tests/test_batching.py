@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import _support as S  # noqa: E402
 import bridge  # noqa: E402
+from ulid_codec import decode_ulid_time  # noqa: E402
 
 
 def make(**kw):
@@ -47,10 +48,7 @@ class CompleteScanTests(unittest.TestCase):
         m = re.fullmatch(r"dt=(\d{4}-\d{2}-\d{2})/hh=(\d{2})/probe-01-([0-9A-HJKMNP-TV-Z]{26})\.ndjson", batch.relpath)
         self.assertIsNotNone(m, batch.relpath)
         self.assertEqual((m.group(1), m.group(2)), ("2026-08-29", "10"))  # flush time, not the event's date
-        ts_ms = 0
-        for c in m.group(3):
-            ts_ms = ts_ms * 32 + bridge._CROCKFORD.index(c)
-        self.assertEqual(ts_ms >> 80, 1_788_000_000_000)
+        self.assertEqual(decode_ulid_time(m.group(3)), 1_788_000_000_000)
 
     def test_two_scans_arriving_in_turn_make_two_files(self):
         b, _, _ = make()

@@ -5,9 +5,12 @@ import functools
 import io
 import json
 import sys
+import tempfile
 import unittest
 import urllib.error
+import urllib.request
 from pathlib import Path
+from unittest import mock
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -281,6 +284,24 @@ class RedactionTests(unittest.TestCase):
     def test_local_dir_mode_is_refused(self):
         with self.assertRaises(SystemExit):
             workspace_check.main(["--local-dir", "x"])
+
+
+class ExitCodeTests(unittest.TestCase):
+    def test_r087_the_command_exits_1_when_a_check_fails_and_0_when_all_pass(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        env_file = Path(folder.name) / ".env.bridge"
+        env_file.write_text(f"DATABRICKS_HOST={HOST}\nBRIDGE_DATABRICKS_CLIENT_ID={CLIENT_ID}\n"
+                            f"BRIDGE_DATABRICKS_CLIENT_SECRET={CLIENT_SECRET}\n", encoding="utf-8")
+        for checkpoints_status, exit_code in ((403, 0), (200, 1)):
+            with self.subTest(checkpoints_status=checkpoints_status):
+                workspace = StubWorkspace(well_behaved(checkpoints=(checkpoints_status, b"{}")))
+
+                def urlopen(request, timeout, context):
+                    return workspace(request, timeout)
+
+                with mock.patch.object(urllib.request, "urlopen", urlopen), mock.patch.object(sys.stdout, "write"):
+                    self.assertEqual(workspace_check.main(["--env-file", str(env_file)]), exit_code)
 
 
 if __name__ == "__main__":

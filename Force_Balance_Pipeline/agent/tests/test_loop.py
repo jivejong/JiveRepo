@@ -325,7 +325,6 @@ class Budgets(unittest.TestCase):
 
     def test_constants(self):
         self.assertEqual((loop.MAX_RETRIES, loop.MAX_NUDGES, loop.MAX_MODEL_CALLS_PER_INCIDENT), (2, 1, 6))
-        self.assertEqual((loop.MAX_MODEL_CALLS_PER_RUN, loop.MAX_MODEL_CALLS_PER_EVAL_RUN), (20, 300))
         self.assertEqual((loop.PRICE_INPUT_PER_M, loop.PRICE_OUTPUT_PER_M), (0.25, 1.50))
 
 

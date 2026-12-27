@@ -15,7 +15,6 @@ import os
 import sys
 import time
 import traceback
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -50,6 +49,7 @@ LOCK_WAIT_SECONDS = 30               # how long a start waits for agent.lock (he
 LOCK_POLL_SECONDS = 2
 PING_TIMEOUT_SECONDS = 10
 LOG_MAX_BYTES, LOG_BACKUPS = 1_000_000, 3
+MAX_PERMANENT_ERROR_CYCLES = 3
 
 
 # ---- pings ----------------------------------------------------------------------------------------------------------
@@ -180,10 +180,106 @@ def poll_gate(target, latest_run, run_path):
 
 def first_seen(stored, disturbance_id):
     """The recorded first-seen time of an id as a datetime, or None if it has none (or an unreadable one)."""
+    entry = stored.get(disturbance_id)
+    stamp = entry[0] if isinstance(entry, tuple) else entry
     try:
-        return parse_timestamp(stored[disturbance_id])
-    except (KeyError, ValueError, AttributeError):
+        return parse_timestamp(stamp)
+    except (TypeError, ValueError, AttributeError):
         return None
+
+
+def _select_eligible_incidents(ids, seen, cycle_start, limit, log):
+    # Human-first window (doc 06): an id is decided only in a cycle after the one that first polled it.
+    entries = seen.load_entries(log)
+    new = [i for i in ids if first_seen(entries, i) is None]
+    for i in new:
+        entries[i] = (iso_z(cycle_start), 0)
+    # At least MIN_FIRST_SEEN_AGE_MINUTES old, not merely earlier: a second launch seconds after the first must not find the id eligible.
+    cutoff = cycle_start - timedelta(minutes=MIN_FIRST_SEEN_AGE_MINUTES)
+    eligible = [
+        i for i in ids
+        if entries[i][1] < MAX_PERMANENT_ERROR_CYCLES and first_seen(entries, i) <= cutoff
+    ]
+    to_decide = eligible[:min(limit or MAX_INCIDENTS_PER_RUN, MAX_INCIDENTS_PER_RUN)]
+    if len(ids) < POLL_LIMIT:
+        entries = {k: v for k, v in entries.items() if k in set(ids)}
+    else:
+        log(f"agent: poll full ({POLL_LIMIT} incidents); the first-seen store is not pruned")
+    seen.save_entries(entries)
+    return new, to_decide, entries
+
+
+def _decide_and_write_incident(disturbance_id, *, target, db, gemini, budget, job1_check, clock, monotonic,
+                               decide_fn, ulid_fn, log):
+    context_rows = db.read(*queries.context(target, disturbance_id))
+    jedi_rows = db.read(*queries.available_jedi(target))
+    ship_rows = db.read(*queries.available_starships(target))
+    if not context_rows:
+        log(f"agent: incident {disturbance_id} has no context row; skipped")
+        return "skip", None
+    context = build_context(context_rows[0], jedi_rows, ship_rows)
+    decision = decide_fn(context, gemini, budget, monotonic=monotonic)
+    active, reason = job1_check()
+    if active:
+        log(f"agent: Job 1 check before writing incident {disturbance_id}: {reason}; nothing more is written this cycle")
+        return "stop", reason
+    row = build_row(context, decision, clock(), ulid_fn())
+    merged = db.write(*queries.write_decision(target, row))
+    return "merged", (row, decision, merged)
+
+
+def _record_merge_outcome(disturbance_id, row, decision, merged, *, target, db, decisions_path, log, totals):
+    totals["model_calls"] += decision.model_calls                 # the model was called whatever the MERGE did
+    totals["prompt"] += decision.prompt_tokens
+    totals["output"] += decision.output_tokens
+    totals["thought"] += decision.thought_tokens
+    totals["cost"] += decision.cost_usd
+    inserted = merge_inserted(merged)
+    if inserted is None:
+        log(f"agent: incident {disturbance_id}: merge_result_unknown; not counted as decided and not marked")
+        return
+    if inserted == 0:
+        # A decision for this incident already existed (or a retried MERGE found its own first attempt): nothing new was written, so no
+        # fresh decision is logged and nothing is marked; the next cycle's repair marks the incident if it needs it.
+        log(f"agent: incident {disturbance_id}: decision=merge_noop (the MERGE inserted no row)")
+        append_ndjson(decisions_path, dict(decision_record(row, decision), outcome="merge_noop"))
+        return
+    totals[decision.decision] += 1
+    append_ndjson(decisions_path, decision_record(row, decision))
+    log(f"agent: incident {disturbance_id}: {decision.decision}" +
+        (f" ({', '.join(decision.jedi_ids)} on {decision.starship_id})" if decision.decision == "deploy" else ""))
+    try:
+        db.write(*queries.mark(target, disturbance_id))
+    except StatementError as e:
+        log(f"agent: incident {disturbance_id}: mark failed ({type(e).__name__}); the next cycle's repair will fix it")
+
+
+def _finalize_cycle_summary(*, target, ids, to_decide, new, statements, totals, budget, started, monotonic,
+                            degraded, stop_reason, waited_s, gate, log):
+    decided = totals["deploy"] + totals["stand_down"]
+    summary = {
+        "target": target, "polled": len(ids), "decided": decided, "deploy": totals["deploy"], "stand_down": totals["stand_down"],
+        "left": len(ids) - decided, "new": len(new), "deferred": len(ids) - len(to_decide), "statements": statements,
+        "model_calls": totals["model_calls"], "http_attempts": budget.used, "prompt_tokens": totals["prompt"],
+        "output_tokens": totals["output"], "thought_tokens": totals["thought"], "cost_usd": totals["cost"],
+        "duration_s": round(monotonic() - started, 1), "degraded": "true" if degraded else "false",
+        "stop_reason": stop_reason, "waited_s": waited_s, "gate": gate,
+    }
+    log("agent: cycle target={target} polled={polled} decided={decided} (deploy={deploy} stand_down={stand_down}) left={left} "
+        "new={new} deferred={deferred} statements={statements} model_calls={model_calls} http_attempts={http_attempts} "
+        "tokens={prompt_tokens}/{output_tokens}/{thought_tokens} cost_usd={cost_usd:.6f} duration_s={duration_s} "
+        "degraded={degraded} waited_s={waited_s} gate={gate}".format(**summary))
+    return summary
+
+
+def _record_permanent_error(disturbance_id, kind, entries, seen, log):
+    first_ts, count = entries[disturbance_id]
+    count += 1
+    entries[disturbance_id] = (first_ts, count)
+    seen.save_entries(entries)
+    log(f"agent: incident {disturbance_id}: a permanent model error ({kind}); nothing written; the cycle is degraded")
+    if count >= MAX_PERMANENT_ERROR_CYCLES:
+        log(f"agent: incident {disturbance_id}: stopped retrying after {count} permanent model error cycles; left undecided")
 
 
 def run_cycle(*, target, limit, db, gemini, budget, job1_check, clock, monotonic, log, decisions_path, seen, decide_fn=decide,
@@ -197,22 +293,8 @@ def run_cycle(*, target, limit, db, gemini, budget, job1_check, clock, monotonic
     needed = db.read(*queries.repair_needed(target))
     if needed and int(needed[0]["n"]) > 0:
         db.write(*queries.repair(target))
-    polled = db.read(*queries.poll(target, epoch, POLL_LIMIT))
-    ids = [r["disturbance_id"] for r in polled]
-
-    # Human-first window (doc 06): an id is decided only in a cycle after the one that first polled it.
-    stored = seen.load(log)
-    new = [i for i in ids if first_seen(stored, i) is None]
-    for i in new:
-        stored[i] = iso_z(cycle_start)
-    # At least MIN_FIRST_SEEN_AGE_MINUTES old, not merely earlier: a second launch seconds after the first must not find the id eligible.
-    eligible = [i for i in ids if first_seen(stored, i) <= cycle_start - timedelta(minutes=MIN_FIRST_SEEN_AGE_MINUTES)]
-    to_decide = eligible[:min(limit or MAX_INCIDENTS_PER_RUN, MAX_INCIDENTS_PER_RUN)]
-    if len(ids) < POLL_LIMIT:
-        stored = {k: v for k, v in stored.items() if k in set(ids)}
-    else:
-        log(f"agent: poll full ({POLL_LIMIT} incidents); the first-seen store is not pruned")
-    seen.save(stored)
+    ids = [r["disturbance_id"] for r in db.read(*queries.poll(target, epoch, POLL_LIMIT))]
+    new, to_decide, entries = _select_eligible_incidents(ids, seen, cycle_start, limit, log)
     totals = {"deploy": 0, "stand_down": 0, "model_calls": 0, "prompt": 0, "output": 0, "thought": 0, "cost": 0.0}
     degraded, stop_reason = False, None
 
@@ -221,25 +303,12 @@ def run_cycle(*, target, limit, db, gemini, budget, job1_check, clock, monotonic
             log(f"agent: the cycle has run {CYCLE_SECONDS // 60} minutes; no new incident is started")
             break
         try:
-            context_rows = db.read(*queries.context(target, disturbance_id))
-            jedi_rows = db.read(*queries.available_jedi(target))
-            ship_rows = db.read(*queries.available_starships(target))
-            if not context_rows:
-                log(f"agent: incident {disturbance_id} has no context row; skipped")
-                continue
-            context = build_context(context_rows[0], jedi_rows, ship_rows)
-            decision = decide_fn(context, gemini, budget, monotonic=monotonic)
-            active, reason = job1_check()
-            if active:
-                stop_reason = reason
-                log(f"agent: Job 1 check before writing incident {disturbance_id}: {reason}; nothing more is written this cycle")
-                break
-            decided_at = clock()
-            row = build_row(context, decision, decided_at, ulid_fn())
-            merged = db.write(*queries.write_decision(target, row))
+            outcome, payload = _decide_and_write_incident(
+                disturbance_id, target=target, db=db, gemini=gemini, budget=budget, job1_check=job1_check,
+                clock=clock, monotonic=monotonic, decide_fn=decide_fn, ulid_fn=ulid_fn, log=log)
         except GeminiPermanent as e:
             degraded = True
-            log(f"agent: incident {disturbance_id}: a permanent model error ({e.kind}); nothing written; the cycle is degraded")
+            _record_permanent_error(disturbance_id, e.kind, entries, seen, log)
             continue
         except GeminiUnavailable as e:
             log(f"agent: incident {disturbance_id}: the model was unavailable ({e.kind}); nothing written")
@@ -250,43 +319,17 @@ def run_cycle(*, target, limit, db, gemini, budget, job1_check, clock, monotonic
         except StatementError as e:
             log(f"agent: incident {disturbance_id}: a statement failed ({type(e).__name__}); not marked")
             continue
-        totals["model_calls"] += decision.model_calls                 # the model was called whatever the MERGE did
-        totals["prompt"] += decision.prompt_tokens
-        totals["output"] += decision.output_tokens
-        totals["thought"] += decision.thought_tokens
-        totals["cost"] += decision.cost_usd
-        inserted = merge_inserted(merged)
-        if inserted is None:
-            log(f"agent: incident {disturbance_id}: merge_result_unknown; not counted as decided and not marked")
-            continue
-        if inserted == 0:
-            # A decision for this incident already existed (or a retried MERGE found its own first attempt): nothing new was written, so no
-            # fresh decision is logged and nothing is marked; the next cycle's repair marks the incident if it needs it.
-            log(f"agent: incident {disturbance_id}: decision=merge_noop (the MERGE inserted no row)")
-            append_ndjson(decisions_path, dict(decision_record(row, decision), outcome="merge_noop"))
-            continue
-        totals[decision.decision] += 1
-        append_ndjson(decisions_path, decision_record(row, decision))
-        log(f"agent: incident {disturbance_id}: {decision.decision}" +
-            (f" ({', '.join(decision.jedi_ids)} on {decision.starship_id})" if decision.decision == "deploy" else ""))
-        try:
-            db.write(*queries.mark(target, disturbance_id))
-        except StatementError as e:
-            log(f"agent: incident {disturbance_id}: mark failed ({type(e).__name__}); the next cycle's repair will fix it")
+        if outcome == "stop":
+            stop_reason = payload
+            break
+        if outcome == "merged":
+            _record_merge_outcome(disturbance_id, *payload, target=target, db=db,
+                                  decisions_path=decisions_path, log=log, totals=totals)
 
-    decided = totals["deploy"] + totals["stand_down"]
-    summary = {
-        "target": target, "polled": len(ids), "decided": decided, "deploy": totals["deploy"], "stand_down": totals["stand_down"],
-        "left": len(ids) - decided, "new": len(new), "deferred": len(ids) - len(to_decide), "statements": db.statements - statements_before, "model_calls": totals["model_calls"],
-        "http_attempts": budget.used, "prompt_tokens": totals["prompt"], "output_tokens": totals["output"],
-        "thought_tokens": totals["thought"], "cost_usd": totals["cost"], "duration_s": round(monotonic() - started, 1),
-        "degraded": "true" if degraded else "false", "stop_reason": stop_reason, "waited_s": waited_s, "gate": gate,
-    }
-    log("agent: cycle target={target} polled={polled} decided={decided} (deploy={deploy} stand_down={stand_down}) left={left} "
-        "new={new} deferred={deferred} statements={statements} model_calls={model_calls} http_attempts={http_attempts} "
-        "tokens={prompt_tokens}/{output_tokens}/{thought_tokens} cost_usd={cost_usd:.6f} duration_s={duration_s} "
-        "degraded={degraded} waited_s={waited_s} gate={gate}".format(**summary))
-    return summary
+    return _finalize_cycle_summary(
+        target=target, ids=ids, to_decide=to_decide, new=new, statements=db.statements - statements_before,
+        totals=totals, budget=budget, started=started, monotonic=monotonic, degraded=degraded,
+        stop_reason=stop_reason, waited_s=waited_s, gate=gate, log=log)
 
 
 def cycle_ping_kind(summary):
@@ -370,6 +413,16 @@ def run_guarded(*, target, limit, lock_path, db, gemini, budget, job1_check, pin
         lock.release()
 
 
+def _positive_limit(value):
+    try:
+        parsed = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from None
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return parsed
+
+
 def resolve_epoch(target, epoch_text):
     """AGENT_EPOCH, or the --epoch override as an aware UTC datetime. The override is for dev runs only: with prod it raises
     ValueError, so a production cycle can never be pointed at older incidents."""
@@ -397,7 +450,7 @@ def configure_logging(path=LOG_PATH):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="agent.run")
     parser.add_argument("--target", required=True, choices=("dev", "prod"))
-    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--limit", type=_positive_limit, default=None)
     parser.add_argument("--env", default=str(ROOT / ".env.agent"))
     parser.add_argument("--no-ping", action="store_true")
     parser.add_argument("--epoch", default=None, help="ISO 8601; dev only: overrides AGENT_EPOCH for this run")

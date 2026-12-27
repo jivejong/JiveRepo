@@ -72,9 +72,8 @@ def constraint_inputs(context):
     """(Incident, jedi_by_id, ships_by_id, FleetState) for agent.constraints.check_deploy.
 
     jedi_by_id and ships_by_id hold ONLY the rows the availability queries returned, so a Jedi or starship that is unavailable
-    (or unknown) is not in them and check_deploy reports it as jedi_unavailable or starship_unavailable. That is why the open
-    id sets in FleetState are empty: availability is already applied by the queries, so only the count of open deployments
-    is needed, for the galaxy-wide cap.
+    (or unknown) is not in them and check_deploy reports it as jedi_unavailable or starship_unavailable. FleetState therefore
+    carries only the count of open deployments, for the galaxy-wide cap.
     """
     incident = Incident(context["disturbance_id"], context.get("severity"), context.get("signature"),
                         (context.get("sector") or {}).get("region"))
@@ -87,5 +86,5 @@ def constraint_inputs(context):
         s["starship_id"]: Starship(s["starship_id"], float(s["hyperdrive_rating"]), int(s["crew"]), int(s["passengers"]))
         for s in context["available_starships"]
     }
-    state = FleetState(frozenset(), frozenset(), int(context.get("open_deployments") or 0))
+    state = FleetState(int(context.get("open_deployments") or 0))
     return incident, jedi_by_id, ships_by_id, state

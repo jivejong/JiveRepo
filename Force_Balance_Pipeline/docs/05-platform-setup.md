@@ -41,10 +41,11 @@
       Nothing is granted on `force.raw.checkpoints`, `bronze`, `silver`, `gold` or the SQL warehouse.
    6. **Store the credentials in `.env.bridge`**, which is gitignored: copy `.env.bridge.example` and
       fill in `DATABRICKS_HOST`, `BRIDGE_DATABRICKS_CLIENT_ID` (the application ID) and
-      `BRIDGE_DATABRICKS_CLIENT_SECRET`. The file holds only those three keys. The bridge reads it by
-      default (`--env-file` names another path), values already in the process environment win, and it
-      refuses a file that contains `DATABRICKS_TOKEN`. On the e2-micro the same three values come from
-      Secret Manager.
+      `BRIDGE_DATABRICKS_CLIENT_SECRET`. `.env.bridge` accepts **five** keys: those three required
+      Databricks keys plus the two optional monitoring ping URLs `BRIDGE_PING_S1_URL` and
+      `BRIDGE_PING_S3_URL` ("Monitoring", below). The bridge reads it by default (`--env-file` names
+      another path), values already in the process environment win, and it refuses `DATABRICKS_TOKEN`
+      or any other key. (The bridge runs on the desktop as its final host; no cloud Secret Manager is used.)
    7. **Check the grant is narrow** (Phase 2, first workspace run). The bridge exchanges the client ID
       and secret at `/oidc/v1/token` (client credentials, sent with the project User-Agent) and asks for
       the scope `files`; `--oauth-scope` changes it, for example to `all-apis` with an unscoped secret.
@@ -64,7 +65,7 @@
      `PERMISSION_DENIED` (no `READ VOLUME`). A call to the SQL warehouses API returns 403 "Provided
      OAuth token does not have required scopes: sql", so the files scope is enforced.
 5. Create a Gemini API key in Google AI Studio. Locally it lives in `.env` as `GEMINI_API_KEY`.
-   Cloud Run (Yoda agent) and the collector bridge read it from Secret Manager, not from a file. Phase 6 runs the agent locally as a Windows scheduled task; Cloud Run is an optional later stage (doc 06, "Runtime").
+   The Yoda agent reads it from `.env.agent` and the web intake reads it from `.env.intake` on the desktop (final host; no Cloud Run or Secret Manager).
 
 ### Outbound HTTP clients — set a User-Agent
 
@@ -181,9 +182,9 @@ Notes:
 
 ### First run, by hand
 
-Do this after the bridge has landed files in `force.raw.telemetry` (`ingest/verify_landing.py`
-confirms they are there). Run everything below as yourself, the owner of `force`, not as
-`force-bridge`.
+Do this after the bridge has landed files in `force.raw.telemetry` (`logs\bridge.log` shows a
+`bridge: landed ...` line for each file). Run everything below as yourself, the owner of `force`, not
+as `force-bridge`.
 
 1. **Create the Git folder.** In the workspace sidebar choose Workspace, then Create, then Git
    folder. Set the Git repository URL to `https://github.com/jivejong/JiveRepo`, the Git provider to
@@ -206,8 +207,7 @@ confirms they are there). Run everything below as yourself, the owner of `force`
 ### The one-time arrival-timestamp backfill (Phase 4)
 
 Run once, after the notebook change above has ingested at least one new file, and only while the ingestion notebook isn't
-running (or, once Job 1 exists, while it is paused — Job 1 is not built yet; ingestion is a manual notebook run, doc 05
-"Auto Loader ingestion"). The MERGE below and the streaming writer must never hold open transactions against
+running (or while Job 1 is paused; Job 1 runs `ingest/autoloader_bronze.py` as `ingest_bronze`, and this one-time backfill ran before Job 1 existed). The MERGE below and the streaming writer must never hold open transactions against
 `force.bronze.events` at the same time.
 
 `read_files()` on a directory path (no wildcard) recurses into the `dt=`/`hh=` subfolders the same way Auto Loader's own
@@ -376,22 +376,10 @@ force_balance:
       http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
       token: "{{ env_var('DATABRICKS_TOKEN') }}"
       threads: 4
-    local:
-      type: postgres
-      host: localhost
-      port: 5432
-      user: force
-      password: "{{ env_var('POSTGRES_PASSWORD') }}"
-      dbname: force
-      schema: gold
-      threads: 4
 ```
 
 The `catalog` field enables Unity Catalog's three-level namespace, supported since
-`dbt-databricks` 1.1.1. The `local` target is what makes `make demo` work.
-
-The local Postgres password is read from `POSTGRES_PASSWORD` and has no default. Whatever starts
-the local Postgres container must use the same value.
+`dbt-databricks` 1.1.1.
 
 Develop against the SQL warehouse. **dbt Python models cannot run on a SQL warehouse** — stay in
 SQL and this never comes up.
@@ -400,48 +388,59 @@ SQL and this never comes up.
 
 ```
 warehouse/dbt/
-├── dbt_project.yml              # +schema per folder below, and the eight Phase 4 vars -- see "Vars" below
+├── dbt_project.yml              # +schema per folder below, and the 11 vars -- see "Vars" below
 ├── profiles.yml.example
-├── seeds/
+├── seeds/                       # 4 seeds
+│   ├── _seeds.yml
 │   ├── dim_sector.csv              # SWAPI + AI enrichment, reviewed, frozen
+│   ├── dim_sector.provenance.json
 │   ├── dim_jedi.csv                # prequel roster, SWAPI + AI enrichment
-│   ├── dim_species.csv
+│   ├── dim_jedi.provenance.json
 │   ├── dim_starship.csv
-│   ├── fault_injection_<period>.csv   # converted from the Pi's fault_injection.jsonl, one seed per reconciliation period
+│   ├── fault_injection_20261007.csv   # frozen seed converted from the Pi's fault_injection.jsonl
 │   └── ENRICHMENT_PROVENANCE.md
-├── models/
+├── models/                      # 10 models, 2 sources
 │   ├── sources.yml               # force.bronze.events (freshness is monitored outside dbt: Monitoring)
 │   ├── staging/
 │   │   ├── _staging__models.yml
 │   │   ├── _staging__unit_tests.yml
-│   │   └── stg_bronze_events.sql   # Jong writes this one by hand (doc 00)
+│   │   └── stg_bronze_events.sql
 │   ├── silver/
 │   │   ├── _silver__models.yml
 │   │   ├── _silver__unit_tests.yml
-│   │   ├── silver_probe_event.sql    # Jong writes this one by hand (doc 00)
+│   │   ├── silver_probe_event.sql
 │   │   ├── silver_probe_reading.sql
 │   │   ├── silver_force_report.sql
 │   │   ├── silver_rejects.sql
-│   │   └── silver_source_health.sql  # Jong writes this one by hand (doc 00)
+│   │   ├── silver_report_rejects.sql
+│   │   └── silver_source_health.sql
 │   └── gold/
+│       ├── _agent__sources.yml       # force.gold.deployment, owned by the agent, not dbt
 │       ├── _gold__models.yml
 │       ├── _gold__unit_tests.yml
 │       ├── gold_sector_baseline.sql
 │       ├── gold_sector_reading.sql
-│       ├── gold_disturbance.sql
-│       └── gold_deployment.sql       # Phase 6
+│       └── gold_disturbance.sql
 ├── macros/
-│   ├── extract_payload.sql      # VARIANT on Databricks; raises on `local` until Phase 8
-│   ├── epoch_seconds.sql        # unix_timestamp() on Databricks; raises on `local`, same as extract_payload
+│   ├── extract_payload.sql      # Databricks try_variant_get
+│   ├── epoch_seconds.sql        # Databricks unix_timestamp()
 │   ├── imbalance_score.sql      # doc 03's composite formula, checked against the doc by test_dbt_doc_parity.py
 │   ├── classify_signature.sql   # deterministic CASE on signed z-scores, same parity check
-│   ├── deterministic_id.sql     # onset-time + sector hash, ULID-shaped (doc 03: disturbance_id only; deployment_id is Phase 6)
+│   ├── deterministic_id.sql     # onset-time + sector hash, ULID-shaped (doc 03: disturbance_id only)
 │   ├── generate_schema_name.sql # +schema lands as-is (silver/gold), not concatenated with the target schema
 │   └── generic_tests.sql        # expression_is_true, column_is_null -- no dbt_utils dependency
-└── tests/
+└── tests/                       # 11 singular tests
     ├── assert_baseline_probe_only.sql
     ├── assert_cooldown_respected.sql
-    └── assert_stealth_never_rejected.sql
+    ├── assert_deployment_incident_processed.sql
+    ├── assert_deployment_shape.sql
+    ├── assert_gold_report_rows_match_silver.sql
+    ├── assert_report_incident_rules.sql
+    ├── assert_reports_stay_in_their_own_tables.sql
+    ├── assert_single_uncharted_sector.sql
+    ├── assert_stealth_never_rejected.sql
+    ├── assert_stg_report_fields_are_typed.sql
+    └── assert_walk_depth_below_limit.sql
 ```
 
 `assert_imbalance_in_range.sql`, listed here in an earlier draft of this tree, was never built: doc 03's only stated
@@ -451,36 +450,30 @@ would duplicate it with no added coverage, so it's dropped from this list rather
 
 ### Vars
 
-The eight Phase 4 thresholds/tolerances live in `dbt_project.yml`'s `vars:` block, each commented with the doc 03
-line it comes from: `anomaly_threshold` (4.0, 03:239), `emergency_threshold` (5.75, 03:239), `sustained_scans`
-(2, 03:310), `cooldown_hours` (2, 03:311), `replay_lag_seconds` (1800, 03:102), `future_tolerance_minutes`
-(10, 03:138), `max_age_days` (90, 03:138), `lag_tolerance_seconds` (-2, 03:117). `edge/tests/test_dbt_doc_parity.py`
-checks every one of them against doc 03 directly, offline — the same "doc is truth, code fails first" pattern
-`test_doc_parity.py` already applies to `forcesim.signatures`. Retuning any of them means editing doc 03 first, in
-the same commit as the change here.
+There are **11** vars in `dbt_project.yml`'s `vars:` block (no `anomaly_threshold`; 4.0 is the dashboard color band in
+`serving/sql/views.sql`): `emergency_threshold` (5.75), `sustained_scans` (2), `cooldown_hours` (2),
+`replay_lag_seconds` (1800), `future_tolerance_minutes` (10), `max_age_days` (90), `lag_tolerance_seconds` (-2),
+`report_relevance_threshold` (0.7), `report_future_tolerance_minutes` (10), `report_max_age_days` (90), and
+`walk_recursion_limit` (500). `edge/tests/test_dbt_doc_parity.py` checks the doc 03 thresholds/tolerances offline — the
+same "doc is truth, code fails first" pattern `test_doc_parity.py` applies to `forcesim.signatures`. Retuning any of
+them means editing doc 03 first, in the same commit as the change here.
 
-### Portability macro
+### Payload extraction macro
 
-**Phase 4 ships the Databricks branch only** — the Postgres branch, and the rest of the local stack, move to Phase 8 (doc 07's
-own fallback, taken). The macro fails loudly on `local` rather than running untested SQL:
+All dbt macros target Databricks only (`make demo` loads display fixtures into Postgres without dbt; no `local` target or
+Postgres branch exists):
 
 ```sql
 {% macro extract_payload(column, field, type) %}
-  {% if target.type == 'databricks' %}
-    CAST(try_variant_get({{ column }}, '$.{{ field }}', '{{ type }}') AS {{ type }})
-  {% else %}
-    {{ exceptions.raise_compiler_error("extract_payload: the Postgres branch is deferred to Phase 8 (doc 07); `local` cannot build silver/gold yet") }}
-  {% endif %}
+  CAST(try_variant_get({{ column }}, '$.{{ field }}', '{{ type }}') AS {{ type }})
 {% endmacro %}
 ```
 
 (`try_variant_get` rather than a plain `CAST` — a bare `CAST(variant AS DOUBLE)` on a non-numeric value raises under ANSI mode;
-`try_variant_get` returns NULL instead, matching bronze's own "malformed becomes NULL" convention above. Whether a numeric
-*string* value returns NULL or the parsed number is not asserted yet — establish it against Databricks in the scaffolding
-round, not assumed here.)
+`try_variant_get` returns NULL instead, matching bronze's own "malformed becomes NULL" convention above. Confirmed on
+Databricks: a numeric string coerces via the outer `CAST`, while a non-numeric string returns NULL.)
 
-Every silver model uses this rather than raw syntax. The `local` target, `docker-compose.yml`, `make demo` and the Postgres
-`extract_payload` branch move to Phase 8.
+Every silver model uses this macro rather than raw syntax.
 
 ### Incremental strategy
 
@@ -502,14 +495,27 @@ historical periods, so affected rows must be recomputed. Use a lookback:
 
 ```sql
 {% if is_incremental() %}
-  WHERE event_time >= (SELECT MIN(event_time) FROM {{ ref('silver_probe_reading') }}
-                       WHERE _ingest_ts > (SELECT MAX(_last_built) FROM {{ this }}))
+with last_build as (
+    select coalesce(max(_gold_built_at), timestamp('1900-01-01T00:00:00Z')) as last_built_at
+    from {{ this }}
+),
+recompute_start as (
+    select least(
+        dateadd(hour, -48, current_timestamp()),
+        coalesce(
+            (select min(r.event_time)
+             from {{ ref('silver_probe_reading') }} r
+             cross join last_build l
+             where r.arrival_ts > l.last_built_at),
+            dateadd(hour, -48, current_timestamp())
+        )
+    ) as start_ts
+)
+-- candidates: silver_probe_reading where event_time >= recompute_start.start_ts
 {% endif %}
 ```
 
-Simpler and safer for this data volume: recompute a trailing 48-hour window on every run. At
-this scale the cost is negligible and the correctness is unconditional. Start there; optimize
-only if it becomes slow.
+On normal runs this recomputes the trailing 48 hours; when late replays arrive (`r.arrival_ts > l.last_built_at`), the window pulls back to the earliest late `event_time` so affected historical scans are re-scored and merged on `event_id` without duplicates. Web reports are scored separately by anti-join on `event_id` so late reports are never lost to the 48-hour window.
 
 ---
 
@@ -523,7 +529,7 @@ against that limit concurrently**, so a four-task linear job is well within budg
 | Task              | Type                                                                          | Depends on      |
 | ----------------- | -------------------------------------------------------------------------------- | --------------- |
 | `ingest_bronze`   | Notebook (Auto Loader)                                                        | —               |
-| `transform`       | dbt (`dbt build --exclude gold_sector_baseline`, catalog=force, schema=gold) | `ingest_bronze` |
+| `transform`       | dbt (`dbt build --exclude gold_sector_baseline resource_type:seed test_type:unit assert_baseline_probe_only --indirect-selection cautious`, catalog=force, schema=gold) | `ingest_bronze` |
 
 Signature classification and detection live inside the dbt DAG as `gold_sector_reading` and
 `gold_disturbance`, so neither needs its own task.
@@ -544,12 +550,10 @@ Edition serverless quota was exhausted on two separate days under the original 1
 created once the day's budget is spent, not a failed run with a visible error); the daily reset is **inferred**
 to land between 03:03Z and 03:18Z (Job 2 succeeded at 03:18Z all 3 days — see "Job 2," below — and the 03:03Z Job 1
 run never appeared, any of the 3 days); the daily transform budget is **inferred** at roughly 3.4-3.8 cumulative hours.
-Going hourly (Stage 4c) halves the run count again, bringing cumulative transform time to roughly 2-2.5 hours/day
-at observed per-run durations — real margin under the inferred budget. Still **provisional**: the scan cycle
-itself stays 15 minutes unchanged, so an hourly run now processes roughly four scans' worth of new rows instead
-of one.
+At Stage 4c, going hourly halved the run count again, bringing cumulative transform time to roughly 2-2.5 hours/day
+at observed per-run durations — processing roughly four scans' worth of new rows instead of one.
 
-**Changed 60 -> 120 min, Phase 7 (2026-10-29):** quota blocks continued after the agent and the pull moved into Job 1's warm window (Phase 7 Round 13b's report); no simple budget rule fits the block start times, so the warehouse footprint was halved for margin. Job 1 runs at :03 on even UTC hours (cron `0 3 0/2 * * ?`, which skips 03:03 by construction); a scan is detected within at most about 2 h.
+**Changed 60 -> 120 min, Phase 7 (2026-10-29):** quota blocks continued after the agent and the pull moved into Job 1's warm window (Phase 7 Round 13b's report); no simple budget rule fits the block start times, so the warehouse footprint was halved for margin. Job 1 runs every 2 hours at :03 on even UTC hours (cron `0 3 0/2 * * ?`, which skips 03:03 by construction), processing roughly eight scans per run; a scan is detected within at most about 2 h. Committed definitions default to `PAUSED` (see `docs/09-live-runbook.md`).
 
 `publish_serving` is not a Job 1 task. Databricks serverless cannot reach the desktop, so it runs locally as `ForceServe` (see "Serving (Phase 7)").
 
@@ -564,7 +568,7 @@ Rolling 90-day statistics per planet per channel. **Probe-only** — the model m
 because baselines should be stable within a day; recomputing them every Job 1 run would make z-scores drift under the
 detector. 03:40 UTC (moved from 03:00, Stage 3d, then 03:10 -> 03:18, Stage 4b, then 03:18 -> 03:40, Stage 4c — see
 `docs/ENGINEERING-LOG.md`): a quiet overnight UTC hour, clear of Job 1's `:03` cadence — this project has no timezone
-of record, so "quiet" means only "doesn't collide with Job 1." Job 1 going hourly (Stage 4c) means "mid-gap between
+of record, so "quiet" means only "doesn't collide with Job 1." Job 1 moving to hourly (Stage 4c) and then every 2 hours at :03 on even UTC hours (Phase 7 Round 14) means "mid-gap between
 Job 1 runs" no longer constrains this job's placement the way it did at 30-minute cadence; the binding constraint is
 now the quota reset itself. The Stage 4b quota-watch **inferred** the daily reset lands between 03:03Z and 03:18Z —
 Job 2 succeeded at 03:18Z all 3 observed days (the evidence for that upper bound in the first place), meaning its
@@ -629,10 +633,9 @@ deploy — it does **not** leave a hand-set pause state alone. An earlier draft 
 opposite ("deploying or redeploying the bundle does not change an existing job's pause state"); that was never
 actually tested, and is only true for a job whose YAML omits `pause_status` altogether. Because this project's
 YAML sets it explicitly, redeploying with a stale `PAUSED` value in the file **would silently re-pause a job an
-operator had already turned on by hand** — the exact failure mode this warning exists to prevent. **Both files now
-say `UNPAUSED`, matching the live state.** Whoever changes either job going forward must update `pause_status` in
+operator had already turned on by hand** — the exact failure mode this warning exists to prevent. **Both files now default to `PAUSED` (`R-079`, live system off by default).** Whoever changes either job going forward must update `pause_status` in
 the YAML to match whatever the live job's state should be *before* redeploying, not rely on the workspace UI's
-current setting surviving a deploy.
+current setting surviving a deploy. See [doc 09 — Live start and stop runbook](09-live-runbook.md) for the ordered procedure to unpause and pause both jobs during live demonstrations.
 
 **The manual notebook run (`ingest_bronze`'s notebook, run by hand per "Auto Loader ingestion" above) is retired
 now that Job 1 is unpaused** — ingestion, transform, and (once it exists) publish happen on Job 1's own schedule;
@@ -646,36 +649,7 @@ gained at any layer); `gold_disturbance` gained 2 new rows from that real backlo
 gold_sector_baseline`, run locally, same command the task runs) added zero rows at every layer, confirming the
 second-run-does-nothing property doc 07's Phase 4 checkpoint asks for.
 
-### Job 3 — `maintenance` (weekly)
-
-| Task              | Type                                             |
-| ----------------- | ------------------------------------------------ |
-| `optimize_vacuum` | SQL — `OPTIMIZE` + `VACUUM` on bronze and silver |
-
-Small-file compaction. Necessary because the bridge produces a file per scan (96 a day) plus a file
-per 90 seconds of report traffic.
-
-**`VACUUM`'s retention on `silver_probe_reading` must stay at least 1 day (Delta's own default is 7, via
-`delta.deletedFileRetentionDuration` / the `RETAIN n HOURS` clause) and never be shortened with
-`VACUUM ... RETAIN 0 HOURS` or `spark.databricks.delta.retentionDurationCheck.enabled=false`.**
-`ingest/phase4_checkpoint.sql`'s p4-1 depends on Delta time travel (`TIMESTAMP AS OF`) against
-`silver_probe_reading`'s state as of `gold_sector_baseline`'s own `computed_at`, which can be hours old by the
-time anyone runs it (`docs/ENGINEERING-LOG.md`, "Stage 3c"); a shorter retention would let `VACUUM` physically
-delete the file versions that query needs, breaking the checkpoint silently rather than loudly.
-
-### Job 4 — `refresh_dimensions` (manual trigger only)
-
-| Task          | Type                                                   |
-| ------------- | ------------------------------------------------------ |
-| `fetch_swapi` | Notebook — pull swapi.info with an explicit User-Agent |
-| `seed`        | dbt (`dbt seed --full-refresh`)                        |
-
-Manual only, and rarely. SWAPI data doesn't change.
-
-**This job does not regenerate enrichment.** The enriched columns in `dim_sector` and `dim_jedi`
-come from committed CSVs produced by `scripts/enrich_*.py`. Regenerating them invalidates the
-90-day backfill and every derived baseline — see doc 08. This job refreshes the SWAPI passthrough
-columns only, and should be run with care that it does not clobber enriched columns.
+Jobs 1 and 2 are the only Databricks jobs (no weekly maintenance or dimension refresh job exists). SWAPI seeds are frozen and loaded manually via `dbt seed --full-refresh` only on a migration event (doc 08). If `VACUUM` is ever run manually on `silver_probe_reading`, keep retention at least 1 day (Delta's default is 7) so Delta time-travel queries (`TIMESTAMP AS OF` in `ingest/phase4_checkpoint.sql`) continue to work.
 
 ### dbt task configuration
 
@@ -686,12 +660,11 @@ columns only, and should be run with care that it does not clobber enriched colu
   Stage 3a:** the literal subcommand `dbt seed` is never invoked directly by either job's commands, despite an
   earlier draft of this bullet listing it generically. This bullet originally claimed that meant seeds were
   excluded from Job 1 entirely -- **wrong, found Stage 4c:** `dbt build` selects seeds by default along with
-  models and tests, so every single scheduled Job 1 run was reseeding `gold.dim_jedi`/`gold.dim_sector`/
-  `gold.phase0_seed` from scratch regardless, reproducing identical rows every run and spending quota for
+  models and tests, so every single scheduled Job 1 run was reseeding static seeds (such as `gold.dim_jedi` and
+  `gold.dim_sector`) from scratch regardless, reproducing identical rows every run and spending quota for
   nothing -- confirmed directly in captured run logs (`"OK loaded seed file gold.dim_jedi"` etc., every run).
   Job 1's `transform` command now explicitly excludes `resource_type:seed` (`force_pipeline.job.yml`) to actually
-  achieve what this bullet always intended: seeds load only via Job 4's own explicit `dbt seed --full-refresh`
-  (manual trigger only, above), including the fault-log seed converter's output.
+  achieve what this bullet always intended: seeds load only via a manual `dbt seed --full-refresh` (no refresh job exists).
 - **Unit tests excluded from Job 1, Stage 4c:** the same default-selection gap applied to unit tests -- `dbt build`
   runs them (against mock fixture data, never the warehouse's real tables) on every scheduled run too, which
   checks nothing about live data and exists only to catch a code change before it ships. Job 1's `transform`
@@ -728,7 +701,7 @@ That's a deliberate property: someone reading the repo sees the actual productio
 - Gate: it asks the Jobs API for Job 1's latest successful run (free) and pulls only when that run is newer than the last publish's.
 - Reads, all read-only SELECTs: incremental with upsert on `event_id` and 30 days kept in Postgres (the first run backfills 7): `gold_sector_reading` (watermark `_gold_built_at`), `silver_probe_reading` lag columns and `silver_rejects` (watermark `arrival_ts`). Full pulls each run: `gold_disturbance` (the daily baseline rebuild re-scores it), `gold.deployment`, `gold_sector_baseline`, the dim tables, and `silver_source_health` (one snapshot kept per publish, so the panel has history). Aggregations (ingest lag histogram, rejection rate) are Postgres views.
 - Results larger than one chunk are fetched through the Statement API's result-chunk endpoint, through `files_api.http_request`, by `serving/statements.py`; `agent/dbsql.py` handles one chunk only (its only Phase 7 change is that a failed statement's API error body, with the host and URLs replaced, is part of the error text).
-- Postgres: Docker container `force-postgres`, pinned major version, bound to 127.0.0.1:5433 (5432 is published by another project's stopped container and claimed by the dbt `local` target, which Phase 7 does not use), database `force_serving`, schema `serving`, credentials in `.env.serving` (gitignored).
+- Postgres: Docker container `force-postgres`, pinned major version, bound to 127.0.0.1:5433 (5432 is published by another project's stopped container), database `force_serving`, schema `serving`, credentials in `.env.serving` (gitignored).
 - Dashboard backend: `python -m serving.server` on 127.0.0.1:8081, read-only GET API over the serving views (it never queries the lakehouse) plus POST /api/deploy (doc 06, 'Manual deployment path'); `--database force_serving_fixture` for UI work against fixtures.
 - Dashboard frontend: `dashboard/` (React, Vite, Recharts; exact versions in package-lock.json). Build with `npm run build` in dashboard/; the backend serves dashboard/dist. `npm run dev` proxies /api to 127.0.0.1:8081 for development (no CSP there; the CSP applies to the built app).
 - Warehouse auto-stop is fixed at 10 minutes (Free Edition does not allow editing the warehouse). With Job 1 ending by :11 in 99.4% of runs (Phase 7 Round 11a), the agent at :11 and the pull at :12 run inside Job 1's warm tail; the modelled warehouse-on time is about 18 min/h, against about 23 with the old schedule and about 16 for Job 1 alone. Model, not measurement. Written for an hourly Job 1: with Job 1 every 2 hours (Phase 7 Round 14) the warm window recurs every 2 hours, not hourly, and the agent and the pull end their odd-hour cycles at 0 statements; the figures were not re-modelled. (An incremental read over the 50,000-row cap is handled in the next bullet.)
@@ -739,7 +712,7 @@ That's a deliberate property: someone reading the repo sees the actual productio
   - One writer at a time (finding 10): the publish's write transaction and a manual deploy's `refresh_source` both begin with `SELECT pg_advisory_xact_lock(SERVING_WRITE_LOCK_KEY)` (`serving/pull.py`; a fixed bigint, the bytes "FBP_SERV"). The second writer waits for the first to commit; the lock goes with the transaction, so a crash leaves nothing held. Before, the two could both DELETE and INSERT into `serving.deployment` and the loser got a primary-key error (`refresh_failed`, recovered by the next pull).
   - Log rotation (finding 23): `serving/logrotate.py`, `rotate_if_large(path, max_bytes=5_000_000, keep=3)`, runs once at process start, before the first write, for `dashboard.log` and `deploy.log` (`serving.server`), and for `serve.log` (`serving.publish`) only after that run holds `logs\serve.lock` and its start debounce has passed, so two launches 2 seconds apart cannot both rotate it (Phase 8 Round 14, review finding 10): `path.2` to `path.3`, `path.1` to `path.2`, `path` to `path.1`, the old `path.3` dropped; it never raises. Not rotated, on purpose: `logs\agent_decisions.ndjson`, the decision record (23,515 bytes and 22 lines on 2026-11-18, so it grows by a line per decision, about 0.6 a day), and the `serving.publish_log` table (735 rows from 2026-10-20 to 2026-11-18, about 24 a day, so about 8,800 a year at a few hundred bytes a row; it is never trimmed). Sizes on 2026-11-18: `serve.log` 90,865 bytes, `deploy.log` 212 bytes, `dashboard.log` 0 bytes.
   - The agent's lock and seen store (findings 12 and 13): a start that finds `logs\agent.lock` held retries every 2 seconds for up to 30 seconds, then logs `decision=skip_lock_held` and exits with no warehouse call; `SeenStore.save` retries its `os.replace` once after 0.2 seconds on `PermissionError` (doc 06, "Runtime").
-  - One HTTP path (finding 8): `agent/ddl.py`, `agent/eval.py` and `serving/deploy.py` pass `files_api.default_opener` (the project TLS context) where they passed `urllib.request.urlopen`; `files_api.http_request` already sits under the statement clients, so only the opener changed. `scripts/tests/test_http_path.py` scans `agent/`, `serving/`, `ingest/`, `intake/`, `edge/` and `scripts/` (not `tests/` directories) and fails if any file but `ingest/bridge/files_api.py` names `urlopen`, as a call or a bare reference. Three standalone setup scripts still use `urlopen` and are listed in the test as known exceptions: `scripts/check_platform.py`, `scripts/fetch_swapi.py` and `scripts/gemini_client.py`.
+  - One HTTP path (finding 8): `agent/ddl.py`, `agent/eval.py` and `serving/deploy.py` pass `files_api.default_opener` (the project TLS context) where they passed `urllib.request.urlopen`; `files_api.http_request` already sits under the statement clients, so only the opener changed. `scripts/tests/test_http_path.py` scans `agent/`, `serving/`, `ingest/`, `intake/`, `edge/` and `scripts/` (not `tests/` directories) and fails if any file but `ingest/bridge/files_api.py` names `urlopen`, as a call or a bare reference. One standalone setup script still uses `urlopen` and is listed in the test as a known exception: `scripts/fetch_swapi.py` (`scripts/check_platform.py` was removed and `scripts/gemini_client.py` now uses `ingest/bridge/gemini_http.py`).
   - The `ssl_context` docstring (finding 9) now says what `VERIFY_X509_PARTIAL_CHAIN` does: any certificate in the trust store can end a chain, including intermediates, which on Windows widens trust; it stays on because the monitoring host's chain fails without it (log, Phase 7 Round 13b). No code changed.
 - Accepted limits (documented, Phase 8): the puller uses the same writing token as the deploy service, so the keyword guard is its only control (review finding 6); the three tasks and Docker Desktop run only while the user is logged on (finding 5); ForceAgent, ForceServe and ForceBridge run from the working tree, not a pinned checkout; any local process can deploy (finding 15, doc 06, "User-initiated deployment").
 - Cost: the first live pull (2026-10-20, the 7-day backfill with the dims due) took 31 statements and 58 seconds and wrote 83,024 rows; a steady run is 7 statements (10 when the dims are due), measured by the tests. The live steady number comes after the next scheduled run.
@@ -788,11 +761,11 @@ Make targets (run from `Force_Balance_Pipeline`): `test-agent`, `test-edge`, `te
 | `NODE` | `node` | not set |
 | `DEMO_PYTHON` | `python` / `python3` | `python3` |
 
-The recipes are single commands, or `cd dashboard && ...`, which both `sh` and `cmd` run. `check-dbt` exports the dummy `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH`, `DATABRICKS_TOKEN` and `POSTGRES_PASSWORD` for its own recipe only.
+The recipes are single commands, or `cd dashboard && ...`, which both `sh` and `cmd` run. `check-dbt` exports the dummy `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH` and `DATABRICKS_TOKEN` for its own recipe only.
 
 What CI never touches: it holds no secret (the only values are dummies and a throwaway database password inside the job), and it makes no warehouse, Databricks API, Gemini, MQTT broker or Pi connection. The `serving` and `demo` jobs use containers that exist only for the run.
 
-The manifest check: `dbt parse` writes `warehouse/dbt/target/manifest.json`, and `scripts/check_dbt_manifest.py` counts its resources and exits 1, naming each mismatch, unless they equal 12 models, 5 seeds, 121 tests, 81 unit tests (the manifest's `unit_tests` section) and 2 sources. When the project legitimately gains or loses a resource, change `EXPECTED` in that script in the same commit. The first run of `serving`, `demo` and `pester` happened in the mirror (2026-11-16): all six jobs were green.
+The manifest check: `dbt parse` writes `warehouse/dbt/target/manifest.json`, and `scripts/check_dbt_manifest.py` counts its resources and exits 1, naming each mismatch, unless they equal 10 models, 4 seeds, 115 tests, 81 unit tests (the manifest's `unit_tests` section) and 2 sources. When the project legitimately gains or loses a resource, change `EXPECTED` in that script in the same commit. The first run of `serving`, `demo` and `pester` happened in the mirror (2026-11-16): all six jobs were green.
 
 #### dbt docs (`docs.yml`)
 
@@ -801,33 +774,33 @@ Doc 07, Phase 8 decision P8-4. `.github/workflows/docs.yml` is, like `ci.yml`, i
 - **Build job.** Python 3.10, `pip install -r warehouse/dbt/requirements.txt`, `profiles.yml.example` copied to a temporary profiles directory, `dbt deps` only if a `packages.yml` exists, then `make PYTHON=python DBT=dbt DBT_PROFILES_DIR=... docs-dbt`.
 - **The command.** `docs-dbt` runs `dbt parse --target prod` and then `dbt docs generate --target prod --no-compile --empty-catalog --static`, with dummy credentials. `--no-compile` and `--empty-catalog` mean there is no warehouse connection, so the page has the models, tests, sources and lineage but no column types or row counts. `--static` writes everything into one file, `target/static_index.html` (about 3.1 MB). The parse comes first because `docs generate --no-compile` does not write `manifest.json` itself: it embeds whichever `manifest.json` is already in `target/`. Without the parse a stale one (for example a `dev` parse with a personal schema name) would be published, and a fresh runner would have none.
 - **What is published.** Only the static page, copied to `index.html`. `manifest.json` and `catalog.json` are not published.
-- **The guard.** Before the upload the job fails if the page contains any of the four dummy values `docs-dbt` sets (`dummy.example.invalid`, `/sql/1.0/warehouses/dummy`, `fbp-docs-dummy-token`, `fbp-docs-dummy-password`). The token and password are distinctive on purpose: the page's graph library contains the plain word `dummy`. Keep the strings in `docs.yml` and the Makefile in sync.
+- **The guard.** Before the upload the job fails if the page contains any of the three dummy values `docs-dbt` sets (`dummy.example.invalid`, `/sql/1.0/warehouses/dummy`, `fbp-docs-dummy-token`). The token is distinctive on purpose: the page's graph library contains the plain word `dummy`. Keep the strings in `docs.yml` and the Makefile in sync.
 - **Deploy job.** After the build job: `actions/deploy-pages` into the `github-pages` environment.
 - **Local use.** `make docs-dbt` builds the page into `warehouse/dbt/target/` (gitignored); with the default `DBT_PROFILES_DIR` it uses the local `profiles.yml`, which has the same `prod` target.
 
 ---
 
-## Phase 3 staging: the desktop broker and the Pi
+## Desktop broker and the Pi
 
 Committed docs use `<DESKTOP_IP>`, `<PI_IP>` and `<PI_MACHINE_ID>` placeholders — never a real address or machine ID. The
 Pi's hostname is not treated as sensitive (a deliberate decision, not an oversight) and may be written directly.
 `edge/tests/test_no_sensitive_addresses.py` guards RFC 1918 addresses unconditionally, and, optionally, a machine ID
-against an untracked, per-developer list at `~/.force_balance_pipeline/sensitive-strings.txt`: one literal per line,
+against an untracked, gitignored local list at `Force_Balance_Pipeline/sensitive-strings.txt`: one literal per line,
 blank lines and lines starting with `#` ignored, e.g.
 
 ```
-# ~/.force_balance_pipeline/sensitive-strings.txt
+# Force_Balance_Pipeline/sensitive-strings.txt
 # example only -- replace with this Pi's real machine ID
 <the-pi-machine-id>
 ```
 
-If that file doesn't exist, the hostname/machine-id half of the guard skips with a visible reason rather than silently
+If that file doesn't exist, the string half of the guard skips with a visible reason rather than silently
 passing; the address check runs either way.
 
-In Phase 3 the broker (Mosquitto in Docker) and the bridge (workspace mode) run on the developer's Windows desktop, and the Pi
+The broker (Mosquitto in Docker) and the bridge (workspace mode) run on the Windows desktop (final host), and the Pi
 publishes to the broker over the LAN (both on Ethernet, both with DHCP reservations on the router). There is no TLS: the broker
-authenticates with passwords and enforces per-user topic permissions, and the passwords cross the LAN in clear text. TLS and the
-e2-micro come together in a later phase. Nothing below is committed with a real address or password.
+authenticates with passwords and enforces per-user topic permissions, and passwords cross the LAN in clear text (an accepted limit;
+no cloud VM or TLS migration is planned). Nothing below is committed with a real address or password.
 
 ### The broker on the desktop
 
@@ -1059,7 +1032,7 @@ released. Mosquitto's `max_inflight_messages` is "The maximum number of outgoing
 of being transmitted simultaneously" and "Defaults to 20". A scan is 60 events, so at 20 the broker sends 20, waits, and the
 bridge has no complete scan to flush: nothing lands until the bridge's 90 s timer fires, then 20 events as a 20-line file, and so
 on, about 270 s and three files per scan (derived from the flush rules); a 22-hour backlog would drain at roughly 800 events an
-hour against 240 arriving (derived). `ingest/e2e_local.py --scenario stall20` shows the first of these against a default broker.
+hour against 240 arriving (derived).
 The fix is two settings that must be changed together: the broker window `max_inflight_messages 180` (three scans: one
 uploading while the next arrives, one of slack; bounded, about 72 KB of events) and the bridge's `--max-pending 120`, which
 flushes everything once 120 events are buffered without a complete scan, so that partial scans or events with no `scan_id`
@@ -1099,7 +1072,7 @@ expiry, is reached first); `max_inflight_messages` (unset, so 20) → `180`, whi
 conf comment corrected to "about 8.7 days". `ingest/tests/test_broker_config.py` asserts all of it. The conf is bind-mounted
 into the live container, so a broker restart is what makes it live. The local-dev conf, `infra/mosquitto/mosquitto.conf`, also
 says 180: the live container never reads it (doc 05's `docker run` starts `mosquitto -c /mosquitto/config/mosquitto.lan.conf`),
-but the throwaway broker of `ingest/e2e_local.py` does.
+but local single-machine development does.
 
 **Checking the live broker** (read-only; run by hand — the repo's tests cannot see the container):
 - `docker inspect force-mosquitto --format "{{json .Mounts}}"` — the repo's `infra\mosquitto` directory mounted at
@@ -1268,7 +1241,7 @@ Nothing noticed the 22-hour bridge outage of 2026-10-09/10: Job 1 stayed green t
 that each send a ping to an external dead-man's-switch, [Healthchecks.io](https://healthchecks.io) (hosted, free tier, email
 notifications only). A check that stops receiving pings goes late and then down, and that silence is the alarm: nothing has to be
 alive to report a failure, and the alerting shares no failure domain with the desktop or with Databricks. This replaces the
-45-minute `bronze.events` freshness test that used to be in doc 03 and `sources.yml`, which would have tripped between hourly Job 1
+45-minute `bronze.events` freshness test that used to be in doc 03 and `sources.yml`, which would have tripped between Job 1's 2-hour runs (at :03 on even UTC hours)
 runs and in every scheduled DISCONNECTED window.
 
 **Status (2026-10-12): all three signals are deployed and proven; S3's negative test passed on 2026-10-12.**
@@ -1348,10 +1321,11 @@ Python verifies TLS with VERIFY_X509_PARTIAL_CHAIN (2026-10-27): a duplicate cro
 - *Reading them together:* S1 down, others late → the desktop, Docker, broker or bridge. S1 up, S3 late → data is not arriving
   (check whether a scheduled window is running, then the Pi). S1 up, S3 late, bridge log full of `gave up on …` → uploads failing.
   S2 down alone → Databricks.
-- **The OAuth secret** for `force-bridge` expires 2026-12-25 13:59Z. When it lapses every upload fails and is dead-lettered, but MQTT
-  stays connected (S1 keeps pinging) and Job 1 keeps succeeding on empty input (S2 keeps pinging); only **S3** fires. Derived: the
-  last good upload is at most about 1 hour after expiry (the cached token lives up to `expires_in`, default 3,600 s) and S3 then
-  needs 4 hours, so the alert comes roughly 5 hours after expiry, about 18:00–19:15Z on 2026-12-25.
+- **The OAuth secret** for `force-bridge` expires 2026-12-25 13:59Z. If it lapses while the live system is running and landing scans,
+  every upload fails and is dead-lettered, while MQTT stays connected (S1 keeps pinging) and Job 1 keeps succeeding on empty input (S2
+  keeps pinging); only **S3** fires (roughly 5 hours after expiry, derived from the 1-hour token cache plus S3's 4-hour grace). Because
+  the live system is off by default (last landing was 2026-12-12T18:02:42Z), S3 pings stopped before that expiry; check and rotate the
+  secret before starting the bridge (`docs/09-live-runbook.md`).
 
 **Where the ping URLs live.** A ping URL is credential-like (whoever holds it can mark a check up), so it is never committed, printed,
 logged or put in an error message.
@@ -1479,7 +1453,7 @@ If it lapses first: every agent cycle fails its first statement with HTTP 401 or
 2. Replace `BRIDGE_DATABRICKS_CLIENT_SECRET` in `.env.bridge`. The bridge reads the file at start and caches its access token for up to an hour, so restart it: "Restarting the bridge by hand", under "Bridge auto-start" (stop, wait for no `bridge.py` process, start).
 3. Verify: `logs\bridge.log` shows `bridge: landed ...` lines after the restart and the periodic summary has `dead_lettered=0` and `failed_batches=0`; no `AuthError` or `token exchange failed` line; S1 stays up; S3 (data freshness) stays up through the next scan. If a token exchange fails, the old secret still works: put it back and restart.
 4. Delete the old secret on the service principal's Secrets tab. Do this last.
-If it lapses first: every upload fails and is dead-lettered to `logs\bridge_dead_letter.ndjson`; only S3 fires, about five hours after expiry ("Monitoring", the OAuth secret bullet). There is still no replay tool for the dead-letter file (open item), so rotating before expiry is the whole plan.
+If it lapses while the live system is running and landing scans: every upload fails and is dead-lettered to `logs\bridge_dead_letter.ndjson`; only S3 fires, roughly five hours after expiry ("Monitoring", the OAuth secret bullet). There is no replay tool for the dead-letter file, so verifying and rotating before starting (`docs/09-live-runbook.md`) is the whole plan.
 
 Not rotated by this section: the Gemini key, the broker passwords, the Postgres password and the Healthchecks URLs (none has an expiry date in the log).
 
@@ -1677,14 +1651,14 @@ python edge/probe_ctl.py --host <DESKTOP_IP> inject <sector_id> sith_presence
 boundary of the scan right after you send it (`T`, that is `onset_event_time` *if* `T` itself already qualifies) and the
 sector you chose.
 
-**Timed against Job 1 (`:03`, 3 minutes behind every fourth scan — Stage 4c; was `:03/:33` at Stage 4b, and
+**Timed against Job 1 (`:03` on even UTC hours, every eighth scan — Phase 7 Round 14; was hourly at `:03` in Stage 4c, `:03/:33` in Stage 4b, and
 `:03/:18/:33/:48` at Stage 3d's original correction, same reasoning throughout, doc 07's C3 bullet too).** Onset
 (the first scan actually at or above 5.75) is not a fixed ramp/hold boundary — a real run (naboo, 2026-10-01,
 injected at `T`, under the 15-minute Job 1 cadence that existed then) crossed threshold on `T+15`, still inside
-the default 2-scan `ramp`, not only once `hold` began. **Under healthy Job 1 operation at the current hourly
+the default 2-scan `ramp`, not only once `hold` began. **Under healthy Job 1 operation at the current 2-hour
 cadence, expect `sustained_scans = 2` and the `gold.disturbance` row to appear on the first Job 1 run at or after
-onset's second qualifying scan** — since Job 1 now builds only once per hour (every fourth scan), that can be up
-to ~60 minutes after that scan, not the ~15-30 minutes an earlier cadence would give; the real naboo run (onset
+onset's second qualifying scan** — since Job 1 builds once every 2 hours (every eighth scan), that can be up
+to ~120 minutes after that scan, not the ~15-30 minutes an earlier cadence would give; the real naboo run (onset
 `T+15`) would have given `detected_at` ≈ `T+30` only under the ORIGINAL 15-minute cadence — expect somewhat later
 now. Watch the actual scores (`gold_sector_reading`, not just the countdown) to find onset for your own run
 rather than assuming a fixed count.
@@ -1702,7 +1676,7 @@ FROM force.gold.gold_disturbance
 WHERE sector_id = '<inject_sector>' AND detected_at >= TIMESTAMP '<inject_ts_utc>'
 ORDER BY detected_at LIMIT 1;
 -- Expected: 1 row, signature = 'sith_presence', sustained_scans >= 2, detected_at appearing on the first Job 1 run at
--- or after onset's second qualifying scan (up to ~60 minutes after it, at the current hourly cadence) under a
+-- or after onset's second qualifying scan (up to ~120 minutes after it, at the current 2-hour cadence) under a
 -- healthy pipeline -- see phase4_checkpoint.sql's own p4-9 comment for the real 2026-10-01 result (75 minutes, not ~30,
 -- due to a Job 1 outage, not the detection logic, and timed under the since-changed 15-minute cadence).
 ```
@@ -1716,9 +1690,7 @@ the second would fire. This version shortens the first episode with `probe_ctl.p
 second injection fires — genuinely two separate runs, not one continued episode.
 
 **Lessons from the actual runs (attempt 1, dagobah, void; p4-10, bespin, succeeded):**
-- **Set `T` on the hour.** Job 1 is now hourly at `:03`. If `T` isn't on the hour, `T+60` (episode 1's nominal decay scan)
-  can land just after the `:03` run that would have covered it, costing a full extra hour's wait before you can even
-  check it. `T` on the hour means `T+60` is also on the hour, and the very next `:03` run (3 minutes later) covers it.
+- **Set `T` on an odd UTC hour.** Job 1 runs every 2 hours at `:03` on even UTC hours (it was hourly in Stage 4c). Setting `T` on an odd UTC hour puts `T+60` (episode 1's nominal decay scan) on an even hour so the `:03` run three minutes later covers it instead of costing an extra wait.
 - **Confirm `control_applied` in `probe_events.jsonl` within a minute of each inject, before assuming it landed.**
   Attempt 1 (dagobah, injection 1 applied 2026-10-05T21:59:49Z) went void because injection 2 was simply never sent —
   nothing wrong with the probe or the schedule, an operator step was missed. Check the log, don't assume the command
@@ -1757,8 +1729,8 @@ python edge/probe_ctl.py --host <DESKTOP_IP> inject <sector_id> sith_presence --
 
 **What to note:** both injection times, `T+60`'s confirmed below-threshold score (the gap that makes these two runs, not
 one), and episode 2's own onset the same way as C3. Episode 2's onset (`T+75` at the earliest) is well inside episode 1's
-2-hour cooldown (`T+30`-to-`T+90`-ish detected_at at the current hourly Job 1 cadence — see C3's note above on the
-wider range this cadence now gives — +120 minutes = `T+150`-to-`T+210`ish) — `T+75` stays comfortably inside that window
+2-hour cooldown (`T+30`-to-`T+150`-ish detected_at at the current 2-hour Job 1 cadence — see C3's note above on the
+wider range this cadence gives — +120 minutes = `T+150`-to-`T+270`ish) — `T+75` stays comfortably inside that window
 either way; the margin just isn't as wide as the original 15-minute-cadence estimate implied.
 
 ```sql
@@ -1927,23 +1899,12 @@ The session's manual statements total 9, and the scheduled cycles around it 18 u
 
 The REJECTED party uses nothing that depends on timing except the availability of its own Jedi: if one of them is deployed by then, `jedi_unavailable` comes first and the specialty check is skipped, and if three deployments are open `deployment_capacity_reached` is added; the rejection and its two or more reasons stand. Evaluated against the state read on 2026-11-18 at 02:07Z (three open deployments, ending 04:15Z to 04:29Z), all three parties return `deployment_capacity_reached` (plus the two reasons above for REJECTED), which is why the pre-flight checks the count. If a VALID party's Jedi or starship is no longer available, use the fallback; if that fails too, pick any 1 to 4 available Jedi with `combat` as primary or secondary specialty and a starship whose crew plus passengers is at least the party size, and let the form's own check decide.
 
-## Local development stack
+## Local demo and Make targets
 
-**Deferred to Phase 8** (doc 07 deviation note: `dbt build` is proven on `prod` only in Phase 4; `extract_payload`'s Postgres
-branch raises a compiler error until then). The design below is unchanged, just not built yet.
+See `### Demo (make demo)` and `### CI (GitHub Actions)` above for the supported local workflow. Available `Makefile` targets:
+`make demo`, `make demo-down`, `make demo-clean`, `make test`, `make test-dashboard`, `make check-dbt`, and `make docs-dbt`
+(plus individual suite targets `test-agent`, `test-edge`, `test-ingest`, `test-intake`, `test-scripts`, `test-serving`, and
+`test-node`).
 
-`docker-compose.yml` brings up:
-
-| Service     | Purpose                                                                         |
-| ----------- | ------------------------------------------------------------------------------- |
-| `mosquitto` | MQTT broker                                                                     |
-| `postgres`  | Stands in for the lakehouse and serves as the serving store                     |
-| `bridge`    | Collector, configured to write to a local directory instead of the volume       |
-| `loader`    | Watches the local directory, loads NDJSON into `bronze.events` (Postgres JSONB) |
-| `probe-sim` | Probe simulator, compressed mode schedule and 1-minute scan cycle               |
-| `intake`    | Report inference endpoint (mockable with a stub model for offline demo)         |
-| `dashboard` | Jedi Council                                                                    |
-
-`make demo` runs compose up, waits for health, runs `dbt build --target local`, and opens the
-dashboard. `make seed` regenerates SWAPI seeds. `make test` runs `dbt test --target local` plus
-the agent fixture suite.
+Running the full pipeline on local Postgres (`docker-compose.yml`, `dbt --target local`), `make seed`, and `make inject` are out
+of scope (`edge/probe_ctl.py` injects signatures on demand).

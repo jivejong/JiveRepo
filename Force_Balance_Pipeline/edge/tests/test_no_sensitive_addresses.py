@@ -6,11 +6,11 @@ prove the matcher works), so the RFC 1918 check exempts this file, by exact path
 AddressGuardTests below. The machine-id check is never self-exempt: no fixture value should legitimately collide with a
 real machine ID, so if one ever did, that would be worth seeing.
 
-Machine-id literals are read from an untracked, per-developer file (`~/.force_balance_pipeline/sensitive-strings.txt`)
+Machine-id literals are read from an untracked, per-developer file (`Force_Balance_Pipeline/sensitive-strings.txt`)
 rather than hard-coded here, since a real one must never appear in a committed test either. Format: one literal per
 line, blank lines and lines starting with `#` ignored, for example:
 
-    # ~/.force_balance_pipeline/sensitive-strings.txt
+    # Force_Balance_Pipeline/sensitive-strings.txt
     <the-pi-machine-id>
 
 If that file is absent, this check is skipped with a visible reason, not silently passed. (Hostname is not treated as
@@ -24,7 +24,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SELF_PATH = Path(__file__).resolve()
-SENSITIVE_STRINGS_FILE = Path.home() / ".force_balance_pipeline" / "sensitive-strings.txt"
+SENSITIVE_STRINGS_FILE = ROOT / "sensitive-strings.txt"
 
 # RFC 1918 private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
 RFC1918_RE = re.compile(
@@ -188,6 +188,62 @@ class MachineIdGuardTests(unittest.TestCase):
     def test_no_known_machine_id_in_a_tracked_file(self):
         offenders = machine_id_offenders(tracked_text_files(), self.literals)
         self.assertEqual(offenders, [], [f"{p.relative_to(ROOT).as_posix()}: {m}" for p, m in offenders])
+
+
+def _run_guard_case(case):
+    result = unittest.TestResult()
+    case.run(result)
+    return result
+
+
+class R068GuardTests(unittest.TestCase):
+    def test_r068_sensitive_strings_file_is_local_untracked_and_ignored(self):
+        self.assertEqual(SENSITIVE_STRINGS_FILE, ROOT / "sensitive-strings.txt")
+        tracked = subprocess.run(
+            ["git", "ls-files", "sensitive-strings.txt"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(tracked.stdout.strip(), "")
+        ignored = subprocess.run(
+            ["git", "check-ignore", "sensitive-strings.txt"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(ignored.returncode, 0)
+        self.assertEqual(ignored.stdout.strip(), "sensitive-strings.txt")
+
+    def test_r068_guard_fails_on_leaks_and_skips_visibly_when_list_absent(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d).resolve()
+            subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
+            notes = tmp / "notes.md"
+            notes.write_text("host 192.168.10.20 and secret-token-xyz\n", encoding="utf-8")
+            subprocess.run(["git", "add", "notes.md"], cwd=tmp, check=True)
+            list_file = tmp / "sensitive-strings.txt"
+            with mock.patch(f"{__name__}.ROOT", tmp), mock.patch(f"{__name__}.SENSITIVE_STRINGS_FILE", list_file):
+                addr_res = _run_guard_case(AddressGuardTests("test_no_rfc1918_address_in_a_tracked_file"))
+                self.assertEqual(len(addr_res.failures), 1)
+                self.assertIn("notes.md: 192.168.10.20", addr_res.failures[0][1])
+
+                skip_res = _run_guard_case(MachineIdGuardTests("test_no_known_machine_id_in_a_tracked_file"))
+                self.assertEqual(len(skip_res.failures), 0)
+                self.assertEqual(len(skip_res.skipped), 1)
+                self.assertIn("sensitive-strings.txt", skip_res.skipped[0][1])
+                self.assertIn("not found", skip_res.skipped[0][1])
+
+                list_file.write_text("# local list\n\nsecret-token-xyz\n", encoding="utf-8")
+                leak_res = _run_guard_case(MachineIdGuardTests("test_no_known_machine_id_in_a_tracked_file"))
+                self.assertEqual(len(leak_res.failures), 1)
+                self.assertIn("notes.md: secret-token-xyz", leak_res.failures[0][1])
+
+                notes.write_text("clean text\n", encoding="utf-8")
+                clean_res = _run_guard_case(MachineIdGuardTests("test_no_known_machine_id_in_a_tracked_file"))
+                self.assertTrue(clean_res.wasSuccessful())
+                self.assertEqual(len(clean_res.skipped), 0)
 
 
 if __name__ == "__main__":

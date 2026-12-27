@@ -68,11 +68,7 @@ def error_summary(body):
         return ""
 
 
-def run_checks(tokens, host, volume_path, http, out=sys.stdout, now=time.time):
-    """Run the checks; returns the list of failures (empty means everything behaved as expected)."""
-    report = Reporter(out, [host, urllib.parse.urlparse(host).netloc, tokens._client_id, tokens._client_secret])
-    volume = "/" + volume_path.strip("/")
-
+def _make_caller(tokens, host, http, report):
     def call(method, path, expect, *, data=None, note=""):
         """One Files API call with the bridge's token. Returns (status, body); network errors are reported."""
         try:
@@ -88,14 +84,17 @@ def run_checks(tokens, host, volume_path, http, out=sys.stdout, now=time.time):
         else:
             report.result("PASS" if status in expect else "FAIL", label + (f"  {note}" if note else ""))
         return status, body
+    return call
 
+
+def _check_token_exchange(tokens, report):
     report.line(f"1. token exchange (requested scope: {tokens.scope!r})")
     try:
         tokens.token()
     except AuthError as e:
         report.result("FAIL", str(e))
         report.line("stopping: without a token there is nothing else to check")
-        return report.failures
+        return False
     report.result("PASS", "HTTP 200, an access token was issued (not printed)")
     granted = tokens.granted_scope
     report.result("INFO", f"granted scope in the response: {granted!r}" if granted is not None
@@ -104,15 +103,10 @@ def run_checks(tokens, host, volume_path, http, out=sys.stdout, now=time.time):
                           f"response fields: {', '.join(tokens.response_fields)}")
     if granted is not None and set(str(granted).split()) != set(tokens.scope.split()):
         report.result("INFO", f"granted differs from requested: requested {tokens.scope!r}, granted {granted!r}")
+    return True
 
-    report.line("2. list the telemetry volume")
-    status, body = call("GET", f"/api/2.0/fs/directories{volume}", (200, 204))
-    if status == 200:
-        try:
-            report.result("INFO", f"{len(json.loads(body or b'{}').get('contents', []))} entries at the top level")
-        except (ValueError, AttributeError):
-            pass
 
+def _check_upload_roundtrip(volume, call, report, now):
     test_dir = f"{volume}/{CHECK_DIR}"
     test_file = f"{test_dir}/force-bridge-check-{bridge.new_ulid(int(now() * 1000))}.txt"
     file_url = f"/api/2.0/fs/files{urllib.parse.quote(test_file, safe='/=')}"
@@ -125,17 +119,37 @@ def run_checks(tokens, host, volume_path, http, out=sys.stdout, now=time.time):
             report.line("4. upload the same path again (overwrite=false): what does 'already exists' return?")
             call("PUT", f"{file_url}?overwrite=false", None, data=b'{"connectivity_check": "second"}\n',
                  note="<- the status the bridge must treat as 'already exists' (doc 05 OPEN)")
-            status, _ = call("HEAD", file_url, (200,))
+            call("HEAD", file_url, (200,))
     finally:
         report.line("5. clean up")
         if uploaded:
             call("DELETE", file_url, (204, 200, 404))
             call("DELETE", f"/api/2.0/fs/directories{urllib.parse.quote(test_dir, safe='/=')}", (204, 200, 404))
-    if uploaded:
-        status, body = call("GET", f"/api/2.0/fs/directories{volume}", (200, 204))
-        if status == 200:
-            names = [c.get("name") for c in json.loads(body or b"{}").get("contents", [])]
-            report.result("PASS" if CHECK_DIR not in names else "FAIL", f"{CHECK_DIR} is not left behind in the volume")
+    if not uploaded:
+        return
+    status, body = call("GET", f"/api/2.0/fs/directories{volume}", (200, 204))
+    if status == 200:
+        names = [c.get("name") for c in json.loads(body or b"{}").get("contents", [])]
+        report.result("PASS" if CHECK_DIR not in names else "FAIL", f"{CHECK_DIR} is not left behind in the volume")
+
+
+def run_checks(tokens, host, volume_path, http, out=sys.stdout, now=time.time):
+    """Run the checks; returns the list of failures (empty means everything behaved as expected)."""
+    report = Reporter(out, [host, urllib.parse.urlparse(host).netloc, tokens._client_id, tokens._client_secret])
+    volume = "/" + volume_path.strip("/")
+    call = _make_caller(tokens, host, http, report)
+    if not _check_token_exchange(tokens, report):
+        return report.failures
+
+    report.line("2. list the telemetry volume")
+    status, body = call("GET", f"/api/2.0/fs/directories{volume}", (200, 204))
+    if status == 200:
+        try:
+            report.result("INFO", f"{len(json.loads(body or b'{}').get('contents', []))} entries at the top level")
+        except (ValueError, AttributeError):
+            pass
+
+    _check_upload_roundtrip(volume, call, report, now)
 
     report.line("6. the checkpoints volume must be denied (the grant is narrow)")
     status, _ = call("GET", f"/api/2.0/fs/directories{CHECKPOINTS_VOLUME}", (401, 403, 404))

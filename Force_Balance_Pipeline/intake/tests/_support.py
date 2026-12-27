@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "edge"))                # forcesim.sectors: an ind
 
 import files_api  # noqa: E402
 import intake_core as core  # noqa: E402
+from ulid_codec import encode_ulid  # noqa: E402
 
 NOW = datetime(2026, 10, 14, 15, 0, 0, tzinfo=timezone.utc)
 REPORT_ID = "01KX0000000000000000000001"      # 26 Crockford characters, first <= 7
@@ -104,7 +105,7 @@ import threading  # noqa: E402
 
 def report_ids(n):
     """The n-th distinct valid report id (a ULID)."""
-    return core.new_ulid(1_788_000_000_000 + n, n)
+    return encode_ulid(1_788_000_000_000 + n, n)
 
 
 def report_body(n=1, reporter="a3f2", **overrides):

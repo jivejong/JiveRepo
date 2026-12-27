@@ -8,7 +8,6 @@ import hashlib
 import json
 import os
 import re
-import statistics
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -249,10 +248,6 @@ def write_csv(path, fieldnames, rows):
 def read_csv(path):
     with Path(path).open(encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f))
-
-
-def median(values):
-    return statistics.median(values)
 
 
 def sidecar_path(out_dir, seed_name):

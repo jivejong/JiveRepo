@@ -41,7 +41,7 @@ SPECIALTY = {"sith_presence": "combat", "dark_adept": "combat", "nexus_awakening
              "veiled_presence": "stealth"}
 
 # Doc 03 thresholds and the firing rule's sustained requirement. Tuned 2026-09-26 on the full local backfill
-# (docs/PHASE2-RESULTS.md); the anomaly threshold is provisional until Phase 6 defines "active anomaly" (doc 06).
+# (docs/PHASE2-RESULTS.md); 4.0 is the dashboard's anomaly color band (serving/sql/views.sql, doc 03).
 # Retuning means rerunning edge/analyze_thresholds.py on a backfill generated with the new values.
 ANOMALY_THRESHOLD = 4.0
 EMERGENCY_THRESHOLD = 5.75

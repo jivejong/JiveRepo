@@ -7,7 +7,7 @@
 #
 # Note that under MQTT 3.1.1 Mosquitto acknowledges a QoS 1 publish that the ACL then drops, so a denial is visible only as a message
 # that never arrives (edge/mqtt_check.py tests it that way). Under MQTT 5 the PUBACK carries the reason code "Not authorized", which
-# is why the intake client speaks MQTT 5 (intake/e2e_report.py shows both against Mosquitto 2.1.2).
+# is why the intake client speaks MQTT 5 (verified against Mosquitto 2.1.2 in Phase 5).
 
 user probe-01
 topic write force/telemetry/probe-01

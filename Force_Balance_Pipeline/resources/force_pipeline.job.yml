@@ -30,10 +30,8 @@
 # generous enough to absorb an occasional slow publish without inventing a new number doc 05 didn't already
 # have (doc 05:533 already specifies +3 minutes; this is that number's justification, made explicit).
 #
-# publish_serving (doc 05's third task, writing gold aggregates to Postgres) is intentionally left out here --
-# it doesn't exist yet. The Postgres/local-demo stack it depends on is deferred to Phase 8 (doc 07:157-158's own
-# fallback, taken in Phase 4: "the local target ... moves to Phase 8"). Add it as this job's third task once
-# that stack lands, depends_on: transform, same as doc 05's table already shows.
+# publish_serving is not a Job 1 task because Databricks serverless cannot reach the desktop Postgres;
+# publishing runs locally via the ForceServe Windows scheduled task (serving/publish.py, doc 05 "Serving (Phase 7)").
 #
 # timeout_seconds, added Stage 3d: 2026-09-30's quota exhaustion (docs/ENGINEERING-LOG.md, "Stage 3d") left two
 # stuck transform runs sitting for ~28 minutes each before a human cancelled them by hand -- Databricks itself
@@ -65,14 +63,9 @@ resources:
       schedule:
         quartz_cron_expression: "0 3 0/2 * * ?"
         timezone_id: UTC
-        # Set back to PAUSED by Jong on 2026-10-01 after the quota exhaustion (docs/ENGINEERING-LOG.md, "Stage
-        # 3d"). Set to UNPAUSED again here, Stage 3d, alongside the task timeouts and Job 2's moved schedule
-        # below -- pause_status and timeout_seconds confirmed deployed, Stage 4a (live `jobs/get` matched this
-        # file's values exactly). Stage 4b's :03/:33 cron was deployed and ran live 2026-10-03 through 2026-10-05
-        # (confirmed via `jobs/runs/list`). The cron above changed again, Stage 4c (30 -> 60 min). Stage 4c cron
-        # confirmed deployed: live `jobs get` on 2026-10-10 matched this file (cron, timezone, pause_status,
-        # task timeouts, transform command).
-        pause_status: UNPAUSED
+        # Defaults to PAUSED (R-079; live system is off by default). Unpause only during live operation per
+        # docs/09-live-runbook.md; running `databricks bundle deploy` reconciles this value and re-pauses the job.
+        pause_status: PAUSED
       tasks:
         - task_key: ingest_bronze
           notebook_task:
@@ -86,10 +79,10 @@ resources:
             project_directory: Force_Balance_Pipeline/warehouse/dbt
             # resource_type:seed and test_type:unit added, Stage 4c (doc 05, "dbt task configuration"): `dbt build`
             # selects seeds and unit tests by default, so despite never calling `dbt seed` literally, every
-            # scheduled run was reseeding gold.dim_jedi/dim_sector/phase0_seed from scratch every time. Seeds are
-            # static, enrichment-backed CSVs that should only change via Job 4's own explicit
-            # `dbt seed --full-refresh`. Unit tests run against mock data, never touch the warehouse's real
-            # tables, and exist to catch a code change before it's committed/deployed, not to verify anything
+            # scheduled run was reseeding static tables (such as gold.dim_jedi and gold.dim_sector) from scratch
+            # every time. Seeds are frozen CSVs (dim_jedi, dim_sector, dim_starship, fault_injection_20261007) that
+            # load only via a manual `dbt seed --full-refresh` (no Job 4 exists). Unit tests run against mock data,
+            # never touch the warehouse's real tables, and exist to catch a code change before it's committed/deployed, not to verify anything
             # about the live data on every scheduled run -- they're exercised in dev before a commit, not here.
             #
             # --indirect-selection cautious + the explicit assert_baseline_probe_only re-exclude, same round:

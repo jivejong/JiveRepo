@@ -109,23 +109,7 @@ class ModeController:
                 return scheduled, "schedule"
         return CONNECTED, "default"
 
-    def update(self, now, link_up, backlog, link_reason=None, first_connect_overdue=False,
-               clock_synced=True, uptime_s=None):
-        if not self._deferred_write_done and clock_synced and self._suppressed_transitions == 0 \
-                and self._disconnected_before_sync is None:
-            # the clock was already synced when this, the first call, arrived: nothing was ever suppressed, so this is
-            # exactly what __init__ used to do -- write "startup" now, for the state as constructed, then fall through
-            # to this same call's own normal processing below, unchanged.
-            self._deferred_write_done = True
-            self._record(now, None, "startup", backlog)
-
-        requested, source = self._requested(now)
-        forced_offline = requested == DISCONNECTED
-        first_connect = link_up and not self._ever_connected
-        if link_up:
-            self._ever_connected = True
-        elif not self._ever_connected and not forced_offline and not first_connect_overdue:
-            return self.mode              # waiting for the first connect (see the module docstring): not a link loss
+    def _resolve_target(self, requested, link_up, forced_offline, first_connect, backlog):
         base = STEALTH if requested == STEALTH else CONNECTED
         offline = forced_offline or not link_up
         ended = f"{self._forced_by}_ended" if self._forced_by else "link_restored"
@@ -144,58 +128,81 @@ class ModeController:
             mode = BURST
         else:
             mode = base
-        changed = (mode, offline) != (self.mode, self.offline)
-        reason = None
-        if changed:
-            if offline and not self.offline:
-                if forced_offline:
-                    reason = source
-                elif not self._ever_connected:
-                    reason = "no_initial_connect"     # the wait for the first connect ran past the window
-                else:
-                    reason = link_reason or "link_lost"
-            elif mode == BURST:
-                reason = self._drain_reason
-            elif drain_done or self.mode == BURST:
-                reason = "drain_complete"
-            elif self.offline and not offline:
-                reason = ended
-            elif source == "default" and self._last_source != "default":
-                reason = f"{self._last_source}_ended"         # a forced STEALTH (or a schedule window) has run out
-            else:
-                reason = source
+        return mode, base, offline, drain_done, ended
 
-        if not self._deferred_write_done:
-            if not clock_synced:
-                # still unsynced: update state in memory (buffering/publishing must stay correct) but write nothing
-                if changed:
-                    self._suppressed_transitions += 1
-                    if offline and not self.offline and self._disconnected_before_sync is None:
-                        self._disconnected_before_sync = (reason, uptime_s)
-                self._last_source = source
-                self._forced_by = source if forced_offline else None
-                self.mode, self.base, self.offline = mode, base, offline
-                return mode
-            # clock_synced is True here and something WAS suppressed earlier (the top-of-function branch already
-            # handled the "nothing ever suppressed" case) -- write one combined snapshot of where we ended up instead
-            # of this tick's own (possibly misleading, mid-outage) transition.
-            self._deferred_write_done = True
-            self.mode, self.base, self.offline = mode, base, offline
-            extra = {"suppressed_transitions": self._suppressed_transitions}
-            if self._disconnected_before_sync is not None:
-                d_reason, d_uptime = self._disconnected_before_sync
-                extra["disconnected_before_sync"] = d_reason
-                extra["disconnected_before_sync_uptime_s"] = d_uptime
-            self._record(now, None, "clock_synced", backlog, offline, extra=extra)
-            self._last_source = source
-            self._forced_by = source if forced_offline else None
-            return mode
+    def _transition_reason(self, mode, offline, forced_offline, source, link_reason, drain_done, ended):
+        if offline and not self.offline:
+            if forced_offline:
+                return source
+            if not self._ever_connected:
+                return "no_initial_connect"   # the wait for the first connect ran past the window
+            return link_reason or "link_lost"
+        if mode == BURST:
+            return self._drain_reason
+        if drain_done or self.mode == BURST:
+            return "drain_complete"
+        if self.offline and not offline:
+            return ended
+        if source == "default" and self._last_source != "default":
+            return f"{self._last_source}_ended"  # a forced STEALTH (or a schedule window) has run out
+        return source
 
-        if changed:
-            self._record(now, mode, reason, backlog, offline)
+    def _apply_state(self, mode, base, offline, source, forced_offline):
         self._last_source = source
         self._forced_by = source if forced_offline else None
         self.mode, self.base, self.offline = mode, base, offline
+
+    def _handle_deferred_sync(self, now, mode, base, offline, source, forced_offline,
+                              changed, reason, backlog, clock_synced, uptime_s):
+        if not clock_synced:
+            # still unsynced: update state in memory (buffering/publishing must stay correct) but write nothing
+            if changed:
+                self._suppressed_transitions += 1
+                if offline and not self.offline and self._disconnected_before_sync is None:
+                    self._disconnected_before_sync = (reason, uptime_s)
+            self._apply_state(mode, base, offline, source, forced_offline)
+            return mode
+        # clock_synced is True here and something was suppressed earlier: write one combined snapshot of where we
+        # ended up instead of this tick's own (possibly misleading, mid-outage) transition.
+        self._deferred_write_done = True
+        self.mode, self.base, self.offline = mode, base, offline
+        extra = {"suppressed_transitions": self._suppressed_transitions}
+        if self._disconnected_before_sync is not None:
+            d_reason, d_uptime = self._disconnected_before_sync
+            extra["disconnected_before_sync"] = d_reason
+            extra["disconnected_before_sync_uptime_s"] = d_uptime
+        self._record(now, None, "clock_synced", backlog, offline, extra=extra)
+        self._last_source = source
+        self._forced_by = source if forced_offline else None
+        return mode
+
+    def update(self, now, link_up, backlog, link_reason=None, first_connect_overdue=False,
+               clock_synced=True, uptime_s=None):
+        if not self._deferred_write_done and clock_synced and self._suppressed_transitions == 0 \
+                and self._disconnected_before_sync is None:
+            # the clock was already synced on the first call: write "startup" now, then continue normally below
+            self._deferred_write_done = True
+            self._record(now, None, "startup", backlog)
+
+        requested, source = self._requested(now)
+        forced_offline = requested == DISCONNECTED
+        first_connect = link_up and not self._ever_connected
+        if link_up:
+            self._ever_connected = True
+        elif not self._ever_connected and not forced_offline and not first_connect_overdue:
+            return self.mode                  # waiting for the first connect (see module docstring): not a link loss
+
+        mode, base, offline, drain_done, ended = self._resolve_target(
+            requested, link_up, forced_offline, first_connect, backlog)
+        changed = (mode, offline) != (self.mode, self.offline)
+        reason = self._transition_reason(mode, offline, forced_offline, source, link_reason, drain_done, ended) if changed else None
+
+        if not self._deferred_write_done:
+            return self._handle_deferred_sync(
+                now, mode, base, offline, source, forced_offline, changed, reason, backlog, clock_synced, uptime_s)
+        if changed:
+            self._record(now, mode, reason, backlog, offline)
+        self._apply_state(mode, base, offline, source, forced_offline)
         return mode
 
     def _record(self, now, to, reason, backlog, offline=None, extra=None):

@@ -204,6 +204,20 @@ class Guard(ApiTest):
                                                                     "X-Deploy-Token": self.w.token()})
         self.assertEqual(status, 403)
 
+    def test_r059_r060_early_rejected_posts_return_403_without_reset(self):
+        token = self.w.token()
+        for i in range(10):
+            with self.subTest(iteration=i):
+                status, _, payload = self.w.request(
+                    "POST", "/api/deploy", BODY,
+                    {"Host": "evil.test", "Origin": self.w.origin, "Content-Type": "application/json",
+                     "X-Deploy-Token": token},
+                )
+                self.assertEqual((status, json.loads(payload)), (403, {"error": "bad_host"}))
+                self.assertEqual(self.w.post(origin="http://evil.test", tok=token), (403, {"error": "bad_origin"}))
+                self.assertEqual(self.w.post(token=False), (403, {"error": "bad_token"}))
+        self.assertEqual(self.fake.calls, [])
+
 
 class OneAtATime(ApiTest):
     def test_a_second_concurrent_post_is_409(self):
@@ -333,6 +347,29 @@ class ReadOnly(ApiTest):
             self.assertEqual(conn.execute("SHOW transaction_read_only").fetchone()[0], "on")
         finally:
             conn.close()
+
+
+class ErrorContract(ApiTest):
+    def test_r081_r082_post_deploy_returns_structured_status_and_phase(self):
+        cases = (
+            ({"ok": False, "reasons": ["jedi_unavailable", "insufficient_capacity"], "phase": "constraint", "deployment_id": None, "statements": 3}, 422),
+            ({"ok": False, "reasons": ["internal_error"], "phase": "pre_write", "detail": "RuntimeError", "deployment_id": None, "statements": 2}, 500),
+            ({"ok": False, "reasons": ["write_outcome_unknown"], "phase": "post_write", "detail": "RuntimeError", "deployment_id": None, "statements": 4}, 502),
+            ({"ok": False, "reasons": ["merge_result_unknown"], "phase": "post_write", "deployment_id": None, "statements": 4}, 502),
+            ({"ok": False, "reasons": ["invalid_request"], "phase": "refused", "deployment_id": None, "statements": 0}, 400),
+            ({"ok": False, "reasons": ["unknown_incident"], "phase": "refused", "deployment_id": None, "statements": 0}, 404),
+            ({"ok": False, "reasons": ["not_open"], "phase": "refused", "deployment_id": None, "statements": 0}, 409),
+            ({"ok": False, "reasons": ["already_decided"], "phase": "refused", "deployment_id": None, "statements": 4}, 409),
+            ({"ok": False, "reasons": ["quota_hour"], "phase": "refused", "deployment_id": None, "statements": 0}, 503),
+            ({"ok": False, "reasons": ["job1_running"], "phase": "refused", "deployment_id": None, "statements": 0}, 503),
+            ({"ok": False, "reasons": ["jobs_api_error"], "phase": "refused", "deployment_id": None, "statements": 0}, 503),
+        )
+        for payload, expected_status in cases:
+            with self.subTest(reasons=payload["reasons"], phase=payload["phase"]):
+                w = self.web(deploy_fn=lambda req, **kw: payload)
+                status, body = w.post()
+                self.assertEqual(status, expected_status)
+                self.assertEqual(body, payload)
 
 
 if __name__ == "__main__":

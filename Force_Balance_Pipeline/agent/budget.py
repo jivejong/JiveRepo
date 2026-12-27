@@ -1,6 +1,6 @@
 """The model-call budget: one unit per HTTP attempt to the Gemini API, including a retry inside GeminiClient.generate.
 
-Implements doc 06 "Runtime" (MAX_MODEL_CALLS_PER_RUN) and "Evaluation fixtures" (the eval suite cap). The client charges the budget
+Implements the per-run cap and the eval suite cap (doc 06, "Evaluation fixtures"). The client charges the budget
 before every attempt, so the cap bounds real requests, not just the loop's model calls.
 """
 

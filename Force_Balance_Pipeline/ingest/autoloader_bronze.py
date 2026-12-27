@@ -2,8 +2,10 @@
 # MAGIC %md
 # MAGIC # Bronze ingestion: Auto Loader from the telemetry volume into `force.bronze.events`
 # MAGIC
-# MAGIC Phase 2 (docs 03 and 05). Run it by hand: it ingests every file that has landed since the last run and
-# MAGIC stops (`trigger(availableNow=True)`). Running it twice with no new files adds no rows (exactly-once).
+# MAGIC Phase 2 (docs 03 and 05). Job 1 (`force_pipeline`, task `ingest_bronze`) runs this notebook on its 2-hour
+# MAGIC schedule (paused by default; see `docs/09-live-runbook.md`). It ingests every file that has landed since
+# MAGIC the last run and stops (`trigger(availableNow=True)`). Running it twice with no new files adds no rows
+# MAGIC (exactly-once). It can also be run manually on serverless compute for initial setup or catch-up.
 # MAGIC
 # MAGIC Open this file from the workspace Git folder and run it on serverless compute. The code cells are the
 # MAGIC Python block in `docs/05-platform-setup.md`, "Auto Loader ingestion"; a test keeps them identical.

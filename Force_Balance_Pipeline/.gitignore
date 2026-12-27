@@ -7,24 +7,17 @@
 .env.intake.mqtt
 .env.agent
 .env.serving
+sensitive-strings.txt
 
 # Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
-serving/.venv/
-dashboard/node_modules/
-dashboard/dist/
-venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
 
 # Node
 node_modules/
 dist/
-build/
 npm-debug.log*
 
 # dbt
@@ -34,9 +27,6 @@ warehouse/dbt/logs/
 warehouse/dbt/profiles.yml
 warehouse/dbt/.user.yml
 logs/
-
-# Phase 0 scratch state written by scripts/check_platform.py
-.phase0_state.json
 
 # Local probe state (buffer.db, mode_transitions.jsonl, fault_injection.jsonl, last_scan.json) from a
 # desktop test run of edge/probe_sim.py --live; the Pi's own state lives outside the repo (doc 04)
@@ -49,7 +39,6 @@ probe-desktop-state/
 .DS_Store
 Thumbs.db
 
-logs/
 handoffs/
 
 # Phase 8: the repo-root .gitignore has an unanchored `data/` rule that hid this project's data/ (the SWAPI

@@ -213,30 +213,26 @@ def _read_retention_pages(client, spec, now):
     return rows
 
 
-def run_pulls(client, conn, now, backfill_days=DEFAULT_BACKFILL_DAYS):
-    """One pull. Returns {"statements": n, "rows": {serving table: rows pulled}}; raises (after a rollback) on any error."""
-    before = client.statements
-    wms = _watermarks(conn)
-    due = dims_due(conn, now)
-    conn.commit()                                           # end the read transaction before the long warehouse reads
-    results = {}
-    for key, statements in _plan(due, wms, now, backfill_days):
-        spec = SPECS[key]
-        rows = []
-        try:
-            for sql, params in statements:
-                try:
-                    rows.extend(client.read(sql, params, expected_types=spec["types"]))
-                except ResultTooLarge:
-                    if spec["mode"] != "incremental" or key not in wms:
-                        raise
-                    rows = _read_over_the_cap(client, spec, wms[key], now)
-                    break
-        except BaseException as e:
-            if getattr(e, "table", None) is None:
-                e.table = key                           # publish.py puts the failing source in serve.log
-            raise
-        results[key] = rows
+def _read_source(client, key, statements, wms, now):
+    spec = SPECS[key]
+    rows = []
+    try:
+        for sql, params in statements:
+            try:
+                rows.extend(client.read(sql, params, expected_types=spec["types"]))
+            except ResultTooLarge:
+                if spec["mode"] != "incremental" or key not in wms:
+                    raise
+                rows = _read_over_the_cap(client, spec, wms[key], now)
+                break
+    except BaseException as e:
+        if getattr(e, "table", None) is None:
+            e.table = key                           # publish.py puts the failing source in serve.log
+        raise
+    return rows
+
+
+def _write_pull_transaction(conn, results, due, wms, now):
     try:
         with conn.cursor() as cur:
             cur.execute(WRITE_LOCK_SQL, (SERVING_WRITE_LOCK_KEY,))            # the first statement of the write transaction
@@ -262,6 +258,17 @@ def run_pulls(client, conn, now, backfill_days=DEFAULT_BACKFILL_DAYS):
     except BaseException:
         conn.rollback()
         raise
+
+
+def run_pulls(client, conn, now, backfill_days=DEFAULT_BACKFILL_DAYS):
+    """One pull. Returns {"statements": n, "rows": {serving table: rows pulled}}; raises (after a rollback) on any error."""
+    before = client.statements
+    wms = _watermarks(conn)
+    due = dims_due(conn, now)
+    conn.commit()                                           # end the read transaction before the long warehouse reads
+    results = {key: _read_source(client, key, statements, wms, now)
+               for key, statements in _plan(due, wms, now, backfill_days)}
+    _write_pull_transaction(conn, results, due, wms, now)
     counts = {SPECS[k]["table"]: len(rows) for k, rows in results.items()}
     return {"statements": client.statements - before, "rows": counts}
 

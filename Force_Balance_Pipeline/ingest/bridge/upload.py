@@ -151,32 +151,10 @@ class TreeSummary:
     failed_paths: list = field(default_factory=list)
 
 
-def upload_tree(uploader, items, *, max_attempts=5, backoff=DEFAULT_BACKOFF, sleep=time.sleep, log=print,
-                progress=None):
-    """Upload (relpath, data) pairs with deterministic names. `data` may be bytes or a callable returning
-    bytes (so a large backfill is read one file at a time). Safe to rerun after any interruption: files
-    that already landed come back 409 and are skipped. Failures are counted and the run continues."""
-    summary = TreeSummary()
-    for relpath, data in items:
-        payload = data() if callable(data) else data
-        result = upload_file(uploader, relpath, payload, deterministic=True, max_attempts=max_attempts,
-                             backoff=backoff, sleep=sleep, log=log)
-        summary.retries += result.retries
-        if result.outcome == UPLOADED:
-            summary.uploaded += 1
-        elif result.outcome == ALREADY_LANDED:
-            summary.already_landed += 1
-        else:
-            summary.failed += 1
-            log(f"upload: gave up on {relpath} ({result.reason})")
-        if progress:
-            progress(relpath, result, summary)
-    return summary
-
-
 def upload_tree_parallel(uploader, items, *, workers, max_attempts=5, backoff=DEFAULT_BACKOFF, sleep=time.sleep,
                          log=print, progress=None):
-    """upload_tree with `workers` files in flight at once. Same per-file semantics (upload_file, deterministic: a
+    """Upload (relpath, data) pairs with deterministic names and `workers` files in flight at once. Same per-file
+    semantics (upload_file, deterministic: a
     409 anywhere means already landed), so it is as safe to rerun after any interruption. The summary and the
     progress callback are handled in the calling thread, in completion order; the data of each item is read
     only when a worker takes it. An unexpected exception (not an upload failure, which is counted) cancels the

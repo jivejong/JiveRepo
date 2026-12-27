@@ -41,6 +41,30 @@ class Store(unittest.TestCase):
         self.store.save({"a": "x"})
         self.assertEqual([p.name for p in self.dir.iterdir()], ["agent_seen_dev.json"])
 
+    def test_r083_permanent_error_entries_round_trip_and_keep_load_string_compatible(self):
+        entries = {"a": ("2026-10-20T00:00:00.000Z", 0), "b": ("2026-10-20T01:00:00.000Z", 2)}
+        self.store.save_entries(entries)
+        raw = json.loads(self.store.path.read_text(encoding="utf-8"))
+        self.assertEqual(raw, {"a": "2026-10-20T00:00:00.000Z", "b": {"first_seen": "2026-10-20T01:00:00.000Z", "permanent_errors": 2}})
+        self.assertEqual(self.store.load_entries(), entries)
+        self.assertEqual(self.store.load(), {"a": "2026-10-20T00:00:00.000Z", "b": "2026-10-20T01:00:00.000Z"})
+        invalid = (
+            '{"a": {}}',
+            '{"a": {"first_seen": "x"}}',
+            '{"a": {"first_seen": "x", "permanent_errors": true}}',
+            '{"a": {"first_seen": "x", "permanent_errors": -1}}',
+            '{"a": {"first_seen": "x", "permanent_errors": 1, "extra": 0}}',
+        )
+        for text in invalid:
+            with self.subTest(text=text):
+                self.warnings.clear()
+                self.store.path.write_text(text, encoding="utf-8")
+                self.assertEqual(self.store.load_entries(self.warnings.append), {})
+                self.assertEqual(len(self.warnings), 1)
+                self.warnings.clear()
+                self.assertEqual(self.store.load(self.warnings.append), {})
+                self.assertEqual(len(self.warnings), 1)
+
 
 class SaveRetry(unittest.TestCase):
     """Finding 12: os.replace can raise PermissionError on Windows while the server has the file open; one retry after 0.2 s."""

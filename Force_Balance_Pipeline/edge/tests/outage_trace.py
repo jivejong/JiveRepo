@@ -1,18 +1,10 @@
-"""The simulated outage scenarios of Phase 3, on a fake clock, and a readable trace of what the probe did.
-
-    python edge/tests/outage_trace.py            # the 45-minute outage of the doc 07 checkpoint
-    python edge/tests/outage_trace.py long       # a 3-hour outage: the drain in batches of 500, with a live scan interleaved
-    python edge/tests/outage_trace.py crash      # a crash in the middle of the drain, then recovery
-
-The tests assert on the same rigs; this file only adds the printing.
-"""
+"""Simulated outage scenario rigs of Phase 3, on a fake clock, imported by edge/tests/test_probe_outage.py."""
 import sys
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _probe_support import Rig, epoch, iso  # noqa: E402
+from _probe_support import Rig, epoch  # noqa: E402
 
 
 def outage_45_minutes(detect_after=90.0):
@@ -40,49 +32,3 @@ def crash_in_the_drain():
     rig.crash()
     rig.run_until("2026-09-27T16:00:05")
     return rig
-
-
-def short(rig, text):
-    return text.replace("2026-09-27T", "")
-
-
-def arrival_groups(rig):
-    """The published events grouped by (arrival second, mode, scan): (arrival, mode, first_event_time, count)."""
-    groups = {}
-    for arrival, _, e in rig.received():
-        key = (round(arrival, 1), e["mode"], e["scan_id"])
-        first = groups.setdefault(key, [e["event_time"], 0])
-        first[1] += 1
-    return [(k[0], k[1], v[0], v[1]) for k, v in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[1][0]))]
-
-
-def format_trace(rig):
-    out = ["mode transitions (mode_transitions.jsonl):"]
-    for t in rig.transitions():
-        out.append(f"  {short(rig, t['ts_utc'])}  {t['from']} -> {t['to']}  offline={t['offline']}  reason={t['reason']}  backlog={t['backlog']}")
-    out.append("what the tick did:")
-    for now, text in list(getattr(rig, "history", [])) + list(rig.runtime.trace):
-        out.append(f"  {short(rig, iso(now))}  {text}")
-    out.append("what reached the broker (arrival time, mode, first event_time, events), grouped by scan:")
-    for arrival, mode, event_time, n in arrival_groups(rig):
-        out.append(f"  {short(rig, iso(arrival))}  {mode:<12} scan starting {short(rig, event_time)}  {n} events")
-    ids = Counter(key for _, key, _ in rig.received())
-    out.append(f"unique events {len(ids)}, delivered more than once: {sum(1 for c in ids.values() if c > 1)}; "
-               f"buffer depth at the end: {rig.buffer.depth()}")
-    return out
-
-
-def main(argv=None):
-    which = (argv or sys.argv[1:] or ["45"])[0]
-    if which == "long":
-        rig = outage_long()
-    elif which == "crash":
-        rig = crash_in_the_drain()
-    else:
-        rig = outage_45_minutes()
-    print("\n".join(format_trace(rig)))
-    rig.cleanup()
-
-
-if __name__ == "__main__":
-    main()
