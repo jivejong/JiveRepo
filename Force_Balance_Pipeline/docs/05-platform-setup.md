@@ -182,9 +182,9 @@ Notes:
 
 ### First run, by hand
 
-Do this after the bridge has landed files in `force.raw.telemetry` (`ingest/verify_landing.py`
-confirms they are there). Run everything below as yourself, the owner of `force`, not as
-`force-bridge`.
+Do this after the bridge has landed files in `force.raw.telemetry` (`logs\bridge.log` shows a
+`bridge: landed ...` line for each file). Run everything below as yourself, the owner of `force`, not
+as `force-bridge`.
 
 1. **Create the Git folder.** In the workspace sidebar choose Workspace, then Create, then Git
    folder. Set the Git repository URL to `https://github.com/jivejong/JiveRepo`, the Git provider to
@@ -376,22 +376,10 @@ force_balance:
       http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
       token: "{{ env_var('DATABRICKS_TOKEN') }}"
       threads: 4
-    local:
-      type: postgres
-      host: localhost
-      port: 5432
-      user: force
-      password: "{{ env_var('POSTGRES_PASSWORD') }}"
-      dbname: force
-      schema: gold
-      threads: 4
 ```
 
 The `catalog` field enables Unity Catalog's three-level namespace, supported since
-`dbt-databricks` 1.1.1. The `local` target is what makes `make demo` work.
-
-The local Postgres password is read from `POSTGRES_PASSWORD` and has no default. Whatever starts
-the local Postgres container must use the same value.
+`dbt-databricks` 1.1.1.
 
 Develop against the SQL warehouse. **dbt Python models cannot run on a SQL warehouse** — stay in
 SQL and this never comes up.
@@ -773,7 +761,7 @@ Make targets (run from `Force_Balance_Pipeline`): `test-agent`, `test-edge`, `te
 | `NODE` | `node` | not set |
 | `DEMO_PYTHON` | `python` / `python3` | `python3` |
 
-The recipes are single commands, or `cd dashboard && ...`, which both `sh` and `cmd` run. `check-dbt` exports the dummy `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH`, `DATABRICKS_TOKEN` and `POSTGRES_PASSWORD` for its own recipe only.
+The recipes are single commands, or `cd dashboard && ...`, which both `sh` and `cmd` run. `check-dbt` exports the dummy `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH` and `DATABRICKS_TOKEN` for its own recipe only.
 
 What CI never touches: it holds no secret (the only values are dummies and a throwaway database password inside the job), and it makes no warehouse, Databricks API, Gemini, MQTT broker or Pi connection. The `serving` and `demo` jobs use containers that exist only for the run.
 
@@ -786,7 +774,7 @@ Doc 07, Phase 8 decision P8-4. `.github/workflows/docs.yml` is, like `ci.yml`, i
 - **Build job.** Python 3.10, `pip install -r warehouse/dbt/requirements.txt`, `profiles.yml.example` copied to a temporary profiles directory, `dbt deps` only if a `packages.yml` exists, then `make PYTHON=python DBT=dbt DBT_PROFILES_DIR=... docs-dbt`.
 - **The command.** `docs-dbt` runs `dbt parse --target prod` and then `dbt docs generate --target prod --no-compile --empty-catalog --static`, with dummy credentials. `--no-compile` and `--empty-catalog` mean there is no warehouse connection, so the page has the models, tests, sources and lineage but no column types or row counts. `--static` writes everything into one file, `target/static_index.html` (about 3.1 MB). The parse comes first because `docs generate --no-compile` does not write `manifest.json` itself: it embeds whichever `manifest.json` is already in `target/`. Without the parse a stale one (for example a `dev` parse with a personal schema name) would be published, and a fresh runner would have none.
 - **What is published.** Only the static page, copied to `index.html`. `manifest.json` and `catalog.json` are not published.
-- **The guard.** Before the upload the job fails if the page contains any of the four dummy values `docs-dbt` sets (`dummy.example.invalid`, `/sql/1.0/warehouses/dummy`, `fbp-docs-dummy-token`, `fbp-docs-dummy-password`). The token and password are distinctive on purpose: the page's graph library contains the plain word `dummy`. Keep the strings in `docs.yml` and the Makefile in sync.
+- **The guard.** Before the upload the job fails if the page contains any of the three dummy values `docs-dbt` sets (`dummy.example.invalid`, `/sql/1.0/warehouses/dummy`, `fbp-docs-dummy-token`). The token is distinctive on purpose: the page's graph library contains the plain word `dummy`. Keep the strings in `docs.yml` and the Makefile in sync.
 - **Deploy job.** After the build job: `actions/deploy-pages` into the `github-pages` environment.
 - **Local use.** `make docs-dbt` builds the page into `warehouse/dbt/target/` (gitignored); with the default `DBT_PROFILES_DIR` it uses the local `profiles.yml`, which has the same `prod` target.
 

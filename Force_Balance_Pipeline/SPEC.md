@@ -1,4 +1,4 @@
-<requirements_spec source="reconciled_truth" version="1.0" project="Force_Balance_Pipeline">
+<requirements_spec source="reconciled_truth" version="1.1" project="Force_Balance_Pipeline">
   <goal>
     <idea>A Star Wars-themed streaming ETL portfolio project: simulated Force telemetry for 60 planets flows from a Raspberry Pi through MQTT and Databricks to detected incidents, agent or user deployments, and a dashboard (README.md:7).</idea>
     <problem>A public portfolio project that shows an end-to-end data pipeline which includes an edge device. It is a finished showcase; the owner runs it live only on demand.</problem>
@@ -684,14 +684,18 @@
       <evidence kind="test" ref="infra/desktop/register-bridge-task.Tests.ps1"/>
     </requirement>
     <requirement id="R-067" priority="must" source="FR-067" origin="code" status="active">
-      <title>Identified outbound requests</title>
-      <statement>Files API, monitoring, agent and intake requests MUST carry the project User-Agent.</statement>
+      <title>One identified outbound path</title>
+      <statement>Files API, monitoring, agent and intake requests MUST carry the project User-Agent, and runtime HTTP requests MUST go through ingest/bridge/files_api.py with its TLS context.</statement>
       <verification>
         <criterion>Given a Files API, monitoring, agent or intake request, the project User-Agent is sent.</criterion>
+        <criterion>Given the Python sources outside tests, when they are scanned, then only ingest/bridge/files_api.py names urlopen, except the standalone setup script scripts/fetch_swapi.py.</criterion>
+        <criterion>Given the project TLS context, when it is built, then partial chains are accepted, and certificate and hostname verification stay on.</criterion>
       </verification>
       <evidence kind="code" ref="ingest/bridge/files_api.py:http_request"/>
       <evidence kind="doc" ref="docs/05-platform-setup.md:69"/>
       <evidence kind="test" ref="ingest/tests/test_files_api.py:UserAgentTests"/>
+      <evidence kind="test" ref="scripts/tests/test_http_path.py:HttpPath"/>
+      <evidence kind="test" ref="ingest/tests/test_files_api.py:SslContextTests"/>
     </requirement>
     <requirement id="R-068" priority="must" source="FR-068" origin="code" status="active">
       <title>Sensitive value guard</title>
@@ -787,6 +791,63 @@
         <criterion>Given --limit 0 or a negative value, when the agent starts, then it exits non-zero with a message that names the argument, before any network call.</criterion>
       </verification>
     </requirement>
+    <requirement id="R-086" priority="must" source="user: FU-005" origin="code" status="active">
+      <title>Outage proof queries</title>
+      <statement>The repository MUST keep read-only queries that reproduce the README's outage evidence.</statement>
+      <verification>
+        <criterion>Given the Phase 3, Phase 4 and Phase 8 outage query files, when their statements are read, then every one is read-only and no file holds a credential or a workspace host.</criterion>
+        <criterion>Given the Phase 3 and Phase 8 files, when their queries are read, then they check for missing scans and for duplicate event ids.</criterion>
+        <criterion>Given query p4-8 in the Phase 4 file, when it is read, then it checks that a replay left no duplicate event_id.</criterion>
+      </verification>
+      <evidence kind="code" ref="ingest/phase3_checkpoint.sql"/>
+      <evidence kind="code" ref="ingest/phase4_checkpoint.sql"/>
+      <evidence kind="code" ref="ingest/phase8_outage_check.sql"/>
+      <evidence kind="test" ref="ingest/tests/test_phase3_checkpoint.py:ClaimTests"/>
+      <evidence kind="test" ref="ingest/tests/test_phase4_checkpoint.py:ClaimTests"/>
+      <evidence kind="test" ref="ingest/tests/test_phase8_outage_check.py:ClaimTests"/>
+    </requirement>
+    <requirement id="R-087" priority="must" source="user: FU-007" origin="code" status="active">
+      <title>Live-start check tools</title>
+      <statement>The credential and broker check tools MUST exit non-zero when a check fails, and MUST NOT print a secret.</statement>
+      <verification>
+        <criterion>Given the bridge's credential, when workspace_check.py runs, then it fails if the token exchange, the test upload or its cleanup fails, or if the checkpoints volume is readable.</criterion>
+        <criterion>Given a broker that accepts an anonymous client, or an ACL that is too wide, when mqtt_check.py runs, then it fails.</criterion>
+        <criterion>Given an ACL that lets web-intake publish outside its own topic, when acl_check.py runs, then it fails.</criterion>
+        <criterion>Given any run of the three tools, when the output is read, then it holds no password, token or client secret.</criterion>
+      </verification>
+      <evidence kind="code" ref="ingest/workspace_check.py"/>
+      <evidence kind="code" ref="edge/mqtt_check.py"/>
+      <evidence kind="code" ref="intake/acl_check.py"/>
+      <evidence kind="doc" ref="docs/09-live-runbook.md"/>
+      <evidence kind="test" ref="ingest/tests/test_workspace_check.py"/>
+      <evidence kind="test" ref="edge/tests/test_probe_tools.py:MqttCheckTests"/>
+      <evidence kind="test" ref="intake/tests/test_acl_check.py:AclCheckTests"/>
+    </requirement>
+    <requirement id="R-088" priority="should" source="user: FU-008" origin="code" status="active">
+      <title>Intake model evaluation</title>
+      <statement>The intake fixture runner SHOULD score the live intake model against the committed fixtures, on explicit request only.</statement>
+      <verification>
+        <criterion>Given no --live flag, when the runner starts, then it makes no model call and writes nothing.</criterion>
+        <criterion>Given --live, when a fixture misses its expected outcome, then the runner exits 1.</criterion>
+        <criterion>Given a completed live run, when it ends, then one record is appended to intake/eval_results.md without the key or the submitted text.</criterion>
+      </verification>
+      <evidence kind="code" ref="intake/run_fixtures.py"/>
+      <evidence kind="doc" ref="docs/04-edge-simulators.md:413"/>
+      <evidence kind="test" ref="intake/tests/test_runner.py:MainTests"/>
+    </requirement>
+    <requirement id="R-089" priority="should" source="user: FU-009" origin="code" status="active">
+      <title>Threshold analysis</title>
+      <statement>The threshold analysis SHOULD reproduce the noise and detection counts behind the anomaly and emergency thresholds.</statement>
+      <verification>
+        <criterion>Given a backfill run, when the analysis runs, then its rows at the current anomaly and emergency thresholds match the backfill report.</criterion>
+        <criterion>Given a rising threshold, when the tables are read, then the noise and detection counts never increase.</criterion>
+        <criterion>Given --out, when the tool runs, then it prints the tables and writes the same tables to that file.</criterion>
+      </verification>
+      <evidence kind="code" ref="edge/analyze_thresholds.py"/>
+      <evidence kind="code" ref="edge/forcesim/thresholds.py"/>
+      <evidence kind="doc" ref="docs/03-data-model.md:304"/>
+      <evidence kind="test" ref="edge/tests/test_thresholds.py"/>
+    </requirement>
   </requirements>
   <data_contracts>
     <contract id="DC-01" external="true">MQTT event envelope, JSON, schema_version 1: event_id (ULID), source_id, source_type (probe or report), schema_version, event_time (ISO 8601 UTC), mode, scan_id, sector_id, is_synthetic, synthetic_ingest_ts, payload. Topics: force/telemetry/{source}, force/control/probe-01.
@@ -868,6 +929,7 @@
     </constraint>
     <constraint basis="given" area="environment">The live system is off by default and runs only for a live demonstration.</constraint>
     <constraint basis="given" area="working">The user runs every git command, including untracking files.</constraint>
+    <constraint basis="given" area="working">Keep ingest/phase2_checkpoint.sql, phase5_checkpoint.sql, phase6_checkpoint.sql, phase7_checkpoint.sql and job1_quota_watch.sql as historical evidence (user decision, 2026-12-26). They are run by hand and are not dead code.</constraint>
     <constraint basis="observed" area="working">The project's engineering log is docs/ENGINEERING-LOG.md (hyphen). Continue that file; do not open a second one.</constraint>
   </constraints>
   <assumptions_and_debt>
@@ -922,10 +984,11 @@
   </assumptions_and_debt>
   <open_questions>
     <question blocks="nothing">Has the Databricks token been rotated, and is the bridge's OAuth secret still valid? Resolve at the next live start (R-077).</question>
-    <question blocks="nothing">What caused Gemini's permanent http_400 on 5 incidents on 2026-12-22 and 2026-12-23? Resolve at the next live start.</question>
+    <question blocks="nothing">Has the Gemini key in .env.agent and .env.intake been replaced? SP-003 found that an invalid key caused the http_400 errors of 2026-12-22 and 2026-12-23. Resolve at the next live start (R-077).</question>
   </open_questions>
   <change_log>
     <entry version="1.0" date="2026-12-26" r_ids="R-001 to R-069, R-077 to R-085">First reconciled spec, from the codebase audit and 17 user decisions. There was no chat spec.</entry>
+    <entry version="1.1" date="2026-12-26" r_ids="R-067, R-086 to R-089">Stage 6 follow-up, FU-004 to FU-010: restated the Gemini error question, amended R-067, added R-086 to R-089 and one constraint.</entry>
   </change_log>
   <components>
     <component class="required" requirement="R-001" ref="edge/probe/runtime.py">Probe runtime, with buffer, clock, modes, faults, control and publisher modules<evidence>Pi unit runs probe_sim.py --live (infra/pi/force-probe.service:34); 11 probe test files</evidence></component>
@@ -1087,6 +1150,10 @@
       <ref id="R-066"/>
       <ref id="R-067"/>
       <ref id="R-069"/>
+      <ref id="R-086"/>
+      <ref id="R-087"/>
+      <ref id="R-088"/>
+      <ref id="R-089"/>
       <ref id="DC-01"/>
       <ref id="DC-02"/>
       <ref id="DC-03"/>

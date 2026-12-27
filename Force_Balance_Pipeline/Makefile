@@ -57,8 +57,8 @@ test-serving:
 test-node:
 	$(NODE) --test intake/web/tests/*.test.js
 
-# Needs `npm ci` in dashboard first. Build first: the "built page" tests only exist when dist/ does, so on a fresh checkout
-# testing before building would silently skip 3 of the 47 tests.
+# Needs `npm ci` in dashboard first. Build first: the "built page" and "built bundle" tests only run when dist/ exists, so on a
+# fresh checkout testing before building would silently skip them.
 test-dashboard:
 	cd dashboard && npm run build && npm test
 

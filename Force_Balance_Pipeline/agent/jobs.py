@@ -1,5 +1,5 @@
 """Jobs API checks on Job 1 (doc 06 "Runtime"): is it running right now (job1_active), and which run succeeded last (latest_successful_run,
-shared with serving.jobs, the publish gate). Both cost no warehouse time.
+shared with serving/publish.py, the publish gate). Both cost no warehouse time.
 
 job1_active: any failure answers "yes, skip" so the cycle is skipped safely rather than run against a warehouse Job 1 may be using.
 """

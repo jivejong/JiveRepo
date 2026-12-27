@@ -3557,7 +3557,7 @@ Why: Keeps comments and documentation aligned with HEAD after `T-001`, `T-002`, 
 Basis: ACTUAL
 Evidence: `git grep -n "check_platform\|gemini_probe\|check_gate_parity\|faultlog_to_seed\|e2e_local\|e2e_report\|phase0_seed" -- Force_Balance_Pipeline` matches the listed lines at HEAD `c95f45b8`.
 Traces: R-080, L-004, L-005, L-006, L-007, L-017, L-018, L-020
-Status: open
+Status: accepted
 
 
 ## L-034 Resolve unlisted test blockers for T-006 and T-009
@@ -3713,7 +3713,7 @@ Why: Removes a minor private-attribute coupling discovered while executing `TC-0
 Basis: ACTUAL
 Evidence: `ingest/tests/test_batching.py:52` (`bridge._CROCKFORD.index(c)`), checked via `git grep -n "_CROCKFORD"` on 2026-12-26.
 Traces: TC-007, R-018
-Status: open
+Status: accepted
 
 
 ## L-046 Spike SP-001: agent permanent-error classification and seen store
@@ -3947,7 +3947,7 @@ Why: Keeps status prose and documented test totals aligned with `HEAD`, left unt
 Basis: ACTUAL
 Evidence: `docs/07-implementation-plan.md:284,292` still records `23 of 24 passed, 1 flaky`, and `S-014` full offline CI suite reported 2,415 passed across all jobs.
 Traces: S-014, R-046, R-080
-Status: open
+Status: accepted
 
 
 ## L-064 Remove unused and redundant .gitignore entries (T-026)
@@ -4103,7 +4103,7 @@ Why: Eliminates remaining doc and comment drift identified in `docs/trim/TRIM-RE
 Basis: ACTUAL
 Evidence: `docs/trim/TRIM-REPORT.md` Section 4; `docs/05-platform-setup.md:379-394,776,789`, `Makefile:61`, `agent/jobs.py:2`, `agent/budget.py:3` (open proposals `L-033` and `L-063` already cover `docs/05-platform-setup.md:185`, `docs/07-implementation-plan.md:284,292`, and `README.md:144-151`).
 Traces: T-027, R-080, L-013, L-021, L-023
-Status: open
+Status: accepted
 
 
 ## L-076 Close out SPEC v1.0 trim and build pass
@@ -4117,3 +4117,68 @@ Basis: ACTUAL
 Evidence: `docs/CLOSE-OUT.md`; full offline suite green at HEAD `8cbdeefe` (2,415 passed, 0 failed, 0 skipped across 9 suites plus `check-dbt` pass: 10 models, 4 seeds, 115 tests, 81 unit_tests, 2 sources; 345.51 s sequential wall-clock).
 Traces: L-075
 Status: active
+
+
+## L-077 Bump SPEC to 1.1 for the approved promotions (FU-004 to FU-010)
+
+Date: 2026-12-26
+Stage: design
+Type: PLAN_CHANGE
+What: `SPEC.md` 1.0 became 1.1: `R-067` amended, `R-086` to `R-089` and one constraint added, and the Gemini open question restated.
+Why: The six promotion candidates from the trim review had working code and tests but no requirement.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; `SPEC.md` `change_log` entry 1.1; user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: R-067, R-086, R-087, R-088, R-089, SP-003
+Status: active
+
+
+## L-078 Close the answered close-out items (FU-001 to FU-003)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Recorded in `docs/CLOSE-OUT.md` that `L-045` and the `L-034` citation note are closed, and the current state of the two Databricks credentials.
+Why: `L-045` was already satisfied by `L-066`; the Databricks token still fails and both credentials need rotation before a live start.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; `logs/serve.log` HTTP 403 at 2026-12-27T00:12:02Z; user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: L-034, L-045, L-066
+Status: active
+
+
+## L-079 Fix documentation drift (FU-011 to FU-014)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Removed the deleted `verify_landing.py` check, `local` dbt target and dummy Postgres password from doc 05, and recorded the 24/24 result in doc 07.
+Why: Those passages described code that no longer exists or a result that had changed.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; `docs/05-platform-setup.md` and `docs/07-implementation-plan.md:284,292`; user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: R-046, R-080, L-033, L-063, L-075
+Status: active
+
+
+## L-080 Correct stale comments in the Makefile and two agent modules (FU-015, FU-016)
+
+Date: 2026-12-26
+Stage: build
+Type: CHANGE
+What: Updated the dashboard test comment in `Makefile` and the module docstrings of `agent/jobs.py` and `agent/budget.py`.
+Why: They named deleted code or gave wrong test counts.
+Basis: ACTUAL
+Evidence: commit `followup: FU-001 to FU-016 records, SPEC 1.1 and doc drift`; full suite green (2,415 passed, 0 failed; `check-dbt` pass); user instruction 2026-12-26 ("approve all"; documentation fixes as one commit).
+Traces: R-080, L-075
+Status: active
+
+
+## L-081 Refresh the doc 05 line references in SPEC.md
+
+Date: 2026-12-26
+Stage: build
+Type: PROPOSAL
+What: Re-point the `docs/05-platform-setup.md:<line>` evidence references in `SPEC.md`, or cite section headings instead.
+Why: The line numbers no longer match the document, so the evidence cannot be followed.
+Basis: ACTUAL
+Evidence: `docs/05-platform-setup.md` lines 69, 122, 556 and 1144, cited by `R-067`, `R-025`, `R-027` and `R-066`, were blank at `3d4e0921`.
+Traces: R-025, R-027, R-066, R-067
+Status: open

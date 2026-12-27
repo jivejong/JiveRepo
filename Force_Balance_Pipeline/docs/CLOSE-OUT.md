@@ -249,10 +249,10 @@ None remaining. All five original `UNKNOWN` groups (`U-001`–`U-005` in `TRIM-R
 
 - **`L-033` (`Status: open`):** Clean up stale comments/docs referencing deleted files. Largely resolved by `S-009` (`L-056`), except `docs/05-platform-setup.md:185` still naming `ingest/verify_landing.py`.
 - **`L-035` (`Status: open`):** Investigate transient loopback socket flakes under parallel load. The serving early-POST reset half was fixed in `L-049`; the intake parallel-load half remains open.
-- **`L-045` (`Status: open`):** Switch `ingest/tests/test_batching.py` off `bridge._CROCKFORD` and delete `_CROCKFORD`. Code and test change was applied in `T-029`/`TT-019` (`L-066`); proposal status remains `open` pending user instruction (`L9`).
+- **`L-045` (`Status: accepted`):** Closed 2026-12-26 (`FU-001`); the change was applied in `T-029`/`TT-019` (`L-066`).
 - **`L-063` (`Status: open`):** Refresh `R-046` open note in `docs/07-implementation-plan.md:284,292` and `README.md` test counts. `README.md` test counts were updated during close-out; `docs/07-implementation-plan.md:284,292` remains open.
 - **`L-075` (`Status: open`):** Align residual non-README docs and code comments (`docs/05-platform-setup.md:379-394,776,789`, `Makefile:61`, `agent/jobs.py:2`, `agent/budget.py:3`).
-- *(Log hygiene note on `L-034`, `Status: accepted`: `TRIM-REPORT.md` Section 7 noted that `L-034`'s own `Evidence` omits the dated user instruction, although `L-036` and `L-037` record `user-approved Option A (2026-12-26)`.)*
+- *(Log hygiene note on `L-034`, closed 2026-12-26 (`FU-002`): `L-034`'s own `Evidence` omits the dated user instruction, but `L-036` and `L-037` trace to it and record `user-approved Option A (2026-12-26)`. `L-034` stays unedited under log rule `L1`.)*
 
 ### Promotion candidates (`TRIM-REPORT.md` Section 3)
 
@@ -275,8 +275,8 @@ None remaining. All five original `UNKNOWN` groups (`U-001`–`U-005` in `TRIM-R
 
 ### Unanswered questions (`SPEC.md`)
 
-- Has the Databricks token been rotated, and is the bridge's OAuth secret still valid? (Resolve at next live start per `R-077` / `docs/09-live-runbook.md`.)
-- Confirm Gemini key rotation in `.env.agent` (and `.env.intake`) at next live start (`SP-003` / `L-048` identified an invalid API key as the cause of the 2026-12-22/23 `http_400` errors).
+- Has the Databricks token been rotated, and is the bridge's OAuth secret still valid? (Resolve at next live start per `R-077` / `docs/09-live-runbook.md`.) Status 2026-12-26 (`FU-003`): the token still gets HTTP 403 from the Jobs API (`logs/serve.log`, 2026-12-27T00:12:02Z). `.env.bridge` is unchanged since 2026-10-11 and the secret's documented expiry (2026-12-25 13:59Z) has passed, so it has probably lapsed. Rotate both at the next live start.
+- Confirm Gemini key rotation in `.env.agent` (and `.env.intake`) at next live start (`SP-003` / `L-048` identified an invalid API key as the cause of the 2026-12-22/23 `http_400` errors). Status 2026-12-26 (`FU-004`): the cause is recorded in `SPEC.md` `open_questions`; the rotation is still outstanding.
 
 ## Gate report
 

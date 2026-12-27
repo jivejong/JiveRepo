@@ -281,7 +281,7 @@ Every round updates the Phase 6 entry in `docs/ENGINEERING-LOG.md`.
 2. **Done 2026-10-14.** `dim_starship` seed from the SWAPI snapshot with a reviewed allowlist (13 ships).
 3. **Done 2026-10-14.** Statement Execution API and Jobs API client, the agent SQL (deployment DDL, repair, poll, context, availability, MERGE, mark), tested with a fake transport.
 4. **Done 2026-10-14.** Gemini function-calling loop with thought-signature replay, tested with a fake transport and a capped live smoke test.
-5. **Done 2026-10-14.** 24 fixtures (doc 06), eval runner `edge\.venv\Scripts\python.exe -m agent.eval --runs 3`, results and token cost in `agent/eval_results.md` (23 of 24 passed, 1 flaky: `report_with_injection_attempt`; reaching 24 of 24 with 0 flaky remains open under `R-046`).
+5. **Done 2026-10-14.** 24 fixtures (doc 06), eval runner `edge\.venv\Scripts\python.exe -m agent.eval --runs 3`, results and token cost in `agent/eval_results.md` (23 of 24 passed, 1 flaky: `report_with_injection_attempt`; on 2026-12-26 the suite passed 24 of 24 with 0 flaky, `R-046`).
 6. **Done 2026-10-15 (ForceAgent registered; first scheduled cycle 05:15Z).** `ForceAgent` Windows scheduled task, hourly at :11 (originally registered at :15 on 2026-10-15, moved to :11 in Phase 7 Round 11a), skipping the 03:xx UTC hour, with the S4 check (cycle runner `agent/run.py`, `infra/desktop/register-agent-task.ps1`, the dbt source and tests, `ingest/phase6_checkpoint.sql`). The desktop is the final host.
 
 **Checkpoint:** fixture suite passes on decision class and constraint compliance across 3 runs
@@ -289,7 +289,7 @@ each. A real disturbance from Phase 4 produces a `gold.deployment` row with popu
 `context_snapshot`, non-null `eta_hours`, a matched specialty, and a rationale referencing the
 actual sector and signature. Run on the geonosis probe incident of 2026-10-14 07:15Z and the coruscant report incident of 2026-10-12 18:23:54Z. For the report incident the rationale must reference the witness description.
 
-**Checkpoint status: production-cycle deployment check passed (2026-10-15); fixture suite 24/24 remains open (`R-046`, 23 passed / 1 flaky in `agent/eval_results.md`).** The first production cycle (2026-10-15 04:24Z) decided both incidents: each has a `deploy` row in `force.gold.deployment` with a populated `context_snapshot`, a non-null `eta_hours`, a Jedi with the signature's specialty (combat), and a rationale that names the sector and the signature (the report incident's also says "report"); both incidents have `agent_processed = true`, and no incident has two decisions or predates the epoch. The queries are in `ingest/phase6_checkpoint.sql` (C1 to C6; C3 was run in an equivalent form, see `docs/ENGINEERING-LOG.md`, Round 6b-2).
+**Checkpoint status: production-cycle deployment check passed (2026-10-15); fixture suite passed 24/24 with 0 flaky (2026-12-26, `R-046`, `agent/eval_results.md`).** The first production cycle (2026-10-15 04:24Z) decided both incidents: each has a `deploy` row in `force.gold.deployment` with a populated `context_snapshot`, a non-null `eta_hours`, a Jedi with the signature's specialty (combat), and a rationale that names the sector and the signature (the report incident's also says "report"); both incidents have `agent_processed = true`, and no incident has two decisions or predates the epoch. The queries are in `ingest/phase6_checkpoint.sql` (C1 to C6; C3 was run in an equivalent form, see `docs/ENGINEERING-LOG.md`, Round 6b-2).
 
 ---
 
