@@ -3948,3 +3948,159 @@ Basis: ACTUAL
 Evidence: `docs/07-implementation-plan.md:284,292` still records `23 of 24 passed, 1 flaky`, and `S-014` full offline CI suite reported 2,415 passed across all jobs.
 Traces: S-014, R-046, R-080
 Status: open
+
+
+## L-064 Remove unused and redundant .gitignore entries (T-026)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed 3 redundant subdirectory ignore rules (`serving/.venv/`, `dashboard/node_modules/`, `dashboard/dist/`) and 5 unused generic patterns (`venv/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `build/`) from `.gitignore`.
+Why: Breaks B1 and B7; `.venv/`, `node_modules/`, and `dist/` already match the active directories and zero repo references exist for the unused tools.
+Basis: ACTUAL
+Evidence: Commit `e1a8d620`; 8 lines removed; `git check-ignore -v` confirmed `serving/.venv`, `dashboard/node_modules`, and `dashboard/dist` remain ignored; full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-026, 93a6ed71f
+Status: active
+
+
+## L-065 Remove dead POSTGRES_PASSWORD dbt exports and guard (T-027, TT-020)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed unused dummy `POSTGRES_PASSWORD` exports from `Makefile` (`check-dbt`, `docs-dbt`), `.github/workflows/ci.yml` (`dbt` job), and `.github/workflows/docs.yml` (`build` job), dropped `fbp-docs-dummy-password` from `docs.yml`'s static-page guard, and removed orphan assertion `TT-020` in `scripts/tests/test_ops_invariants.py`.
+Why: Breaks B1, B5, B7, and B11; `warehouse/dbt/profiles.yml.example` dropped the `local` Postgres target in `L-021` and zero files in `warehouse/dbt/` read `POSTGRES_PASSWORD`.
+Basis: ACTUAL
+Evidence: Commit `026825ff`; 5 net lines removed (3 insertions, 8 deletions); `check-dbt` passed without `POSTGRES_PASSWORD` and full suite green (2,415 passed, 0 failed, 0 skipped).
+Traces: T-027, TT-020, R-069, cd0c4dffd, 920cb06b7, f6c580817, L-021
+Status: active
+
+
+## L-066 Remove unused _CROCKFORD alias in ingest/bridge/bridge.py (T-029, TT-019)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed unused `CROCKFORD as _CROCKFORD` import from `ingest/bridge/bridge.py` and updated `ingest/tests/test_batching.py` (`TT-019`) to call `ulid_codec.decode_ulid_time` directly.
+Why: Breaks B7, B10, and B11; zero production callers referenced `_CROCKFORD`, addressing open proposal `L-045`.
+Basis: ACTUAL
+Evidence: Commit `5ec8edb4`; 2 net lines removed (3 insertions, 5 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-029, TT-019, R-018, 9f300945c, L-043, L-045
+Status: active
+
+
+## L-067 Remove unused CallBudget re-export in agent/loop.py (T-030)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed the unused `CallBudget` import re-export from `agent/loop.py`.
+Why: Breaks B7; zero production or test modules import `CallBudget` from `agent.loop` (all callers import it directly from `agent.budget`).
+Basis: ACTUAL
+Evidence: Commit `e238d134`; 1 line changed (1 insertion, 1 deletion); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-030, R-044, cdf3ac39c
+Status: active
+
+
+## L-068 Inline pass-through ULID wrappers in intake/intake_core.py (T-028)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Deleted one-line pass-through wrappers `new_ulid()` and `ulid_timestamp_ms()` from `intake/intake_core.py` and updated callers in `intake/intake_core.py`, `intake/run_fixtures.py`, `intake/tests/_support.py`, `intake/tests/test_request.py`, and a comment in `intake/web/tests/ulid_identity_api.test.js` to reference `ulid_codec`.
+Why: Breaks B3; signatures and return values are identical to `ulid_codec.encode_ulid` and `decode_ulid_time`.
+Basis: ACTUAL
+Evidence: Commit `abb8db52`; 6 net lines removed (10 insertions, 16 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-028, R-051, DC-01, 46cd7939c, 9f300945c, L-043
+Status: active
+
+
+## L-069 Remove unused parameters from edge/mqtt_check.py:delivered (T-031)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed four unused parameters (`mqtt`, `host`, `port`, `timeout`) from `delivered()` and updated its five internal call sites in `edge/mqtt_check.py`.
+Why: Breaks B7; `delivered()` is a file-local helper with zero external callers and never read those arguments.
+Basis: ACTUAL
+Evidence: Commit `46ea6696`; 0 net lines removed (6 insertions, 6 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-031, 1550bd485
+Status: active
+
+
+## L-070 Remove unused now parameter from edge/probe/runtime.py:_process_acks (T-032)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed the unused `now` parameter from `_process_acks()` and its sole call site in `tick()` in `edge/probe/runtime.py`.
+Why: Breaks B7; `now` was left over after `L-008` removed `self.trace`, and `_process_acks()` is a private method with one internal caller and zero test callers.
+Basis: ACTUAL
+Evidence: Commit `bb619122`; 0 net lines removed (2 insertions, 2 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-032, R-003, 1550bd485, L-008
+Status: active
+
+
+## L-071 Remove unused day parameter from intake/intake_server.py:_assess_and_publish (T-033)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Removed the unused `day` parameter from `_assess_and_publish()` and its sole call site in `handle_report()` in `intake/intake_server.py`.
+Why: Breaks B7; `_assess_and_publish()` is a private method with one internal caller and zero test callers, and never read `day`.
+Basis: ACTUAL
+Evidence: Commit `4a0563cc`; 0 net lines removed (2 insertions, 2 deletions); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: T-033, R-050, R-052, 106f76ea4
+Status: active
+
+
+## L-072 Split serving/fixtures.py:build into focused helpers (TC-012)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_build_readings`, `_build_disturbances`, `_build_deployments`, and `_build_rejects` from 131-line `build()` in `serving/fixtures.py` so every function is at most 36 lines and nesting depth 3.
+Why: Breaks CL2 and CL3; `build()` assembled all fixture tables in one function, while exact `random.Random(7)` call order and output remain unchanged.
+Basis: ACTUAL
+Evidence: Commit `0339f526`; 64 insertions, 57 deletions (7 net lines added); pre- and post-edit `repr(fixtures.build(2026-10-19T15:45Z))` SHA-256 matched (`2a4daa13...372de9`); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: TC-012, R-064
+Status: active
+
+
+## L-073 Split edge/forcesim/backfill.py:report into focused helpers (TC-013)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Extracted `_report_emergencies`, `_report_riser`, and `_report_ambient` from 92-line `Backfill.report()` in `edge/forcesim/backfill.py` so every method is at most 34 lines and nesting depth 3.
+Why: Breaks CL2 and CL3; `report()` mixed four distinct report sections in one method, while pure summary computation and rounding remain unchanged.
+Basis: ACTUAL
+Evidence: Commit `5bbece8b`; 35 insertions, 35 deletions (0 net lines); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: TC-013, R-013
+Status: active
+
+
+## L-074 Split oversized operator and fixture CLI functions (TC-016)
+
+Date: 2026-12-26
+Stage: trim
+Type: CHANGE
+What: Split `ingest/workspace_check.py:run_checks`, `intake/run_fixtures.py:main`, `intake/acl_check.py:main`, and `edge/mqtt_check.py:run` into focused helpers so every modified and extracted function is at most 38 lines and nesting depth 3.
+Why: Breaks CL2 and CL3 (including depth-4 nesting in `acl_check.py:main`); preserves exact CLI output, secret redaction, cleanup, and exit codes.
+Basis: ACTUAL
+Evidence: Commit `5eed6723`; 126 insertions, 90 deletions across 4 files (36 net lines added); AST check passed (all functions `<= 38` lines, depth `<= 3`); full suite green (2,415 passed, 0 failed, 0 skipped; `check-dbt` pass).
+Traces: TC-016, R-077
+Status: active
+
+
+## L-075 Align residual docs and comments with deleted local dbt target and trimmed symbols
+
+Date: 2026-12-26
+Stage: trim
+Type: PROPOSAL
+What: Update stale references outside approved trim scope: `docs/05-platform-setup.md:379-394,776,789` (deleted `local` Postgres dbt target and `POSTGRES_PASSWORD` dummy var), `Makefile:61` (dashboard test count comment `47` vs `52`), `agent/jobs.py:2` (deleted `serving.jobs`), and `agent/budget.py:3` (deleted `MAX_MODEL_CALLS_PER_RUN`).
+Why: Eliminates remaining doc and comment drift identified in `docs/trim/TRIM-REPORT.md` Section 4 without modifying files outside approved findings (`TE6`, `B13`).
+Basis: ACTUAL
+Evidence: `docs/trim/TRIM-REPORT.md` Section 4; `docs/05-platform-setup.md:379-394,776,789`, `Makefile:61`, `agent/jobs.py:2`, `agent/budget.py:3` (open proposals `L-033` and `L-063` already cover `docs/05-platform-setup.md:185`, `docs/07-implementation-plan.md:284,292`, and `README.md:144-151`).
+Traces: T-027, R-080, L-013, L-021, L-023
+Status: open
