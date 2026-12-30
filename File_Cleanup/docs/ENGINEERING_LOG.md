@@ -111,7 +111,7 @@ Why: Nothing produces a `FileDecision` before S-003, so both parameters would be
 Basis: ACTUAL
 Evidence: `file_cleanup/planner.py` `build_plan`.
 Traces: R-008, S-002
-Status: active
+Status: superseded by L-037
 
 ## L-010 S-002 walking skeleton: scan and dry-run CSV plan
 
@@ -436,3 +436,51 @@ Basis: SPECULATIVE
 Evidence: DESIGN.md default ignore rules name folders only; `file_cleanup/scanner.py` `find_files`.
 Traces: R-002
 Status: open
+
+## L-037 Trim the source and drop the SP-001 probe
+
+Date: 2026-12-30
+Stage: trim
+Type: CHANGE
+What: Removed the unused "not classified yet" fallback and `spikes/sp001_probe.py`, named the `_logs` folder once and split `build_parser` (T-001, U-001, TC-001 to TC-003). The probe that L-006 cites is in git history at 90f4a021.
+Why: Approved trim findings; the user asked for grouped commits and said to remove the spike.
+Basis: ACTUAL
+Evidence: Commit 922a7a9c; 57 tests passed on those source changes; user instructions on 2026-12-30.
+Traces: R-005, R-007, R-008, R-010, R-013, R-014, L-006, L-009
+Status: active
+
+## L-038 `classify_text` is now `request_decision`
+
+Date: 2026-12-30
+Stage: trim
+Type: DEVIATION
+What: The function PLAN.md S-005 names `classify_text` is renamed `request_decision`.
+Why: It posts image requests as well as text (TC-001).
+Basis: ACTUAL
+Evidence: Commit 922a7a9c; `file_cleanup/classifier.py` `request_decision`.
+Traces: R-005, R-007, S-005, L-023
+Status: active
+
+## L-039 Trim tests deeper than T1
+
+Date: 2026-12-30
+Stage: trim
+Type: CHANGE
+What: Removed or rewrote tests for TT-001 to TT-003, TT-006, TT-007, TT-009 to TT-011, TT-013 and TT-014. TT-004, TT-005, TT-008 and TT-012 were declined because they guard file safety.
+Why: Tier T1 tests Must acceptance criteria through observable behavior; tests that L-015, L-020 and L-028 cite are gone, and each of those entries still rests on a user answer.
+Basis: ACTUAL
+Evidence: Commit 6b37ce85; `python -m pytest tests` -> 40 passed; user approval on 2026-12-30.
+Traces: R-003, R-004, R-005, R-006, R-007, R-012, R-013, R-014
+Status: active
+
+## L-040 Restore the snippet cap test
+
+Date: 2026-12-30
+Stage: trim
+Type: CHANGE
+What: Added `test_r004_snippet_is_cut_at_snippet_chars`.
+Why: TT-002 had removed the only check that the snippet is bounded, which R-004 requires.
+Basis: ACTUAL
+Evidence: `tests/test_tier1_extract.py`; `python -m pytest tests` -> 41 passed; user instruction on 2026-12-30.
+Traces: R-004, L-039
+Status: active
