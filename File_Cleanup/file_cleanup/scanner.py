@@ -36,7 +36,10 @@ def find_files(config: RunConfig) -> Iterator[Path]:
 def is_scanned_folder(path: Path, config: RunConfig) -> bool:
     if path.name.startswith(".") or path.name in config.ignore_dirs:
         return False
-    return path != config.destination and not is_link(path)
+    # _logs is only reachable here when source and destination are the same folder.
+    if path in (config.destination, config.destination / "_logs"):
+        return False
+    return not is_link(path)
 
 
 def is_link(path: Path) -> bool:

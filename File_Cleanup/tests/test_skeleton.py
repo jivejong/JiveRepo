@@ -49,6 +49,12 @@ def test_r002_scan_includes_nested_files_and_skips_excluded_folders(tmp_path):
     assert listed == {source.resolve() / "top.txt", source.resolve() / "a/b/deep.txt"}
 
 
+def test_r002_in_place_run_skips_the_logs_folder(tmp_path):
+    make_files(tmp_path, "a.txt", "_logs/old.txt")
+    main([str(tmp_path), str(tmp_path)])
+    assert [Path(row["src_path"]).name for row in planned_rows(tmp_path)] == ["a.txt"]
+
+
 def test_r008_dry_run_writes_only_the_plan(tmp_path):
     source, destination = tmp_path / "in", tmp_path / "out"
     make_files(source, "a.txt", "sub/b.pdf")
