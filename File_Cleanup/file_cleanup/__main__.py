@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from file_cleanup.cache import add_missing_hashes, restore_cached, save_records
 from file_cleanup.config import parse_args
 from file_cleanup.deduper import find_size_collisions, partition_duplicates
+from file_cleanup.extractor import add_snippets
 from file_cleanup.planner import build_plan, write_plan
 from file_cleanup.scanner import scan
 
@@ -16,6 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         records = restore_cached(manifest, scan(config))
         records = add_missing_hashes(records, find_size_collisions(records))
+        records = add_snippets(records, config.snippet_chars)
         save_records(manifest, records)
         _, duplicates = partition_duplicates(records)
         decisions = {record.src_path: decision for record, decision in duplicates}

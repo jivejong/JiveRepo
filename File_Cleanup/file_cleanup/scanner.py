@@ -16,6 +16,7 @@ class FileRecord:
     sha256: str | None = None
     extraction_tier: str = "none"
     snippet: str = ""
+    snippet_chars: int | None = None
 
 
 def scan(config: RunConfig) -> tuple[FileRecord, ...]:

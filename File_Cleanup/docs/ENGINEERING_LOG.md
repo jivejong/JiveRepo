@@ -160,3 +160,63 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests` -> 8 passed on Python 3.11 and 3.12, 2026-12-29, including `tests/test_dedupe_cache.py`.
 Traces: S-003, R-003, R-013
 Status: active
+
+## L-014 Add pymupdf (below 2.0) and python-docx
+
+Date: 2026-12-29
+Stage: build
+Type: DECISION
+What: `pyproject.toml` requires `pymupdf>=1.24.3,<2` and `python-docx>=1.2`.
+Why: D-001 chose both, but pymupdf 2.3 pulls in onnxruntime, numpy, networkx and pymupdf4llm, against C5.
+Basis: ACTUAL
+Evidence: Dependency listing on 2026-12-29: pymupdf 2.3 requires onnxruntime among others, 1.28.2 requires nothing; user choice of D-001 on 2026-12-29.
+Traces: R-004, S-004, D-001, C5
+Status: active
+
+## L-015 Warn and continue when a file cannot be read for text
+
+Date: 2026-12-29
+Stage: build
+Type: DECISION
+What: A damaged or password-protected file prints a warning naming it and the cause, stays in the plan without a snippet, and is retried next run.
+Why: SPEC was silent, and one bad file must not block the rest of the folder.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-29; `test_r004_unreadable_file_warns_and_stays_in_the_plan`.
+Traces: R-004, S-004
+Status: active
+
+## L-016 Re-extract when the snippet cap changes
+
+Date: 2026-12-29
+Stage: build
+Type: DEVIATION
+What: `files` gains a `snippet_chars` column and `FileRecord` a matching field, so a new `--snippet-chars` re-extracts unchanged files. A manifest written before this column existed must be deleted.
+Why: A cached snippet would otherwise ignore the new cap.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-29; `file_cleanup/extractor.py` `add_snippet`.
+Traces: R-004, R-013, S-004, D-004
+Status: active
+
+## L-017 `needs_tier2` takes no `min_chars` yet
+
+Date: 2026-12-29
+Stage: build
+Type: DEVIATION
+What: `needs_tier2(record)` reads the tier that `extract_tier1` set, replacing `needs_tier2(record, min_chars)` in the PLAN.md interface.
+Why: The 50-character threshold is applied once, to the untruncated text, and has one value until S-006 adds `--min-chars`.
+Basis: ACTUAL
+Evidence: `file_cleanup/extractor.py` `MIN_CHARS`, `extract_tier1`, `needs_tier2`.
+Traces: R-004, R-005, S-004
+Status: active
+
+## L-018 S-004 Tier 1 born-digital text extraction
+
+Date: 2026-12-29
+Stage: build
+Type: SLICE
+What: `.txt`, `.md`, `.csv`, `.pdf` and `.docx` files get a snippet of up to `--snippet-chars` characters (default 2000), cached in the manifest. Passing it to the classifier arrives with S-005.
+Why: The classifier needs file content.
+Basis: ACTUAL
+Evidence: `python -m pytest tests` -> 17 passed on Python 3.11 and 3.12, 2026-12-29, including `tests/test_tier1_extract.py`.
+Traces: S-004, R-004
+Status: active
