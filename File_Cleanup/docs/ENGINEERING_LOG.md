@@ -484,3 +484,15 @@ Basis: ACTUAL
 Evidence: `tests/test_tier1_extract.py`; `python -m pytest tests` -> 41 passed; user instruction on 2026-12-30.
 Traces: R-004, L-039
 Status: active
+
+## L-041 Close out SPEC 0.1
+
+Date: 2026-12-30
+Stage: close
+Type: CLOSE
+What: Closed out SPEC version 0.1 with 14 of 19 trim findings applied and 5 declined.
+Why: The user asked to close out.
+Basis: ACTUAL
+Evidence: `docs/CLOSE-OUT.md`; `python -m pytest tests` -> 41 passed on Python 3.12, 2026-12-30.
+Traces: L-040
+Status: active
