@@ -21,7 +21,7 @@ class FakeOllama:
 
 @pytest.fixture(autouse=True)
 def ollama(monkeypatch):
-    for name in ("CLEANUP_OLLAMA_URL", "CLEANUP_TEXT_MODEL"):
+    for name in ("CLEANUP_OLLAMA_URL", "CLEANUP_TEXT_MODEL", "CLEANUP_VISION_MODEL"):
         monkeypatch.delenv(name, raising=False)
     fake = FakeOllama()
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", lambda *args: fake.handle(*args))

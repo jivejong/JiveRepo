@@ -20,11 +20,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         records = restore_cached(manifest, scan(config))
         records = add_missing_hashes(records, find_size_collisions(records))
-        records = add_snippets(records, config.snippet_chars)
+        records = add_snippets(records, config.snippet_chars, config.min_chars)
         save_records(manifest, records)
         kept, duplicates = partition_duplicates(records)
         with httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS) as client:
-            decisions = classify_records(manifest, kept, config, client)
+            kept, decisions = classify_records(manifest, kept, config, client)
+        save_records(manifest, kept)
+        inspected = {record.src_path: record for record in kept}
+        records = tuple(inspected.get(record.src_path, record) for record in records)
         decisions |= {record.src_path: decision for record, decision in duplicates}
         plan_path = write_plan(build_plan(records, decisions), config.destination, run_id)
     except httpx.HTTPStatusError as error:

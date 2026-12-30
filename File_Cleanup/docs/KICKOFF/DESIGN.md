@@ -15,12 +15,12 @@ Pure functional pipeline core with a thin I/O shell (`functional_purist`); all p
 
 ### D-001 Tier 1 & Tier 2 extraction and OCR libraries
 
-Decision: Use `pymupdf` (Tier 1 PDF text and Tier 2 first-page PNG rendering), `python-docx` (DOCX text), and `rapidocr-onnxruntime` (local CPU OCR).
+Decision: Use `pymupdf` (Tier 1 PDF text and Tier 2 first-page PNG rendering), `python-docx` (DOCX text), and `rapidocr` with `onnxruntime` (local CPU OCR).
 Options: `pypdf` + `pdf2image` + `pytesseract`, requires external Poppler and Tesseract OS binaries (`C1`) | `docling`, heavy PyTorch/ML dependency stack (`C5`)
 Why: Ships as pure pip wheels across Windows, macOS, and Linux (`C1`), keeps extraction lightweight (`C5`), and runs OCR on CPU so 16GB VRAM stays free for Ollama (`C2`).
 Basis: ACTUAL
 Traces: R-004, R-005 | constraint: C1, C2, C5
-Revisit when: `rapidocr-onnxruntime` fails to install on a target OS or misses OCR accuracy on scanned receipts/PDFs.
+Revisit when: `rapidocr` fails to install on a target OS or misses OCR accuracy on scanned receipts/PDFs.
 Status: active
 
 ### D-002 Default Tier 2 inspection mode

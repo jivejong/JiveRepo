@@ -52,7 +52,7 @@ Not in this slice: Tier 2 image/scanned-PDF OCR and vision (`S-006`), filesystem
 
 ## S-006 Tier 2 scanned PDF and image handling (vision default + OCR toggle)
 
-Builds: Handles raster images (`.png`, `.jpg`, `.jpeg`, `.webp`) and PDFs yielding `< min_chars` (default `50`) non-whitespace chars in Tier 1. Renders page 1 of scanned PDFs to PNG via `pymupdf` (`D-001`). In default `vision` mode, posts base64 image to Ollama `/v1/chat/completions` using `vision_model` (`extraction_tier="tier2_vision"`); in `ocr` mode, runs `rapidocr-onnxruntime` on CPU and classifies extracted text via `text_model` (`extraction_tier="tier2_ocr"`) (`R-005`).
+Builds: Handles raster images (`.png`, `.jpg`, `.jpeg`, `.webp`) and PDFs yielding `< min_chars` (default `50`) non-whitespace chars in Tier 1. Renders page 1 of scanned PDFs to PNG via `pymupdf` (`D-001`). In default `vision` mode, posts base64 image to Ollama `/v1/chat/completions` using `vision_model` (`extraction_tier="tier2_vision"`); in `ocr` mode, runs `rapidocr` (with `onnxruntime`) on CPU and classifies extracted text via `text_model` (`extraction_tier="tier2_ocr"`) (`R-005`).
 Touches: `config`, `extractor`, `classifier`, `cache`.
 Interfaces: CLI flags `--tier2-mode vision|ocr` (default `vision`) and `--min-chars` (default `50`) (`D-002`, `D-005`, `R-005`); `render_pdf_first_page_png(path) -> bytes` (`D-001`, `R-005`); `extract_tier2_ocr(image_bytes, max_chars) -> str` (`D-001`, `R-005`, `DC-01`); `classify_vision(record, image_bytes, mime_type, taxonomy, config, client) -> FileDecision` (`D-002`, `D-003`, `R-005`, `DC-02`).
 Not in this slice: Multi-page PDF OCR/vision beyond page 1 (`later`), filesystem moves (`S-007`), automated file renaming (`non_goals`).

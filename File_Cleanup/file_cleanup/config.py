@@ -34,6 +34,9 @@ class RunConfig:
     confidence_threshold: float
     ollama_url: str
     text_model: str
+    vision_model: str
+    tier2_mode: str
+    min_chars: int
 
 
 def parse_args(argv: list[str] | None) -> RunConfig:
@@ -47,6 +50,8 @@ def parse_args(argv: list[str] | None) -> RunConfig:
         parser.error(f"taxonomy {args.taxonomy}: {error}")
     if args.snippet_chars < 1:
         parser.error(f"--snippet-chars must be at least 1: {args.snippet_chars}")
+    if args.min_chars < 1:
+        parser.error(f"--min-chars must be at least 1: {args.min_chars}")
     if not args.source.is_dir():
         parser.error(f"source folder does not exist or is not a folder: {args.source}")
     if args.destination.exists() and not args.destination.is_dir():
@@ -60,6 +65,9 @@ def parse_args(argv: list[str] | None) -> RunConfig:
         confidence_threshold=args.confidence_threshold,
         ollama_url=args.ollama_url,
         text_model=args.text_model,
+        vision_model=args.vision_model,
+        tier2_mode=args.tier2_mode,
+        min_chars=args.min_chars,
     )
 
 
@@ -100,6 +108,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--text-model",
         default=os.environ.get("CLEANUP_TEXT_MODEL", "gemma4:12b"),
         help="default: %(default)s",
+    )
+    parser.add_argument(
+        "--vision-model",
+        default=os.environ.get("CLEANUP_VISION_MODEL", "gemma4:12b"),
+        help="default: %(default)s",
+    )
+    parser.add_argument(
+        "--tier2-mode",
+        choices=("vision", "ocr"),
+        default="vision",
+        help="how images and scanned PDFs are read (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--min-chars",
+        type=int,
+        default=50,
+        metavar="N",
+        help="PDF text shorter than this counts as a scan (default: %(default)s)",
     )
     return parser
 

@@ -15,7 +15,7 @@ Why: Pure pip wheels satisfy cross-platform portability without native OS binari
 Basis: ACTUAL
 Evidence: R-004, R-005; constraints C1, C2, C5; user choice on 2026-12-29; DESIGN.md D-001.
 Traces: R-004, R-005, D-001
-Status: active
+Status: superseded by L-026
 
 ## L-002 Default Tier 2 mode to vision with OCR toggle
 
@@ -304,3 +304,63 @@ Basis: SPECULATIVE
 Evidence: L-006 latency of 5.9 to 11.3 s per request; `file_cleanup/classifier.py` `classify_records`.
 Traces: R-007
 Status: open
+
+## L-026 D-001 OCR package is now rapidocr
+
+Date: 2026-12-30
+Stage: build
+Type: PLAN_CHANGE
+What: `rapidocr` with `onnxruntime` replaces `rapidocr-onnxruntime` in D-001 and the S-006 plan block; pymupdf and python-docx are unchanged.
+Why: `rapidocr-onnxruntime` 1.4.4 requires Python below 3.13, against C1.
+Basis: ACTUAL
+Evidence: PyPI metadata; the rapidocr 3.10.1 wheel bundles its three ONNX models; user choice on 2026-12-30.
+Traces: R-005, S-006, D-001, L-001
+Status: active
+
+## L-027 Add rapidocr and onnxruntime
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: `pyproject.toml` requires `rapidocr>=3.10` and `onnxruntime>=1.17`.
+Why: They provide the `--tier2-mode ocr` path.
+Basis: ACTUAL
+Evidence: User choice on 2026-12-30; DESIGN.md D-001.
+Traces: R-005, S-006, D-001
+Status: active
+
+## L-028 A damaged scan goes to _Review
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: An image or scanned PDF that cannot be opened or read, or that Ollama rejects with HTTP 400, warns, is planned for `_Review` and is not cached.
+Why: One damaged file must not stop the run.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-30; `test_r005_damaged_scan_goes_to_review`.
+Traces: R-005, S-006
+Status: active
+
+## L-029 S-006 interface departures
+
+Date: 2026-12-30
+Stage: build
+Type: DEVIATION
+What: `inspect_tier2` and the shared `build_request` replace `classify_vision`, and `extract_tier1` takes `min_chars`. PDF text and OCR are recomputed each run; model decisions are still cached.
+Why: Text and image requests differ only in content, and a new `--min-chars` or `--tier2-mode` must apply to unchanged files.
+Basis: ACTUAL
+Evidence: `file_cleanup/extractor.py` `add_snippet`, `inspect_tier2`; `file_cleanup/classifier.py` `build_request`.
+Traces: R-005, R-013, S-006
+Status: active
+
+## L-030 S-006 scanned PDF and image handling
+
+Date: 2026-12-30
+Stage: build
+Type: SLICE
+What: Images and PDFs with under `--min-chars` characters of text are classified from the first page by the vision model, or by local OCR plus the text model.
+Why: Scans and photos had no usable text.
+Basis: ACTUAL
+Evidence: `python -m pytest tests` -> 40 passed on Python 3.11, 3.12 and 3.13, 2026-12-30; CLI runs on a PNG, a 12 MP JPEG and a scanned PDF against gemma4:12b filed all three as receipts in both modes.
+Traces: S-006, R-005, R-014
+Status: active

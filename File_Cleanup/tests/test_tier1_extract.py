@@ -1,14 +1,11 @@
 import sqlite3
 from contextlib import closing
-from dataclasses import replace
 
 import pymupdf
 import pytest
 from docx import Document
 
 from file_cleanup.__main__ import main
-from file_cleanup.extractor import needs_tier2
-from file_cleanup.scanner import FileRecord
 
 TEXT = "Federal income tax return 2025:   wages,\nwithholding and the refund due."
 SNIPPET = "Federal income tax return 2025: wages, withholding and the refund due."
@@ -59,10 +56,7 @@ def test_r004_born_digital_text_becomes_a_bounded_snippet(tmp_path, name, write)
 def test_r004_image_only_pdf_is_left_for_tier2(tmp_path):
     (tmp_path / "in").mkdir()
     write_pdf(tmp_path / "in" / "scan.pdf", "")
-    tier, snippet = extract(tmp_path)
-    record = FileRecord("scan.pdf", 1, ".pdf", "", extraction_tier=tier, snippet=snippet)
-    assert (tier, snippet, needs_tier2(record)) == ("none", "", True)
-    assert not needs_tier2(replace(record, extension=".txt"))
+    assert extract(tmp_path) == ("tier2_vision", "")
 
 
 @pytest.mark.parametrize(
