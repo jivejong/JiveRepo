@@ -4,7 +4,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 
-DEFAULT_IGNORE_DIRS = frozenset({".git", "node_modules", "__pycache__", ".venv", "venv"})
+LOGS_DIR = "_logs"
+DEFAULT_IGNORE_DIRS =frozenset({".git", "node_modules", "__pycache__", ".venv", "venv"})
 DEFAULT_FOLDERS = (
     "Documents/Finance_Taxes",
     "Documents/Receipts_Invoices",
@@ -89,7 +90,14 @@ def parse_args(argv: list[str] | None) -> RunConfig | UndoConfig:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="file_cleanup", description="Plan a folder cleanup.")
-    parser.add_argument("source", type=Path, nargs="?", help="folder to scan")
+    add_run_options(parser)
+    add_classification_options(parser)
+    add_tier2_options(parser)
+    return parser
+
+
+def add_run_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("source",type=Path, nargs="?", help="folder to scan")
     parser.add_argument(
         "destination", type=Path, nargs="?", help="folder that receives sorted files"
     )
@@ -105,6 +113,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help="extra folder name to skip (repeatable)",
     )
+
+
+def add_classification_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--snippet-chars",
         type=int,
@@ -137,6 +148,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=os.environ.get("CLEANUP_VISION_MODEL", "gemma4:12b"),
         help="default: %(default)s",
     )
+
+
+def add_tier2_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--tier2-mode",
         choices=("vision", "ocr"),
@@ -150,7 +164,6 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="PDF text shorter than this counts as a scan (default: %(default)s)",
     )
-    return parser
 
 
 def load_folders(taxonomy: Path | None) -> tuple[str, ...]:

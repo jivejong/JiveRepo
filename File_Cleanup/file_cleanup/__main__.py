@@ -7,7 +7,7 @@ import httpx
 
 from file_cleanup.cache import add_missing_hashes, restore_cached, save_records
 from file_cleanup.classifier import REQUEST_TIMEOUT_SECONDS, classify_records
-from file_cleanup.config import RunConfig, UndoConfig, parse_args
+from file_cleanup.config import LOGS_DIR, RunConfig, UndoConfig, parse_args
 from file_cleanup.deduper import find_size_collisions, partition_duplicates
 from file_cleanup.executor import apply_plan, load_run, undo_log_path, undo_moves
 from file_cleanup.extractor import add_snippets
@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def run_cleanup(config: RunConfig) -> int:
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    manifest = config.destination / "_logs" / "manifest.sqlite"
+    manifest = config.destination / LOGS_DIR / "manifest.sqlite"
     try:
         rows = plan_cleanup(config, manifest)
         plan_path = write_plan(rows, config.destination, run_id)

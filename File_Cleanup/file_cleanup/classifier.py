@@ -63,7 +63,7 @@ def classify_cached(
     decision = load_decision(manifest, src_path, request_hash)
     if decision is None:
         try:
-            decision = classify_text(request, config.ollama_url, client)
+            decision = request_decision(request, config.ollama_url, client)
         except ValidationError as error:
             cause = "; ".join(problem["msg"] for problem in error.errors())
             return review_failure(src_path, f"bad model reply: {cause}")
@@ -113,7 +113,7 @@ def build_request(record: FileRecord, image: bytes | None, config: RunConfig) ->
     }
 
 
-def classify_text(request: dict, ollama_url: str, client: httpx.Client) -> FileDecision:
+def request_decision(request: dict, ollama_url: str, client: httpx.Client) -> FileDecision:
     response = client.post(f"{ollama_url.rstrip('/')}/chat/completions", json=request)
     response.raise_for_status()
     return FileDecision.model_validate_json(response.json()["choices"][0]["message"]["content"])

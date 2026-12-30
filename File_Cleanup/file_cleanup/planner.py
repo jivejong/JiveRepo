@@ -3,12 +3,9 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
+from file_cleanup.config import LOGS_DIR
 from file_cleanup.scanner import FileRecord
 from file_cleanup.validator import FileDecision
-
-UNCLASSIFIED = FileDecision(
-    action="keep", target_folder="", confidence=0.0, reason="not classified yet"
-)
 
 
 @dataclass(frozen=True)
@@ -28,14 +25,14 @@ def build_plan(
         PlanRow(
             src_path=record.src_path,
             extraction_tier=record.extraction_tier,
-            **decisions.get(record.src_path, UNCLASSIFIED).model_dump(),
+            **decisions[record.src_path].model_dump(),
         )
         for record in records
     )
 
 
 def write_plan(rows: tuple[PlanRow, ...], destination: Path, run_id: str) -> Path:
-    plan_path = destination / "_logs" / f"plan_{run_id}.csv"
+    plan_path = destination / LOGS_DIR / f"plan_{run_id}.csv"
     plan_path.parent.mkdir(parents=True, exist_ok=True)
     # The BOM makes Excel read non-ASCII file names correctly.
     with plan_path.open("w", newline="", encoding="utf-8-sig") as plan_file:

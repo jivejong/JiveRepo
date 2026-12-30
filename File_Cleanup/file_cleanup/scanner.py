@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from file_cleanup.config import RunConfig
+from file_cleanup.config import LOGS_DIR, RunConfig
 
 # The tool's own folders; only reachable when source and destination are the same folder.
-OWN_FOLDERS = ("_logs", "_Quarantine", "_Duplicates", "_Review")
+OWN_FOLDERS = (LOGS_DIR,"_Quarantine", "_Duplicates", "_Review")
 
 
 @dataclass(frozen=True)

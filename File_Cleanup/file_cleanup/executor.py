@@ -9,6 +9,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from file_cleanup.config import LOGS_DIR
 from file_cleanup.planner import PlanRow
 
 
@@ -78,7 +79,7 @@ def apply_plan(
 
 
 def undo_log_path(destination: Path) -> Path:
-    return destination / "_logs" / "undo.jsonl"
+    return destination / LOGS_DIR / "undo.jsonl"
 
 
 def load_run(log_path: Path, run_id: str | None) -> tuple[UndoLogEntry, ...]:
