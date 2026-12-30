@@ -1,0 +1,40 @@
+import csv
+from dataclasses import asdict, dataclass, fields
+from pathlib import Path
+
+from file_cleanup.scanner import FileRecord
+
+
+@dataclass(frozen=True)
+class PlanRow:
+    src_path: str
+    action: str
+    target_folder: str
+    confidence: float
+    reason: str
+    extraction_tier: str
+
+
+def build_plan(records: tuple[FileRecord, ...]) -> tuple[PlanRow, ...]:
+    return tuple(
+        PlanRow(
+            src_path=record.src_path,
+            action="keep",
+            target_folder="",
+            confidence=0.0,
+            reason="not classified yet",
+            extraction_tier=record.extraction_tier,
+        )
+        for record in records
+    )
+
+
+def write_plan(rows: tuple[PlanRow, ...], destination: Path, run_id: str) -> Path:
+    plan_path = destination / "_logs" / f"plan_{run_id}.csv"
+    plan_path.parent.mkdir(parents=True, exist_ok=True)
+    # The BOM makes Excel read non-ASCII file names correctly.
+    with plan_path.open("w", newline="", encoding="utf-8-sig") as plan_file:
+        writer = csv.DictWriter(plan_file, fieldnames=[field.name for field in fields(PlanRow)])
+        writer.writeheader()
+        writer.writerows(asdict(row) for row in rows)
+    return plan_path

@@ -76,3 +76,51 @@ Basis: ACTUAL
 Evidence: `uv run --no-project --with httpx --with pydantic --with pymupdf python spikes/sp001_probe.py` exited 0 on 2026-12-29: 6/6 replies valid, errors 0, GPU memory used 9978 MiB of 16311. `ollama list` shows gemma4:12b (8.0 GB).
 Traces: S-001, SP-001, R-005, R-007, R-014, D-003
 Status: active
+
+## L-007 Skip a nested destination and all links during the scan
+
+Date: 2026-12-29
+Stage: build
+Type: DECISION
+What: A destination folder inside the source is excluded from the scan. Symbolic links and Windows junctions, to files or folders, are neither listed nor followed.
+Why: Re-runs must not rescan sorted files and plan CSVs, and nothing outside the source may be touched. SPEC and DESIGN were silent on both.
+Basis: ACTUAL
+Evidence: User answers on 2026-12-29; `file_cleanup/scanner.py` `is_scanned_folder` and `is_link`.
+Traces: R-001, R-002, S-002
+Status: active
+
+## L-008 Add pytest as the only dev dependency
+
+Date: 2026-12-29
+Stage: build
+Type: DECISION
+What: `pyproject.toml` lists `pytest` under the `dev` extra. S-002 adds no runtime dependency.
+Why: PLAN.md done checks are pytest commands.
+Basis: ACTUAL
+Evidence: PLAN.md S-002 done check; `pyproject.toml`.
+Traces: S-002
+Status: active
+
+## L-009 `build_plan` takes only records until decisions exist
+
+Date: 2026-12-29
+Stage: build
+Type: DEVIATION
+What: `build_plan(records)` omits the `decisions` and `config` parameters in the PLAN.md S-002 interface. Every row is `keep`, confidence 0.0, reason "not classified yet".
+Why: Nothing produces a `FileDecision` before S-003, so both parameters would be unused. They arrive with their first use.
+Basis: ACTUAL
+Evidence: `file_cleanup/planner.py` `build_plan`.
+Traces: R-008, S-002
+Status: active
+
+## L-010 S-002 walking skeleton: scan and dry-run CSV plan
+
+Date: 2026-12-29
+Stage: build
+Type: SLICE
+What: `python -m file_cleanup <source> <destination> [--ignore-dir DIR]` scans recursively and writes `<destination>/_logs/plan_<run_id>.csv` without touching the source.
+Why: First end-to-end path for later slices to extend.
+Basis: ACTUAL
+Evidence: `python -m pytest tests/test_skeleton.py` -> 4 passed on Python 3.11 and 3.12, 2026-12-29.
+Traces: S-002, R-001, R-002, R-008
+Status: active
