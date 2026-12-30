@@ -43,3 +43,11 @@ def write_plan(rows: tuple[PlanRow, ...], destination: Path, run_id: str) -> Pat
         writer.writeheader()
         writer.writerows(asdict(row) for row in rows)
     return plan_path
+
+
+def planned_moves(rows: tuple[PlanRow, ...], destination: Path) -> tuple[PlanRow, ...]:
+    return tuple(
+        row
+        for row in rows
+        if row.action != "keep" and Path(row.src_path).parent != destination / row.target_folder
+    )

@@ -6,6 +6,9 @@ from pathlib import Path
 
 from file_cleanup.config import RunConfig
 
+# The tool's own folders; only reachable when source and destination are the same folder.
+OWN_FOLDERS = ("_logs", "_Quarantine", "_Duplicates", "_Review")
+
 
 @dataclass(frozen=True)
 class FileRecord:
@@ -37,8 +40,7 @@ def find_files(config: RunConfig) -> Iterator[Path]:
 def is_scanned_folder(path: Path, config: RunConfig) -> bool:
     if path.name.startswith(".") or path.name in config.ignore_dirs:
         return False
-    # _logs is only reachable here when source and destination are the same folder.
-    if path in (config.destination, config.destination / "_logs"):
+    if path == config.destination or path in (config.destination / name for name in OWN_FOLDERS):
         return False
     return not is_link(path)
 

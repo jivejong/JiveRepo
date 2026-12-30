@@ -364,3 +364,75 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests` -> 40 passed on Python 3.11, 3.12 and 3.13, 2026-12-30; CLI runs on a PNG, a 12 MP JPEG and a scanned PDF against gemma4:12b filed all three as receipts in both modes.
 Traces: S-006, R-005, R-014
 Status: active
+
+## L-031 An in-place re-run skips set-aside folders
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: When source and destination are the same folder, `_logs`, `_Quarantine`, `_Duplicates` and `_Review` are not scanned, and a file already in its target folder is not moved.
+Why: A re-run must not move set-aside files back out or renumber sorted ones.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-30; `test_r011_in_place_rerun_leaves_sorted_files_alone`.
+Traces: R-002, R-011, S-007
+Status: active
+
+## L-032 A failed move warns and the run continues
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: A file that cannot be moved or restored, including one whose original path is now taken, is reported; the rest proceed and the run exits 1.
+Why: One locked file must not stop the folder.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-30; `test_r010_failed_rename`, `test_r010_undo_never_overwrites_and_picks_a_run`.
+Traces: R-010, R-011, S-007
+Status: active
+
+## L-033 Move by rename, copying only across drives
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: `move_file` uses `os.rename` and falls back to `shutil.move` only on `EXDEV`.
+Why: `shutil.move` alone answers any failed rename with a copy, which would leave an unlogged duplicate of a locked file.
+Basis: ACTUAL
+Evidence: `file_cleanup/executor.py` `move_file`; a run on Windows on 2026-12-30 with `lease.md` held open left it in place and exited 1.
+Traces: R-009, R-010, S-007
+Status: active
+
+## L-034 `undo_moves` takes loaded entries
+
+Date: 2026-12-30
+Stage: build
+Type: DEVIATION
+What: `load_run(log_path, run_id)` reads the log and `undo_moves(entries)` reverses it, replacing `undo_moves(log_path, run_id)`.
+Why: The caller needs the number of entries to report failures and set the exit code.
+Basis: ACTUAL
+Evidence: `file_cleanup/__main__.py` `run_undo`.
+Traces: R-010, S-007
+Status: active
+
+## L-035 S-007 apply and undo
+
+Date: 2026-12-30
+Stage: build
+Type: SLICE
+What: `--apply` moves files with numbered names on collision and appends each move to `<destination>/_logs/undo.jsonl`; `--undo` reverses the latest or a named run.
+Why: Completes the plan: dry run, then reversible moves.
+Basis: ACTUAL
+Evidence: `python -m pytest tests` -> 57 passed on Python 3.11, 3.12 and 3.13, 2026-12-30; an apply and undo against gemma4:12b restored every moved file.
+Traces: S-007, R-008, R-009, R-010, R-011
+Status: active
+
+## L-036 Skip hidden and system files
+
+Date: 2026-12-30
+Stage: build
+Type: PROPOSAL
+What: Leave files such as `desktop.ini`, `Thumbs.db` and dot-files out of the scan.
+Why: Only hidden folders are skipped, so `--apply` can move these files.
+Basis: SPECULATIVE
+Evidence: DESIGN.md default ignore rules name folders only; `file_cleanup/scanner.py` `find_files`.
+Traces: R-002
+Status: open

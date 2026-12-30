@@ -37,11 +37,26 @@ class RunConfig:
     vision_model: str
     tier2_mode: str
     min_chars: int
+    apply: bool
 
 
-def parse_args(argv: list[str] | None) -> RunConfig:
+@dataclass(frozen=True)
+class UndoConfig:
+    log_path: Path
+    run_id: str | None
+
+
+def parse_args(argv: list[str] | None) -> RunConfig | UndoConfig:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.undo is not None:
+        if args.source is not None or args.apply:
+            parser.error("--undo takes no source, destination or --apply")
+        return UndoConfig(log_path=args.undo, run_id=args.run_id)
+    if args.run_id is not None:
+        parser.error("--run-id is only used with --undo")
+    if args.destination is None:
+        parser.error("source and destination folders are required")
     if not 0.0 <= args.confidence_threshold <= 1.0:
         parser.error(f"--confidence-threshold must be from 0 to 1: {args.confidence_threshold}")
     try:
@@ -68,13 +83,21 @@ def parse_args(argv: list[str] | None) -> RunConfig:
         vision_model=args.vision_model,
         tier2_mode=args.tier2_mode,
         min_chars=args.min_chars,
+        apply=args.apply,
     )
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="file_cleanup", description="Plan a folder cleanup.")
-    parser.add_argument("source", type=Path, help="folder to scan")
-    parser.add_argument("destination", type=Path, help="folder that receives sorted files")
+    parser.add_argument("source", type=Path, nargs="?", help="folder to scan")
+    parser.add_argument(
+        "destination", type=Path, nargs="?", help="folder that receives sorted files"
+    )
+    parser.add_argument(
+        "--apply", action="store_true", help="move the files (default: dry run, moves nothing)"
+    )
+    parser.add_argument("--undo", type=Path, metavar="LOG", help="reverse the moves in an undo log")
+    parser.add_argument("--run-id", metavar="ID", help="run to undo (default: the latest)")
     parser.add_argument(
         "--ignore-dir",
         action="append",
