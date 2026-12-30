@@ -1,8 +1,14 @@
 import csv
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from file_cleanup.scanner import FileRecord
+from file_cleanup.validator import FileDecision
+
+UNCLASSIFIED = FileDecision(
+    action="keep", target_folder="", confidence=0.0, reason="not classified yet"
+)
 
 
 @dataclass(frozen=True)
@@ -15,15 +21,14 @@ class PlanRow:
     extraction_tier: str
 
 
-def build_plan(records: tuple[FileRecord, ...]) -> tuple[PlanRow, ...]:
+def build_plan(
+    records: tuple[FileRecord, ...], decisions: Mapping[str, FileDecision]
+) -> tuple[PlanRow, ...]:
     return tuple(
         PlanRow(
             src_path=record.src_path,
-            action="keep",
-            target_folder="",
-            confidence=0.0,
-            reason="not classified yet",
             extraction_tier=record.extraction_tier,
+            **decisions.get(record.src_path, UNCLASSIFIED).model_dump(),
         )
         for record in records
     )

@@ -124,3 +124,39 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests/test_skeleton.py` -> 4 passed on Python 3.11 and 3.12, 2026-12-29.
 Traces: S-002, R-001, R-002, R-008
 Status: active
+
+## L-011 Skip `<destination>/_logs` during the scan
+
+Date: 2026-12-29
+Stage: build
+Type: CHANGE
+What: When source and destination are the same folder, the scan now skips `_logs`, so plan CSVs and the manifest are never listed as files to sort.
+Why: A second in-place run would otherwise plan moves for the tool's own artifacts.
+Basis: ACTUAL
+Evidence: User instruction "Skip _logs." on 2026-12-29; `test_r002_in_place_run_skips_the_logs_folder`.
+Traces: R-002, S-002, L-007
+Status: active
+
+## L-012 Add pydantic as the first runtime dependency
+
+Date: 2026-12-29
+Stage: build
+Type: DECISION
+What: `pyproject.toml` requires `pydantic>=2`, and `FileDecision` is defined in `file_cleanup/validator.py`.
+Why: S-003 is the first slice that produces a decision.
+Basis: ACTUAL
+Evidence: Constraint C6; DESIGN.md D-003; `pyproject.toml`.
+Traces: R-007, S-003, D-003
+Status: active
+
+## L-013 S-003 duplicate detection and SQLite manifest cache
+
+Date: 2026-12-29
+Stage: build
+Type: SLICE
+What: Extra copies of identical files are planned for `_Duplicates`, hashing only size collisions, and `<destination>/_logs/manifest.sqlite` reuses results for unchanged files. `build_plan` now takes `decisions`; `config` is still omitted (L-009).
+Why: Duplicates must be settled before any LLM call.
+Basis: ACTUAL
+Evidence: `python -m pytest tests` -> 8 passed on Python 3.11 and 3.12, 2026-12-29, including `tests/test_dedupe_cache.py`.
+Traces: S-003, R-003, R-013
+Status: active

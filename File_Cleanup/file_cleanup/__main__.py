@@ -1,7 +1,10 @@
+import sqlite3
 import sys
 from datetime import datetime, timezone
 
+from file_cleanup.cache import add_missing_hashes, restore_cached, save_records
 from file_cleanup.config import parse_args
+from file_cleanup.deduper import find_size_collisions, partition_duplicates
 from file_cleanup.planner import build_plan, write_plan
 from file_cleanup.scanner import scan
 
@@ -9,11 +12,19 @@ from file_cleanup.scanner import scan
 def main(argv: list[str] | None = None) -> int:
     config = parse_args(argv)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    manifest = config.destination / "_logs" / "manifest.sqlite"
     try:
-        records = scan(config)
-        plan_path = write_plan(build_plan(records), config.destination, run_id)
+        records = restore_cached(manifest, scan(config))
+        records = add_missing_hashes(records, find_size_collisions(records))
+        save_records(manifest, records)
+        _, duplicates = partition_duplicates(records)
+        decisions = {record.src_path: decision for record, decision in duplicates}
+        plan_path = write_plan(build_plan(records, decisions), config.destination, run_id)
     except OSError as error:
         print(f"error: {error}", file=sys.stderr)
+        return 1
+    except sqlite3.Error as error:
+        print(f"error: manifest {manifest}: {error}", file=sys.stderr)
         return 1
     print(f"dry run: {len(records)} files listed in {plan_path}")
     return 0
