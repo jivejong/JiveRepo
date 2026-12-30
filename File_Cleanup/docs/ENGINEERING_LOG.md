@@ -220,3 +220,87 @@ Basis: ACTUAL
 Evidence: `python -m pytest tests` -> 17 passed on Python 3.11 and 3.12, 2026-12-29, including `tests/test_tier1_extract.py`.
 Traces: S-004, R-004
 Status: active
+
+## L-019 Add httpx for the Ollama client
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: `pyproject.toml` requires `httpx>=0.27`.
+Why: D-003 chose it, and S-005 makes the first model call.
+Basis: ACTUAL
+Evidence: DESIGN.md D-003; user choice on 2026-12-29.
+Traces: R-007, S-005, D-003
+Status: active
+
+## L-020 A bad model reply goes to _Review
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: A reply that fails `FileDecision` validation warns, plans the file for `_Review` and is not cached. An unreachable server or HTTP error ends the run with exit 1.
+Why: One malformed reply must not block the folder.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-30; `test_r013_cached_decision_is_reused_until_the_inputs_change`, `test_r007_ollama_failure_exits_without_a_plan`.
+Traces: R-007, S-005
+Status: active
+
+## L-021 Reclassify when the request changes
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: `decision_json` stores the model's unrouted decision with a SHA-256 of the request, so a new model, folder list or snippet re-asks and a new threshold only re-routes.
+Why: Cached decisions must not hide changed settings; the existing column holds both, so the schema is unchanged.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-30; `file_cleanup/classifier.py` `classify_cached`.
+Traces: R-013, R-014, S-005
+Status: active
+
+## L-022 Only the hash check fills _Duplicates
+
+Date: 2026-12-30
+Stage: build
+Type: DECISION
+What: `_Duplicates` is removed from the folders offered to and accepted from the model.
+Why: A file that is not byte-identical is not a known duplicate.
+Basis: ACTUAL
+Evidence: User answer on 2026-12-30; `file_cleanup/config.py` `load_folders`.
+Traces: R-003, R-006, S-005
+Status: active
+
+## L-023 S-005 interface and scope departures
+
+Date: 2026-12-30
+Stage: build
+Type: DEVIATION
+What: `classify_text(request, ollama_url, client)` replaces the planned signature, and `--vision-model` waits for S-006. Files that need Tier 2 stay "not classified yet".
+Why: The request is built once for both the cache hash and the call, nothing uses a vision model yet, and a name-only guess for a scan would be cached.
+Basis: ACTUAL
+Evidence: `file_cleanup/classifier.py`; PLAN.md S-005 Interfaces and Not in this slice.
+Traces: R-005, R-007, R-014, S-005, S-006
+Status: active
+
+## L-024 S-005 Ollama text classifier and routing
+
+Date: 2026-12-30
+Stage: build
+Type: SLICE
+What: Each non-duplicate text file is classified against the approved folders, with `_Review` routing below the confidence threshold. This also completes R-004's hand-off to the classifier.
+Why: This is the first slice that decides where files go.
+Basis: ACTUAL
+Evidence: `python -m pytest tests` -> 34 passed on Python 3.11 and 3.12, 2026-12-30; a CLI run on 3 files against gemma4:12b exited 0 with expected folders, then re-ran from cache.
+Traces: S-005, R-004, R-006, R-007, R-012, R-013, R-014
+Status: active
+
+## L-025 Show progress while classifying
+
+Date: 2026-12-30
+Stage: build
+Type: PROPOSAL
+What: Print one line per file as it is classified.
+Why: A first run prints nothing until it ends, and each model call takes several seconds.
+Basis: SPECULATIVE
+Evidence: L-006 latency of 5.9 to 11.3 s per request; `file_cleanup/classifier.py` `classify_records`.
+Traces: R-007
+Status: open

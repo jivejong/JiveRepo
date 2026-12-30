@@ -28,7 +28,7 @@ def test_r003_extra_copy_goes_to_duplicates(tmp_path, a_time, b_time, extra):
     write(source / "a", "same", a_time)
     write(source / "b", "same", b_time)
     write(source / "c", "different size", 100)
-    expected = {"a": "", "b": "", "c": ""} | {extra: "_Duplicates"}
+    expected = dict.fromkeys("abc", "Documents/Personal") | {extra: "_Duplicates"}
     assert plan_folders(source, destination) == expected
     with closing(sqlite3.connect(destination / "_logs" / "manifest.sqlite")) as manifest:
         unhashed = manifest.execute("SELECT src_path FROM files WHERE sha256 IS NULL").fetchall()
@@ -44,4 +44,4 @@ def test_r013_hash_is_reused_until_size_or_mtime_changes(tmp_path):
     write(source / "b", "diff", 200)
     assert plan_folders(source, destination)["b"] == "_Duplicates"  # cached hash, not reread
     write(source / "b", "diff", 300)
-    assert plan_folders(source, destination)["b"] == ""
+    assert plan_folders(source, destination)["b"] == "Documents/Personal"

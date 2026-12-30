@@ -1,8 +1,27 @@
 import argparse
+import os
+import tomllib
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 DEFAULT_IGNORE_DIRS = frozenset({".git", "node_modules", "__pycache__", ".venv", "venv"})
+DEFAULT_FOLDERS = (
+    "Documents/Finance_Taxes",
+    "Documents/Receipts_Invoices",
+    "Documents/Medical",
+    "Documents/Legal_Contracts",
+    "Documents/Manuals_Guides",
+    "Documents/Work_Career",
+    "Documents/Personal",
+    "Media/Photos",
+    "Media/Screenshots",
+    "Media/Videos_Audio",
+    "Software/Installers_Archives",
+    "Code_Projects",
+    "_Duplicates",
+    "_Quarantine",
+    "_Review",
+)
 
 
 @dataclass(frozen=True)
@@ -11,9 +30,40 @@ class RunConfig:
     destination: Path
     ignore_dirs: frozenset[str]
     snippet_chars: int
+    folders: tuple[str, ...]
+    confidence_threshold: float
+    ollama_url: str
+    text_model: str
 
 
 def parse_args(argv: list[str] | None) -> RunConfig:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not 0.0 <= args.confidence_threshold <= 1.0:
+        parser.error(f"--confidence-threshold must be from 0 to 1: {args.confidence_threshold}")
+    try:
+        folders = load_folders(args.taxonomy)
+    except (OSError, ValueError) as error:
+        parser.error(f"taxonomy {args.taxonomy}: {error}")
+    if args.snippet_chars < 1:
+        parser.error(f"--snippet-chars must be at least 1: {args.snippet_chars}")
+    if not args.source.is_dir():
+        parser.error(f"source folder does not exist or is not a folder: {args.source}")
+    if args.destination.exists() and not args.destination.is_dir():
+        parser.error(f"destination is not a folder: {args.destination}")
+    return RunConfig(
+        source=args.source.resolve(),
+        destination=args.destination.resolve(),
+        ignore_dirs=DEFAULT_IGNORE_DIRS.union(args.ignore_dir),
+        snippet_chars=args.snippet_chars,
+        folders=folders,
+        confidence_threshold=args.confidence_threshold,
+        ollama_url=args.ollama_url,
+        text_model=args.text_model,
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="file_cleanup", description="Plan a folder cleanup.")
     parser.add_argument("source", type=Path, help="folder to scan")
     parser.add_argument("destination", type=Path, help="folder that receives sorted files")
@@ -31,16 +81,46 @@ def parse_args(argv: list[str] | None) -> RunConfig:
         metavar="N",
         help="characters of file text kept for classification (default: %(default)s)",
     )
-    args = parser.parse_args(argv)
-    if args.snippet_chars < 1:
-        parser.error(f"--snippet-chars must be at least 1: {args.snippet_chars}")
-    if not args.source.is_dir():
-        parser.error(f"source folder does not exist or is not a folder: {args.source}")
-    if args.destination.exists() and not args.destination.is_dir():
-        parser.error(f"destination is not a folder: {args.destination}")
-    return RunConfig(
-        source=args.source.resolve(),
-        destination=args.destination.resolve(),
-        ignore_dirs=DEFAULT_IGNORE_DIRS.union(args.ignore_dir),
-        snippet_chars=args.snippet_chars,
+    parser.add_argument(
+        "--taxonomy", type=Path, metavar="FILE", help="TOML file with folders = [...]"
     )
+    parser.add_argument(
+        "--confidence-threshold",
+        type=float,
+        default=0.7,
+        metavar="X",
+        help="send decisions below this confidence to _Review (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--ollama-url",
+        default=os.environ.get("CLEANUP_OLLAMA_URL", "http://localhost:11434/v1"),
+        help="default: %(default)s",
+    )
+    parser.add_argument(
+        "--text-model",
+        default=os.environ.get("CLEANUP_TEXT_MODEL", "gemma4:12b"),
+        help="default: %(default)s",
+    )
+    return parser
+
+
+def load_folders(taxonomy: Path | None) -> tuple[str, ...]:
+    folders = DEFAULT_FOLDERS
+    if taxonomy is not None:
+        with taxonomy.open("rb") as file:
+            folders = tomllib.load(file).get("folders")
+        if not isinstance(folders, list) or not folders:
+            raise ValueError("folders must be a non-empty list")
+        for folder in folders:
+            if not is_relative_folder(folder):
+                raise ValueError(f"not a folder inside the destination: {folder!r}")
+    # Only the hash check may fill _Duplicates; the two system folders are always allowed.
+    allowed = dict.fromkeys([*folders, "_Review", "_Quarantine"])
+    return tuple(folder for folder in allowed if folder != "_Duplicates")
+
+
+def is_relative_folder(folder: object) -> bool:
+    if not isinstance(folder, str) or not folder.strip():
+        return False
+    path = PureWindowsPath(folder)
+    return not path.anchor and ".." not in path.parts

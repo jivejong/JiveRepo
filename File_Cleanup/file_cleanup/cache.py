@@ -1,10 +1,12 @@
 import hashlib
+import json
 import sqlite3
 from contextlib import closing
 from dataclasses import astuple, replace
 from pathlib import Path
 
 from file_cleanup.scanner import FileRecord
+from file_cleanup.validator import FileDecision
 
 
 def open_manifest(manifest: Path) -> sqlite3.Connection:
@@ -61,7 +63,36 @@ def hash_file(path: Path) -> str:
 def save_records(manifest: Path, records: tuple[FileRecord, ...]) -> None:
     with closing(open_manifest(manifest)) as connection, connection:
         connection.executemany(
-            "INSERT OR REPLACE INTO files(src_path, size_bytes, extension, modified_at, sha256,"
-            " extraction_tier, snippet, snippet_chars) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            # An upsert, because REPLACE would erase the cached decision.
+            "INSERT INTO files(src_path, size_bytes, extension, modified_at, sha256,"
+            " extraction_tier, snippet, snippet_chars) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(src_path) DO UPDATE SET size_bytes = excluded.size_bytes,"
+            " extension = excluded.extension, modified_at = excluded.modified_at,"
+            " sha256 = excluded.sha256, extraction_tier = excluded.extraction_tier,"
+            " snippet = excluded.snippet, snippet_chars = excluded.snippet_chars",
             [astuple(record) for record in records],
+        )
+
+
+def load_decision(manifest: Path, src_path: str, request_hash: str) -> FileDecision | None:
+    with closing(open_manifest(manifest)) as connection:
+        row = connection.execute(
+            "SELECT decision_json FROM files WHERE src_path = ?", (src_path,)
+        ).fetchone()
+    if row is None or row[0] is None:
+        return None
+    cached = json.loads(row[0])
+    if cached["request_hash"] != request_hash:
+        return None
+    return FileDecision.model_validate(cached["decision"])
+
+
+def save_decision(
+    manifest: Path, src_path: str, request_hash: str, decision: FileDecision
+) -> None:
+    cached = {"request_hash": request_hash, "decision": decision.model_dump()}
+    with closing(open_manifest(manifest)) as connection, connection:
+        connection.execute(
+            "UPDATE files SET decision_json = ? WHERE src_path = ?",
+            (json.dumps(cached), src_path),
         )

@@ -2,7 +2,10 @@ import sqlite3
 import sys
 from datetime import datetime, timezone
 
+import httpx
+
 from file_cleanup.cache import add_missing_hashes, restore_cached, save_records
+from file_cleanup.classifier import REQUEST_TIMEOUT_SECONDS, classify_records
 from file_cleanup.config import parse_args
 from file_cleanup.deduper import find_size_collisions, partition_duplicates
 from file_cleanup.extractor import add_snippets
@@ -19,9 +22,18 @@ def main(argv: list[str] | None = None) -> int:
         records = add_missing_hashes(records, find_size_collisions(records))
         records = add_snippets(records, config.snippet_chars)
         save_records(manifest, records)
-        _, duplicates = partition_duplicates(records)
-        decisions = {record.src_path: decision for record, decision in duplicates}
+        kept, duplicates = partition_duplicates(records)
+        with httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS) as client:
+            decisions = classify_records(manifest, kept, config, client)
+        decisions |= {record.src_path: decision for record, decision in duplicates}
         plan_path = write_plan(build_plan(records, decisions), config.destination, run_id)
+    except httpx.HTTPStatusError as error:
+        # The body says why, for example that the model is not installed.
+        print(f"error: {error}: {error.response.text.strip()}", file=sys.stderr)
+        return 1
+    except httpx.HTTPError as error:
+        print(f"error: Ollama at {config.ollama_url}: {error}", file=sys.stderr)
+        return 1
     except OSError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
