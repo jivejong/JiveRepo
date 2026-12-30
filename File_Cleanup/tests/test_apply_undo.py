@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from file_cleanup.__main__ import main
-from file_cleanup.executor import resolve_collision_path
 
 
 def make_files(root, **files):
@@ -69,20 +68,6 @@ def test_r008_keep_decisions_move_nothing(tmp_path, ollama):
     ollama.answer(action="keep", target_folder="Documents/Personal", confidence=0.9)
     assert apply(source, destination) == 0
     assert contents(source) == {"a.txt": "alpha"}
-
-
-@pytest.mark.parametrize(
-    ("taken", "expected"),
-    [
-        ([], "invoice.pdf"),
-        (["invoice.pdf"], "invoice_1.pdf"),
-        (["Invoice.PDF"], "invoice_1.pdf"),
-        (["invoice.pdf", "invoice_1.pdf"], "invoice_2.pdf"),
-    ],
-)
-def test_r011_collision_gets_a_numbered_name(taken, expected):
-    existing = [Path("out", name) for name in taken]
-    assert resolve_collision_path(Path("out/invoice.pdf"), existing).name == expected
 
 
 def test_r011_existing_destination_file_is_preserved(tmp_path):

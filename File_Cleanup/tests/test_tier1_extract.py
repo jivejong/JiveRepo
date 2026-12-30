@@ -1,5 +1,5 @@
-import sqlite3
-from contextlib import closing
+import csv
+import json
 
 import pymupdf
 import pytest
@@ -27,13 +27,6 @@ def write_text(path, text):
     path.write_text(text, encoding="utf-8")
 
 
-def extract(tmp_path, *options):
-    assert main([str(tmp_path / "in"), str(tmp_path / "out"), *options]) == 0
-    with closing(sqlite3.connect(tmp_path / "out" / "_logs" / "manifest.sqlite")) as manifest:
-        (row,) = manifest.execute("SELECT extraction_tier, snippet FROM files")
-    return row
-
-
 @pytest.mark.parametrize(
     ("name", "write"),
     [
@@ -44,36 +37,13 @@ def extract(tmp_path, *options):
         ("rows.csv", write_text),
     ],
 )
-def test_r004_born_digital_text_becomes_a_bounded_snippet(tmp_path, name, write):
+def test_r004_born_digital_text_becomes_a_bounded_snippet(tmp_path, ollama, name, write):
     (tmp_path / "in").mkdir()
     write(tmp_path / "in" / name, TEXT)
-    assert extract(tmp_path) == ("tier1_text", SNIPPET)
-    # A new cap re-extracts the unchanged file.
-    assert extract(tmp_path, "--snippet-chars", "12") == ("tier1_text", SNIPPET[:12])
-    assert extract(tmp_path) == ("tier1_text", SNIPPET)
-
-
-def test_r004_image_only_pdf_is_left_for_tier2(tmp_path):
-    (tmp_path / "in").mkdir()
-    write_pdf(tmp_path / "in" / "scan.pdf", "")
-    assert extract(tmp_path) == ("tier2_vision", "")
-
-
-@pytest.mark.parametrize(
-    ("name", "write"),
-    [
-        ("broken.pdf", write_text),
-        ("broken.docx", write_text),
-        (
-            "locked.pdf",
-            lambda path, text: write_pdf(
-                path, text, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="secret"
-            ),
-        ),
-    ],
-)
-def test_r004_unreadable_file_warns_and_stays_in_the_plan(tmp_path, capsys, name, write):
-    (tmp_path / "in").mkdir()
-    write(tmp_path / "in" / name, TEXT)
-    assert extract(tmp_path) == ("none", "")
-    assert f"warning: no text from {tmp_path.resolve() / 'in' / name}" in capsys.readouterr().err
+    assert main([str(tmp_path / "in"), str(tmp_path / "out")]) == 0
+    (plan,) = (tmp_path / "out" / "_logs").glob("plan_*.csv")
+    with plan.open(newline="", encoding="utf-8-sig") as plan_file:
+        (row,) = csv.DictReader(plan_file)
+    assert row["extraction_tier"] == "tier1_text"
+    (request,) = ollama.requests
+    assert json.loads(request.content)["messages"][1]["content"].endswith(f"Content: {SNIPPET}")

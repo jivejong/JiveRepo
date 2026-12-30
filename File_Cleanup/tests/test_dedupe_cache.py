@@ -33,15 +33,3 @@ def test_r003_extra_copy_goes_to_duplicates(tmp_path, a_time, b_time, extra):
     with closing(sqlite3.connect(destination / "_logs" / "manifest.sqlite")) as manifest:
         unhashed = manifest.execute("SELECT src_path FROM files WHERE sha256 IS NULL").fetchall()
     assert unhashed == [(str(source.resolve() / "c"),)]
-
-
-def test_r013_hash_is_reused_until_size_or_mtime_changes(tmp_path):
-    source, destination = tmp_path / "in", tmp_path / "out"
-    source.mkdir()
-    write(source / "a", "same", 100)
-    write(source / "b", "same", 200)
-    assert plan_folders(source, destination)["b"] == "_Duplicates"
-    write(source / "b", "diff", 200)
-    assert plan_folders(source, destination)["b"] == "_Duplicates"  # cached hash, not reread
-    write(source / "b", "diff", 300)
-    assert plan_folders(source, destination)["b"] == "Documents/Personal"

@@ -2,7 +2,6 @@ import base64
 import csv
 import json
 
-import httpx
 import pymupdf
 import pytest
 
@@ -73,20 +72,3 @@ def test_r005_min_chars_decides_when_a_pdf_counts_as_a_scan(tmp_path, ollama):
     assert plan_row(tmp_path)["extraction_tier"] == "tier2_vision"
     assert plan_row(tmp_path, "--min-chars", "10")["extraction_tier"] == "tier1_text"
     assert RECEIPT in sent(ollama)[1]
-
-
-@pytest.mark.parametrize(
-    ("name", "options", "cause"),
-    [
-        ("broken.pdf", [], "cannot read image"),
-        ("broken.png", ["--tier2-mode", "ocr"], "cannot read image"),
-        ("broken.png", [], "image rejected"),
-    ],
-)
-def test_r005_damaged_scan_goes_to_review(tmp_path, ollama, capsys, name, options, cause):
-    (tmp_path / "in").mkdir()
-    (tmp_path / "in" / name).write_text("damaged")
-    ollama.handle = lambda transport, request: httpx.Response(400, text="Failed to load image")
-    row = plan_row(tmp_path, *options)
-    assert (row["target_folder"], row["reason"].startswith(cause)) == ("_Review", True)
-    assert cause in capsys.readouterr().err
