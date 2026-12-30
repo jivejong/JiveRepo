@@ -64,3 +64,15 @@ Basis: ACTUAL
 Evidence: R-001, R-006, R-012, R-014; constraint C1; user choice on 2026-12-29; DESIGN.md D-005.
 Traces: R-001, R-006, R-012, R-014, D-005
 Status: active
+
+## L-006 SP-001: gemma4:12b handles text, vision and JSON Schema over `/v1`
+
+Date: 2026-12-29
+Stage: build
+Type: SPIKE
+What: `gemma4:12b` is the locked default for both `CLEANUP_TEXT_MODEL` and `CLEANUP_VISION_MODEL`. Ollama 0.40.26 `/v1/chat/completions` returned schema-valid `FileDecision` JSON for text and base64 PNG input at 100% GPU.
+Why: One multimodal model avoids swapping models in 16 GB of VRAM, and D-003 holds with no change.
+Basis: ACTUAL
+Evidence: `uv run --no-project --with httpx --with pydantic --with pymupdf python spikes/sp001_probe.py` exited 0 on 2026-12-29: 6/6 replies valid, errors 0, GPU memory used 9978 MiB of 16311. `ollama list` shows gemma4:12b (8.0 GB).
+Traces: S-001, SP-001, R-005, R-007, R-014, D-003
+Status: active

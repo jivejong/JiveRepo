@@ -70,7 +70,7 @@ Status: active
 Blocks: R-005, R-007, R-014 / D-003
 Timebox: one session
 Exit: `ollama list` confirms installed Gemma/vision-capable tag(s); an `httpx` probe to `http://localhost:11434/v1/chat/completions` returns Pydantic-valid `FileDecision` JSON for one text snippet and one base64-encoded image with 0 schema errors and VRAM < 16GB, locking default text and vision model names.
-Result: (filled when done)
+Result: (2026-12-29, Ollama 0.40.26) `gemma4:12b` is the default for both text and vision. `/v1/chat/completions` enforced the `FileDecision` JSON Schema on 3 text and 3 image requests (0 schema errors, expected folder every time; the image request carried no text content), 100% GPU at context 4096, 9,978 MiB total GPU memory used. Latency: 122.1 s first request, 5.9-11.3 s after. Probe: `spikes/sp001_probe.py`.
 
 ## Assumptions
 
