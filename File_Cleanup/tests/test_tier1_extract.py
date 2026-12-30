@@ -47,3 +47,12 @@ def test_r004_born_digital_text_becomes_a_bounded_snippet(tmp_path, ollama, name
     assert row["extraction_tier"] == "tier1_text"
     (request,) = ollama.requests
     assert json.loads(request.content)["messages"][1]["content"].endswith(f"Content: {SNIPPET}")
+
+
+def test_r004_snippet_is_cut_at_snippet_chars(tmp_path, ollama):
+    (tmp_path / "in").mkdir()
+    write_text(tmp_path / "in" / "notes.txt", TEXT)
+    assert main([str(tmp_path / "in"), str(tmp_path / "out"), "--snippet-chars", "12"]) == 0
+    (request,) = ollama.requests
+    content = json.loads(request.content)["messages"][1]["content"]
+    assert content.endswith(f"Content: {SNIPPET[:12]}")
